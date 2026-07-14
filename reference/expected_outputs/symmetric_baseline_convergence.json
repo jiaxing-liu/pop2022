@@ -1,0 +1,1360 @@
+{
+  "canonical_curve_points": {
+    "all_success": true,
+    "comparison_values": [
+      512
+    ],
+    "converged": true,
+    "convergence_criteria": {
+      "matching_area_absolute": 1e-10,
+      "pf_current_l2_relative": 1e-10
+    },
+    "observed_change": {
+      "matching_area_absolute": 0.0,
+      "pf_current_l2_relative": 0.0
+    },
+    "reference_value": 720,
+    "rows": [
+      {
+        "canonical_curve_points": 128,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 0.00056817618901353,
+        "elapsed_time_s": 2.198724429938011,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "canonical_curve_points",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 128,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 256,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 0.00037182237404874034,
+        "elapsed_time_s": 2.2080559509340674,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "canonical_curve_points",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 256,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 512,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 0.00017895837115697137,
+        "elapsed_time_s": 2.2074290710734203,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "canonical_curve_points",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 512,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5451423230115324,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "canonical_curve_points",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 720,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      }
+    ]
+  },
+  "case_id": "symmetric_baseline",
+  "elapsed_time_s": 42.281070395954885,
+  "eta": {
+    "all_success": true,
+    "comparison_values": [
+      1e-05
+    ],
+    "converged": true,
+    "convergence_criteria": {
+      "pf_current_l2_relative": 0.005
+    },
+    "observed_change": {
+      "pf_current_l2_relative": 0.0010167959397838825
+    },
+    "reference_value": 1e-06,
+    "rows": [
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.00014626911567007864,
+          "pf_current_l2_absolute": 29.1751808618695,
+          "pf_current_l2_relative": 0.1594891457789884,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1181206342.494017,
+        "contour_ray_maximum_distance_hat": 2.023422513630837e-05,
+        "elapsed_time_s": 2.2127503260271624,
+        "errors": [],
+        "eta": 0.01,
+        "fit_maximum_error_hat": 1.348611770524621e-07,
+        "fit_relative_residual": 5.6224370151809596e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 3.179249098109616e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.004308490821601191,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.0077567101938218995,
+        "matching_maximum_relative_to_span": 0.0013556918447747604,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -9.610145739104873,
+          45.50401981298523,
+          35.24276847957796,
+          -128.87371301375856,
+          70.33064154818916,
+          -0.7669510423317263,
+          -0.161488929033208
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "eta",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.000739070562673326,
+        "total_flux_mean_hat": 0.00021741703848541627,
+        "total_flux_minimum_hat": -0.0001533279020282105,
+        "value": 0.01,
+        "warnings": [
+          "condition number 1.18121e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 1.800145222907029e-05,
+          "pf_current_l2_absolute": 7.515768204795057,
+          "pf_current_l2_relative": 0.04108572476485532,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1075067639.7399564,
+        "contour_ray_maximum_distance_hat": 3.1883603050941865e-05,
+        "elapsed_time_s": 2.1969948910409585,
+        "errors": [],
+        "eta": 0.001,
+        "fit_maximum_error_hat": 1.6628313987212835e-07,
+        "fit_relative_residual": 7.590662488095822e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.0840461293254376e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.00340242724151533,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007884977857262908,
+        "matching_maximum_relative_to_span": 0.002225144512642653,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -9.986051038744746,
+          43.78709650116627,
+          48.87103085894793,
+          -144.69873147592753,
+          75.80024542747196,
+          -0.8717650767452483,
+          -0.23933222331283233
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "eta",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007414232479341573,
+        "total_flux_mean_hat": 0.00021737429645738937,
+        "total_flux_minimum_hat": -0.000152369816310782,
+        "value": 0.001,
+        "warnings": [
+          "condition number 1.07507e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 2.057960296595468e-06,
+          "pf_current_l2_absolute": 1.6556657894214635,
+          "pf_current_l2_relative": 0.00905086839737257,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1052706890.0503236,
+        "contour_ray_maximum_distance_hat": 0.00010242867574400393,
+        "elapsed_time_s": 2.1978579909773543,
+        "errors": [],
+        "eta": 0.0001,
+        "fit_maximum_error_hat": 1.7030308746112787e-07,
+        "fit_relative_residual": 8.113880919683181e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.718360419307723e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0031366673713841857,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007900921349195383,
+        "matching_maximum_relative_to_span": 0.002664572703043381,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.101661940994504,
+          43.4141725653353,
+          52.49195517801272,
+          -149.02832010670656,
+          77.32704521023393,
+          -0.8993301828007034,
+          -0.260174066565817
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "eta",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007423179774193253,
+        "total_flux_mean_hat": 0.00021738723495867658,
+        "total_flux_minimum_hat": -0.0001522088235574312,
+        "value": 0.0001,
+        "warnings": [
+          "condition number 1.05271e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 1.9684457962243496e-07,
+          "pf_current_l2_absolute": 0.18600140654034106,
+          "pf_current_l2_relative": 0.0010167959397838825,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048576697.2199334,
+        "contour_ray_maximum_distance_hat": 3.453619760620146e-05,
+        "elapsed_time_s": 2.2224048919742927,
+        "errors": [],
+        "eta": 1e-05,
+        "fit_maximum_error_hat": 1.7676596152809733e-07,
+        "fit_relative_residual": 8.248620812181039e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.8931503795910285e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003068659973230862,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902782464912356,
+        "matching_maximum_relative_to_span": 0.0027424337460600543,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.129590340646123,
+          43.313602566989196,
+          53.40519187030729,
+          -150.1104832570812,
+          77.70634077505396,
+          -0.906303027100904,
+          -0.265418516873023
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "eta",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425228019571004,
+        "total_flux_mean_hat": 0.00021738881154314223,
+        "total_flux_minimum_hat": -0.00015216011664692636,
+        "value": 1e-05,
+        "warnings": [
+          "condition number 1.04858e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.553289368050173,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "eta",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 1e-06,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      }
+    ]
+  },
+  "format_version": "1.0.0",
+  "generated_at_utc": "2026-07-14T13:51:05.946529Z",
+  "git_commit": "2e4f7be33242b1dd4902e3c91a70a3227177399e",
+  "green_epsilon_hat2": {
+    "all_success": true,
+    "comparison_values": [
+      0.0,
+      1e-14,
+      1e-12,
+      1e-10,
+      1e-08
+    ],
+    "converged": true,
+    "convergence_criteria": {
+      "pf_current_l2_relative": 0.001
+    },
+    "observed_change": {
+      "pf_current_l2_relative": 0.00040240421629182845
+    },
+    "reference_value": 1e-12,
+    "rows": [
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 1.060804346278478e-05,
+          "pf_current_l2_relative": 5.7989967509579803e-08,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5614396830787882,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751451669755294e-07,
+        "fit_relative_residual": 8.264979612717952e-05,
+        "green_epsilon_hat2": 0.0,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915267236558837e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0030601146507665353,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.002755328788882391,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096303284788,
+          43.30068499330084,
+          53.52091329856368,
+          -150.2473521748609,
+          77.7542525462801,
+          -0.9071873677212388,
+          -0.26608269305918597
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "green_epsilon_hat2",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481797439914,
+        "total_flux_mean_hat": 0.00021738895957227683,
+        "total_flux_minimum_hat": -0.0001521538059691306,
+        "value": 0.0,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 1.051328988172888e-05,
+          "pf_current_l2_relative": 5.7471987251851336e-08,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5722265270305797,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751452993034888e-07,
+        "fit_relative_residual": 8.264979611537236e-05,
+        "green_epsilon_hat2": 1e-14,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915266401603902e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0030601146794507024,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.002755328850508746,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096302010705,
+          43.300685003093086,
+          53.52091323749481,
+          -150.24735210684085,
+          77.7542525233778,
+          -0.907187367224342,
+          -0.26608269272032103
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "green_epsilon_hat2",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481797334034,
+        "total_flux_mean_hat": 0.0002173889595605327,
+        "total_flux_minimum_hat": -0.00015215380598505932,
+        "value": 1e-14,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5430817909073085,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "green_epsilon_hat2",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 1e-12,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0010458676091869654,
+          "pf_current_l2_relative": 5.717343531712161e-06,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5485809540841728,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.77516419518119e-07,
+        "fit_relative_residual": 8.265019513206765e-05,
+        "green_epsilon_hat2": 1e-10,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.9161509612061167e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0030601653433383435,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553630375988787,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.13308141339725,
+          43.30078993564664,
+          53.520235092751435,
+          -150.24659146097628,
+          77.75399522699628,
+          -0.9071818941706553,
+          -0.26607891306761644
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "green_epsilon_hat2",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481434230835,
+        "total_flux_mean_hat": 0.0002173889535075528,
+        "total_flux_minimum_hat": -0.00015215383269646883,
+        "value": 1e-10,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0736113779564781,
+          "pf_current_l2_relative": 0.00040240421629182845,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5588515299605206,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7768090901685522e-07,
+        "fit_relative_residual": 8.268608748797787e-05,
+        "green_epsilon_hat2": 1e-08,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 6.002895329068874e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0030648584050183333,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027584706887090146,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.132050520916271,
+          43.3079473326148,
+          53.4736833502204,
+          -150.19431330540732,
+          77.73629822087864,
+          -0.906807061623141,
+          -0.26581913661014056
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "green_epsilon_hat2",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425432415228734,
+        "total_flux_mean_hat": 0.000217387878681065,
+        "total_flux_minimum_hat": -0.00015215544231244997,
+        "value": 1e-08,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      }
+    ]
+  },
+  "input_sha256": "5f1cd99c28ac94e69ba7822462a0721070b5a8cac9dd1358b31af47d8444b592",
+  "integration_grid": {
+    "all_success": true,
+    "comparison_values": [
+      "100x100"
+    ],
+    "converged": true,
+    "convergence_criteria": {
+      "pf_current_l2_relative": 0.05,
+      "plasma_current_relative": 0.0005
+    },
+    "observed_change": {
+      "pf_current_l2_relative": 0.031945783873505565,
+      "plasma_current_relative": 0.00010654427540352883
+    },
+    "reference_value": "200x200",
+    "rows": [
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 12.357158961453523,
+          "pf_current_l2_relative": 0.06939166620887992,
+          "plasma_current_absolute": 5.754160800940447e-07,
+          "plasma_current_relative": 0.00041310301706764515
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 0.9357740649720654,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7276383822443977e-07,
+        "fit_relative_residual": 8.419429688250068e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 50,
+        "integration_NZ": 50,
+        "interior_maximum_error_hat": 6.26164592866128e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.002983655075425374,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0026679671876482613,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.205223322413765,
+          42.49917354007631,
+          57.89333232800546,
+          -154.96926293171617,
+          79.30781048580506,
+          -0.9433850533117543,
+          -0.2900573900868366
+        ],
+        "plasma_area_hat2": 0.007905240708940034,
+        "plasma_current_hat": -0.001393487247561153,
+        "scan": "integration_grid",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007418087985903403,
+        "total_flux_mean_hat": 0.00021726894252917714,
+        "total_flux_minimum_hat": -0.00015183918089667272,
+        "value": "50x50",
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 5.688855031739101,
+          "pf_current_l2_relative": 0.031945783873505565,
+          "plasma_current_absolute": 1.4840678178615167e-07,
+          "plasma_current_relative": 0.00010654427540352883
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5784721779637039,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "integration_grid",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": "100x100",
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 5.271678417106159,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.8140605327371818e-07,
+        "fit_relative_residual": 8.520100812984697e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 200,
+        "integration_NZ": 200,
+        "interior_maximum_error_hat": 5.921026897015742e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003119616519641663,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0028089477783175983,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.056813297811722,
+          43.89062243409178,
+          49.85245998033583,
+          -146.1650802144736,
+          76.38109910920674,
+          -0.8773946603967993,
+          -0.24571334207897877
+        ],
+        "plasma_area_hat2": 0.007903555508801903,
+        "plasma_current_hat": -0.0013929118314810589,
+        "scan": "integration_grid",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.000742776511740751,
+        "total_flux_mean_hat": 0.00021746858558614485,
+        "total_flux_minimum_hat": -0.00015235086215603075,
+        "value": "200x200",
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      }
+    ]
+  },
+  "matching_point_count": {
+    "all_success": true,
+    "comparison_values": [
+      100
+    ],
+    "converged": true,
+    "convergence_criteria": {
+      "pf_current_l2_relative": 0.01
+    },
+    "observed_change": {
+      "pf_current_l2_relative": 0.007579490256863133
+    },
+    "reference_value": 200,
+    "rows": [
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 90.22559690992263,
+          "pf_current_l2_relative": 0.4899300893054705,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1309794333.1598923,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.4541207950096577,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 7.499722727523014e-08,
+        "fit_relative_residual": 4.806478469342215e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 2.958242277984087e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.005971391917882946,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.005507131052465875,
+        "matching_point_count": 14,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -8.211628079175119,
+          47.75354565588123,
+          -0.3936149423249038,
+          -83.97930561497891,
+          53.90477145312338,
+          -0.4887286073846262,
+          0.04294802408738363
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "matching_point_count",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007356627940721176,
+        "total_flux_mean_hat": 0.00021744824140522426,
+        "total_flux_minimum_hat": -0.00015117590958973998,
+        "value": 14,
+        "warnings": [
+          "condition number 1.30979e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 17.897297441379635,
+          "pf_current_l2_relative": 0.09718333637111554,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1061434992.5053046,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.4563338980078697,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.0917696215367954e-07,
+        "fit_relative_residual": 6.236202779632898e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 4.642806195845773e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0037194818207607334,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.003395072099642399,
+        "matching_point_count": 28,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -9.87008899373159,
+          44.765292991684696,
+          43.02386332359283,
+          -138.27853633033428,
+          73.67352531756931,
+          -0.8265411059967214,
+          -0.20622675049918016
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "matching_point_count",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007408890898901385,
+        "total_flux_mean_hat": 0.00021742450302448168,
+        "total_flux_minimum_hat": -0.00015312360756419813,
+        "value": 28,
+        "warnings": [
+          "condition number 1.06143e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 5.84206750149524,
+          "pf_current_l2_relative": 0.031722756631841986,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1057010938.5740762,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.4999586780322716,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7530186542582139e-07,
+        "fit_relative_residual": 8.150798033699285e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.715095830708273e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003165210727859776,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0028531214174218407,
+        "matching_point_count": 50,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.037798930619267,
+          43.52753796797465,
+          50.821169525832296,
+          -146.93128020534022,
+          76.56002252401382,
+          -0.885939751143269,
+          -0.2506976827753249
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "matching_point_count",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007420818012598071,
+        "total_flux_mean_hat": 0.00021740494819349712,
+        "total_flux_minimum_hat": -0.00015205897379993977,
+        "value": 50,
+        "warnings": [
+          "condition number 1.05701e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 1.3958400343768864,
+          "pf_current_l2_relative": 0.007579490256863133,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1048061072.5473027,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.5602583880536258,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 1.7751453542877178e-07,
+        "fit_relative_residual": 8.264979984095203e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 5.915275969839862e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.003060115079203727,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0027553291229830273,
+        "matching_point_count": 100,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "matching_point_count",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.0007425481793852592,
+        "total_flux_mean_hat": 0.00021738895951221358,
+        "total_flux_minimum_hat": -0.00015215380623695402,
+        "value": 100,
+        "warnings": [
+          "condition number 1.04806e+09 exceeds warning threshold"
+        ]
+      },
+      {
+        "canonical_curve_points": 720,
+        "change_from_reference": {
+          "coefficient_maximum_absolute": 0.0,
+          "lcfs_area_absolute": 0.0,
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_absolute": 0.0,
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_absolute": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "coefficients_hat": [
+          0.019709223637670525,
+          -0.27100211352876297,
+          -0.5368326674931563,
+          -0.14870711010890758
+        ],
+        "condition_number": 1045139008.4214019,
+        "contour_ray_maximum_distance_hat": 2.8202162746360512e-05,
+        "elapsed_time_s": 1.6303639709949493,
+        "errors": [],
+        "eta": 1e-06,
+        "fit_maximum_error_hat": 2.7011507667000414e-07,
+        "fit_relative_residual": 8.625111196294077e-05,
+        "green_epsilon_hat2": 1e-12,
+        "integration_NR": 100,
+        "integration_NZ": 100,
+        "interior_maximum_error_hat": 6.12869565176687e-08,
+        "lcfs_area_hat2": 0.00790329920824508,
+        "lcfs_maximum_relative_to_span": 0.0029825924226448376,
+        "lcfs_perimeter_hat": 0.36146792734205435,
+        "matching_area_hat2": 0.007902979309491978,
+        "matching_maximum_relative_to_span": 0.0026801062400215177,
+        "matching_point_count": 200,
+        "matrix_rank": 7,
+        "pf_currents_hat": [
+          -10.159868057428518,
+          43.20597440684896,
+          54.38857090214822,
+          -151.2751914021802,
+          78.11383906910226,
+          -0.9136734142992466,
+          -0.27110892545641363
+        ],
+        "plasma_area_hat2": 0.007904000813574098,
+        "plasma_current_hat": -0.001393060238262845,
+        "scan": "matching_point_count",
+        "status": "success_with_warnings",
+        "success": true,
+        "total_flux_maximum_hat": 0.000742814060650708,
+        "total_flux_mean_hat": 0.00021739572946214756,
+        "total_flux_minimum_hat": -0.00015208910849112662,
+        "value": 200,
+        "warnings": [
+          "condition number 1.04514e+09 exceeds warning threshold"
+        ]
+      }
+    ]
+  },
+  "model": "solovev_fixed_boundary_green_pf",
+  "scan_order": [
+    "integration_grid",
+    "eta",
+    "matching_point_count",
+    "canonical_curve_points",
+    "green_epsilon_hat2"
+  ],
+  "solver_version": "0.1.0+source",
+  "success": true
+}

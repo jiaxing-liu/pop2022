@@ -112,3 +112,22 @@ command records otherwise.
 - The four-case regression passes in 15.71 seconds with reduced presentation
   grids; the scientific integration, matching, and holdout surfaces remain at
   their canonical resolutions.
+
+## 2026-07-14 - Stage 2 convergence freeze
+
+- Added a cached but independently re-solved convergence runner. Every variant
+  rebuilds its source quadrature/matching RHS as required, solves fresh PF
+  currents, and validates on dense matching and LCFS curves; no previous current
+  vector can leak into a failed row.
+- Generated the 50/100/200 source-grid, 1e-2 through 1e-6 eta,
+  14/28/50/100/200 matching-row, 128/256/512/720 resampling, and zero through
+  1e-8 Green-epsilon-squared scans in 42.28 seconds.
+- Added explicit series convergence gates in addition to per-row success. The
+  largest accepted sensitivities are 3.195% in PF-current L2 norm for 100 versus
+  200 source grids and 0.758% for 100 versus 200 matching rows. Plasma-current
+  change for 100 versus 200 is 1.07e-4 relative.
+- Frozen the complete result, including solver/Git provenance, at
+  `reference/expected_outputs/symmetric_baseline_convergence.json`; interpretation
+  and limitations are in `docs/CONVERGENCE_REPORT.md`.
+- Stage 2 is complete. The active milestone is now Stage 2.5 normalization,
+  profiles, CURRENT, QPSI, and GEQDSK I/O/validation.

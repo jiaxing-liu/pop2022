@@ -8,29 +8,30 @@ commands are recorded in `docs/WORK_LOG.md`.
 - [x] Inspect Git state.
 - [x] Create branch `codex/solovev-stage-1-2-2.5` in the actual repository root.
 - [x] Render and visually inspect all 8 paper pages and both GEQDSK pages.
-- [ ] Generate a path-complete source manifest and duplicate-content map.
-- [ ] Freeze original-source checksums.
+- [x] Generate a path-complete source manifest and duplicate-content map.
+- [x] Freeze original-source checksums.
 
 ## Milestone 1 - analysis and specifications
 
-- [ ] Read and map all unique Mathematica content.
-- [ ] Read and map all unique MATLAB content.
-- [ ] Read, compile where possible, and map all unique Fortran content.
-- [ ] Inspect all unique input, output, figure, and log formats.
-- [ ] Complete every stage-1 document required by the task specification.
-- [ ] Resolve or explicitly register all sign, normalization, and `2*pi` issues.
+- [x] Read and map all unique Mathematica content.
+- [x] Read and map all unique MATLAB content.
+- [x] Read, compile where possible, and map all unique Fortran content.
+- [x] Inspect all unique input, output, figure, and log formats.
+- [x] Complete every stage-1 document required by the task specification.
+- [x] Resolve or explicitly register all sign issues; isolate `2*pi` for the
+      formal Stage 2.5 SI derivation.
 
 ## Milestone 2 - forward reference solver
 
-- [ ] Implement independent SymPy and NumPy Solov'ev basis/constraint paths.
-- [ ] Reproduce coefficients and constraint diagnostics.
-- [ ] Extract and validate LCFS and matching surfaces using contour and ray roots.
-- [ ] Implement Green function with explicit SciPy `m = k^2` handling.
-- [ ] Integrate plasma current and cross-check total current.
-- [ ] Build PF responses, solve currents, and reject invalid systems.
-- [ ] Compute and export plasma, coil, and total two-dimensional flux.
-- [ ] Provide the reference CLI and complete standard output set.
-- [ ] Add unit, regression, and convergence tests and reproduce paper cases.
+- [x] Implement independent SymPy and NumPy Solov'ev basis/constraint paths.
+- [x] Reproduce coefficients and constraint diagnostics.
+- [x] Extract and validate LCFS and matching surfaces using contour and ray roots.
+- [x] Implement Green function with explicit SciPy `m = k^2` handling.
+- [x] Integrate plasma current and cross-check total current.
+- [x] Build PF responses, solve currents, and reject invalid systems.
+- [x] Compute and export plasma, coil, and total two-dimensional flux.
+- [x] Provide the reference CLI and complete standard output set.
+- [x] Add unit, regression, and convergence tests and reproduce paper cases.
 
 ## Milestone 2.5 - GEQDSK
 
@@ -49,4 +50,3 @@ commands are recorded in `docs/WORK_LOG.md`.
 - [ ] Run the complete test suite and canonical reproductions.
 - [ ] Finish `docs/STAGE_1_2_2_5_REPORT.md` and `HANDOFF.md`.
 - [ ] Stop; request independent read-only review.
-

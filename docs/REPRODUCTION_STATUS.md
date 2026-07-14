@@ -76,9 +76,13 @@ python -m solver.reference.cli \
   --output output/symmetric_baseline
 ```
 
-## Remaining Stage 2 work
+## Stage 2 convergence
 
-The convergence matrix (source grid, eta, matching-point count, contour grid,
-and Green epsilon) and its durable JSON/CSV report remain to be generated before
-Stage 2 is declared complete. No web, inverse-boundary, or free-boundary work has
-been started.
+The required 50/100/200 source grids, eta, 14/28/50/100/200 matching rows,
+128/256/512/720 curve resampling, and Green-epsilon scans now pass their declared
+gates. Full data are frozen in
+`reference/expected_outputs/symmetric_baseline_convergence.json` and interpreted
+in `docs/CONVERGENCE_REPORT.md`.
+
+Stage 2 implementation and verification are complete. Stage 2.5 SI/GEQDSK work
+is next. No web, inverse-boundary, or free-boundary work has been started.
