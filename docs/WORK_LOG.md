@@ -155,3 +155,14 @@ command records otherwise.
   fatal; pressure is never clipped and can be retained only under the explicit
   `warn_experimental` policy, which clears production-ready status.
 - Stage 2.5 unit/profile checkpoint: `23 passed` in the focused GEQDSK suite.
+- Added a strict GEQDSK data model, `6a8,3i4`/`5e16.9` writer, flexible E/D
+  reader, repeated-scalar checks, and paired boundary/limiter handling. The
+  writer emits no private records and permits `LIMITR=0` without inventing a
+  rectangle.
+- Froze internal `PSIRZ` order as `(NH,NW)=(Z,R)` and file order as R-fastest.
+  A non-square manufactured `1000*j+i` field passes production round-trip and a
+  separate fixed-width parser.
+- Recorded the supplied format note's `character*10` versus `6a8` conflict and
+  `PSIZR` prose typo as D-018/D-019. The executable format/read loop resolves both.
+- Stage 2.5 format checkpoint: all `32` GEQDSK unit/profile/format/reader tests
+  pass. External third-party compatibility remains distinct from self round-trip.
