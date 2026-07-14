@@ -148,3 +148,10 @@ command records otherwise.
 - Added non-unit-scale inverse, current-integral, Grad-Shafranov source, magnetic
   field, and exact-one-`2*pi` tests. Profile integration constants remain explicit
   physical configuration inputs.
+- Added the GEQDSK profile layer with mandatory axis/boundary/explicit reference
+  surfaces, signed F branch validation, axis-to-boundary arrays for either flux
+  ordering, and independent reconstruction/finite-difference diagnostics.
+- `PRES/PPRIME` and `FPOL/FFPRIM` use the frozen minus signs. Negative `F^2` is
+  fatal; pressure is never clipped and can be retained only under the explicit
+  `warn_experimental` policy, which clears production-ready status.
+- Stage 2.5 unit/profile checkpoint: `23 passed` in the focused GEQDSK suite.
