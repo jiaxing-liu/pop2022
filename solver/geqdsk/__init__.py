@@ -7,6 +7,7 @@ from solver.geqdsk.profiles import (
     build_solovev_profiles,
 )
 from solver.geqdsk.current import PlasmaCurrentDiagnostics, compute_plasma_current
+from solver.geqdsk.q_profile import QProfileResult, QProfileSettings, build_q_profile
 
 __all__ = [
     "FProfileConfig",
@@ -15,4 +16,7 @@ __all__ = [
     "build_solovev_profiles",
     "PlasmaCurrentDiagnostics",
     "compute_plasma_current",
+    "QProfileResult",
+    "QProfileSettings",
+    "build_q_profile",
 ]

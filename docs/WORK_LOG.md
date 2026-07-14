@@ -176,3 +176,15 @@ command records otherwise.
 - On the canonical symmetric baseline, the source and Ampere currents are
   `-1.393060238262845e-3` and `-1.3928294597851752e-3` normalized, a relative
   difference of `1.65663e-4`, below the explicit `5e-3` current gate.
+- Derived signed Q as `d(Phi_t)/d(Phi_p)` with `Phi_p=2*pi*psi`, yielding an
+  explicit `sign(psi_boundary-psi_axis)` factor for decreasing-flux cases. The
+  SI scales cancel; a circular manufactured solution and Hessian axis limit
+  independently protect the sign and single `2*pi` factor.
+- Implemented ray-root/arclength Q on all strictly interior profile levels,
+  field-line-increment validation on every level, and marching-contour validation
+  at configured levels. Exact X-point integration is forbidden; the boundary
+  uses an explicit hold or linear extrapolation and carries a warning.
+- Symmetric-case 192-to-384 ray refinement changes QPSI by `6.74914e-4`
+  maximum relative, versus `2.64241e-3` for 96-to-192. At 384 rays/768 contour
+  points, refining the marching grid from `101x103` to `301x303` reduces the
+  independent q difference from `4.92870e-4` to `1.95098e-5`.
