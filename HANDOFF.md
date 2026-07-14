@@ -8,8 +8,12 @@ the frozen scientific foundation.
 
 ## Branch and accepted refs
 
-- Delivery branch: `codex/delivery-workflow-roadmap` (to be fast-forwarded into
-  `main` after this acceptance evidence commit).
+- Current branch: `main`.
+- Accepted delivery branch: `codex/delivery-workflow-roadmap`, fast-forwarded
+  without conflict.
+- Workflow acceptance commit and local tag:
+  `2a62aa0bec71d38fbc9c29c4df74fe13d9906852`
+  (`workflow-bootstrap-pass`).
 - Acceptance-tested content ref:
   `614493b2f93043b33b119cebae6effc0a72ade84`.
 - Workflow implementation: `684fe18388c9e3a12b8e9a56a13de9f8ce91d641`.
@@ -17,7 +21,7 @@ the frozen scientific foundation.
 - Frozen external-validation base:
   `9737a05b8d4d2defe0722f25dca89c180b19d96e`.
 - Local tags: `stage-2.5-review-candidate`,
-  `stage-2.5-external-validation-pass`.
+  `stage-2.5-external-validation-pass`, and `workflow-bootstrap-pass`.
 
 ## Completed
 

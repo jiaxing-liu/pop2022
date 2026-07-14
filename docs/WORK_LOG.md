@@ -313,3 +313,5 @@ command records otherwise.
   role-separated review in the same context. High/critical tasks are now blocked
   unless reviewed from a fresh or detached context. Work stops after merge; M2
   scientific qualification remains planned and unstarted.
+- Fast-forwarded the accepted workflow branch into `main` at `2a62aa0` and added
+  the local annotated tag `workflow-bootstrap-pass`. No remote push was required.
