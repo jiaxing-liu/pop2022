@@ -5,7 +5,7 @@
     "title": "Gated Codex delivery workflow",
     "kind": "process",
     "risk": "medium",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "9737a05b8d4d2defe0722f25dca89c180b19d96e",
     "goal": "Make every future material change pass specification, implementation, adversarial review, fix, and acceptance gates.",
@@ -79,8 +79,19 @@
     "acceptance": "workflow/tasks/OFL-WF-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "684fe18388c9e3a12b8e9a56a13de9f8ce91d641",
+    "tests": [
+      {
+        "command": "python -m pytest tests/workflow -q",
+        "outcome": "passed",
+        "evidence": "9 passed in 0.11s"
+      },
+      {
+        "command": "skill-creator quick_validate.py .agents/skills/openfusionlab-delivery",
+        "outcome": "passed",
+        "evidence": "Skill is valid!"
+      }
+    ]
   },
   "review": {
     "mode": "",

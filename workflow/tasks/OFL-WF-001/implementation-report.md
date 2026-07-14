@@ -21,7 +21,7 @@ repository skill, and a dependency-ordered future roadmap.
 ## Commits
 
 - Base ref: `9737a05b8d4d2defe0722f25dca89c180b19d96e`.
-- Implementation commit: pending the immutable implementation checkpoint.
+- Implementation commit: `684fe18388c9e3a12b8e9a56a13de9f8ce91d641`.
 
 ## Files changed
 
@@ -39,9 +39,15 @@ repository skill, and a dependency-ordered future roadmap.
 
 ## Tests and reproducibility
 
-Results will be frozen after the implementation commit, then independently
-re-run during fix/acceptance. The targeted gate suite and official skill
-validator already pass during development.
+| Command | Environment | Result | Evidence |
+|---|---|---|---|
+| `python scripts/workflow_gate.py validate ... --gate spec` | project Python 3.14.4 | passed | `spec: PASS` |
+| `python -m pytest tests/workflow -q` | project Python 3.14.4, pytest 9.0.2 | passed | `9 passed in 0.11s` |
+| skill-creator `quick_validate.py` | project Python 3.14.4 | passed | `Skill is valid!` |
+| `git diff --check` | Git 2.43.0 | passed | exit status zero |
+
+These results are frozen against the implementation commit and will be repeated
+during fix/acceptance.
 
 ## Baseline/integrity checks
 
