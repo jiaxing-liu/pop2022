@@ -5,7 +5,7 @@
     "title": "Gated Codex delivery workflow",
     "kind": "process",
     "risk": "medium",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "9737a05b8d4d2defe0722f25dca89c180b19d96e",
     "goal": "Make every future material change pass specification, implementation, adversarial review, fix, and acceptance gates.",
@@ -107,7 +107,7 @@
       {
         "id": "OFL-WF-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Git evidence is not tied to repository commits or the reviewed implementation.",
         "evidence": "Fake 1234567 and mismatched reviewed_ref=deadbeef both pass structural validation.",
         "required_action": "Verify commit objects, equality, and ancestry at each evidence gate."
@@ -115,7 +115,7 @@
       {
         "id": "OFL-WF-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The status command returns success for a partial workflow.",
         "evidence": "It returns zero when any gate passes rather than when acceptance passes.",
         "required_action": "Return zero only for an accepted manifest and add CLI regressions."
@@ -123,7 +123,7 @@
       {
         "id": "OFL-WF-001-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Accepted review limitations need not appear in acceptance evidence.",
         "evidence": "An accepted_limitation passes with decision=pass and limitations=[].",
         "required_action": "Require exact accepted-finding IDs and pass_with_limitations disclosure."
@@ -139,12 +139,24 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "54d1907258a7539eb35a0b9616003a3cd11249f4",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/workflow -q",
+        "outcome": "passed",
+        "evidence": "13 passed in 0.72s"
+      },
+      {
+        "command": "skill-creator quick_validate.py .agents/skills/openfusionlab-delivery",
+        "outcome": "passed",
+        "evidence": "Skill is valid!"
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
     "accepted_ref": "",
+    "accepted_finding_ids": [],
     "limitations": []
   }
 }
