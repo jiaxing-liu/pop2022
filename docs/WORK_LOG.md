@@ -91,3 +91,24 @@ command records otherwise.
 - Stage 1 is complete. No decision requiring the project owner has survived the
   available source/data cross-check at this checkpoint; unresolved production
   compatibility questions are recorded as validation work rather than guessed.
+
+## 2026-07-14 - Stage 2 forward solver and paper cases
+
+- Added independent NumPy/SymPy coefficient solvers, physical contour screening,
+  ray-root LCFS/matching geometry, explicit filament/current groups, a SciPy
+  (m=k^2) ring Green kernel, plasma quadrature, diagnosed PF least squares, and
+  component-preserving total flux on `(NZ,NR)` arrays.
+- Identified the archived Green-response bias: unsuffixed constants inside the
+  original REAL*8 Carlson functions were evaluated in default REAL. Preserving
+  that behavior in a test-only translation reproduces all archived matrices;
+  production keeps the higher-accuracy SciPy values.
+- Added a versioned normalized input model and an atomic generated-output CLI.
+  The canonical baseline emits JSON, diagnostics, coefficients/currents and
+  geometry CSVs, non-square flux CSV/NPZ, and a two-panel PNG.
+- Reproduced symmetric baseline, symmetric high elongation, asymmetric, and
+  nonunit-triangularity cases with full-rank PF systems. Detailed values and
+  distinctions from the old square matching systems are frozen in
+  `docs/REPRODUCTION_STATUS.md`.
+- The four-case regression passes in 15.71 seconds with reduced presentation
+  grids; the scientific integration, matching, and holdout surfaces remain at
+  their canonical resolutions.

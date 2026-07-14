@@ -1,0 +1,85 @@
+{
+  "format_version": "1.0.0",
+  "model": "solovev_fixed_boundary_green_pf",
+  "case_id": "asymmetric_baseline",
+  "source": {"a_hat": 1.2, "b_hat": -1.0},
+  "shape": {
+    "family": "up_down_asymmetric_7term",
+    "basis_indices": [1, 2, 3, 4, 5, 6, 7],
+    "magnetic_axis": {"R_hat": 1.0, "Z_hat": 0.0},
+    "x_points": [
+      {"R_hat": 0.95, "Z_hat": -0.06},
+      {"R_hat": 0.94, "Z_hat": 0.07}
+    ],
+    "limiting_x_point_index": 0,
+    "inner_midplane_R_hat": 0.952605,
+    "outer_midplane_R_hat": 1.044343,
+    "flux_gauge": "axis_zero"
+  },
+  "coils": {
+    "filaments": [
+      {"id": "PF1U", "R_hat": 0.668729, "Z_hat": 0.4780712},
+      {"id": "PF2U", "R_hat": 0.813997, "Z_hat": 0.742514},
+      {"id": "PF3U", "R_hat": 0.977938, "Z_hat": 0.746766},
+      {"id": "PF4U", "R_hat": 1.03905, "Z_hat": 0.685809},
+      {"id": "PF5U", "R_hat": 1.09054, "Z_hat": 0.653204},
+      {"id": "PF6U", "R_hat": 1.31997, "Z_hat": 0.3766535},
+      {"id": "PF7U", "R_hat": 1.43581, "Z_hat": 0.2227845},
+      {"id": "PF1L", "R_hat": 0.668729, "Z_hat": -0.4780712},
+      {"id": "PF2L", "R_hat": 0.813997, "Z_hat": -0.742514},
+      {"id": "PF3L", "R_hat": 0.977938, "Z_hat": -0.746766},
+      {"id": "PF4L", "R_hat": 1.03905, "Z_hat": -0.685809},
+      {"id": "PF5L", "R_hat": 1.09054, "Z_hat": -0.653204},
+      {"id": "PF6L", "R_hat": 1.31997, "Z_hat": -0.3766535},
+      {"id": "PF7L", "R_hat": 1.43581, "Z_hat": -0.2227845}
+    ],
+    "current_groups": [
+      {"id": "PF1U", "members": [{"filament_id": "PF1U"}]},
+      {"id": "PF2U", "members": [{"filament_id": "PF2U"}]},
+      {"id": "PF3U", "members": [{"filament_id": "PF3U"}]},
+      {"id": "PF4U", "members": [{"filament_id": "PF4U"}]},
+      {"id": "PF5U", "members": [{"filament_id": "PF5U"}]},
+      {"id": "PF6U", "members": [{"filament_id": "PF6U"}]},
+      {"id": "PF7U", "members": [{"filament_id": "PF7U"}]},
+      {"id": "PF1L", "members": [{"filament_id": "PF1L"}]},
+      {"id": "PF2L", "members": [{"filament_id": "PF2L"}]},
+      {"id": "PF3L", "members": [{"filament_id": "PF3L"}]},
+      {"id": "PF4L", "members": [{"filament_id": "PF4L"}]},
+      {"id": "PF5L", "members": [{"filament_id": "PF5L"}]},
+      {"id": "PF6L", "members": [{"filament_id": "PF6L"}]},
+      {"id": "PF7L", "members": [{"filament_id": "PF7L"}]}
+    ]
+  },
+  "geometry": {
+    "contour_grid": {"R_min_hat": 0.89, "R_max_hat": 1.1, "Z_min_hat": -0.1, "Z_max_hat": 0.11, "NR": 319, "NZ": 321},
+    "matching_eta": 1e-6,
+    "matching_point_count": 140,
+    "matching_point_mode": "arclength_full",
+    "canonical_curve_points": 720,
+    "ray_count": 720,
+    "lcfs_guide_eta": 1e-6
+  },
+  "integration": {
+    "grid": {"R_min_hat": 0.950009, "R_max_hat": 1.044547, "Z_min_hat": -0.065, "Z_max_hat": 0.075, "NR": 100, "NZ": 100},
+    "quadrature": "nested_midpoint",
+    "green_epsilon_hat2": 1e-12,
+    "chunk_size": 128
+  },
+  "output_grid": {"R_min_hat": 0.9, "R_max_hat": 1.1, "Z_min_hat": -0.1, "Z_max_hat": 0.11, "NR": 101, "NZ": 107},
+  "solver": {
+    "sympy_digits": 80,
+    "coefficient_condition_warning": 1e9,
+    "coefficient_condition_failure": 1e13,
+    "coefficient_relative_residual_failure": 1e-8,
+    "coefficient_agreement_absolute_failure": 1e-10,
+    "pf_condition_warning": 1e9,
+    "pf_condition_failure": 1e13,
+    "pf_relative_residual_failure": 5e-3,
+    "critical_gradient_failure": 1e-9,
+    "surface_max_relative_failure": 5e-2
+  },
+  "validation": {
+    "reference_artifacts": ["up-down-asymm-reply-ZhipengChen/build/A.dat", "up-down-asymm-reply-ZhipengChen/build/B.dat", "up-down-asymm-reply-ZhipengChen/build/current_coil.txt"],
+    "notes": "The lower saddle defines the LCFS; the upper stationary saddle is at a different flux and is not a second point on this separatrix."
+  }
+}

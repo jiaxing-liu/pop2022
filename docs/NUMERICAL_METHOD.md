@@ -151,6 +151,15 @@ change alone.
 Marching and ray curves are compared by area, perimeter, bidirectional nearest
 distance/Hausdorff-like maximum, midplane crossings, and direct flux residual.
 
+Near a separatrix, the contour level displacement can be smaller than the
+bilinear interpolation error of a grid cell. In the high-order triangularity
+case, a grid that misses the target X coordinates can therefore merge the closed
+plasma branch with open separatrix legs even though the analytic topology is
+unchanged. Reference grids are chosen so the prescribed X coordinates are grid
+nodes and are refined until direct contour-flux error passes independently. The
+ray-root curve remains the exported LCFS; grid alignment is not used as a
+substitute for its analytic flux check.
+
 ## Arc-length resampling
 
 After canonical orientation/start normalization, append the first point

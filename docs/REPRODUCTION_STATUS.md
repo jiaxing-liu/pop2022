@@ -1,0 +1,84 @@
+# Reproduction status
+
+## Scope and status
+
+The normalized Stage 2 forward pipeline now runs without Mathematica or MATLAB:
+
+```text
+target constraints -> dual coefficient solve -> analytic flux -> LCFS
+-> interior matching surface -> plasma Green integral -> PF least squares
+-> plasma/coil/total flux on one non-square grid
+```
+
+All four primary POP cases pass the frozen numerical success gates. The PF
+currents below are the new 100/140-point full-surface arc-length least-squares
+references, not a claim that the old square systems used the same matching
+points. Exact reproduction of all four archived square response matrices and
+currents is tested separately.
+
+| Case | psi boundary hat | plasma current hat | PF rank / condition | fit relative residual | holdout max / span | LCFS max / span |
+|---|---:|---:|---:|---:|---:|---:|
+| symmetric baseline, X=(0.95,+/-0.06) | 1.0281793155e-4 | -1.3930602383e-3 | 7 / 1.04806e9 | 8.26498e-5 | 2.75533e-3 | 3.06012e-3 |
+| symmetric high elongation, X=(0.95,+/-0.08) | 1.3260096981e-4 | -1.8212640923e-3 | 7 / 4.08350e8 | 6.29308e-5 | 1.99420e-3 | 2.04008e-3 |
+| asymmetric, lower limiting X=(0.95,-0.06) | 9.1549135213e-5 | -1.2113219988e-3 | 14 / 1.15999e10 | 4.86134e-5 | 2.03987e-3 | 3.09491e-3 |
+| nonunit triangularity, X=(0.98,+/-0.06) | 8.7725212098e-5 | -1.2025663529e-3 | 7 / 2.15700e9 | 2.55662e-4 | 7.42392e-3 | 7.68632e-3 |
+
+The condition-number warnings are retained in successful results. None of the
+systems is rank deficient, nonfinite, or above the configured fatal threshold.
+
+## Coefficient and topology reproduction
+
+- NumPy and 80/100-digit SymPy independently reproduce the four active
+  coefficient sets. Maximum disagreement is about 2.2e-15 for the first three
+  cases and 4.8e-9 for the high-condition triangularity system.
+- All target axes are stationary minima and every supplied X point is a
+  stationary saddle by direct Hessian classification.
+- The asymmetric saddles are deliberately unequal in flux: the lower value is
+  9.1549135213e-5 and the upper value is 1.5629511545e-4. Only the lower saddle
+  lies on the reproduced LCFS.
+- Ray-root LCFS points satisfy the analytic flux level to 1.4e-14 or better in
+  the four regression configurations. The contour engine is an independently
+  screened guide/validation method, not the exported geometry authority.
+- The triangularity contour grid includes the target X coordinates exactly.
+  Misaligned grids were shown to create a false branch merge when the requested
+  level displacement was smaller than cell interpolation error.
+
+## Legacy matching reproduction
+
+For each archived square `A.dat`, the stored current solves the RHS reconstructed
+from `(1-eta) psi_X - B.dat[:,3]` to roundoff. The high-accuracy SciPy response
+differs from archived `A.dat` by at most 7.21e-8 relative. A test-only literal
+translation of the original Carlson routines, including default-REAL parameter
+evaluation before REAL*8 promotion, reproduces the archived matrices within
+5e-13 relative. This closes the apparent Green-kernel discrepancy without
+degrading the production implementation.
+
+## Commands
+
+Fast analytic, geometry, Green, PF, I/O, and output tests:
+
+```bash
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -m "not slow" -q
+```
+
+Full four-case paper regression:
+
+```bash
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest \
+  tests/regression/test_paper_cases.py -q
+```
+
+Canonical baseline output:
+
+```bash
+python -m solver.reference.cli \
+  --case reference/inputs/symmetric_baseline.json \
+  --output output/symmetric_baseline
+```
+
+## Remaining Stage 2 work
+
+The convergence matrix (source grid, eta, matching-point count, contour grid,
+and Green epsilon) and its durable JSON/CSV report remain to be generated before
+Stage 2 is declared complete. No web, inverse-boundary, or free-boundary work has
+been started.
