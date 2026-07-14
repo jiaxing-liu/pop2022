@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from solver.reference.forward_solver import solve_forward_equilibrium
+from solver.reference.io import case_from_mapping
+from solver.reference.output import write_forward_outputs
+from tests.regression.test_forward_pipeline import minimal_case_mapping
+
+
+def _small_successful_result():
+    mapping = minimal_case_mapping()
+    mapping["geometry"]["contour_grid"].update(NR=301, NZ=303)
+    mapping["geometry"]["matching_point_count"] = 12
+    mapping["integration"]["grid"].update(
+        R_min_hat=0.95,
+        R_max_hat=1.05,
+        Z_min_hat=-0.065,
+        Z_max_hat=0.065,
+        NR=20,
+        NZ=18,
+    )
+    mapping["solver"]["pf_relative_residual_failure"] = 0.1
+    mapping["solver"]["surface_max_relative_failure"] = 1.0
+    return solve_forward_equilibrium(case_from_mapping(mapping))
+
+
+def test_output_bundle_contains_consistent_non_square_machine_data(tmp_path: Path) -> None:
+    result = _small_successful_result()
+    assert result.success, result.errors
+    output = write_forward_outputs(result, tmp_path / "case-output")
+    required = {
+        "result.json",
+        "input.json",
+        "diagnostics.json",
+        "coefficients.csv",
+        "coil_currents.csv",
+        "magnetic_axis.csv",
+        "x_points.csv",
+        "lcfs_raw.csv",
+        "lcfs.csv",
+        "matching_surface_raw.csv",
+        "matching_surface.csv",
+        "matching_points.csv",
+        "flux_grid.npz",
+        "flux_grid.csv",
+        "equilibrium.png",
+        "convergence_summary.json",
+    }
+    assert required <= {path.name for path in output.iterdir()}
+    metadata = json.loads((output / "result.json").read_text())
+    diagnostics = json.loads((output / "diagnostics.json").read_text())
+    assert metadata["success"] is True
+    assert metadata["flux_grid"]["axis_order"] == ["Z", "R"]
+    assert diagnostics["number_of_matching_points"] == 12
+    with np.load(output / "flux_grid.npz") as fields:
+        assert fields["psi_total_hat"].shape == (13, 17)
+        np.testing.assert_array_equal(
+            fields["psi_total_hat"],
+            fields["psi_plasma_hat"] + fields["psi_coils_hat"],
+        )
+    with (output / "flux_grid.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 13 * 17
+    assert rows[0]["z_index"] == "0" and rows[0]["r_index"] == "0"
+    assert rows[1]["z_index"] == "0" and rows[1]["r_index"] == "1"
+    assert (output / "equilibrium.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    rewritten = write_forward_outputs(result, output, overwrite=True)
+    assert rewritten == output
+    assert json.loads((output / "result.json").read_text())["success"] is True
+
+
+def test_output_overwrite_requires_generated_marker(tmp_path: Path) -> None:
+    result = _small_successful_result()
+    destination = tmp_path / "not-ours"
+    destination.mkdir()
+    (destination / "important.txt").write_text("preserve me")
+    with pytest.raises(FileExistsError):
+        write_forward_outputs(result, destination)
+    with pytest.raises(ValueError, match="marker"):
+        write_forward_outputs(result, destination, overwrite=True)
+    assert (destination / "important.txt").read_text() == "preserve me"
