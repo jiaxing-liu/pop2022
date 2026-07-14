@@ -63,3 +63,31 @@ command records otherwise.
   source convention is `j_phi=-a R-b/R`, hence `dp/dpsi=-a` and
   `F dF/dpsi=-b`. Recorded all conflicts and inactive stale expressions in
   `docs/DISCREPANCIES.md` rather than modifying originals.
+
+## 2026-07-14 - Stage 1 specification freeze
+
+- Completed the path-specific Mathematica, MATLAB contour, Fortran matching, and
+  Fortran-to-Python analyses. The Mathematica document freezes all nine paper
+  bases and their first/second derivatives; the MATLAB document records actual
+  hard-coded segment indices and replaces them with physical candidate rules;
+  the Fortran document records the exact Green/integration/matching workflow and
+  its failure paths.
+- Built a paper/Mathematica/MATLAB/Fortran/Python variable map that disambiguates
+  physical `reference_major_radius_m` from normalized axis `R=1`, analytic
+  particular flux from plasma Green flux, and elliptic parameter `m=k^2` from
+  modulus `k`.
+- Froze the right-handed Wb/rad physics model, source-profile signs, fixed-boundary
+  scope, gauge-invariant matching level, explicit coil grouping, and all current
+  exclusions. The remaining reply-era `2*pi` discrepancy is isolated for the SI
+  derivation and cannot silently enter GEQDSK.
+- Defined array order `(NZ,NR)`, dual coefficient implementations, SVD rank/
+  condition policy, physical contour selection, ray-root validation, arc-length
+  resampling, tensor trapezoid integration, component flux preservation, and
+  explicit success/failure states.
+- Defined normalized case input, physical GEQDSK configuration, JSON/CSV/NPZ
+  outputs, and a validation matrix covering analytic equations, geometry, Green
+  functions, integration, matching, paper regressions, convergence, units,
+  `2*pi`, CURRENT, Q, non-square PSIRZ order, round-trip, and independent parsing.
+- Stage 1 is complete. No decision requiring the project owner has survived the
+  available source/data cross-check at this checkpoint; unresolved production
+  compatibility questions are recorded as validation work rather than guessed.

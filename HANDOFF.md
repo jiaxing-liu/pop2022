@@ -2,8 +2,8 @@
 
 ## Current milestone
 
-Stage 1 source inventory is complete and the detailed language-specific analyses
-are being written. Stages 2 and 2.5 have not started.
+Stage 1 is complete and frozen. Stage 2 package/test scaffolding is the active
+milestone; no numerical implementation has yet been claimed complete.
 
 ## Branch
 
@@ -11,7 +11,8 @@ are being written. Stages 2 and 2.5 have not started.
 
 ## Last completed commit
 
-`9753a33` (pre-task baseline; the first task commit is pending)
+`4deae51` (`docs: analyze Fortran matching implementation`); additional Stage 1
+specification files are ready for the next commit.
 
 ## Completed
 
@@ -24,6 +25,8 @@ are being written. Stages 2 and 2.5 have not started.
   all 18 primary Fortran source pairs pass syntax checking.
 - Reconstructed four saved matching systems and verified saved currents against
   the actual RHS at `3e-15` to `4e-14` maximum absolute residual.
+- Frozen the complete Mathematica/MATLAB/Fortran analyses, variable map, physics
+  model, numerical method, I/O schema, validation plan, and discrepancy register.
 - Durable project rules, ordered plan, discrepancy register, and work log.
 
 ## Tests
@@ -94,6 +97,5 @@ None at this checkpoint; see `docs/DECISIONS_NEEDED.md`.
 
 ## Next recommended action
 
-Finish the Stage 1 Mathematica, MATLAB, Fortran, physics, numerical-method, I/O,
-and validation documents; then freeze the symbolic and independent NumPy
-interfaces before implementing Stage 2.
+Create the project package and test skeleton, then implement the symbolic and
+independent NumPy basis/coefficient systems before any Green or GEQDSK work.
