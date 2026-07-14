@@ -1,0 +1,65 @@
+# Work log
+
+This is the durable execution log for handoff. Times use Asia/Shanghai unless a
+command records otherwise.
+
+## 2026-07-14 - initialization and PDF review
+
+- The requested parent directory, `/home/cloud/software/openfusionlab/equilibrium`,
+  contains an empty read-only `.git/` directory and is not a Git repository.
+- The actual repository is `pop2022/`; its initial `main` commit is `9753a33` and
+  all original case material was present but untracked.
+- Created branch `codex/solovev-stage-1-2-2.5` without modifying original files.
+- Environment checks: Python 3.14.4, `gfortran`, `pdftotext`, `pdftoppm`, and
+  `pdfinfo` are available. Mathematica and MATLAB were not required or installed.
+- Applied the repository PDF-review workflow: rendered every page of
+  `JXLIU_POP_2022.pdf` (8 pages, including the publisher cover) at 144 dpi and
+  `../g_eqdsk_format.pdf` (2 pages) at 200 dpi under `/tmp/pdfs/`; visually
+  inspected all pages and extracted layout-preserving text for search only.
+- Initial source census: 3618 files, approximately 779 MiB, and 808 unique SHA-256
+  contents. There are 339 duplicate hash groups containing 3149 paths. Key code
+  counts are 15 notebooks / 4 unique, 60 `.m` files / 7 unique, and 227 `.f90`
+  files / 62 unique. Grid variants dominate the duplicate and parameter-only
+  variants.
+- Early paper facts captured for later cross-checking, not yet frozen:
+  Eq. (1) uses `Delta* psi = -R J_phi`; Eqs. (4) and (11) imply
+  `-dp/dpsi = a` and `-F dF/dpsi = b`; Eq. (10) uses
+  `psi_match = (1-eta) psi_X`; the paper defines the Green function with elliptic
+  modulus `k` while SciPy uses parameter `m=k^2`; the paper states that normalized
+  poloidal flux uses `R0^2 B0`; GEQDSK specifies Wb/rad. These items remain subject
+  to code/output verification.
+
+## 2026-07-14 - path-complete artifact audit and first code cross-check
+
+- Generated `reference/source_manifest.csv`,
+  `reference/original_checksums.sha256`, and the path-complete
+  `docs/SOURCE_INVENTORY.md`. The inventory is regenerated only from the ten
+  immutable case roots plus the supplied paper and GEQDSK PDF, so project output
+  cannot enter the frozen manifest accidentally.
+- Stream-profiled all 808 unique contents. The durable
+  `reference/source_artifact_profiles.csv` records text/binary classification,
+  line counts, numeric row/column shapes, finite ranges, and first/last records.
+  The audit found 303 pure numeric-text artifacts, 284 mixed/code text artifacts,
+  221 binary artifacts, no stored numeric NaN/Inf, and one intentional empty
+  placeholder (`up-down-symm-xu-equation/src/psito.txt`).
+- Rendered and visually inspected the first page of all 88 unique PDFs. The only
+  multipage PDFs are the already page-complete reviewed paper (8 pages) and
+  GEQDSK note (2 pages). Also rendered and inspected all eight unique EPS figures
+  and seven valid unique PNG rasters. Two additional `.png` paths are actually
+  complete gnuplot `epslatex` wrapper text and have matching EPS evidence.
+- Read all four unique Mathematica notebooks, all seven unique MATLAB files, and
+  all 62 unique Fortran files. All 18 unique `constants.f90`/`mycoil.f90` pairs
+  pass `gfortran -std=legacy -fsyntax-only`; legacy linking is not portable
+  because Makefiles contain author-specific absolute paths and some QR variants
+  require absent `r8lib.o`/`qr_solve.o` objects.
+- Reconstructed the stored legacy matching systems for the four primary cases.
+  `B.dat` stores plasma flux rather than the RHS. After reconstructing
+  `(1-eta) psi_X-psi_p`, the saved currents satisfy the matrices with maximum
+  absolute residuals from `3e-15` to `4e-14`. The 2-norm condition numbers are
+  approximately `1.72e9` (symmetric 0.06), `4.48e8` (symmetric 0.08), `2.68e10`
+  (asymmetric), and `4.10e9` (triangularity), which motivates SVD diagnostics in
+  the Python solver.
+- Confirmed from paper, notebooks, MATLAB, Fortran, and stored outputs that the
+  source convention is `j_phi=-a R-b/R`, hence `dp/dpsi=-a` and
+  `F dF/dpsi=-b`. Recorded all conflicts and inactive stale expressions in
+  `docs/DISCREPANCIES.md` rather than modifying originals.
