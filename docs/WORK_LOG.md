@@ -206,3 +206,12 @@ command records otherwise.
 - A reduced `NW=17`, `NH=19` end-to-end symmetric integration test passes in
   `14.85 s`; it produces nonzero QPSI, computed negative CURRENT, `LIMITR=0`,
   and passes both physical data validation and independent text parsing.
+- Added atomic GEQDSK output with a classic extension-free g-file, JSON metadata
+  sidecar, and NPZ physical component fields. Installation is refused unless the
+  production reader round-trip, post-read physics checks, and separately written
+  fixed-width parser all pass; overwrite is allowed only with this exporter's
+  marker metadata.
+- Added `export`, `validate`, and `inspect` commands. Export verifies the saved
+  Stage-2 input hash, reruns the forward calculation, compares coefficients and
+  ill-conditioned PF currents with `result.json`, then builds the physical file.
+  Reduced end-to-end CLI validation/inspection passes on `NW=17`, `NH=19`.

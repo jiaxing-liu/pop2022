@@ -7,11 +7,14 @@ import numpy as np
 import pytest
 
 from solver.geqdsk.config import config_from_mapping
+from solver.geqdsk.cli import main as geqdsk_cli_main
 from solver.geqdsk.validation import (
     build_geqdsk,
     independent_fixed_width_check,
     validate_geqdsk_data,
 )
+from solver.geqdsk.output import write_geqdsk_outputs
+from solver.geqdsk.reader import read_geqdsk
 from solver.geqdsk.writer import serialize_geqdsk
 from solver.reference.forward_solver import solve_forward_equilibrium
 from solver.reference.io import load_case
@@ -70,3 +73,37 @@ def test_constructed_payload_passes_data_and_independent_text_validation(
     independent = independent_fixed_width_check(text, result.data)
     assert independent.success, independent.message
     assert independent.nw != independent.nh
+
+
+def test_atomic_export_writes_gfile_metadata_and_physical_components(
+    built_reference_geqdsk, tmp_path, capsys
+) -> None:
+    _, config, result = built_reference_geqdsk
+    destination = tmp_path / "g000001.00001"
+    written = write_geqdsk_outputs(result, config, destination)
+    assert written.success and written.status == "experimental_unvalidated"
+    assert written.gfile_path.is_file()
+    assert written.metadata_path.is_file()
+    assert written.components_path.is_file()
+    assert written.independent_format_success
+    assert written.post_read_validation_success
+    parsed = read_geqdsk(destination)
+    assert parsed.psirz_wb_per_rad.shape == (19, 17)
+    with np.load(written.components_path) as components:
+        assert components["psi_total_wb_per_rad"].shape == (19, 17)
+        np.testing.assert_allclose(
+            components["psi_total_wb_per_rad"], result.data.psirz_wb_per_rad
+        )
+    with pytest.raises(FileExistsError):
+        write_geqdsk_outputs(result, config, destination)
+    replaced = write_geqdsk_outputs(result, config, destination, overwrite=True)
+    assert replaced.gfile_sha256 == written.gfile_sha256
+    assert geqdsk_cli_main(["validate", str(destination)]) == 0
+    validate_output = json.loads(capsys.readouterr().out)
+    assert validate_output["success"]
+    assert validate_output["independent_fixed_width"]["success"]
+    assert geqdsk_cli_main(["inspect", str(destination)]) == 0
+    inspect_output = json.loads(capsys.readouterr().out)
+    assert inspect_output["grid"]["NW"] == 17
+    assert inspect_output["grid"]["NH"] == 19
+    assert inspect_output["validation_success"]
