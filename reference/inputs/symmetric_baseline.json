@@ -1,0 +1,106 @@
+{
+  "format_version": "1.0.0",
+  "model": "solovev_fixed_boundary_green_pf",
+  "case_id": "symmetric_baseline",
+  "source": {
+    "a_hat": 1.2,
+    "b_hat": -1.0
+  },
+  "shape": {
+    "family": "up_down_symmetric_4term",
+    "basis_indices": [1, 2, 3, 4],
+    "magnetic_axis": {"R_hat": 1.0, "Z_hat": 0.0},
+    "x_points": [
+      {"R_hat": 0.95, "Z_hat": 0.06},
+      {"R_hat": 0.95, "Z_hat": -0.06}
+    ],
+    "limiting_x_point_index": 0,
+    "inner_midplane_R_hat": 0.95,
+    "outer_midplane_R_hat": 1.048982,
+    "flux_gauge": "axis_zero"
+  },
+  "coils": {
+    "filaments": [
+      {"id": "PF1U", "R_hat": 0.668729, "Z_hat": 0.4780712},
+      {"id": "PF1L", "R_hat": 0.668729, "Z_hat": -0.4780712},
+      {"id": "PF2U", "R_hat": 0.813997, "Z_hat": 0.742514},
+      {"id": "PF2L", "R_hat": 0.813997, "Z_hat": -0.742514},
+      {"id": "PF3U", "R_hat": 0.977938, "Z_hat": 0.746766},
+      {"id": "PF3L", "R_hat": 0.977938, "Z_hat": -0.746766},
+      {"id": "PF4U", "R_hat": 1.03905, "Z_hat": 0.685809},
+      {"id": "PF4L", "R_hat": 1.03905, "Z_hat": -0.685809},
+      {"id": "PF5U", "R_hat": 1.09054, "Z_hat": 0.653204},
+      {"id": "PF5L", "R_hat": 1.09054, "Z_hat": -0.653204},
+      {"id": "PF6U", "R_hat": 1.31997, "Z_hat": 0.3766535},
+      {"id": "PF6L", "R_hat": 1.31997, "Z_hat": -0.3766535},
+      {"id": "PF7U", "R_hat": 1.43581, "Z_hat": 0.2227845},
+      {"id": "PF7L", "R_hat": 1.43581, "Z_hat": -0.2227845}
+    ],
+    "current_groups": [
+      {"id": "PF1_pair", "members": [{"filament_id": "PF1U", "multiplier": 1.0}, {"filament_id": "PF1L", "multiplier": 1.0}]},
+      {"id": "PF2_pair", "members": [{"filament_id": "PF2U", "multiplier": 1.0}, {"filament_id": "PF2L", "multiplier": 1.0}]},
+      {"id": "PF3_pair", "members": [{"filament_id": "PF3U", "multiplier": 1.0}, {"filament_id": "PF3L", "multiplier": 1.0}]},
+      {"id": "PF4_pair", "members": [{"filament_id": "PF4U", "multiplier": 1.0}, {"filament_id": "PF4L", "multiplier": 1.0}]},
+      {"id": "PF5_pair", "members": [{"filament_id": "PF5U", "multiplier": 1.0}, {"filament_id": "PF5L", "multiplier": 1.0}]},
+      {"id": "PF6_pair", "members": [{"filament_id": "PF6U", "multiplier": 1.0}, {"filament_id": "PF6L", "multiplier": 1.0}]},
+      {"id": "PF7_pair", "members": [{"filament_id": "PF7U", "multiplier": 1.0}, {"filament_id": "PF7L", "multiplier": 1.0}]}
+    ]
+  },
+  "geometry": {
+    "contour_grid": {
+      "R_min_hat": 0.9,
+      "R_max_hat": 1.1,
+      "Z_min_hat": -0.1,
+      "Z_max_hat": 0.1,
+      "NR": 301,
+      "NZ": 303
+    },
+    "matching_eta": 1e-6,
+    "matching_point_count": 100,
+    "matching_point_mode": "arclength_full",
+    "canonical_curve_points": 720,
+    "ray_count": 720,
+    "lcfs_guide_eta": 1e-7
+  },
+  "integration": {
+    "grid": {
+      "R_min_hat": 0.95,
+      "R_max_hat": 1.048982,
+      "Z_min_hat": -0.061,
+      "Z_max_hat": 0.061,
+      "NR": 100,
+      "NZ": 100
+    },
+    "quadrature": "nested_midpoint",
+    "green_epsilon_hat2": 1e-12,
+    "chunk_size": 128
+  },
+  "output_grid": {
+    "R_min_hat": 0.9,
+    "R_max_hat": 1.1,
+    "Z_min_hat": -0.1,
+    "Z_max_hat": 0.1,
+    "NR": 101,
+    "NZ": 103
+  },
+  "solver": {
+    "sympy_digits": 80,
+    "coefficient_condition_warning": 1e9,
+    "coefficient_condition_failure": 1e13,
+    "coefficient_relative_residual_failure": 1e-8,
+    "coefficient_agreement_absolute_failure": 1e-10,
+    "pf_condition_warning": 1e9,
+    "pf_condition_failure": 1e13,
+    "pf_relative_residual_failure": 1e-3,
+    "critical_gradient_failure": 1e-9,
+    "surface_max_relative_failure": 1e-2
+  },
+  "validation": {
+    "reference_artifacts": [
+      "up-down-symm-Rx0.95-Zx0.06/build/A.dat",
+      "up-down-symm-Rx0.95-Zx0.06/build/B.dat",
+      "reply-data/up-down-symm-Rx0.95-Zx0.06-qrsolve-100points/build/current_coil.txt"
+    ],
+    "notes": "All values are explicit reproductions of the POP source case; no SI scale is implied."
+  }
+}
