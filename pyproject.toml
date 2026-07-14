@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openfusionlab-equilibrium"
+version = "0.1.0"
+description = "Validated reference solver for fixed-boundary Solov'ev equilibria"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Research reference implementation"}
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "sympy>=1.12",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["solver*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "slow: convergence or full-grid tests",
+]
+
