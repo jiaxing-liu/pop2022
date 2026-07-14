@@ -5,7 +5,7 @@
     "title": "Gated Codex delivery workflow",
     "kind": "process",
     "risk": "medium",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "9737a05b8d4d2defe0722f25dca89c180b19d96e",
     "goal": "Make every future material change pass specification, implementation, adversarial review, fix, and acceptance gates.",
@@ -154,9 +154,13 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
-    "accepted_finding_ids": [],
-    "limitations": []
+    "decision": "pass_with_limitations",
+    "accepted_ref": "614493b2f93043b33b119cebae6effc0a72ade84",
+    "accepted_finding_ids": [
+      "OFL-WF-001-F004"
+    ],
+    "limitations": [
+      "OFL-WF-001-F004: this medium-risk bootstrap used a role-separated review in the same Codex context; high/critical work requires fresh-context or detached review."
+    ]
   }
 }

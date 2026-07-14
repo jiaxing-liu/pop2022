@@ -281,3 +281,35 @@ command records otherwise.
 - This review remains strictly limited to baseline freeze, external GEQDSK, and
   COCOS validation. No inverse LCFS, free-boundary, web, TypeScript, or
   WebAssembly work was started.
+
+## 2026-07-15 - delivery workflow and future roadmap
+
+- Fast-forwarded `codex/geqdsk-external-validation` into `main` at `9737a05` and
+  created the local annotated tag `stage-2.5-external-validation-pass`; the
+  immutable untracked POP sources were preserved.
+- Created `codex/delivery-workflow-roadmap` and a dependency-ordered M1-M8
+  roadmap. It distinguishes a frozen-plasma field diagnostic, constrained
+  re-equilibration, and a self-consistent free-boundary equilibrium before any
+  post-PF-current LCFS implementation.
+- Consulted official Codex guidance, GitHub Spec Kit, Google Engineering
+  Practices, Playwright, W3C WCAG 2.2, Storybook, and Figma design-system
+  guidance. Added the repository skill `$openfusionlab-delivery`, deterministic
+  manifest gates, five evidence templates, and physics/software/UI attack packs.
+- Planned the installed Figma library/design skills for the later design
+  milestone. The example Opendesign name is explicitly unverified and was not
+  installed or claimed.
+- A read-only second pass found three major false-success paths: fake/mismatched
+  Git refs, a successful status exit for partial work, and undisclosed accepted
+  limitations. Commit `54d1907` fixed all three with real Git ancestry/equality,
+  acceptance-only status success, and exact accepted-finding disclosure.
+- Workflow regressions increased from 9 to 13 and pass. The full repository now
+  reports `224 passed in 53.47s`; official skill validation, original-source
+  checksums, `git diff --check`, and protected-path checks pass.
+- Canonical g-file SHA-256 remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+  No solver, expected result, input case, physics convention, inverse solver, or
+  browser code was changed.
+- M1 is `PASS_WITH_LIMITATIONS` only because this medium-risk bootstrap used a
+  role-separated review in the same context. High/critical tasks are now blocked
+  unless reviewed from a fresh or detached context. Work stops after merge; M2
+  scientific qualification remains planned and unstarted.

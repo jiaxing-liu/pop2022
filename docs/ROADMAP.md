@@ -25,7 +25,8 @@ it; it does not silently reinterpret it.
 
 ### M1 — delivery workflow bootstrap
 
-State: active in `codex/delivery-workflow-roadmap`.
+State: complete; acceptance-tested ref
+`614493b2f93043b33b119cebae6effc0a72ade84`.
 
 Deliver the repository skill, deterministic gates, evidence templates, roadmap,
 adversarial-review protocol, UI validation policy, and a completed self-review
