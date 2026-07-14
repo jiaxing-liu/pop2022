@@ -35,7 +35,7 @@ The two scalar-repeat records use the same `SIMAG`, `SIBRY`, `RMAXIS`, and
 boundary flux grid of length `NW`, regardless of whether the numeric flux values
 increase or decrease.
 
-Implementation status at this checkpoint: format/model/writer/reader, physical
-pressure/F mappings, and independently cross-checked CURRENT are implemented.
-Total-flux resampling, boundary validation, and QPSI integration are the remaining
-construction steps.
+Implementation status: every listed field is implemented for the symmetric
+baseline. Physical construction, non-square total-flux recomputation, boundary,
+`LIMITR=0`, independently cross-checked CURRENT, and validated/interior-extrapolated
+QPSI all pass. Third-party compatibility remains a documented release limitation.

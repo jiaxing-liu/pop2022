@@ -70,3 +70,11 @@ def test_reversed_or_duplicate_boundary_is_rejected() -> None:
     )
     assert not duplicate_result.success
     assert any("duplicate" in error for error in duplicate_result.errors)
+
+
+def test_profile_quantization_allowance_does_not_hide_physical_inconsistency() -> None:
+    data = manufactured_equilibrium_data()
+    invalid = replace(data, ffprim_t=np.full(data.nw, 0.2))
+    result = validate_geqdsk_data(invalid)
+    assert not result.success
+    assert any("FPOL/FFPRIM" in error for error in result.errors)

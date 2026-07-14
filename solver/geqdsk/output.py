@@ -266,7 +266,17 @@ def write_geqdsk_outputs(
         repository=repository_path,
     )
     if not metadata["success"]:
-        raise ValueError("refusing to install GEQDSK after round-trip/compatibility failure")
+        failure_summary = {
+            "round_trip": metadata["round_trip"],
+            "independent_fixed_width_compatibility": (
+                metadata["independent_fixed_width_compatibility"]
+            ),
+            "post_read_validation": metadata["post_read_validation"],
+        }
+        raise ValueError(
+            "refusing to install GEQDSK after round-trip/compatibility failure: "
+            + json.dumps(failure_summary, sort_keys=True, default=_json_default)
+        )
     temporary = Path(tempfile.mkdtemp(prefix=f".{output.name}.tmp-", dir=output.parent))
     try:
         temporary_gfile = temporary / output.name

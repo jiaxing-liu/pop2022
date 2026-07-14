@@ -75,6 +75,8 @@ class GEQDSKValidationResult:
     maximum_boundary_relative_flux_error: float
     maximum_pprime_relative_error: float
     maximum_ffprim_relative_error: float
+    profile_quantization_relative_bound: float
+    effective_profile_derivative_tolerance: float
     maximum_q_adjacent_relative_jump: float
     boundary_signed_area_m2: float
     boundary_contains_axis: bool
@@ -410,7 +412,36 @@ def validate_geqdsk_data(
         np.max(np.abs(ffprim_fd - data.ffprim_t))
         / max(float(np.max(np.abs(data.ffprim_t))), 1.0)
     )
-    if max(pprime_relative, ffprim_relative) > maximum_profile_derivative_relative_error:
+    # e16.9 has ten significant decimal digits.  Differentiating adjacent
+    # profile records amplifies their unavoidable quantization, especially for
+    # nearly constant F.  The one-sided edge_order=2 stencil has absolute
+    # coefficient sum 4/dpsi, which gives a conservative file-format bound.
+    nonzero_pressure = np.abs(data.pres_pa[np.nonzero(data.pres_pa)])
+    pressure_magnitude = (
+        float(np.max(nonzero_pressure)) if len(nonzero_pressure) else 1.0
+    )
+    pressure_half_step = 0.5 * 10.0 ** (np.floor(np.log10(pressure_magnitude)) - 9.0)
+    f_magnitude = float(np.max(np.abs(data.fpol_m_t)))
+    f_half_step = 0.5 * 10.0 ** (np.floor(np.log10(f_magnitude)) - 9.0)
+    half_f_squared_error = f_magnitude * f_half_step + 0.5 * f_half_step**2
+    dpsi = abs(psi[1] - psi[0])
+    p_quantization_relative = (4.0 * pressure_half_step / dpsi) / max(
+        float(np.max(np.abs(data.pprime_pa_per_wb_per_rad))), 1.0
+    )
+    f_quantization_relative = (4.0 * half_f_squared_error / dpsi) / max(
+        float(np.max(np.abs(data.ffprim_t))), 1.0
+    )
+    quantization_bound = 1.05 * max(
+        p_quantization_relative, f_quantization_relative
+    )
+    effective_profile_tolerance = max(
+        maximum_profile_derivative_relative_error, quantization_bound
+    )
+    if quantization_bound > maximum_profile_derivative_relative_error:
+        warnings.append(
+            "e16.9 profile quantization bound exceeds the nominal derivative tolerance"
+        )
+    if max(pprime_relative, ffprim_relative) > effective_profile_tolerance:
         errors.append("PRES/PPRIME or FPOL/FFPRIM consistency exceeds tolerance")
     if np.any(data.pres_pa < 0.0):
         errors.append("GEQDSK pressure profile contains negative values")
@@ -436,6 +467,8 @@ def validate_geqdsk_data(
         maximum_boundary_relative_flux_error=boundary_relative,
         maximum_pprime_relative_error=pprime_relative,
         maximum_ffprim_relative_error=ffprim_relative,
+        profile_quantization_relative_bound=quantization_bound,
+        effective_profile_derivative_tolerance=effective_profile_tolerance,
         maximum_q_adjacent_relative_jump=q_jump,
         boundary_signed_area_m2=boundary_area,
         boundary_contains_axis=contains_axis,

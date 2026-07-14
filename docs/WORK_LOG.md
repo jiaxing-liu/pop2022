@@ -215,3 +215,16 @@ command records otherwise.
   Stage-2 input hash, reruns the forward calculation, compares coefficients and
   ill-conditioned PF currents with `result.json`, then builds the physical file.
   Reduced end-to-end CLI validation/inspection passes on `NW=17`, `NH=19`.
+- The first full `NW=65`, `NH=67` install attempt was correctly blocked by
+  post-read profile validation: `e16.9` FPOL quantization amplified through a
+  small flux interval to `1.11656e-4` relative FFPRIM error. Added a conservative
+  bound derived from significant digits and the edge derivative stencil; a
+  deliberately inconsistent profile still fails.
+- Generated and validated the full canonical g-file in `39.70 s`. Its hash is
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`;
+  CURRENT is `-6030.577904881337 A`, direct boundary error/span is `3.06012e-3`,
+  and Q runs from `10.1293290` to the held interior value `19.8174698`.
+- Production reader, independent fixed-width parser, physical post-read checks,
+  non-square R-fastest ordering, and all-field round-trip pass. The artifact is
+  intentionally `experimental_unvalidated` because no third-party parser or
+  externally known sample is available in the supplied repository.
