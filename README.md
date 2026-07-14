@@ -18,9 +18,11 @@ free-boundary Grad-Shafranov solver.
 
 The normalized forward solver is validated for four POP cases. The canonical
 GEQDSK passes fixed-format, non-square order, round-trip, physical, Q, and an
-independently implemented fixed-width parser check. It remains labelled
-`experimental_unvalidated` because the supplied repository contains neither a
-third-party parser nor an externally known g-file sample.
+independently implemented fixed-width parser check. A follow-up external review
+also passes FreeQDSK 0.5.2, eqdsk 0.8.0, and a provenanced FreeQDSK non-square
+fixture. The overall grade is `PASS_WITH_LIMITATIONS` because the exact-X-point
+QPSI boundary remains an explicit last-interior hold, not a direct separatrix
+integral.
 
 ## Environment
 
@@ -39,6 +41,15 @@ Matplotlib cannot write below the home directory, set:
 ```bash
 export MPLCONFIGDIR=/tmp/openfusionlab-matplotlib
 ```
+
+Third-party GEQDSK validation dependencies are optional and pinned separately:
+
+```bash
+.venv/bin/python -m pip install -e '.[test,external-geqdsk]'
+```
+
+They are development/test dependencies only and are not imported by either
+runtime solver.
 
 ## Original sources
 
@@ -131,7 +142,18 @@ The canonical g-file SHA-256 and numerical summary are frozen in
 - [GEQDSK_FIELD_MAPPING.md](docs/GEQDSK_FIELD_MAPPING.md)
 - [Q_PROFILE_METHOD.md](docs/Q_PROFILE_METHOD.md)
 - [GEQDSK_VALIDATION.md](docs/GEQDSK_VALIDATION.md)
+- [EXTERNAL_GEQDSK_VALIDATION.md](docs/EXTERNAL_GEQDSK_VALIDATION.md)
+- [COCOS_CONVENTION.md](docs/COCOS_CONVENTION.md)
 - [GEQDSK_LIMITATIONS.md](docs/GEQDSK_LIMITATIONS.md)
+
+Reproduce the external evidence:
+
+```bash
+python scripts/validate_external_geqdsk.py \
+  --gfile output/symmetric_baseline/gfile \
+  --external-fixture reference/external/freeqdsk-0.5.2/test_2.geqdsk \
+  --output reference/expected_outputs/external_geqdsk_validation.json
+```
 
 ## Tests
 
@@ -155,6 +177,20 @@ Complete suite, including frozen convergence checks:
 MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
 ```
 
+Core suite without optional external readers:
+
+```bash
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib \
+python -m pytest -m 'not external_geqdsk' -q
+```
+
+External compatibility suite (must not skip in the review environment):
+
+```bash
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib \
+python -m pytest -m external_geqdsk -q
+```
+
 Original-source integrity:
 
 ```bash
@@ -171,6 +207,7 @@ sha256sum -c --quiet reference/original_checksums.sha256
 - SciPy elliptic integrals receive `m=k^2`;
 - all physical scales, field/current signs, profile references, and limiter modes
   are explicit inputs.
+- the canonical GEQDSK convention is COCOS 3.
 
 Do not change these conventions without updating the physics specification,
 independent tests, frozen outputs, and discrepancy record.
@@ -181,6 +218,7 @@ The complete milestone report is
 [STAGE_1_2_2_5_REPORT.md](docs/STAGE_1_2_2_5_REPORT.md), and the live transfer
 state is [HANDOFF.md](HANDOFF.md).
 
-The next action is an independent, read-only scientific review. Only after that
-review should a separate milestone consider the PF-current-change to new-LCFS
-inverse problem; browser development comes later.
+The external format/COCOS review is complete. The next action remains an
+independent, read-only scientific review of the frozen equilibrium and the
+documented exact-separatrix Q limitation. No inverse-LCFS, free-boundary,
+browser, TypeScript, or WebAssembly work is part of this branch.

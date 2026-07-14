@@ -131,9 +131,34 @@ own production reader. A maintained third-party parser and externally known
 g-file sample were not present in the supplied project, so external ecosystem
 compatibility remains separately marked unavailable.
 
+## External compatibility review
+
+The follow-up review exercises the unchanged canonical file with FreeQDSK 0.5.2
+and eqdsk 0.8.0. Both parse every scalar, profile, PSIRZ value, boundary point,
+and empty limiter identically to the project reader. Both third-party writers
+round-trip all semantic fields within the value-dependent half-unit bound of a
+literal Fortran `E16.9` record.
+
+The project `(Z,R)=(67,65)` PSIRZ array maps to both external APIs' native
+`(R,Z)=(65,67)` representation without transposition error. Twelve canonical
+spot checks, an independent `psi_test=R+10 Z` file, and FreeQDSK's official
+non-square `(69,175)` fixture pass. The external fixture also passes
+project-reader/writer -> both-third-party-reader round-trips.
+
+The frozen right-handed coordinates, Wb/rad unit, negative CURRENT, positive
+BCENTR/FPOL/QPSI, and increasing axis-to-boundary flux uniquely identify COCOS
+3 with eqdsk. Raw comparisons explicitly disable eqdsk's default conversion to
+COCOS 11. No sign or `2*pi` change was made.
+
+Complete field tables, package versions, API calls, round-trip behaviour,
+fixture provenance, and commands are in `EXTERNAL_GEQDSK_VALIDATION.md`; the
+derivation is in `COCOS_CONVENTION.md`.
+
 ## Status
 
-File generation and all internal/independent project checks succeed. Overall
-status remains `experimental_unvalidated`, `production_ready=false`, because no
-third-party parser or known external sample has been exercised. This is a release
-qualification limitation, not a hidden numerical failure.
+External format compatibility now passes and the canonical g-file hash remains
+`878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+Overall assessment is **PASS_WITH_LIMITATIONS**, `production_ready=false`: the
+last QPSI element remains the explicitly documented last-interior hold rather
+than a direct integral through the exact X-point separatrix. Third-party tools
+validate that value's format and transport, not its independent physics.

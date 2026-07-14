@@ -5,7 +5,9 @@ source-profile signs, normalization, PF-current direction, single-`2*pi`
 convention, explicit pressure/F references, and signed Q definition have been
 resolved and independently tested.
 
-A real device scale/limiter or a third-party/external GEQDSK reference would be
-new external input for release qualification, not a silent choice to make here.
+A real device scale or limiter would be new external input, not a silent choice
+to make here. The follow-up external review supplied maintained readers and a
+provenanced fixture; COCOS 3 is now uniquely established and requires no human
+decision.
 
 Do not add implementation preferences or minor repository choices here.

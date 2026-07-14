@@ -2,11 +2,17 @@
 
 ## Release qualification
 
-- The supplied repository contains no known external GEQDSK sample and no
-  maintained third-party GEQDSK parser. A separately implemented project parser
-  accepts the generated file, but external ecosystem compatibility is not yet
-  demonstrated. Therefore the canonical file is explicitly experimental and
-  not production-ready.
+- The missing external-parser qualification has been resolved: FreeQDSK 0.5.2
+  and eqdsk 0.8.0 both parse and semantically round-trip the canonical file, and
+  the project reader/writer passes FreeQDSK's known non-square test fixture.
+  Details are in `EXTERNAL_GEQDSK_VALIDATION.md`.
+- Overall status remains `PASS_WITH_LIMITATIONS`, not production-ready, because
+  third-party file compatibility does not independently validate the exact
+  separatrix Q limit. The final QPSI element remains an explicitly labelled
+  last-interior hold.
+- FreeQDSK's COCOS option is partial and is not used for sign conversion. eqdsk
+  independently identifies COCOS 3; its default COCOS-11 conversion is
+  explicitly disabled during raw comparison and write-back.
 - The physical scale (`R_ref=1.7 m`, `B_ref=3.2 T`), vacuum toroidal field,
   pressure reference, and F reference are demonstration inputs stored in a
   checked-in configuration. They were not specified by the POP paper and must
@@ -17,6 +23,12 @@
 - Q at an exact X-point separatrix is singular. The final QPSI element repeats
   the last strictly interior result (index 63 for `NW=65`). This is explicit in
   metadata and is not the mathematical boundary limit.
+- Literal Fortran `E16.9` output from the third-party writers retains nine
+  significant digits, while the canonical Python spelling retains ten within
+  the same 16-character field. Both external readers accept both spellings;
+  semantic round-trip changes remain below the derived `5e-9` relative bound.
+  The canonical writer and g-file were not modified merely to obtain bytewise
+  third-party output identity.
 - The PF system is highly conditioned (about `1.05e9` in the symmetric baseline).
   It passes rank/residual/holdout checks, but PF currents are sensitive to source
   grid and matching resolution as documented in `CONVERGENCE_REPORT.md`.

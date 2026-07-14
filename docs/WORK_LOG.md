@@ -234,3 +234,50 @@ command records otherwise.
 - Stage 1, Stage 2, and Stage 2.5 are complete. Work stops here pending independent
   read-only review; no web, WebAssembly, inverse-LCFS, or free-boundary code was
   started.
+
+## 2026-07-15 - external GEQDSK and COCOS review
+
+- Confirmed the frozen source branch at
+  `6a9859698c6c5a0113638c946823cce4e8c9227d`, the unchanged canonical g-file
+  SHA-256 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`,
+  all original checksums, and the initial `198 passed in 52.49 s` suite. The
+  owner authorised the pre-existing untracked POP paper/case trees as immutable
+  baseline inputs.
+- Created `codex/geqdsk-external-validation` from the frozen commit and added the
+  local annotated tag `stage-2.5-review-candidate` to that commit. No remote push
+  was attempted or required.
+- Installed validation-only PyPI packages FreeQDSK 0.5.2 and eqdsk 0.8.0 in the
+  project virtual environment; fortranformat 2.0.3 was their shared transitive
+  dependency. Core solver dependencies and the system Python were not changed.
+- FreeQDSK and eqdsk both read every canonical scalar, profile, boundary, empty
+  limiter, and PSIRZ value with zero numerical difference from the project
+  reader. Their native PSIRZ APIs use `(R,Z)=(65,67)` while the project uses
+  `(Z,R)=(67,65)`; twelve point checks and explicit one-boundary transpose
+  adapters prove the file sequence is R-fastest.
+- Added a manufactured non-square `psi_test(R,Z)=R+10 Z` order test with ten
+  asymmetric samples. Added FreeQDSK 0.5.2's official randomised `(69,175)` test
+  fixture, its MIT license/provenance, and bidirectional project/third-party
+  round-trips.
+- Both third-party writers preserve all semantic fields, `LIMITR=0`, continuous
+  non-duplicated boundary points, signs, and COCOS when conversion is disabled.
+  Literal Fortran `E16.9` output retains nine significant digits; the maximum
+  relative reserialization change is `4.93e-9`, within the analytically derived
+  half-output-unit bound. The project writer/reader and canonical g-file were not
+  modified.
+- The frozen coordinate direction, Wb/rad unit, negative CURRENT, positive
+  BCENTR/FPOL/QPSI, and increasing axis-to-boundary flux uniquely identify COCOS
+  3 with eqdsk. The package's default target COCOS 11 is explicitly disabled and
+  covered by a conversion regression. No sign or `2*pi` discrepancy remains.
+- Generated the durable machine report at
+  `reference/expected_outputs/external_geqdsk_validation.json` and documented
+  the field table, PSIRZ samples, fixture, round-trips, COCOS derivation, and
+  package APIs. External compatibility passes; overall status is conservatively
+  `PASS_WITH_LIMITATIONS` because exact-separatrix QPSI remains the documented
+  last-interior hold rather than a direct X-point integral.
+- Final verification passed: the external marker selected and ran all 13 new
+  tests (`13 passed, 198 deselected in 1.32 s`), and the complete installed
+  suite reported `211 passed in 54.21 s` with no skips/failures. Original-source
+  checksums and the canonical g-file hash remain unchanged.
+- This review remains strictly limited to baseline freeze, external GEQDSK, and
+  COCOS validation. No inverse LCFS, free-boundary, web, TypeScript, or
+  WebAssembly work was started.
