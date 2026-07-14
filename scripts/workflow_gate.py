@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Iterable
@@ -79,6 +80,65 @@ def _status_at_least(status: Any, required: str) -> bool:
     return status in STATUSES and STATUSES.index(status) >= STATUSES.index(required)
 
 
+def _resolve_git_commit(root: Path, ref: str) -> str | None:
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            f"{ref}^{{commit}}",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
+def _require_git_commit(
+    errors: list[str],
+    value: Any,
+    prefix: str,
+    root: Path,
+    *,
+    object_id_only: bool,
+) -> str | None:
+    if not _nonempty_string(value):
+        errors.append(f"{prefix} must be a Git commit reference")
+        return None
+    ref = value.strip()
+    if object_id_only and not COMMIT_RE.fullmatch(ref):
+        errors.append(f"{prefix} must be a 7-40 digit Git object ID")
+        return None
+    resolved = _resolve_git_commit(root, ref)
+    if resolved is None:
+        errors.append(f"{prefix} does not resolve to a commit in {root}: {ref!r}")
+    return resolved
+
+
+def _require_ancestor(
+    errors: list[str], root: Path, ancestor: str | None, descendant: str | None, prefix: str
+) -> None:
+    if ancestor is None or descendant is None:
+        return
+    result = subprocess.run(
+        ["git", "-C", str(root), "merge-base", "--is-ancestor", ancestor, descendant],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 1:
+        errors.append(f"{prefix}: {descendant} does not descend from {ancestor}")
+    elif result.returncode != 0:
+        detail = result.stderr.strip() or "git merge-base failed"
+        errors.append(f"{prefix}: {detail}")
+
+
 def _artifact_path(
     errors: list[str], artifacts: dict[str, Any], key: str, root: Path
 ) -> None:
@@ -140,6 +200,13 @@ def _validate_spec(manifest: dict[str, Any], root: Path) -> list[str]:
     task = _mapping(manifest.get("task"))
     for key in ("id", "title", "owner", "base_ref", "goal"):
         _require_string(errors, task, key, "task")
+    _require_git_commit(
+        errors,
+        task.get("base_ref"),
+        "task.base_ref",
+        root,
+        object_id_only=False,
+    )
     if task.get("kind") not in KINDS:
         errors.append(f"task.kind must be one of {', '.join(sorted(KINDS))}")
     if task.get("risk") not in RISKS:
@@ -184,9 +251,21 @@ def _validate_implementation(manifest: dict[str, Any], root: Path) -> list[str]:
     artifacts = _mapping(manifest.get("artifacts"))
     _artifact_path(errors, artifacts, "implementation", root)
     implementation = _mapping(manifest.get("implementation"))
-    commit = implementation.get("commit")
-    if not _nonempty_string(commit) or not COMMIT_RE.fullmatch(commit.strip()):
-        errors.append("implementation.commit must be a 7-40 digit Git object ID")
+    implementation_commit = _require_git_commit(
+        errors,
+        implementation.get("commit"),
+        "implementation.commit",
+        root,
+        object_id_only=True,
+    )
+    base_commit = _resolve_git_commit(root, str(task.get("base_ref", "")))
+    _require_ancestor(
+        errors,
+        root,
+        base_commit,
+        implementation_commit,
+        "implementation ancestry",
+    )
     _validate_test_records(errors, implementation.get("tests"), "implementation.tests")
     return errors
 
@@ -232,8 +311,23 @@ def _validate_review(manifest: dict[str, Any], root: Path) -> list[str]:
         "detached",
     }:
         errors.append("high/critical-risk work requires fresh_context or detached review")
-    for key in ("reviewer", "reviewed_ref"):
-        _require_string(errors, review, key, "review")
+    _require_string(errors, review, "reviewer", "review")
+    reviewed_commit = _require_git_commit(
+        errors,
+        review.get("reviewed_ref"),
+        "review.reviewed_ref",
+        root,
+        object_id_only=True,
+    )
+    implementation_commit = _resolve_git_commit(
+        root, str(_mapping(manifest.get("implementation")).get("commit", ""))
+    )
+    if (
+        reviewed_commit is not None
+        and implementation_commit is not None
+        and reviewed_commit != implementation_commit
+    ):
+        errors.append("review.reviewed_ref must resolve to implementation.commit")
     _require_string_list(errors, review, "adversarial_checks", "review")
     _validate_findings(errors, review)
     return errors
@@ -257,9 +351,15 @@ def _validate_fix(manifest: dict[str, Any], root: Path) -> list[str]:
     artifacts = _mapping(manifest.get("artifacts"))
     _artifact_path(errors, artifacts, "fix", root)
     fix = _mapping(manifest.get("fix"))
-    commit = fix.get("commit")
-    if not _nonempty_string(commit) or not COMMIT_RE.fullmatch(commit.strip()):
-        errors.append("fix.commit must be a 7-40 digit Git object ID")
+    fix_commit = _require_git_commit(
+        errors, fix.get("commit"), "fix.commit", root, object_id_only=True
+    )
+    implementation_commit = _resolve_git_commit(
+        root, str(_mapping(manifest.get("implementation")).get("commit", ""))
+    )
+    _require_ancestor(
+        errors, root, implementation_commit, fix_commit, "fix ancestry"
+    )
     _validate_test_records(errors, fix.get("regression_tests"), "fix.regression_tests")
     for finding in _blocking_findings(manifest):
         errors.append(
@@ -279,9 +379,19 @@ def _validate_acceptance(manifest: dict[str, Any], root: Path) -> list[str]:
     decision = acceptance.get("decision")
     if decision not in {"pass", "pass_with_limitations"}:
         errors.append("acceptance.decision must be 'pass' or 'pass_with_limitations'")
-    accepted_ref = acceptance.get("accepted_ref")
-    if not _nonempty_string(accepted_ref) or not COMMIT_RE.fullmatch(accepted_ref.strip()):
-        errors.append("acceptance.accepted_ref must be a 7-40 digit Git object ID")
+    accepted_commit = _require_git_commit(
+        errors,
+        acceptance.get("accepted_ref"),
+        "acceptance.accepted_ref",
+        root,
+        object_id_only=True,
+    )
+    fix_commit = _resolve_git_commit(
+        root, str(_mapping(manifest.get("fix")).get("commit", ""))
+    )
+    _require_ancestor(
+        errors, root, fix_commit, accepted_commit, "acceptance ancestry"
+    )
     limitations = acceptance.get("limitations")
     if not isinstance(limitations, list) or not all(
         _nonempty_string(item) for item in limitations
@@ -289,6 +399,33 @@ def _validate_acceptance(manifest: dict[str, Any], root: Path) -> list[str]:
         errors.append("acceptance.limitations must be a list of non-empty strings")
     if decision == "pass_with_limitations" and not limitations:
         errors.append("pass_with_limitations requires at least one explicit limitation")
+    if decision == "pass" and limitations:
+        errors.append("acceptance.decision='pass' requires an empty limitations list")
+
+    accepted_finding_ids = acceptance.get("accepted_finding_ids")
+    if not isinstance(accepted_finding_ids, list) or not all(
+        _nonempty_string(item) for item in accepted_finding_ids
+    ):
+        errors.append("acceptance.accepted_finding_ids must be a list of finding IDs")
+        accepted_finding_ids = []
+    if len(set(accepted_finding_ids)) != len(accepted_finding_ids):
+        errors.append("acceptance.accepted_finding_ids must not contain duplicates")
+    review_findings = [
+        _mapping(finding) for finding in _list(_mapping(manifest.get("review")).get("findings"))
+    ]
+    expected_accepted_ids = {
+        finding.get("id")
+        for finding in review_findings
+        if finding.get("status") == "accepted_limitation"
+    }
+    actual_accepted_ids = set(accepted_finding_ids)
+    if actual_accepted_ids != expected_accepted_ids:
+        errors.append(
+            "acceptance.accepted_finding_ids must exactly match review findings "
+            "with status='accepted_limitation'"
+        )
+    if expected_accepted_ids and decision != "pass_with_limitations":
+        errors.append("accepted review limitations require pass_with_limitations")
     return errors
 
 
@@ -372,7 +509,12 @@ def template_manifest(task_id: str, title: str, kind: str, risk: str) -> dict[st
             "findings": [],
         },
         "fix": {"commit": "", "regression_tests": []},
-        "acceptance": {"decision": "", "accepted_ref": "", "limitations": []},
+        "acceptance": {
+            "decision": "",
+            "accepted_ref": "",
+            "accepted_finding_ids": [],
+            "limitations": [],
+        },
     }
 
 
@@ -430,7 +572,7 @@ def _command_status(args: argparse.Namespace) -> int:
         gate: not validate_manifest(manifest, gate, Path(args.root)) for gate in GATES
     }
     print(json.dumps(summary, indent=2))
-    return 0 if any(summary.values()) else 1
+    return 0 if summary["acceptance"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:

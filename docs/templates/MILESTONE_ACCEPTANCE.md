@@ -33,6 +33,7 @@ PASS / PASS_WITH_LIMITATIONS / FAIL
 
 - Open critical: 0
 - Open major: 0
+- Accepted finding IDs:
 - Accepted minor limitations:
 
 ## Reproduction
