@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-WF-001",
+    "title": "Gated Codex delivery workflow",
+    "kind": "process",
+    "risk": "medium",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "9737a05b8d4d2defe0722f25dca89c180b19d96e",
+    "goal": "Make every future material change pass specification, implementation, adversarial review, fix, and acceptance gates.",
+    "context": [
+      "Stage 1/2/2.5 and external GEQDSK/COCOS validation are complete and frozen.",
+      "The owner authorized a Codex-led roadmap including later inverse and browser work."
+    ],
+    "scope_in": [
+      "Repository skill, workflow gate, evidence templates, roadmap, review protocol, and project guidance."
+    ],
+    "scope_out": [
+      "Scientific solver changes, inverse/free-boundary implementation, browser code, and UI design artifacts."
+    ],
+    "constraints": [
+      "Preserve original source trees and all frozen physical conventions.",
+      "Use no new runtime dependency and stop after workflow acceptance."
+    ],
+    "done_when": [
+      "Process tests, skill validation, full scientific tests, and integrity checks pass.",
+      "A role-separated adversarial review and fix/re-review cycle is preserved in versioned artifacts.",
+      "The accepted branch is fast-forwarded into main without starting the next milestone."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openai-docs",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Ground Codex skills, review, AGENTS, and worktree practices in current official guidance."
+      },
+      {
+        "name": "skill-creator",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Create and validate the reusable repository delivery skill."
+      },
+      {
+        "name": "Figma plugin skill suite",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "Reserve installed design capabilities for the M6 design artifact; this task changes no UI."
+      },
+      {
+        "name": "Opendesign",
+        "kind": "plugin",
+        "decision": "unavailable",
+        "reason": "No exact callable plugin with verified provenance is present in this session."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-WF-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-WF-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-WF-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-WF-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-WF-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "limitations": []
+  }
+}

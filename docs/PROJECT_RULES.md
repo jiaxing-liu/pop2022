@@ -2,15 +2,19 @@
 
 ## Scope
 
-This repository implements only milestones 1, 2, and 2.5:
+The completed and externally reviewed foundation contains milestones 1, 2, and
+2.5:
 
 - source analysis and frozen mathematical/numerical specifications;
 - the forward Solov'ev equilibrium, contour geometry, plasma-current Green-function integral, PF-coil matching, and total flux;
 - validated GEQDSK export and import.
 
-Stop after milestone 2.5. Do not implement a web application, TypeScript,
-WebAssembly, a post-perturbation LCFS inverse problem, or a general free-boundary
-Grad-Shafranov solver.
+The owner has authorized planning for later scientific response, portable-core,
+design, and browser milestones. `docs/ROADMAP.md` is the dependency plan, but a
+roadmap entry is not permission to start. Implement only the milestone explicitly
+activated in the current task, complete its review/fix/acceptance gates, update
+handoff, and stop. Do not hide a general free-boundary problem behind a
+fixed-plasma-current contour update.
 
 ## Source preservation
 
@@ -52,4 +56,24 @@ Grad-Shafranov solver.
 - Keep commits small and run relevant tests before each commit.
 - Preserve unrelated user work and never use destructive Git commands.
 - Update `docs/WORK_LOG.md` and `HANDOFF.md` at each material checkpoint.
+- Use `$openfusionlab-delivery` and the task manifest for every material change.
+- Follow specification -> implementation -> adversarial review -> fix/re-review
+  -> acceptance; do not combine the builder and reviewer pass for high/critical
+  risk.
+- An unresolved critical or major finding prevents merge and acceptance.
+- Record every relevant skill/plugin considered and verify availability before
+  claiming use. New dependencies require provenance, license, permissions,
+  version, and runtime-scope review.
 
+## Browser and design quality
+
+- Keep the Python scientific implementation as the reference oracle for a future
+  browser core until an accepted migration specification says otherwise.
+- Define a design system before composing product screens. Use available Figma
+  design/library skills when that milestone is active and validate the coded
+  result rather than treating the design file as acceptance.
+- UI acceptance requires functional, responsive, visual-regression,
+  accessibility, scientific-parity, and human aesthetic evidence.
+- A failed or non-converged calculation must remain visibly failed and must not
+  be exportable or presented as a successful equilibrium.
+- Target WCAG 2.2 AA unless a later explicit requirement is stricter.

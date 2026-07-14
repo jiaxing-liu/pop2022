@@ -12,9 +12,10 @@ target Solov'ev shape
 -> physical profiles, CURRENT, QPSI, and GEQDSK
 ```
 
-It runs without Mathematica or MATLAB. It does **not** contain a web application,
-TypeScript/WebAssembly, a PF-current-perturbation inverse problem, or a general
-free-boundary Grad-Shafranov solver.
+It runs without Mathematica or MATLAB. The current tree does **not** yet contain a
+web application, TypeScript/WebAssembly, a PF-current-perturbation inverse
+problem, or a general free-boundary Grad-Shafranov solver. Those are sequenced as
+future, separately reviewed milestones rather than implied current features.
 
 The normalized forward solver is validated for four POP cases. The canonical
 GEQDSK passes fixed-format, non-square order, round-trip, physical, Q, and an
@@ -23,6 +24,34 @@ also passes FreeQDSK 0.5.2, eqdsk 0.8.0, and a provenanced FreeQDSK non-square
 fixture. The overall grade is `PASS_WITH_LIMITATIONS` because the exact-X-point
 QPSI boundary remains an explicit last-interior hold, not a direct separatrix
 integral.
+
+## Development workflow and roadmap
+
+Material changes use the repository skill `$openfusionlab-delivery` and the
+machine-checked loop:
+
+```text
+specification -> implementation -> adversarial review -> fix/re-review
+              -> evidence-based acceptance -> stop
+```
+
+Start a task manifest with:
+
+```bash
+python3 scripts/workflow_gate.py init \
+  --id OFL-<id> --title "<title>" --kind <kind> --risk <risk> \
+  --output workflow/tasks/OFL-<id>/manifest.json
+```
+
+Validate it with `python3 scripts/workflow_gate.py validate <manifest> --gate
+<gate>`. High/critical-risk work requires a fresh-context or detached review, and
+unresolved critical/major findings cannot pass. See:
+
+- [ROADMAP.md](docs/ROADMAP.md)
+- [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md)
+- [ADVERSARIAL_REVIEW_PROTOCOL.md](docs/ADVERSARIAL_REVIEW_PROTOCOL.md)
+- [UI_DESIGN_AND_VALIDATION.md](docs/UI_DESIGN_AND_VALIDATION.md)
+- [TOOL_AND_SKILL_POLICY.md](docs/TOOL_AND_SKILL_POLICY.md)
 
 ## Environment
 
@@ -218,7 +247,9 @@ The complete milestone report is
 [STAGE_1_2_2_5_REPORT.md](docs/STAGE_1_2_2_5_REPORT.md), and the live transfer
 state is [HANDOFF.md](HANDOFF.md).
 
-The external format/COCOS review is complete. The next action remains an
-independent, read-only scientific review of the frozen equilibrium and the
-documented exact-separatrix Q limitation. No inverse-LCFS, free-boundary,
-browser, TypeScript, or WebAssembly work is part of this branch.
+The external format/COCOS review is complete. The active follow-up establishes
+the repository delivery workflow and revised roadmap only. The next planned
+scientific action is an independent, read-only qualification of the frozen
+equilibrium and exact-separatrix Q limitation. Inverse-LCFS/free-boundary,
+portable-core, design, browser, TypeScript, and WebAssembly implementation have
+not started.

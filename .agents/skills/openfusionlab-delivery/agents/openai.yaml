@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenFusionLab Delivery"
+  short_description: "Spec, adversarial review, fix, and acceptance gates"
+  default_prompt: "Use $openfusionlab-delivery to implement this OpenFusionLab task through specification, adversarial review, fixes, and evidence-based acceptance."
