@@ -18,6 +18,10 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+external-geqdsk = [
+  "freeqdsk==0.5.2",
+  "eqdsk==0.8.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -28,5 +32,5 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
   "slow: convergence or full-grid tests",
+  "external_geqdsk: tests requiring the pinned third-party GEQDSK readers/writers",
 ]
-
