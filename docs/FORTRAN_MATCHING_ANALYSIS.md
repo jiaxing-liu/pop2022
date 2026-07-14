@@ -364,6 +364,8 @@ these are provenance targets, not universal acceptance tolerances.
 - stale `Rx`/`Zx` constants;
 - inconsistent `close` unit and `status='new'` rerun behavior;
 - finite-difference `BR/BZ` reply code likely applies an extra (2\pi) (D-008).
+- unsuffixed default-`REAL` constants inside `rf`/`rd` introduce a reproducible
+  response-matrix bias up to (7.21\times10^{-8}) relative (D-016).
 
 All are recorded and tested around; none is corrected by editing the originals.
 
