@@ -85,4 +85,6 @@ gates. Full data are frozen in
 in `docs/CONVERGENCE_REPORT.md`.
 
 Stage 2 implementation and verification are complete. Stage 2.5 SI/GEQDSK work
-is next. No web, inverse-boundary, or free-boundary work has been started.
+is also complete for the canonical symmetric baseline; see
+`GEQDSK_VALIDATION.md`. No web, inverse-boundary, or free-boundary work has been
+started.

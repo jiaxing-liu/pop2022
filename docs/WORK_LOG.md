@@ -228,3 +228,9 @@ command records otherwise.
   non-square R-fastest ordering, and all-field round-trip pass. The artifact is
   intentionally `experimental_unvalidated` because no third-party parser or
   externally known sample is available in the supplied repository.
+- Final verification completed: all `198` tests passed in `52.44 s` with no
+  skips/failures (115 unit, 19 regression, 6 convergence, 58 GEQDSK). The frozen
+  original-source SHA-256 check also completed with exit status zero.
+- Stage 1, Stage 2, and Stage 2.5 are complete. Work stops here pending independent
+  read-only review; no web, WebAssembly, inverse-LCFS, or free-boundary code was
+  started.
