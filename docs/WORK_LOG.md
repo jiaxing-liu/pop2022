@@ -131,3 +131,20 @@ command records otherwise.
   and limitations are in `docs/CONVERGENCE_REPORT.md`.
 - Stage 2 is complete. The active milestone is now Stage 2.5 normalization,
   profiles, CURRENT, QPSI, and GEQDSK I/O/validation.
+
+## 2026-07-14 - Stage 2.5 SI normalization freeze
+
+- Derived every paper scale from `psi=R A_phi=Phi_p/(2*pi)` and centralized
+  reversible conversions in `solver/reference/units.py`; no GEQDSK writer is
+  permitted to carry a separate conversion factor.
+- Confirmed `psi_SI=R_ref^2 B_ref psi_hat`,
+  `J_SI=B_ref J_hat/(mu0 R_ref)`, and both plasma/filament currents use
+  `B_ref R_ref/mu0`. Derived `PPRIME=-a B_ref/(mu0 R_ref^2)` and
+  `FFPRIM=-b B_ref` from the source signs rather than from the unsigned task
+  example.
+- Resolved discrepancy D-008: Wb/rad flux already equals total poloidal flux
+  divided by `2*pi`; GEQDSK flux fields receive it directly. Total Wb conversion
+  is a separate explicitly named operation.
+- Added non-unit-scale inverse, current-integral, Grad-Shafranov source, magnetic
+  field, and exact-one-`2*pi` tests. Profile integration constants remain explicit
+  physical configuration inputs.

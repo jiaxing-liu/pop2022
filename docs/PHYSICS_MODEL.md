@@ -8,8 +8,8 @@ numerical outputs. Formula status labels mean:
 
 - **verified**: paper and at least two independent code/data routes agree;
 - **derived**: follows algebraically from verified definitions and will be tested;
-- **pending SI validation**: dimensionless form is fixed, while external-format
-  sign/scale checks remain part of Stage 2.5.
+- **pending external validation**: the internal SI form is tested, while
+  independent GEQDSK/Q-profile compatibility remains part of Stage 2.5.
 
 The model is a fixed-boundary, forward Solov'ev construction followed by a
 filament-coil vacuum match. It is not a general free-boundary solver.
@@ -45,8 +45,8 @@ B_\phi=\frac{F}{R}.
 
 These equations contain no additional (2\pi) when (psi) is Wb/rad. The
 extra division in one reply-era post-processor is tracked as D-008 and is not an
-authority. Status: **derived from the paper/GEQDSK flux convention; targeted by
-field and dimensional tests**.
+authority. Status: **verified by dimensional field scaling and an independent SI
+circular-loop vector-potential test**.
 
 ## Normalization
 
@@ -69,8 +69,8 @@ paper states
 The paper examples set the normalized magnetic-axis radius to one, but this does
 not supply a physical (R_{ref}). Full SI and current-scale derivations are kept
 centrally in `NORMALIZATION_TO_SI.md`; no GEQDSK export proceeds without explicit
-physical scales. Status: **paper-verified; SI field mapping pending Stage 2.5
-round-trip tests**.
+physical scales. Status: **paper-verified and unit-tested; GEQDSK/Q-profile
+external validation remains pending**.
 
 Unless a section explicitly says SI, the rest of this model uses hats but may
 omit them for readability.
