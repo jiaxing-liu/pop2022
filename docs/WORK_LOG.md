@@ -166,3 +166,13 @@ command records otherwise.
   `PSIZR` prose typo as D-018/D-019. The executable format/read loop resolves both.
 - Stage 2.5 format checkpoint: all `32` GEQDSK unit/profile/format/reader tests
   pass. External third-party compatibility remains distinct from self round-trip.
+- Added computed GEQDSK `CURRENT`: the primary value is both the normalized
+  LCFS `J_phi` quadrature converted by `B_ref R_ref/mu0` and the same quadrature
+  recomputed directly in SI. A declared current sign is an assertion only and
+  cannot alter the result.
+- Added an independent Ampere-loop check from analytic LCFS gradients. Segment
+  integration uses Gauss-Legendre quadrature and explicitly accounts for the
+  counter-clockwise `(R,Z)` curve having Stokes normal `-e_phi`.
+- On the canonical symmetric baseline, the source and Ampere currents are
+  `-1.393060238262845e-3` and `-1.3928294597851752e-3` normalized, a relative
+  difference of `1.65663e-4`, below the explicit `5e-3` current gate.

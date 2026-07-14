@@ -6,10 +6,13 @@ from solver.geqdsk.profiles import (
     SolovevProfiles,
     build_solovev_profiles,
 )
+from solver.geqdsk.current import PlasmaCurrentDiagnostics, compute_plasma_current
 
 __all__ = [
     "FProfileConfig",
     "PressureProfileConfig",
     "SolovevProfiles",
     "build_solovev_profiles",
+    "PlasmaCurrentDiagnostics",
+    "compute_plasma_current",
 ]
