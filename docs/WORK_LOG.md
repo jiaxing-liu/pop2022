@@ -195,3 +195,14 @@ command records otherwise.
 - Checked in an explicitly labelled experimental symmetric configuration using
   `R_ref=1.7 m`, `B_ref=3.2 T`, `RCENTR=1.7 m`, `BCENTR=3.2 T`, boundary
   pressure zero, boundary `F=5.44 m T`, `NW=65`, `NH=67`, and `LIMITR=0`.
+- Added the physical GEQDSK constructor. It recomputes plasma/coil/total flux on
+  the configured rectangular grid, converts only the total to `PSIRZ`, constructs
+  profiles/Q/CURRENT, exports the canonical LCFS, and independently checks axis,
+  boundary, interior, decomposition, profile, F-vacuum, current, and Q errors.
+- Added post-read physical validation for boundary flux/orientation/containment,
+  profile derivatives, Q continuity/sign, and limiter count. Added a fully
+  separate fixed-width parser that does not call the production reader or its
+  tokenization and checks the R-fastest PSIRZ sequence.
+- A reduced `NW=17`, `NH=19` end-to-end symmetric integration test passes in
+  `14.85 s`; it produces nonzero QPSI, computed negative CURRENT, `LIMITR=0`,
+  and passes both physical data validation and independent text parsing.
