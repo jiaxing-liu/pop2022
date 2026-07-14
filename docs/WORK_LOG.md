@@ -188,3 +188,10 @@ command records otherwise.
   maximum relative, versus `2.64241e-3` for 96-to-192. At 384 rays/768 contour
   points, refining the marching grid from `101x103` to `301x303` reduces the
   independent q difference from `4.92870e-4` to `1.95098e-5`.
+- Added strict physical-export configuration parsing. `R_ref`, `B_ref`, signed
+  `BCENTR`, current sign assertion, both flux/`2*pi` convention strings,
+  pressure/F references, physical non-square grid, limiter mode, every Q method
+  setting, and validation thresholds are mandatory; no physical fallback exists.
+- Checked in an explicitly labelled experimental symmetric configuration using
+  `R_ref=1.7 m`, `B_ref=3.2 T`, `RCENTR=1.7 m`, `BCENTR=3.2 T`, boundary
+  pressure zero, boundary `F=5.44 m T`, `NW=65`, `NH=67`, and `LIMITR=0`.
