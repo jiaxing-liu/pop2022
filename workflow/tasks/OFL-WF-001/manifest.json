@@ -5,7 +5,7 @@
     "title": "Gated Codex delivery workflow",
     "kind": "process",
     "risk": "medium",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "9737a05b8d4d2defe0722f25dca89c180b19d96e",
     "goal": "Make every future material change pass specification, implementation, adversarial review, fix, and acceptance gates.",
@@ -94,11 +94,49 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "role_separated",
+    "reviewer": "Codex read-only second pass",
+    "reviewed_ref": "684fe18388c9e3a12b8e9a56a13de9f8ce91d641",
+    "adversarial_checks": [
+      "Checked complete changed-path scope and frozen scientific baseline.",
+      "Attempted fake and mismatched Git evidence.",
+      "Attempted high-risk same-context review and open-major acceptance.",
+      "Attempted partial-workflow status success and hidden accepted limitations."
+    ],
+    "findings": [
+      {
+        "id": "OFL-WF-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Git evidence is not tied to repository commits or the reviewed implementation.",
+        "evidence": "Fake 1234567 and mismatched reviewed_ref=deadbeef both pass structural validation.",
+        "required_action": "Verify commit objects, equality, and ancestry at each evidence gate."
+      },
+      {
+        "id": "OFL-WF-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "The status command returns success for a partial workflow.",
+        "evidence": "It returns zero when any gate passes rather than when acceptance passes.",
+        "required_action": "Return zero only for an accepted manifest and add CLI regressions."
+      },
+      {
+        "id": "OFL-WF-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "Accepted review limitations need not appear in acceptance evidence.",
+        "evidence": "An accepted_limitation passes with decision=pass and limitations=[].",
+        "required_action": "Require exact accepted-finding IDs and pass_with_limitations disclosure."
+      },
+      {
+        "id": "OFL-WF-001-F004",
+        "severity": "minor",
+        "status": "accepted_limitation",
+        "summary": "The bootstrap review is role-separated but not context-independent.",
+        "evidence": "Current session policy did not authorize subagent delegation.",
+        "required_action": "Disclose now; require fresh/detached mode for later high-risk work."
+      }
+    ]
   },
   "fix": {
     "commit": "",
