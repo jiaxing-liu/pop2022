@@ -9,5 +9,6 @@
 /.coverage
 /htmlcov/
 /output/
+/*.egg-info/
 **/__pycache__/
 *.py[cod]

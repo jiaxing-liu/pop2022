@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from solver.free_boundary.continuation import continue_currents
 from solver.free_boundary.domain import candidate_domain, domain_from_mapping
 
 
@@ -60,3 +61,32 @@ def test_domain_schema_rejects_expansion_clipping_and_unknowns(
     )
     with pytest.raises(ValueError):
         domain_from_mapping(mutation(domain.to_mapping()))
+
+
+def test_outside_domain_is_rejected_before_solver_call(
+    monkeypatch,
+    free_boundary_solver,
+    exact_free_boundary_anchor,
+):
+    radii = np.ones(len(exact_free_boundary_anchor.group_ids)) * 1.0e-4
+    domain = candidate_domain(exact_free_boundary_anchor, radii)
+    requested = np.array(exact_free_boundary_anchor.currents_hat, copy=True)
+    requested[0] += 0.0201 * radii[0]
+    calls = 0
+
+    def forbidden(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        raise AssertionError("outside-domain request reached nonlinear solver")
+
+    monkeypatch.setattr(free_boundary_solver, "solve", forbidden)
+    result = continue_currents(
+        free_boundary_solver,
+        exact_free_boundary_anchor,
+        requested,
+        supported_domain=domain,
+    )
+    assert not result.success
+    assert result.status == "outside_qualified_current_domain"
+    assert result.attempts == ()
+    assert calls == 0

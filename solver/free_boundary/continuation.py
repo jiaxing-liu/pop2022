@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike
 
+from solver.free_boundary.domain import SupportedCurrentDomain
 from solver.free_boundary.model import (
     FORMAT_VERSION,
     MODEL_ID,
@@ -56,6 +57,7 @@ def continue_currents(
     starting_state: FreeBoundaryState | None = None,
     initial_path_step: float | None = None,
     maximum_path_step: float | None = None,
+    supported_domain: SupportedCurrentDomain | None = None,
 ) -> ContinuationResult:
     """Trace an absolute-current request with secant prediction and rollback."""
 
@@ -67,6 +69,10 @@ def continue_currents(
         solver._validate_compatible_state(start)
         if start.exact_anchor_id != anchor.state_id:
             raise ValueError("invalid_input:continuation_anchor")
+        if supported_domain is not None:
+            supported_domain.require_state(anchor)
+            supported_domain.require_state(start)
+            supported_domain.require(requested)
         path_cap = (
             solver.settings.maximum_path_step
             if maximum_path_step is None
@@ -130,6 +136,10 @@ def continue_currents(
     while progress < 1.0:
         target = min(1.0, progress + step)
         currents = start.currents_hat + target * direction
+        if supported_domain is not None:
+            # The ellipsoid is convex, but the explicit per-step check keeps
+            # the no-extrapolation contract locally auditable.
+            supported_domain.require(currents)
         parent = accepted_states[-1][1]
         predictor = np.array(parent.psi_plasma_hat, copy=True)
         if len(accepted_states) >= 2:
