@@ -17,9 +17,15 @@ predeclared mesh/box/physical/export gate is satisfied.
 ## Evidence obtained so far
 
 `reference/expected_outputs/free_boundary_m6_qualification_initial_fail.json`
-preserves the first complete qualification run.  It records all 18 axis and
-coupled endpoint paths, the worst-direction refined/repeat/return/waypoint/cross
-checks, failure mutations, parameter scans, and supplied-case attempts.
+preserves the first complete qualification run.  The corrected default-
+environment rerun is
+`reference/expected_outputs/free_boundary_m6_qualification.json` (SHA-256
+`5f01de1d8aa070b78d95680e82dd88100727d0aa9e4824def45e3c41ac0494b3`).  It
+binds the canonical cold-start ID
+`e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83` and
+records all 18 axis/coupled endpoint paths, the worst-direction
+refined/repeat/return/waypoint/cross checks, failure mutations, parameter scans,
+and supplied-case attempts.
 
 - All 18 canonical endpoint paths passed, as did all five deterministic path
   checks for the worst endpoint.
@@ -38,16 +44,19 @@ checks, failure mutations, parameter scans, and supplied-case attempts.
 The original box scans used non-nested grids, so linear interpolation phase
 error contaminated their field comparison.  The scan runner now uses two
 larger boxes that preserve production `dR` and `dZ` and include every production
-node exactly.  The initial failure evidence is retained rather than overwritten.
+node exactly.  Their field differences are `2.3084e-5` and `3.3238e-5`, both
+well below the frozen `2e-3` gate.  The initial failure evidence is retained
+rather than overwritten.
 
 A distinct high-resolution finding remains.  A 193 by 196 solve converges using
 the recovered validation-candidate path, but its gauge-aligned core total-field
-difference from the frozen 129 by 131 state is about `3.26e-3` of the flux span,
-above the predeclared `2.0e-3` threshold.  Geometry and source coefficients pass
-their stricter comparisons.  A 257 by 261 solve has not met the immutable
-`1e-8` nonlinear residual gate in 700 iterations; observed minima are around
-`1.5e-8`.  Increasing damping can change the tracked topology, and increasing
-ray/cut-cell resolution alone has not removed the plateau.
+difference from the frozen 129 by 131 state is `3.2556489856426446e-3` of the
+flux span, above the predeclared `2.0e-3` threshold.  Geometry and source
+coefficients pass their stricter comparisons.  A 257 by 261 solve has not met
+the immutable `1e-8` nonlinear residual gate in 700 iterations; its minimum was
+`1.44610465e-8` and final update `4.44315833e-8`.  Increasing damping can change
+the tracked topology, and increasing ray/cut-cell resolution alone has not
+removed the plateau.
 
 This is a **Major numerical-convergence finding**.  The threshold has not been
 widened, no physical convention has been changed, and changed-current GEQDSK
