@@ -19,7 +19,7 @@ from solver.geqdsk.validation import (
     validate_geqdsk_data,
 )
 from solver.reference.forward_solver import solve_forward_equilibrium
-from solver.reference.io import load_case
+from solver.reference.io import MODEL_ID as FORWARD_MODEL_ID, load_case
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -50,6 +50,13 @@ def _load_result_document(path: Path) -> dict:
         raise ValueError(f"cannot read Stage-2 result JSON {path}: {error}") from error
     if not isinstance(document, dict) or not document.get("success"):
         raise ValueError("Stage-2 result is absent or not successful")
+    if document.get("model") != FORWARD_MODEL_ID:
+        model = document.get("model", "missing")
+        if document.get("geqdsk_export_allowed") is False:
+            raise ValueError(
+                f"GEQDSK export forbidden for model {model}: it is not an equilibrium"
+            )
+        raise ValueError(f"GEQDSK export requires qualified model {FORWARD_MODEL_ID}")
     return document
 
 
