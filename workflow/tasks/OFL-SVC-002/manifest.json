@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-SVC-002",
+    "title": "Local API, job worker, storage, backup, and container boundary",
+    "kind": "infrastructure",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "707e55d9425098cd4c8c81d8fcc234d846f92521",
+    "goal": "Wrap the accepted single Python Kernel in an authenticated local API, crash-safe one-worker queue, immutable verified artifact store, and tested backup/restore container boundary without changing science.",
+    "context": [
+      "ADR-002 selects Cloudflare Pages plus an outbound Tunnel to a local containerized service with exactly one Python scientific Kernel.",
+      "M8 freezes solver.kernel v1 and transport contracts at tag python-kernel-contract-v1-accepted.",
+      "The local architecture freezes exact auth, queue, deadline, resource, storage and recovery boundaries before implementation."
+    ],
+    "scope_in": [
+      "FastAPI authentication, exact-origin CORS/CSRF, capabilities and serialized preview adapters.",
+      "SQLite WAL migrations, sessions, idempotent durable jobs/events, atomic one-worker claim and lease recovery.",
+      "Spawn-style disposable Kernel child, cancellation/timeout containment, strict result and content-addressed artifact verification.",
+      "Online backup, safe fresh-root restore drill, least-privilege Docker image and production/maintenance Compose definitions."
+    ],
+    "scope_out": [
+      "Cloudflare API, Tunnel or DNS changes, repository .env reads, public deployment, browser code, UI design, TypeScript or WebAssembly.",
+      "Scientific changes, a second Kernel, domain expansion, horizontal scaling, Redis/Celery/PostgreSQL or multi-user administration."
+    ],
+    "constraints": [
+      "The service imports solver.kernel and never reimplements or reshapes scientific data; the Kernel has no service dependency.",
+      "Authentication uses an Argon2id verifier and database-digested random session/CSRF tokens; raw secrets never enter Git, logs or responses beyond one-time CSRF values.",
+      "Only exact and exact_geqdsk requests enter the queue; Idempotency-Key is 16-128 printable ASCII and conflicts are atomic.",
+      "One worker, queue limit 4, owner nonterminal limit 2, attempts 2, body limit 1 MiB, artifact limit 512 MiB, deadline 900 s and kill grace 10 s are enforceable configuration defaults.",
+      "No job succeeds before strict Kernel response, request identity and every artifact/manifest hash are verified and DB success is committed.",
+      "Production Compose publishes no host port; worker and backup have no network and every service is non-root, capability-free and bounded."
+    ],
+    "done_when": [
+      "Fresh migrations, WAL/foreign-key policy, idempotency and single-claim concurrency tests pass.",
+      "Authentication/session/expiry/logout, exact CORS/CSRF, limits, owner isolation and secret-redaction attack tests pass.",
+      "Direct Kernel and API preview semantics agree and preview remains non-equilibrium.",
+      "Success publishes one verified immutable bundle; crash, timeout, cancel, malformed result, tamper and finalize failure expose no partial artifact.",
+      "Online backup and safe restore drill reproduce completed state in a fresh root and reject corrupt or unsafe input.",
+      "Compose inspection and, where host Docker permits, local container smoke validate the frozen isolation/resource contract.",
+      "Detached review leaves no open critical or major finding and all relevant repository tests/checksums pass."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {"name": "openfusionlab-delivery", "kind": "skill", "decision": "used", "reason": "Required repository workflow and adversarial acceptance gates."},
+      {"name": "FastAPI", "kind": "dependency", "decision": "used", "reason": "Thin ASGI transport adapter with cookie, CORS and test support."},
+      {"name": "Uvicorn", "kind": "dependency", "decision": "used", "reason": "Single-process ASGI runtime for the application image."},
+      {"name": "sqlite3", "kind": "tool", "decision": "used", "reason": "Standard-library same-host WAL queue and online backup."},
+      {"name": "argon2-cffi", "kind": "dependency", "decision": "used", "reason": "Argon2id password verifier using upstream recommended defaults."},
+      {"name": "Docker Compose", "kind": "tool", "decision": "used", "reason": "Portable least-privilege API, worker and backup boundary."},
+      {"name": "SQLAlchemy", "kind": "dependency", "decision": "skipped", "reason": "Explicit small SQL schema is easier to audit and adds no runtime layer."},
+      {"name": "Redis/Celery", "kind": "dependency", "decision": "skipped", "reason": "A one-worker same-host service does not justify two more operational dependencies."},
+      {"name": "Cloudflare API", "kind": "plugin", "decision": "skipped", "reason": "External deployment state and .env access are M14 scope."},
+      {"name": "UI design capabilities", "kind": "skill", "decision": "skipped", "reason": "M9 has no visual surface; product design begins in M10."}
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-SVC-002/task-spec.md",
+    "implementation": "workflow/tasks/OFL-SVC-002/implementation-report.md",
+    "review": "workflow/tasks/OFL-SVC-002/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-SVC-002/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-SVC-002/acceptance.md"
+  },
+  "implementation": {"commit": "", "tests": []},
+  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "fix": {"commit": "", "regression_tests": []},
+  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+}
