@@ -5,7 +5,7 @@
     "title": "Independent scientific qualification of the frozen forward oracle",
     "kind": "physics",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "9cdf38a306e84f6e243fb6b679d77f345c710136",
     "goal": "Falsify or independently qualify the frozen forward equilibrium, GEQDSK, COCOS, and Q-profile baseline before changed-PF-current development.",
@@ -192,9 +192,11 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass_with_limitations",
+    "accepted_ref": "0dfb56e2ce81607fc578acbbc6f055fb3a802ad4",
     "accepted_finding_ids": [],
-    "limitations": []
+    "limitations": [
+      "The exact-X-point separatrix q integral is singular; the final GEQDSK QPSI element remains the explicitly labelled last-strictly-interior hold rather than a direct finite boundary value."
+    ]
   }
 }
