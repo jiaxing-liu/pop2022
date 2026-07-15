@@ -259,9 +259,10 @@ The complete milestone report is
 [STAGE_1_2_2_5_REPORT.md](docs/STAGE_1_2_2_5_REPORT.md), and the live transfer
 state is [HANDOFF.md](HANDOFF.md).
 
-The external format/COCOS review is complete. The M2 standalone qualification
-implementation passes its executable gates and is undergoing the required
-detached adversarial review before the forward oracle is tagged. Its evidence is
+The external format/COCOS review and M2 standalone scientific qualification are
+complete. The latter passed detached build review, repair, and detached re-review
+with the exact-X q endpoint retained as an explicit limitation. Its evidence is
 summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
-Inverse-LCFS/free-boundary, portable-core, design, browser, TypeScript, and
-WebAssembly implementation have not yet started.
+M3 changed-PF-current physics specification is the active next milestone;
+inverse/free-boundary implementation, portable core, design, browser,
+TypeScript, and WebAssembly have not yet started.

@@ -108,3 +108,27 @@ common-mode mutations, while preserving the exact-X Q limitation.
 **FAIL** for M2 acceptance until F-001 through F-004 are resolved and re-reviewed.
 F-005 should be fixed in the same patch. No frozen physics convention, original
 source, production solver, or canonical g-file was changed during review.
+
+## Detached re-review
+
+- Exact reviewed fix ref:
+  `f4a9f20defe61c0fa6b397d0caca21053287df37`.
+- Fresh detached worktree: `/tmp/ofl-m2-finalreview/pop2022`.
+- Raw directories and ignored output were linked read-only exactly as in the
+  failing review.
+- Report regeneration is now byte-identical (`cmp` passes).
+- All 32 consumed raw/format files and four frozen/derived artifacts match their
+  expected hashes and control the final verdict.
+- Independent gate mutations force both their local gate and
+  `qualification_pass` false.
+- Legacy stored-matrix target errors are below `4.20e-10` of the flux span;
+  high-accuracy independent re-solves are below `1.50e-9`.
+- Far-field angular/series Green difference is `2.66e-12`; independently
+  recomputed convergence-summary difference is exactly zero.
+- Qualification/full tests: `26 passed in 4.64s`; `254 passed in 58.98s`.
+- Original checksum manifest passes and the canonical g-file hash is unchanged.
+
+Re-review verdict: **PASS_WITH_LIMITATIONS**. F-001 through F-005 are resolved;
+there are no open Critical or Major findings. The limitation is not a review
+defect: exact-separatrix q is singular, so the finite GEQDSK endpoint remains the
+explicit last-strictly-interior hold.

@@ -17,6 +17,7 @@ it; it does not silently reinterpret it.
 |---|---|---|
 | Stage 1/2/2.5 solver | Complete | `stage-2.5-review-candidate` |
 | External GEQDSK and COCOS review | Complete | `stage-2.5-external-validation-pass` |
+| Independent forward-oracle qualification | Complete with named Q limit | `f4a9f20defe61c0fa6b397d0caca21053287df37` |
 | Canonical convention | Frozen | COCOS 3, `psi=Phi_p/(2*pi)`, no extra `2*pi` |
 | Canonical g-file | Frozen | SHA-256 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5` |
 | Known qualification limit | Open limitation | Exact separatrix/X-point Q uses a documented last-interior hold |
@@ -43,8 +44,8 @@ Exit criteria:
 
 ### M2 — independent scientific qualification
 
-State: active after accepted `OFL-PLAN-001`; no scientific change was mixed
-into the planning branch.
+State: complete after detached implementation review, Major-finding repair, and
+detached fix re-review. The exact-X q hold remains a named limitation.
 
 Conduct a fresh-context, read-only audit of the frozen analytic solution,
 Green-function integration, PF matching, SI conversion, COCOS 3 mapping, and Q
@@ -59,7 +60,8 @@ unit, topology, ordering, or `2*pi` conflict.
 
 ### M3 — PF-current response physics specification
 
-State: planned; blocked on M2 and explicit physical definition.
+State: active next; M2 is scientifically qualified and this specification is the
+only implementation milestone now authorized.
 
 Freeze what “change PF current and observe the new LCFS” means before coding.
 These are different products and must never share a label:

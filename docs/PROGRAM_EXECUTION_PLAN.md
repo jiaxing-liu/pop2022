@@ -45,7 +45,7 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 13 | FROZEN | independent/mirrored coil response matrices |
 | 14 | FROZEN | rank/condition/residual-gated PF least squares |
 | 15 | FROZEN | plasma, coil, total flux and plots/output bundle |
-| 16 | QUALIFIED_LIMIT | four primary POP cases and eta/grid trends pass; M2 must independently audit the separate coil-position and polar-error evidence claim |
+| 16 | FROZEN | M2 independently reconstructs four cases, coil-position systems, polar error, eta and all stored convergence metrics |
 | 17 | FROZEN | 224-test baseline; every later milestone extends it |
 | 18 | FROZEN | JSON/CSV/NPZ/PNG CLI output with diagnostics/versioning |
 | 19 | FROZEN | centralized nondimensional-to-SI conversions |
@@ -55,10 +55,10 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 23 | QUALIFIED_LIMIT | axis/interior Q has ray/contour and arclength/field-line validation; exact X-point element remains explicit last-interior hold |
 | 24 | FROZEN | internal format, order, profile, current, boundary, and round-trip validation |
 | 25 | FROZEN | FreeQDSK 0.5.2, eqdsk 0.8.0, external fixture, COCOS 3 |
-| 26 | ACTIVE_NEXT | M2 fresh-context scientific qualification |
-| 27 | BLOCKED_DEP | handled as M2 fix/re-review gate |
-| 28 | BLOCKED_DEP | M2 acceptance tag freezes the qualified forward baseline |
-| 29 | BLOCKED_DEP | M3 physics specification after M2 |
+| 26 | FROZEN | M2 detached scientific qualification passed with the exact-X q limitation retained |
+| 27 | FROZEN | five adversarial findings fixed with regressions and detached re-review |
+| 28 | FROZEN | qualified forward-oracle fix `f4a9f20d` and acceptance tag |
+| 29 | ACTIVE_NEXT | M3 physics specification after M2 |
 | 30 | PLANNED | M4 local response/preview after M3 |
 | 31 | PLANNED | M5 nonlinear equilibrium continuation |
 | 32 | PLANNED | M5 topology/failure state machine |
@@ -85,6 +85,9 @@ and deployment are larger than most foundation entries.
 ### M2 — independent forward-solver qualification and final freeze
 
 Maps to 16, 23, 26–28. Risk: critical. Review mode: fresh context or detached.
+
+State: complete. The qualified oracle retains `PASS_WITH_LIMITATIONS` solely for
+the exact-X GEQDSK q endpoint policy; all review defects are resolved.
 
 Deliver:
 

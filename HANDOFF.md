@@ -2,19 +2,18 @@
 
 ## Current milestone
 
-The task 1–45 execution plan is accepted. M2 independent scientific
-qualification is the active successor; continuous authorization carries through
-M15 final release unless a true physical or external-account blocker is found.
+M2 independent scientific qualification is complete after detached review,
+Major-finding repair, and detached re-review. M3 PF-current response physics
+specification is the active successor; continuous authorization carries through
+M15 unless a true physical or external-account blocker is found.
 
 ## Branch and accepted refs
 
-- Planning branch: `codex/program-execution-plan` (ready for fast-forward merge).
-- Acceptance-tested content ref:
-  `d9047213d267098441c75d650993b8d99597c8dc`.
-- Planning implementation: `0f627042e485c2844de8339a0458cbd89db9b18f`.
-- Planning fix: `b9643a41eab39ce509c7a0118a940f3e5e596da6`.
-- Frozen foundation on `main`:
-  `d239cb02b59a51b1fd5f71e38c6d3948a5dc7018`.
+- M2 branch: `codex/scientific-qualification-m2`.
+- M2 implementation: `f5708a4d67fb03b671c3106f2a55db3527ff086d`.
+- Complete M2 fix:
+  `f4a9f20defe61c0fa6b397d0caca21053287df37`.
+- M2 detached re-review: pass with exact-X q limitation.
 - Existing tags: `stage-2.5-review-candidate`,
   `stage-2.5-external-validation-pass`, and `workflow-bootstrap-pass`.
 
@@ -22,18 +21,20 @@ M15 final release unless a true physical or external-account blocker is found.
 
 - Stage 1/2/2.5 and two-reader external GEQDSK/COCOS validation remain frozen.
 - Delivery workflow, evidence gates, and adversarial review protocol are active.
-- `docs/PROGRAM_EXECUTION_PLAN.md` maps tasks 1–45 through M2–M15.
+- M2 independently qualifies equations, four-case geometry, Green/current/PF
+  response, all convergence scans, SI/COCOS/GEQDSK, and q.
+- `docs/PROGRAM_EXECUTION_PLAN.md` maps tasks 1–45 through M3–M15.
 - Cloudflare and secret handling are preview-first, reversible, and tested.
 - Frozen-source preview and exact re-equilibrated response are distinct models.
 
 ## Tests
 
 ```text
-python -m pytest tests/workflow/test_program_plan.py tests/workflow/test_workflow_gate.py -q
-17 passed in 0.74 s
-
 MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
-228 passed in 55.38 s
+254 passed in 58.98 s
+
+python -m pytest tests/qualification/test_independent_science.py -q
+26 passed in 4.64 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
@@ -44,18 +45,19 @@ Canonical g-file SHA-256 remains
 
 ## Adversarial review
 
-- F001 major, resolved: M4 is frozen-source preview only; exact equilibrium
-  response follows nonlinear re-equilibration and is compared in M6.
-- F002 major, resolved: `.dev.vars*` and `.wrangler/` are ignored and tested.
-- F003 minor, accepted limitation: this medium-risk plan used same-context
-  role-separated review. All high/critical milestones require detached/fresh
-  review.
+- M2 F001 major, resolved: every critical report field controls the verdict.
+- M2 F002 major, resolved: four-case geometry and exact PF target are audited.
+- M2 F003 major, resolved: convergence and far-field Green attacks are present.
+- M2 F004 major, resolved: report is relocated-worktree deterministic and all
+  consumed sources/artifacts are hash-gated.
+- M2 F005 minor, resolved: finite/Q-sign mutation evidence is accurate.
 
 ## Scientific and GEQDSK status
 
 - COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, R-fastest PSIRZ, and the
   single-`2*pi` convention are unchanged.
-- Exact-separatrix Q remains a documented last-interior hold pending M2 audit.
+- Exact-separatrix Q is independently confirmed singular; the documented
+  last-interior hold remains a GEQDSK representation limitation.
 - FreeQDSK 0.5.2 and eqdsk 0.8.0 compatibility evidence remains valid.
 
 ## Do not change
@@ -68,6 +70,7 @@ Canonical g-file SHA-256 remains
 
 ## Next action
 
-Fast-forward the accepted planning branch into `main`, tag it, then create the M2
-scientific-qualification branch and begin a read-only raw-source re-derivation.
-No inverse solver, website, or deployment work should precede M2 acceptance.
+Accept and tag M2, fast-forward it to `main`, then create the M3 specification
+branch. Freeze the preview/re-equilibrated equations, constraints, topology and
+failure semantics before implementing any changed-current solver. Website and
+deployment work remain sequenced after the scientific/browser milestones.
