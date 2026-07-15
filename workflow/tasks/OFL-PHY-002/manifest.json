@@ -5,7 +5,7 @@
     "title": "PF-current response and free-boundary physics specification",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "7e27ad88e799da11c468d26d6c173aeacec97ca8",
     "goal": "Freeze distinct preview and self-consistent free-boundary meanings for prescribed PF-current changes before implementing either model.",
@@ -114,11 +114,74 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached-worktree adversarial physics and numerics review",
+    "reviewed_ref": "8782474e6fa9e5231371a319333348bda6bc2e6b",
+    "adversarial_checks": [
+      "Re-derived the fixed-Ip/fixed-paxis closure and independently integrated baseline current moments by Green-theorem line integrals.",
+      "Linearized frozen-source and moving-source equations to test the claimed perturbation order.",
+      "Challenged the frozen finite matching result as a free-boundary fixed point using its dense LCFS residual.",
+      "Traced current-domain, residual, exact GEQDSK/Q, normalization, stale-state, and topology claims from spec through fixture/tests.",
+      "Ran all submitted M3 specification tests at the immutable detached implementation ref."
+    ],
+    "findings": [
+      {
+        "id": "OFL-PHY-002-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Frozen discrete plasma-current target contradicts mesh-converged recovery of baseline source coefficients.",
+        "evidence": "Independent polygon line moments give Ip=-1.3928294598e-3 versus stored -1.3930602383e-3; M2 raw-contour current differs by 3.356e-4 relative.",
+        "required_action": "Define and independently converge a continuum analytic-anchor current target; retain the legacy quadrature only as provenance."
+      },
+      {
+        "id": "OFL-PHY-002-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Preview and exact response are incorrectly required to agree at first order.",
+        "evidence": "Exact linearization contains plasma-current and moving-domain terms absent from G*deltaI preview, so model-form error is generally O(deltaI).",
+        "required_action": "Separate preview linearization error from model-form error and remove the false first-order equality gate."
+      },
+      {
+        "id": "OFL-PHY-002-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "The finite PF-matched forward state is not proven to be an exact free-boundary fixed point.",
+        "evidence": "The qualified baseline has maximum LCFS total-flux error 3.060115e-3 of span, yet the spec requires exact zero-delta recovery.",
+        "required_action": "Construct and gate a new exact free-boundary anchor at frozen currents; use only that anchor as the exact zero-delta fixed point."
+      },
+      {
+        "id": "OFL-PHY-002-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "No executable allowed-current domain is defined before the future M6 radius exists.",
+        "evidence": "The fixture has no current bounds although the model promises explicit validation and continuation references a future supported radius.",
+        "required_action": "Define prequalification/public and experimental policies and require an M6 machine-readable supported domain without clipping."
+      },
+      {
+        "id": "OFL-PHY-002-F005",
+        "severity": "major",
+        "status": "open",
+        "summary": "M6 could enable exact GEQDSK without new-equilibrium CURRENT/profile/Q/format qualification.",
+        "evidence": "The exact export claim is gated only by generic M6 solver tests; CURRENT, profiles, QPSI, exact-X policy, PSIRZ and third-party round-trip are absent.",
+        "required_action": "Add a separate exact GEQDSK qualification gate and keep export false until every named check passes."
+      },
+      {
+        "id": "OFL-PHY-002-F006",
+        "severity": "major",
+        "status": "open",
+        "summary": "Hard PDE and Green-boundary residual thresholds are not reproducibly or physically defined.",
+        "evidence": "PDE scale is unspecified and the Green row measures cache/direct agreement rather than solved boundary minus the Green integral.",
+        "required_action": "Freeze exact residual formulas and separate physical boundary residual from cache/independent-quadrature checks."
+      },
+      {
+        "id": "OFL-PHY-002-F007",
+        "severity": "minor",
+        "status": "open",
+        "summary": "PF current normalization and general signed-span profile policy are implicit.",
+        "evidence": "Only total Ip conversion is written explicitly and canonical-span profile formulas defer orientation behavior.",
+        "required_action": "State PF/Ip current scaling and an exact signed-span formula or explicitly restrict v1 orientation."
+      }
+    ]
   },
   "fix": {
     "commit": "",
