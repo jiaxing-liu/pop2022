@@ -48,11 +48,15 @@ node exactly.  Their field differences are `2.3084e-5` and `3.3238e-5`, both
 well below the frozen `2e-3` gate.  The initial failure evidence is retained
 rather than overwritten.
 
-A distinct high-resolution finding remains.  A 193 by 196 solve converges using
-the recovered validation-candidate path, but its gauge-aligned core total-field
-difference from the frozen 129 by 131 state is `3.2556489856426446e-3` of the
-flux span, above the predeclared `2.0e-3` threshold.  Geometry and source
-coefficients pass their stricter comparisons.  A 257 by 261 solve has not met
+A distinct high-resolution finding remains.  The original 193 by 196 comparison
+used piecewise-linear transfer between non-nested grids and reported
+`3.2556489856426446e-3`.  An independent replay found that this was transfer
+error: the solver represents flux with a bicubic `(Z,R)` spline, for which the
+same gauge-aligned common-core difference is `9.838318784995044e-4`, below the
+unchanged `2.0e-3` gate.  The M6 runner now uses this explicit bicubic transfer,
+backed by an asymmetric non-square manufactured-field test; the old report is
+retained as superseded evidence.  Geometry and source coefficients pass their
+stricter comparisons.  A 257 by 261 solve has not met
 the immutable `1e-8` nonlinear residual gate in 700 iterations; its minimum was
 `1.44610465e-8` and final update `4.44315833e-8`.  Increasing damping can change
 the tracked topology, and increasing ray/cut-cell resolution alone has not
