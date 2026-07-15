@@ -5,7 +5,7 @@
     "title": "Program execution plan for tasks 1-45",
     "kind": "process",
     "risk": "medium",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "d239cb02b59a51b1fd5f71e38c6d3948a5dc7018",
     "goal": "Freeze an evidence-based 1-45 status crosswalk and a continuous gated plan through scientific qualification, inverse equilibrium, browser implementation, Cloudflare deployment, and release.",
@@ -108,7 +108,7 @@
       {
         "id": "OFL-PLAN-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "M4 response derivatives are ambiguous before the M5 exact solver exists.",
         "evidence": "M4 precedes M5 but does not restrict all listed shape derivatives to frozen-source preview semantics.",
         "required_action": "Restrict M4 or defer it, then add exact local response after M5 and compare in M6."
@@ -116,7 +116,7 @@
       {
         "id": "OFL-PLAN-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Future Wrangler secret and local-state paths are not ignored.",
         "evidence": "git check-ignore does not match .dev.vars or .wrangler/state.",
         "required_action": "Ignore, document, and test .dev.vars variants and .wrangler/."
@@ -132,8 +132,19 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "b9643a41eab39ce509c7a0118a940f3e5e596da6",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/workflow/test_program_plan.py tests/workflow/test_workflow_gate.py -q",
+        "outcome": "passed",
+        "evidence": "17 passed in 0.74s"
+      },
+      {
+        "command": "git check-ignore .env .env.local .dev.vars .dev.vars.preview .wrangler/state",
+        "outcome": "passed",
+        "evidence": "all five local secret/state paths match explicit root ignore rules"
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
