@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-SCI-001",
+    "title": "Independent scientific qualification of the frozen forward oracle",
+    "kind": "physics",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "9cdf38a306e84f6e243fb6b679d77f345c710136",
+    "goal": "Falsify or independently qualify the frozen forward equilibrium, GEQDSK, COCOS, and Q-profile baseline before changed-PF-current development.",
+    "context": [
+      "Stage 1/2/2.5 and external GEQDSK validation are frozen and accepted with an exact-separatrix Q limitation.",
+      "The accepted program plan requires M2 before any response, inverse, browser, or deployment implementation."
+    ],
+    "scope_in": [
+      "Raw-source re-derivation, standalone numerical reconstruction, mutation testing, paper-case qualification, exact-X q policy, fixes, and forward-oracle freeze."
+    ],
+    "scope_out": [
+      "Changed-PF-current response, inverse or free-boundary equilibrium, browser/design/deployment, and edits to original POP sources."
+    ],
+    "constraints": [
+      "Do not import production helpers for the formula being independently audited.",
+      "Do not change COCOS, signs, normalization, 2*pi, or physical data without explicit evidence and a separately accepted migration.",
+      "Use detached review of an immutable implementation commit and block on every open critical or major finding."
+    ],
+    "done_when": [
+      "Rendered source evidence, standalone report, independent paths, named mutation attacks, four-case and convergence qualification, and an exact-X q conclusion are durable.",
+      "Detached review has no open critical or major findings and every baseline integrity check passes.",
+      "A reviewed tag freezes the oracle and activates M3 without implementing it."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "The audited model is the frozen Solov'ev forward construction with filamentary PF coils and the documented Green-kernel regularization.",
+      "The exact separatrix contains an X-point where the closed-surface q integral is singular; a finite GEQDSK endpoint is a representation policy, not a direct exact-X evaluation."
+    ],
+    "normalization": [
+      "R=R0*R_hat, Z=R0*Z_hat, psi=R0^2*B0*psi_hat, F=R0*B0*F_hat, p=B0^2/mu0*p_hat, and Jphi=B0/(mu0*R0)*Jphi_hat.",
+      "psi is Phi_p/(2*pi) in Wb/rad and no extra 2*pi enters GEQDSK PSIRZ."
+    ],
+    "sign_conventions": [
+      "COCOS 3 with counter-clockwise toroidal angle viewed from above, BR=-(1/R)dpsi/dZ, and BZ=(1/R)dpsi/dR.",
+      "-dp/dpsi=a, -F*dF/dpsi=b, Jphi=-aR-b/R; canonical CURRENT is negative while BCENTR, FPOL, and QPSI are positive."
+    ],
+    "independent_validation": [
+      "Raw paper/Mathematica/Fortran expressions reconstructed in standalone symbolic and high-precision numerical calculators without production imports.",
+      "Finite differences, ray roots, direct quadrature and field identities, asymmetric manufactured arrays, legacy formulas, and third-party GEQDSK semantics."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforce critical physics specification, detached review, fix, and acceptance evidence."
+      },
+      {
+        "name": "pdf",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Render and visually inspect equation-bearing paper and format pages rather than trusting extraction."
+      },
+      {
+        "name": "SymPy/NumPy/SciPy",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Provide symbolic, finite-difference, elliptic-integral, and direct-quadrature audit paths in the project environment."
+      },
+      {
+        "name": "Figma/Opendesign",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "No UI artifact belongs in M2; design capabilities remain deferred to M10."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-SCI-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-SCI-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-SCI-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-SCI-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-SCI-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
