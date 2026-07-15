@@ -88,3 +88,17 @@ def test_repeated_rejection_returns_underflow_without_final_arrays(
     assert result.failure.status == "continuation_step_underflow"
     assert result.completed_progress == 0.0
     assert not hasattr(result.failure, "psi_total_hat")
+
+
+def test_invalid_refined_path_step_is_rejected_without_solving(
+    free_boundary_solver, exact_free_boundary_anchor
+):
+    result = continue_currents(
+        free_boundary_solver,
+        exact_free_boundary_anchor,
+        exact_free_boundary_anchor.currents_hat + 1.0e-8,
+        initial_path_step=0.5,
+    )
+    assert not result.success
+    assert result.status == "invalid_input"
+    assert result.attempts == ()

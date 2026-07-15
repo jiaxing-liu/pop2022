@@ -52,19 +52,37 @@ def continue_currents(
     solver: FreeBoundarySolver,
     anchor: FreeBoundaryState,
     requested_currents_hat: ArrayLike,
+    *,
+    starting_state: FreeBoundaryState | None = None,
+    initial_path_step: float | None = None,
 ) -> ContinuationResult:
     """Trace an absolute-current request with secant prediction and rollback."""
 
     try:
         requested = solver._coerce_currents(requested_currents_hat)
+        start = anchor if starting_state is None else starting_state
         if (
             anchor.model != MODEL_ID
             or anchor.anchor_kind != "free_boundary_anchor"
             or anchor.forward_anchor_id != solver.forward_anchor_id
             or anchor.currents_hat.shape != requested.shape
             or not np.array_equal(anchor.currents_hat, solver.baseline_currents_hat)
+            or start.model != MODEL_ID
+            or start.forward_anchor_id != anchor.forward_anchor_id
+            or start.currents_hat.shape != requested.shape
         ):
             raise ValueError("invalid_input:continuation_anchor")
+        step = (
+            solver.settings.maximum_path_step
+            if initial_path_step is None
+            else float(initial_path_step)
+        )
+        if (
+            not np.isfinite(step)
+            or step <= 0.0
+            or step > solver.settings.maximum_path_step
+        ):
+            raise ValueError("invalid_input:initial_path_step")
     except Exception as error:
         requested = np.full(len(solver.group_ids), np.nan)
         failure = solver._failure(
@@ -84,24 +102,24 @@ def continue_currents(
         )
 
     # Exact identity: a zero path must return the immutable anchor object.
-    if np.array_equal(requested, anchor.currents_hat):
+    if np.array_equal(requested, start.currents_hat):
         return _result(
             anchor,
             requested,
-            final_state=anchor,
+            final_state=start,
             failure=None,
             attempts=[],
             progress=1.0,
         )
 
-    direction = requested - anchor.currents_hat
-    accepted_states: list[tuple[float, FreeBoundaryState]] = [(0.0, anchor)]
+    direction = requested - start.currents_hat
+    accepted_states: list[tuple[float, FreeBoundaryState]] = [(0.0, start)]
     attempts: list[ContinuationAttempt] = []
     progress = 0.0
-    step = min(1.0, solver.settings.maximum_path_step)
+    step = min(1.0, step)
     while progress < 1.0:
         target = min(1.0, progress + step)
-        currents = anchor.currents_hat + target * direction
+        currents = start.currents_hat + target * direction
         parent = accepted_states[-1][1]
         predictor = np.array(parent.psi_plasma_hat, copy=True)
         if len(accepted_states) >= 2:
