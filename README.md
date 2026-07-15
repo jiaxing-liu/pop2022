@@ -48,10 +48,12 @@ Validate it with `python3 scripts/workflow_gate.py validate <manifest> --gate
 unresolved critical/major findings cannot pass. See:
 
 - [ROADMAP.md](docs/ROADMAP.md)
+- [PROGRAM_EXECUTION_PLAN.md](docs/PROGRAM_EXECUTION_PLAN.md)
 - [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md)
 - [ADVERSARIAL_REVIEW_PROTOCOL.md](docs/ADVERSARIAL_REVIEW_PROTOCOL.md)
 - [UI_DESIGN_AND_VALIDATION.md](docs/UI_DESIGN_AND_VALIDATION.md)
 - [TOOL_AND_SKILL_POLICY.md](docs/TOOL_AND_SKILL_POLICY.md)
+- [DEPLOYMENT_AND_SECRETS.md](docs/DEPLOYMENT_AND_SECRETS.md)
 
 ## Environment
 
@@ -247,9 +249,8 @@ The complete milestone report is
 [STAGE_1_2_2_5_REPORT.md](docs/STAGE_1_2_2_5_REPORT.md), and the live transfer
 state is [HANDOFF.md](HANDOFF.md).
 
-The external format/COCOS review is complete. The active follow-up establishes
-the repository delivery workflow and revised roadmap only. The next planned
-scientific action is an independent, read-only qualification of the frozen
-equilibrium and exact-separatrix Q limitation. Inverse-LCFS/free-boundary,
-portable-core, design, browser, TypeScript, and WebAssembly implementation have
-not started.
+The external format/COCOS review and delivery workflow are complete. Continuous
+execution of the remaining program is authorized; the next active scientific
+milestone is an independent qualification of the frozen equilibrium and exact-
+separatrix Q limitation. Inverse-LCFS/free-boundary, portable-core, design,
+browser, TypeScript, and WebAssembly implementation have not yet started.

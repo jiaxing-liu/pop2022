@@ -5,8 +5,8 @@
 Build a trustworthy, local-first Solov'ev Equilibrium Explorer whose browser
 results remain traceable to the validated Python reference implementation. The
 program now includes the future inverse/free-boundary and browser work requested
-by the owner, but only one explicitly activated milestone may be implemented at
-a time.
+by the owner. The detailed 1–45 crosswalk, expanded milestone sequence, deployment
+rules, and continuous authorization are in `PROGRAM_EXECUTION_PLAN.md`.
 
 The completed Stage 1/2/2.5 baseline remains immutable evidence. New work extends
 it; it does not silently reinterpret it.
@@ -43,7 +43,7 @@ Exit criteria:
 
 ### M2 — independent scientific qualification
 
-State: planned; not active.
+State: next active implementation after `OFL-PLAN-001` acceptance.
 
 Conduct a fresh-context, read-only audit of the frozen analytic solution,
 Green-function integration, PF matching, SI conversion, COCOS 3 mapping, and Q
@@ -158,6 +158,8 @@ M1 workflow -> M2 scientific qualification -> M3 response definition -> M4 refer
 
 ## Scope-control rule
 
-A roadmap entry is not authorization to start it. Each milestone begins from a
-dedicated branch and accepted task specification, ends with handoff and a stop,
-and is merged only after the review/fix/acceptance gates pass.
+Continuous program execution is authorized, but only one implementation
+milestone is active at a time. Each begins from a dedicated branch and accepted
+task specification and is merged only after review/fix/acceptance. Its successor
+then activates automatically. Physical ambiguity or an external blocker pauses
+only the affected work as defined by `PROGRAM_EXECUTION_PLAN.md`.

@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-PLAN-001",
+    "title": "Program execution plan for tasks 1-45",
+    "kind": "process",
+    "risk": "medium",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "d239cb02b59a51b1fd5f71e38c6d3948a5dc7018",
+    "goal": "Freeze an evidence-based 1-45 status crosswalk and a continuous gated plan through scientific qualification, inverse equilibrium, browser implementation, Cloudflare deployment, and release.",
+    "context": [
+      "Stage 1/2/2.5, external GEQDSK validation, and the delivery workflow are accepted on main.",
+      "The owner authorized continuous execution of all remaining tasks and supplied deployment secrets through an untracked .env file."
+    ],
+    "scope_in": [
+      "Status audit, expanded milestones, dependencies, acceptance gates, skills/plugins, Cloudflare and secret policy, and activation of M2."
+    ],
+    "scope_out": [
+      "Reading secret values, changing Cloudflare state, modifying physics code, implementing inverse solving, or creating UI artifacts."
+    ],
+    "constraints": [
+      "Do not expose or commit .env values.",
+      "Do not claim qualified completion where exact-X-point Q or paper reproduction evidence remains limited.",
+      "Preserve one active implementation milestone and the review/fix/acceptance loop."
+    ],
+    "done_when": [
+      "All requested tasks map to an evidence-backed state and an accepted milestone.",
+      "Secrets are ignored and deployment has read-before-write, preview, verification, and rollback rules.",
+      "Stale Stage 2.5 checklist state is corrected, plan gates pass, and M2 is the next active milestone."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Apply the repository's specification, review, fix, and acceptance gates to the master plan."
+      },
+      {
+        "name": "Cloudflare official documentation",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Verify current Pages Direct Upload, custom-domain, token, analytics, and irreversible-choice behavior without calling account APIs."
+      },
+      {
+        "name": "Figma plugin skill suite",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "Planned and mandatory for M10; no design artifact belongs in this planning task."
+      },
+      {
+        "name": "Opendesign",
+        "kind": "plugin",
+        "decision": "unavailable",
+        "reason": "No exact installed callable capability has been verified; M10 will re-inventory and provenance-check it."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-PLAN-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-PLAN-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-PLAN-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-PLAN-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-PLAN-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}

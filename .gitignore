@@ -1,8 +1,10 @@
 /.venv/
+/.env
+/.env.*
+!/.env.example
 /.pytest_cache/
 /.coverage
 /htmlcov/
 /output/
 **/__pycache__/
 *.py[cod]
-

@@ -35,18 +35,21 @@ commands are recorded in `docs/WORK_LOG.md`.
 
 ## Milestone 2.5 - GEQDSK
 
-- [ ] Derive and test SI conversion and the poloidal-flux convention.
-- [ ] Implement explicit pressure/F references and consistent profiles.
-- [ ] Compute CURRENT from the SI toroidal current density.
-- [ ] Implement and independently validate QPSI; mark output experimental if the
+- [x] Derive and test SI conversion and the poloidal-flux convention.
+- [x] Implement explicit pressure/F references and consistent profiles.
+- [x] Compute CURRENT from the SI toroidal current density.
+- [x] Implement and independently validate QPSI; mark output experimental if the
       validation threshold is not met.
-- [ ] Implement strict writer, tolerant reader, validation, inspect/export CLIs,
+- [x] Implement strict writer, tolerant reader, validation, inspect/export CLIs,
       and round-trip tests.
-- [ ] Validate non-square PSIRZ ordering and an independent external reader or
+- [x] Validate non-square PSIRZ ordering and an independent external reader or
       record external compatibility as a release blocker.
 
 ## Completion
 
-- [ ] Run the complete test suite and canonical reproductions.
-- [ ] Finish `docs/STAGE_1_2_2_5_REPORT.md` and `HANDOFF.md`.
-- [ ] Stop; request independent read-only review.
+- [x] Run the complete test suite and canonical reproductions.
+- [x] Finish `docs/STAGE_1_2_2_5_REPORT.md` and `HANDOFF.md`.
+- [x] Stop; request independent read-only review.
+
+Stage 1/2/2.5 and third-party GEQDSK review are complete. Continued work is
+controlled by `docs/PROGRAM_EXECUTION_PLAN.md`; do not add new milestones here.

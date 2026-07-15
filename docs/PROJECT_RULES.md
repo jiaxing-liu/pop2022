@@ -9,12 +9,13 @@ The completed and externally reviewed foundation contains milestones 1, 2, and
 - the forward Solov'ev equilibrium, contour geometry, plasma-current Green-function integral, PF-coil matching, and total flux;
 - validated GEQDSK export and import.
 
-The owner has authorized planning for later scientific response, portable-core,
-design, and browser milestones. `docs/ROADMAP.md` is the dependency plan, but a
-roadmap entry is not permission to start. Implement only the milestone explicitly
-activated in the current task, complete its review/fix/acceptance gates, update
-handoff, and stop. Do not hide a general free-boundary problem behind a
-fixed-plasma-current contour update.
+The owner authorized continuous execution of the remaining scientific response,
+portable-core, design, browser, deployment, and release program on 2026-07-15.
+`docs/PROGRAM_EXECUTION_PLAN.md` is the controlling sequence. Work on one
+milestone at a time; acceptance activates its successor without another routine
+approval. Pause only for the unresolved physical/input/external-account blockers
+defined there. Do not hide a general free-boundary problem behind a fixed-plasma-
+current contour update.
 
 ## Source preservation
 
@@ -64,6 +65,8 @@ fixed-plasma-current contour update.
 - Record every relevant skill/plugin considered and verify availability before
   claiming use. New dependencies require provenance, license, permissions,
   version, and runtime-scope review.
+- Never read or expose a secret unless the active task requires it. Follow
+  `docs/DEPLOYMENT_AND_SECRETS.md`; `.env` values never enter Git or logs.
 
 ## Browser and design quality
 
