@@ -99,3 +99,14 @@ specification for local response and continuation topology/failure semantics;
 then implement independent finite-difference and nonlinear continuation checks.
 Do not expand the current domain, change COCOS/sign/2π, or enter browser work
 until the M7 adversarial review is accepted.
+
+## Pre-browser workload gate
+
+M7 has frozen a transport-neutral response specification and measured the
+accepted 129 by 131 scientific workload in
+`docs/COMPUTE_BUDGET.md` / `reference/expected_outputs/m7_compute_budget.json`.
+Native reference timings are 71 ms per prepared frozen-source preview, 8.05 s
+for an exact anchor, and 106.51 s for one certified nonzero exact continuation,
+with process peak RSS 344 MiB.  Before M8 browser-core work, obtain owner choice
+between hybrid (recommended: static UI/local preview + server exact jobs),
+server exact, or explicitly preview-only static release.
