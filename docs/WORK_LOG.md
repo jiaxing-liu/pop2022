@@ -360,3 +360,36 @@ command records otherwise.
   checksums and canonical g-file hash remain unchanged.
 - No M4 response solver, M5 free-boundary implementation, browser, design,
   TypeScript/WASM, or deployment work was included in M3.
+
+## 2026-07-15 - M4 frozen-source PF-current response
+
+- Created `codex/frozen-source-preview-m4` from the accepted M3 ref and completed
+  `OFL-RSP-003` without changing the frozen forward solver or physical
+  conventions.
+- Added a content-addressed, read-only `forward_matched_anchor`, exact signed PF
+  group vacuum-field superposition on non-square `(NZ,NR)` grids, direct-Green
+  held-out checks, whole-grid stationary-point scans, Hessian classification,
+  tracked axis/X branches, and an axis-connected ray-root separatrix proxy.
+- Added implicit axis/X/crossing/extremum/shape derivatives and an adaptive
+  `h`/`h/2` complete nonlinear frozen-source oracle. Exact-X top/bottom extrema
+  reuse the nonsingular tracked saddle derivative. Area and perimeter use only
+  convergence-gated finite differences.
+- Added combined ellipsoidal, actual coil-flux, and predicted critical-motion
+  trust gates; outside-trust linear predictions are suppressed. Named input,
+  topology, branch, domain, and conditioning failures never carry stale arrays.
+- Added atomic JSON/CSV/NPZ/PNG output and CLI. Every document repeats COCOS 3,
+  `psi=Phi_p/(2*pi)`, Bp/current/length/flux normalization, no extra `2*pi`, and
+  immutable `is_equilibrium=false`/`geqdsk_export_allowed=false` flags. The
+  GEQDSK CLI explicitly rejects this model.
+- Detached review of implementation `665b49e8` found five Major and three Minor
+  issues: combined-vector trust, zeroed FD-only rows, incomplete anchor hash,
+  ungated FD-only convergence, competing limiting saddle, omitted convention
+  metadata, failed-Jacobian output, and invalid-input failure robustness.
+- Fix `11e645b0` resolves all findings with dedicated regressions. Detached
+  focused re-review at the exact fix ref passed all eight assertions and
+  `22 passed in 38.51s`.
+- Complete verification reports `289 passed in 97.06s`; original-source
+  checksums pass and the canonical gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- No exact/free-boundary solve, supported physical current range, changed-current
+  GEQDSK, browser, design, portable core, or deployment was started. M5 is next.

@@ -83,7 +83,8 @@ domain until M6.
 
 ### M4 — local frozen-source response
 
-State: active next.
+State: complete after detached review, repair of five Major and three Minor
+findings, and detached focused re-review.
 
 Implement PF group field superposition, critical-point/shape derivatives,
 central-difference verification, topology/conditioning margins, and a fast API.
@@ -93,7 +94,7 @@ M5.
 
 ### M5 — exact free-boundary anchor and nonlinear continuation
 
-State: planned; blocked on M4 acceptance.
+State: active next.
 
 Implement fixed-boundary manufactured solves, continuum anchor-current
 convergence, Green free-space boundary, exact-anchor bridge, moving source,

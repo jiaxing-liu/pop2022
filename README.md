@@ -12,13 +12,13 @@ target Solov'ev shape
 -> physical profiles, CURRENT, QPSI, and GEQDSK
 ```
 
-It runs without Mathematica or MATLAB. The current tree does **not** yet contain a
-web application, TypeScript/WebAssembly, a changed-PF-current solver, or a
-free-boundary Grad-Shafranov implementation. M3 has now accepted the governing
-specification: frozen-source response is a non-equilibrium preview, while the
-exact path will preserve converged continuum `I_p` and axis pressure in a
-discretized free-boundary solve. These remain future, separately reviewed
-implementations rather than implied current features.
+It runs without Mathematica or MATLAB. M4 now also contains a changed-PF-current
+**frozen-source preview**: it superposes PF vacuum fields and tracks local
+topology, but is explicitly not a new equilibrium and cannot export GEQDSK. The
+current tree still does **not** contain a web application, TypeScript/WebAssembly,
+or the exact free-boundary Grad-Shafranov implementation. The exact future path
+will preserve converged continuum `I_p` and axis pressure in a discretized
+free-boundary solve.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -128,6 +128,35 @@ preview PNG, and a convergence-summary pointer. Arrays use `(Z,R)=(NZ,NR)` order
 The four-case values and topology checks are in
 [REPRODUCTION_STATUS.md](docs/REPRODUCTION_STATUS.md).
 
+## Run the frozen-source PF preview
+
+First generate the normalized symmetric anchor, then run:
+
+```bash
+python -m solver.response.cli \
+  --request reference/inputs/frozen_source_preview_zero.json \
+  --output output/frozen_source_preview_zero
+```
+
+The request supplies a complete signed normalized current delta for every PF
+group. The bundle contains truth-labelled JSON, an `(NZ,NR)` NPZ field, tracked
+critical points, the ray-root separatrix proxy, an independently checked response
+Jacobian CSV, and a PNG. Its immutable contract is:
+
+```text
+model = frozen_source_preview
+is_equilibrium = false
+geqdsk_export_allowed = false
+```
+
+The response uses a content-addressed read-only anchor, checks every group against
+direct filament Green values, compares implicit derivatives with adaptive
+`h`/`h/2` central differences, and reports separate ellipsoidal, combined-flux,
+and critical-displacement trust components. Outside the internal trust region a
+nonlinear frozen-source field may still be shown with a warning, but linear
+prediction is suppressed. Failures contain no old arrays. See
+[FROZEN_SOURCE_PREVIEW.md](docs/FROZEN_SOURCE_PREVIEW.md).
+
 ## Run convergence scans
 
 ```bash
@@ -208,6 +237,13 @@ MPLCONFIGDIR=/tmp/openfusionlab-matplotlib \
 python -m pytest tests/unit tests/regression tests/geqdsk -q
 ```
 
+Frozen-source response suite:
+
+```bash
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib \
+python -m pytest tests/response -q
+```
+
 Complete suite, including frozen convergence checks:
 
 ```bash
@@ -269,15 +305,15 @@ The accepted changed-current physics and numerical contracts are:
 - [ADR-001-PF-RESPONSE-MODEL.md](docs/ADR-001-PF-RESPONSE-MODEL.md)
 - [M3_BENCHMARK_PLAN.md](docs/M3_BENCHMARK_PLAN.md)
 
-M4 is next and implements only `frozen_source_preview`; it must remain
-`is_equilibrium=false` and non-exportable. The public exact current domain is
-empty until M5 constructs a bridge-qualified free-boundary anchor and M6 freezes
-a machine-readable supported domain plus exact-GEQDSK qualification.
+M4 `frozen_source_preview` is implemented, adversarially repaired, and remains
+`is_equilibrium=false` and non-exportable. M5 is next: it must construct a
+bridge-qualified exact free-boundary anchor and nonlinear continuation. The
+public exact current domain remains empty until M6 freezes a machine-readable
+supported domain plus exact-GEQDSK qualification.
 
 The external format/COCOS review and M2 standalone scientific qualification are
 complete. The latter passed detached build review, repair, and detached re-review
 with the exact-X q endpoint retained as an explicit limitation. Its evidence is
 summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
-M3 changed-PF-current physics specification is the active next milestone;
-inverse/free-boundary implementation, portable core, design, browser,
-TypeScript, and WebAssembly have not yet started.
+M5 exact free-boundary construction is the active next milestone. Portable core,
+design, browser, TypeScript, and WebAssembly have not yet started.

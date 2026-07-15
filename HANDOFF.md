@@ -2,46 +2,47 @@
 
 ## Current milestone
 
-M3 PF-current response physics specification is complete after detached review,
-repair of six Major and one Minor finding, and detached focused re-review. M4
-`frozen_source_preview` is the active successor under the owner's continuous
+M4 frozen-source PF-current response is complete after detached adversarial
+review, repair, and detached focused re-review. M5 exact free-boundary anchor and
+nonlinear continuation is the active successor under the owner's continuous
 authorization through M15.
 
-## Branch and accepted refs
+## Branch and refs
 
-- Current M3 branch: `codex/pf-response-spec-m3`.
-- M3 implementation: `8782474e6fa9e5231371a319333348bda6bc2e6b`.
-- M3 complete fix: `2c459b2b1657469956bcade93edf40fc379105b9`.
-- M3 accepted content ref: `f602770237833771725a8d4c98f4bb6aa4d844ca`.
+- Current branch: `codex/frozen-source-preview-m4`.
+- M4 implementation: `665b49e8d388a001bc11f40df51e0462c2f945c5`.
+- M4 reviewed fix: `11e645b0426dda4c4e29d24cb4960f12cfe4896f`.
+- M3 tag: `pf-response-model-specified`.
 - Forward oracle tag: `forward-oracle-scientifically-qualified`.
-- Frozen Stage 2.5/external tags remain unchanged.
+- Frozen Stage 2.5/external tags and canonical artifacts remain unchanged.
 
 ## Completed
 
-- Stage 1/2/2.5, external GEQDSK/COCOS validation, delivery workflow, and M2
-  independent scientific qualification remain frozen.
-- M3 separates `frozen_source_preview` (`is_equilibrium=false`, no GEQDSK) from
-  `solovev_free_boundary_fixed_ip_paxis`.
-- Exact closure preserves analytic-axis pressure and an independently converged
-  continuum analytic-anchor plasma current; the legacy `100x100` current is only
-  provenance.
-- M5 must construct and bridge-qualify `free_boundary_anchor`; the old finite PF
-  matching result is not assumed to be an exact fixed point.
-- Preview Taylor truncation and exact model-form error are separate; the latter
-  is generally first order.
-- The public exact current domain is empty until M6 emits
-  `supported_current_domain.json`; no clipping is allowed.
-- Physical PDE/Green boundary residuals, topology/failure states, current scale,
-  positive-span branch, and exact GEQDSK requalification are frozen.
+- Stage 1/2/2.5, external GEQDSK/COCOS validation, workflow, M2 independent
+  qualification, and M3 response-model specification remain frozen.
+- `solver.response` loads/constructs a content-addressed immutable
+  `forward_matched_anchor` and superposes complete signed PF group responses on
+  explicit non-square `(NZ,NR)` fields.
+- Direct Green held-outs, whole-grid critical scans, Hessian classification,
+  tracked axis/X branches, competing-saddle rejection, axis-connected ray roots,
+  flux/domain gates, and shape observables are implemented.
+- Implicit derivatives are independently checked with adaptive complete nonlinear
+  central differences. Finite-difference-only area/perimeter rows must converge
+  and are included in linear prediction.
+- Trust is the maximum of ellipsoidal, actual combined-flux, and critical-motion
+  components. Outside it, only the nonlinear frozen-source result may return,
+  with warnings and no linear prediction.
+- Atomic library/CLI JSON/CSV/NPZ/PNG outputs carry COCOS/normalization/`2*pi`
+  metadata and cannot be exported through GEQDSK.
 
 ## Tests
 
 ```text
-python -m pytest tests/workflow/test_m3_physics_spec.py -q
-13 passed in 0.04 s
+python -m pytest tests/response -q
+22 passed in 38.50 s
 
-MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
-267 passed in 56.85 s
+python -m pytest -q
+289 passed in 97.06 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
@@ -50,38 +51,38 @@ exit status 0
 Canonical g-file SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
-## M3 adversarial findings
+## M4 adversarial findings
 
-- F001 Major resolved: continuum `Ip`, not legacy grid current.
-- F002 Major resolved: no false preview/exact first-order equality.
-- F003 Major resolved: explicit forward-to-exact anchor bridge.
-- F004 Major resolved: empty pre-M6 public exact domain and machine range artifact.
-- F005 Major resolved: separate exact GEQDSK/CURRENT/Q/COCOS/PSIRZ gate.
-- F006 Major resolved: reproducible PDE and physical Green-boundary residuals.
-- F007 Minor resolved: PF current normalization and v1 span orientation.
+- F001 Major resolved: combined forcing/displacement now participate in trust.
+- F002 Major resolved: area/perimeter use converged FD rows, never zero fill.
+- F003 Major resolved: LCFS/configuration are bound into anchor content identity.
+- F004 Major resolved: adaptive Richardson convergence gates every response row.
+- F005 Major resolved: a lower competing saddle is a named branch failure.
+- F006 Minor resolved: every bundle repeats COCOS/sign/normalization/`2*pi`.
+- F007 Minor resolved: contradictory failed/mismatched Jacobians cannot be written.
+- F008 Minor resolved: strict JSON constants and named initialization failures.
 
 ## Known limitations
 
-- Exact-X Q remains a last-strictly-interior hold; it is not evaluated at the
-  singular separatrix.
-- M3 contains no changed-current implementation. The continuum current target is
-  intentionally unresolved until M5's two independent convergent paths pass.
-- No public exact PF-current range or exact changed-current GEQDSK exists before
-  M6 qualification.
+- Exact-X GEQDSK Q remains a last-strictly-interior hold.
+- M4 is deliberately not an equilibrium; its trust region is not a qualified
+  physical current domain and its geometry may differ from M5 at first order.
+- The continuum `I_p` target, bridge-qualified `free_boundary_anchor`, and exact
+  changed-current GEQDSK remain unimplemented until M5/M6.
 
 ## Do not change
 
 - Original POP code/data, frozen expected outputs, and canonical g-file.
 - COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, or `2*pi` without an
   accepted migration.
-- Preview/equilibrium truth labels, the exact anchor bridge, or no-clipping rule.
+- Preview/equilibrium truth labels, exact-anchor bridge, or no-clipping rule.
 - Secret values or failed/stale results to satisfy a gate.
 
 ## Next action
 
-Create M4 on a dedicated branch. Implement only PF group vacuum-flux
-superposition, tracked critical points/contours, implicit shape derivatives,
-central-difference oracle, topology/conditioning margins, and atomic failure
-objects. Every result remains `model=frozen_source_preview`,
-`is_equilibrium=false`, and `geqdsk_export_allowed=false`. Do not begin M5 until
-M4 passes its own adversarial review.
+Start M5 on a dedicated branch and new high/critical-risk task manifest. First
+converge analytic anchor invariants by two independent paths, then implement the
+fixed-boundary manufactured elliptic solver, independently checked free-space
+Green boundary, and bridge-gated `free_boundary_anchor` before any nonzero
+continuation. Do not expose a public exact current range or exact GEQDSK before
+M6 qualification.
