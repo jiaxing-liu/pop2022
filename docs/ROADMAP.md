@@ -112,19 +112,22 @@ SI/CURRENT/profile/Q/COCOS/PSIRZ/two-reader gate.
 
 ### M7–M9 — qualified response, single Kernel contract and local service
 
-State: M7 and `OFL-ARCH-001` are accepted; M8 Kernel facade/contracts is active
-next, followed by M9 local service.
+State: M7, `OFL-ARCH-001` and M8 `OFL-KERNEL-001` are accepted.  M9 local
+service is next and has not started.
 
 M7 freezes the qualified exact/preview response contract, fully replayed local
 response evidence and measured workload.  ADR-002 freezes one independently
 callable Python Kernel, a thin browser, Cloudflare Pages/Tunnel and the local
-container/storage/backup boundary.  M8 freezes the facade/schemas/goldens; M9
-implements synchronous preview plus asynchronous exact/GEQDSK API/worker jobs,
-same-host SQLite metadata and content-addressed local artifacts.
+container/storage/backup boundary.  M8 now freezes a strict v1 facade,
+operation-discriminated schemas/types, content-addressed artifacts and live
+scientific goldens.  Generic forward results are explicitly reference-only;
+only certificate-bound exact GEQDSK is export-authorized.  M9 implements
+synchronous preview plus asynchronous exact/GEQDSK API/worker jobs, same-host
+SQLite metadata and content-addressed local artifacts.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 
-State: planned; blocked on stable scientific/product contracts.
+State: planned; blocked on accepted M9 service contracts and implementation.
 
 Create the visual system and responsive main site/Explorer, API job/result
 states, import/export/IndexedDB, then qualify Kernel-to-API-to-browser transport

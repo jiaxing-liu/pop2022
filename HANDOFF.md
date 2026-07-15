@@ -2,88 +2,102 @@
 
 ## Current milestone
 
-The single-Python-Kernel and local-container architecture gate
-`OFL-ARCH-001` is acceptance-tested after detached adversarial review and repair
-of six Major findings.  M8—the independently callable Kernel facade, versioned
-schemas and golden corpus—is next.  No API, container or web implementation has
-started.
+M8 `OFL-KERNEL-001`—the transport-neutral Python Kernel facade and v1 product
+contract—is acceptance-tested after detached adversarial review and repair of
+F001–F009.  M9 local API/worker/SQLite/artifact/container service is next and
+has not started.  No website or browser scientific implementation exists.
 
 ## Branch and refs
 
-- Current branch: `codex/single-python-kernel-architecture`.
-- Accepted predecessor: `m7-qualified-response-accepted` (`f99c744`).
-- Architecture specification: `65576d787350ebd1541f4d1045298f9db183b9b2`.
-- Reviewed implementation: `6ff197250aec5b62f19bba2ab65e918d8b2340f6`.
-- Architecture repair: `497b8419e460df9b1d58df3dc77e13069a48e757`.
-- Review/fix evidence: `ac13be1` / `87933af`.
+- Current branch: `codex/kernel-facade-contracts-m8`.
+- Accepted predecessor: `single-python-kernel-architecture-accepted`
+  (`d3036652e899f5a4c696bdc76090d8b22bc3f9ac`).
+- Specification: `14c38d1e9cdfa35226beda7c436f787902e418b9`.
+- Reviewed implementation: `50b34e83d44a658a48e76533fbb084b40ecd9dcc`.
+- Adversarial evidence: `0eb442b`.
+- Repair: `41a7eb57b04453f7417df8ccf948cc03400d4149`.
+- Fix/re-review evidence: `6f0263c`.
+- Acceptance-preparation/final refs: recorded in the final M8 evidence commit.
 
 ## Completed
 
-- Accepted exactly one scientific source of truth: an ordinary importable
-  Python Kernel with inward-only dependencies.  The browser contains no
-  Solov'ev, Green, continuation, topology, profile, Q or GEQDSK implementation.
-- Selected Cloudflare Pages for public static content and an outbound Tunnel at
-  `api.openfusionlab.com`; the origin has no public host port.
-- Selected a local portable service: one API preview cache, one exact-worker
-  supervisor, a disposable hard-deadline job child, same-host SQLite WAL and
-  immutable content-addressed files outside container writable layers.
-- Froze required `Idempotency-Key`, request hash conflicts, queue depth 4,
-  per-owner nonterminal limit 2, maximum attempts 2 and one exact execution.
-- Froze host-only Secure session cookie, exact credentialed origins, login and
-  session CSRF, forwarded-header handling, Argon2id verifier boundary and
-  protected initial compute beta.
-- Froze non-root/read-only/capability-dropped containers, per-service mounts and
-  secrets, online backup, checksum manifests, fresh-root restore and migration.
-- Replaced the old browser scientific-port plan across tasks 34–45 and added a
-  milestone-specific Kernel/service/design/browser/deployment attack matrix.
+- Added the sole product-facing `solver.kernel.KernelFacade` with lazy
+  capabilities, forward, frozen-source preview, qualified exact and
+  evidence-bound exact-GEQDSK operations.
+- Added strict v1 request parsing, duplicate/nonfinite rejection, canonical
+  request SHA-256, exact version negotiation and an explicit no-guess migration
+  registry.  Requests never carry a host, evidence, output or secret path.
+- Added recursively immutable request/response/convention values.  Failures
+  cannot expose or later acquire stale data, equilibrium truth, export truth or
+  artifact descriptors.
+- Added strict operation/success-discriminated JSON Schema, typed transport-only
+  TypeScript unions and canonical requests/live semantic goldens.  Non-square
+  arrays are `(Z,R)` and GEQDSK remains R-fastest on disk.
+- Added atomic artifact bundles with canonical real parent, no overwrite,
+  symlink/traversal/non-regular-file rejection, SHA/size/media descriptors,
+  manifest identity, fsync and pre-rename verification.
+- Preserved honest truth: preview is not equilibrium; generic forward is a
+  reference equilibrium only and cannot authorize GEQDSK; exact GEQDSK requires
+  the M6 certificate, qualification report and external-reader evidence.
+- Added strict CLI behavior, lazy pre-preparation identity rejection and
+  explicit `null` for analytically unavailable Jacobian entries only where
+  `analytic_mask=false`.
 
 ## Tests
 
 ```text
-Architecture checker
-PASS: 45 tasks exactly once; one Python Kernel; one exact worker
+Kernel contract/science/artifact/schema/CLI suite
+33 passed in 86.85 s
 
-Focused workflow/architecture suite
-16 passed in 0.78 s
+Generated contract check
+PASS: JSON Schema and transport TypeScript byte exact
 
-Detached F001-F006 repair replay
-PASS: all six original attacks no longer reproduce
+Real scientific golden check
+PASS: capabilities, forward, preview, exact, exact GEQDSK and named failures byte exact
+
+Detached F001-F009 repair replay
+PASS: all original and fix-time attacks blocked
 
 Complete repository
-359 passed, 1 skipped in 580.14 s
+392 passed, 1 skipped in 622.39 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
 ```
 
-The single skip is the documented FreeGS 0.8.2 Python-3.12/NumPy-1.26
+The single skip is the existing FreeGS 0.8.2 Python-3.12/NumPy-1.26
 compatibility environment.  Canonical gfile SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
-## Architecture review findings
+## Adversarial findings
 
-- F001 resolved: exact jobs are supervised disposable processes with monotonic
-  deadline, terminate/kill/reap and no partial publication.
-- F002 resolved: only API/cloudflared join unexposed `origin_net`; worker and
-  backup have no network.
-- F003 resolved: idempotency, conflict and initial queue/owner/attempt limits are
-  executable requirements.
-- F004 resolved: cookie/CORS/CSRF/proxy behavior is implementation-exact.
-- F005 resolved: container privilege, mount and secret access is least-privilege.
-- F006 resolved: sentinel secret assignments anywhere in supplied architecture
-  text fail the checker.
+- F001 resolved: request hash inputs, failure truth/data and conventions are
+  recursively immutable.
+- F002 resolved: runtime and schema reject strings/booleans in scientific
+  numerical fields.
+- F003 resolved: machine contracts discriminate all five success operations and
+  failure, with strict truth/data/convention/artifact rules.
+- F004 resolved: arbitrary forward cases no longer claim Stage-2.5/GEQDSK
+  authorization.
+- F005 resolved: CLI artifact flag and exit-code semantics match documentation.
+- F006 resolved: wrong certificate/anchor is rejected before expensive science.
+- F007 resolved: artifact paths reject symlinked/noncanonical parents.
+- F008 resolved: empty/orphan manifests cannot validate.
+- F009 resolved: masked unavailable analytic Jacobian cells use JSON null; all
+  other NaN/Infinity remains fatal.
 
 ## Known limitations and release blockers
 
 - Exact-X GEQDSK Q remains the documented last-strictly-interior hold.
-- Exact changed-current results remain limited to the symmetric 129 by 131 M6
-  branch inside the radius-0.02 ellipsoid.
-- The current desktop/Tunnel is a single availability domain; Pages must display
-  compute offline truthfully when it is unavailable.
-- Production requires a configured physically separate/off-host backup target,
-  an executed restore/secret-rotation drill and accepted M9 service tests.
-- Architecture acceptance is not evidence that the API, database, containers,
-  UI or Cloudflare resources already exist.
+- Exact changed-current support remains the symmetric 129 by 131 branch inside
+  the frozen radius-0.02 current ellipsoid.
+- `KernelFacade` is synchronous and not declared thread-safe; M9 must serialize
+  a prepared facade per worker and supervise exact work in a disposable child.
+- The desktop/Tunnel will be one availability domain; Pages must truthfully show
+  compute offline when the origin is unavailable.
+- Production still requires implemented authentication, bounded jobs, atomic DB
+  publication, containers, an off-host backup target and an executed restore/
+  secret-rotation drill.
 
 ## Do not change
 
@@ -91,22 +105,23 @@ compatibility environment.  Canonical gfile SHA-256 remains
   canonical gfile.
 - COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction,
   `2*pi`, qualified domain, preview/equilibrium labels or failure semantics.
-- The single Python scientific-Kernel decision without a new reviewed ADR.
+- The single Python scientific-Kernel decision without a reviewed ADR.
 - Secret values: never print, commit, log, embed in browser assets or include in
   downloaded cases.
 
 ## Next action
 
-Start M8 as a new task/branch from the accepted architecture ref:
+Start M9 as a new task/branch from the accepted M8 ref:
 
-1. specify the transport-neutral Kernel facade and stable versioning rules;
-2. map existing forward, preview, exact and GEQDSK paths without changing their
-   science;
-3. define canonical schemas, generated JSON Schema/transport-only TypeScript
-   types and migrations;
-4. add rectangular success goldens and named failure/version fixtures;
-5. prove Kernel import/CLI runs without FastAPI, SQLite, Docker, Cloudflare or
-   Node;
-6. perform detached contract/provenance/stale-success review and repair.
+1. specify the service/API/job/SQLite/artifact/auth contract before code;
+2. keep all science behind `KernelFacade` and run exact work in disposable,
+   deadline-supervised child processes;
+3. implement synchronous capability/preview and idempotent queued exact/GEQDSK
+   operations with queue depth 4, per-owner nonterminal limit 2 and one worker;
+4. implement secure host-only session/CSRF/CORS/proxy handling and no secret
+   leakage;
+5. implement SQLite WAL state, atomic result publication, recovery/migrations,
+   Docker Compose least privilege and no public origin port;
+6. perform detached API/security/concurrency/crash/recovery review and repair.
 
-Do not start M9 API/containers or M10 visual design inside M8.
+Do not start M10 visual design or any browser implementation inside M9.

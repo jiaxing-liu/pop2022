@@ -22,9 +22,11 @@ report- and third-party-evidence binding. M7 adds the fully replayed qualified
 PF-current response contract, exact-state frozen-source comparison and measured
 workload gate. Accepted ADR-002 selects one independently callable server-side
 Python scientific Kernel, a local containerized API/worker/data service,
-Cloudflare Pages plus outbound Tunnel, and a thin browser. The current tree
-still has no web application and will not duplicate the Kernel in
-TypeScript/WebAssembly for the first release.
+Cloudflare Pages plus outbound Tunnel, and a thin browser. M8 now exposes that
+science through strict `solver.kernel` v1 requests/responses, generated schemas,
+transport-only TypeScript declarations, atomic artifact manifests and live
+goldens. The current tree still has no API or web application and will not
+duplicate the Kernel in TypeScript/WebAssembly for the first release.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -69,13 +71,45 @@ unresolved critical/major findings cannot pass. See:
 - [ADR-002-SINGLE-PYTHON-KERNEL.md](docs/ADR-002-SINGLE-PYTHON-KERNEL.md)
 - [LOCAL_CONTAINER_ARCHITECTURE.md](docs/LOCAL_CONTAINER_ARCHITECTURE.md)
 - [OPERATIONS_AND_RECOVERY.md](docs/OPERATIONS_AND_RECOVERY.md)
+- [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 
-The remaining sequence is: versioned transport-neutral Kernel facade and
-goldens, local API/job/storage containers, product design, thin Explorer,
+The remaining sequence is: local API/job/storage containers, product design, thin Explorer,
 server-generated exports and local browser history, browser/visual/security
 qualification, then Cloudflare deployment and independent release acceptance.
 Every milestone repeats implementation, detached adversarial review, repair and
-acceptance; the next milestone is the Kernel facade, not the website.
+acceptance; the next milestone is the local service, not the website.
+
+## Run the transport-neutral Python Kernel
+
+The Kernel is the sole product-facing scientific implementation.  It can be
+used without FastAPI, SQLite, Docker, Cloudflare or Node:
+
+```bash
+python -m solver.kernel.cli capabilities
+python -m solver.kernel.cli execute \
+  --request reference/inputs/kernel_v1/forward.request.json
+python -m solver.kernel.cli execute \
+  --request reference/inputs/kernel_v1/exact-geqdsk-zero.request.json \
+  --artifacts output/kernel-exact-geqdsk
+```
+
+`preview` is always a non-equilibrium diagnostic.  A client-supplied `forward`
+case is a numerically validated reference equilibrium but is not production
+GEQDSK-authorized.  `exact_geqdsk` is the certificate-, report- and external-
+reader-bound export path.  Requests carry no server path or secret; optional
+artifact output is an out-of-band CLI/Python argument.
+
+Regenerate/check the v1 machine contract and real scientific goldens with:
+
+```bash
+python scripts/generate_kernel_contracts.py --check
+python scripts/generate_kernel_goldens.py --check
+python -m pytest tests/kernel -q
+```
+
+See [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md) for operation payloads,
+truth labels, COCOS/sign/normalization conventions, failure semantics, immutable
+Python values, JSON Schema/TypeScript output and artifact verification.
 
 ## Environment
 

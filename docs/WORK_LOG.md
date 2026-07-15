@@ -471,3 +471,35 @@ command records otherwise.
 - No Kernel facade, API, Compose stack, database, UI, DNS, Tunnel or deployment
   resource was implemented in this architecture milestone.  M8 Kernel facade
   and versioned product contracts is next.
+
+## 2026-07-16 - M8 transport-neutral Python Kernel contract
+
+- Created `codex/kernel-facade-contracts-m8` from accepted architecture ref
+  `d303665` and completed high-risk task `OFL-KERNEL-001` without editing any
+  accepted scientific module or frozen physical convention.
+- Added one lazy `solver.kernel` facade for capabilities, forward, exact-state
+  preview, qualified exact equilibrium and evidence-bound exact GEQDSK.  Strict
+  requests contain no host/evidence/output path; responses repeat COCOS 3,
+  signs, normalization, `2*pi`, `(Z,R)` ordering, truth and provenance.
+- Added recursively immutable Python contract values, canonical request hashes,
+  atomic non-overwriting artifact manifests, explicit version migration policy,
+  strict CLI and lazy trusted-resource preparation.
+- Generated closed request schemas, a six-branch operation/success response
+  schema, manifest schema and discriminated transport-only TypeScript types.
+  Live non-square scientific goldens cover all success operations and named
+  version/certificate/domain failures.
+- Detached review of `50b34e8` found six Major and two Minor defects in deep
+  immutability, type parity, response strictness, forward qualification, CLI,
+  identity cost, artifact symlink parents and manifest correlation.  Fix-time
+  testing found one additional Major in masked Jacobian NaN serialization.
+- Fix `41a7eb5` resolves F001–F009.  Unsupported analytic Jacobian cells are
+  explicitly `null` only where `analytic_mask=false`; no other non-finite value
+  is accepted.  Generic forward remains an equilibrium but is reference-only
+  and never production GEQDSK-authorized.
+- Detached fix replay blocks all original attacks. Kernel tests report
+  `33 passed in 86.85 s`; contract and real golden generators are byte exact.
+  The complete repository reports `392 passed, 1 skipped in 622.39 s`.
+- Original-source checksums pass and the canonical gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+  No API, SQLite schema, container, website, browser solver, DNS or deployment
+  resource was implemented. M9 local service is next.
