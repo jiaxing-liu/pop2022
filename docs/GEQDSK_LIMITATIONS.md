@@ -23,6 +23,10 @@
 - Q at an exact X-point separatrix is singular. The final QPSI element repeats
   the last strictly interior result (index 63 for `NW=65`). This is explicit in
   metadata and is not the mathematical boundary limit.
+- M2 independently confirms this limitation: direct interior q rises from
+  `15.35045` at normalized flux 0.90 to `26.50194` at 0.999, while a coarea
+  weighted-area derivative agrees with direct arclength integration within
+  `1.73e-5` relative. No exact-X finite value is claimed.
 - Literal Fortran `E16.9` output from the third-party writers retains nine
   significant digits, while the canonical Python spelling retains ten within
   the same 16-character field. Both external readers accept both spellings;

@@ -27,6 +27,17 @@ warning or an old output file.
 
 This guards against accidentally validating against a modified or stale copy.
 
+## Independent qualification gate
+
+Before activating any changed-PF-current model, run the M2 standalone audit and
+its mutation suite. The independent module must not import `solver.*`; the four
+constraint systems must be full rank; direct angular and elliptic Green paths,
+boundary and area current quadratures, arclength and coarea q paths, ten
+asymmetric PSIRZ samples, third-party COCOS identification, and frozen checksums
+must pass. Mutations cover sign, high-order power, `k`/`m`, gauge, rank,
+topology, nonfinite success, and R/Z serialization. A critical-risk detached
+review of the immutable implementation commit is mandatory.
+
 ## Analytic equation and basis
 
 ### Symbolic operator tests

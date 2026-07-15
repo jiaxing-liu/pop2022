@@ -17,7 +17,10 @@ web application, TypeScript/WebAssembly, a PF-current-perturbation inverse
 problem, or a general free-boundary Grad-Shafranov solver. Those are sequenced as
 future, separately reviewed milestones rather than implied current features.
 
-The normalized forward solver is validated for four POP cases. The canonical
+The normalized forward solver is validated for four POP cases. An additional
+standalone scientific-qualification path reconstructs the equations, geometry,
+Green response, current, GEQDSK conventions, and q evidence without importing
+production solver helpers. The canonical
 GEQDSK passes fixed-format, non-square order, round-trip, physical, Q, and an
 independently implemented fixed-width parser check. A follow-up external review
 also passes FreeQDSK 0.5.2, eqdsk 0.8.0, and a provenanced FreeQDSK non-square
@@ -208,6 +211,13 @@ Complete suite, including frozen convergence checks:
 MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
 ```
 
+Independent scientific qualification:
+
+```bash
+python3 scripts/run_scientific_qualification.py
+python3 -m pytest tests/qualification/test_independent_science.py -q
+```
+
 Core suite without optional external readers:
 
 ```bash
@@ -249,8 +259,9 @@ The complete milestone report is
 [STAGE_1_2_2_5_REPORT.md](docs/STAGE_1_2_2_5_REPORT.md), and the live transfer
 state is [HANDOFF.md](HANDOFF.md).
 
-The external format/COCOS review and delivery workflow are complete. Continuous
-execution of the remaining program is authorized; the next active scientific
-milestone is an independent qualification of the frozen equilibrium and exact-
-separatrix Q limitation. Inverse-LCFS/free-boundary, portable-core, design,
-browser, TypeScript, and WebAssembly implementation have not yet started.
+The external format/COCOS review is complete. The M2 standalone qualification
+implementation passes its executable gates and is undergoing the required
+detached adversarial review before the forward oracle is tagged. Its evidence is
+summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
+Inverse-LCFS/free-boundary, portable-core, design, browser, TypeScript, and
+WebAssembly implementation have not yet started.

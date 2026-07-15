@@ -11,3 +11,10 @@ provenanced fixture; COCOS 3 is now uniquely established and requires no human
 decision.
 
 Do not add implementation preferences or minor repository choices here.
+
+The M2 independent qualification found no new sign, normalization, `2*pi`,
+COCOS, or multiple-physical-solution decision. The extra same-level roots in the
+triangularity case are resolved by the explicit `R_inner/R_outer` constraints
+and axis-containing topology. M3 must nevertheless specify its changed-current
+physical model before implementation; that future model choice is not inferred
+from the frozen forward solver.

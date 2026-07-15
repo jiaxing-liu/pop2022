@@ -174,3 +174,26 @@ GEQDSK construction will retain the boundary-approximation warning. Third-party
 consumer compatibility and additional case profiles remain distinct final
 Stage 2.5 checks; until those pass, the overall exported file is not labelled
 production-ready merely because QPSI is finite.
+
+## M2 independent qualification
+
+The standalone M2 audit adds a coarea identity that is algebraically independent
+of the production line-integral arrangement:
+
+\[
+q(\psi)=\frac{F}{2\pi}\frac{d}{d\psi}
+\int_{\Omega(\psi)}\frac{dR\,dZ}{R}.
+\]
+
+The area derivative is evaluated on independently ray-traced neighboring
+surfaces. Across normalized flux fractions 0.25, 0.50, 0.75, and 0.90, its
+maximum relative difference from direct arclength integration is
+`1.72127e-5`; the direct path differs from interpolated serialized QPSI by at
+most `3.62510e-4`. The independent Hessian-axis value differs from the serialized
+value by `2.28218e-10` relative.
+
+Direct interior integrations at fractions 0.90 through 0.999 increase from
+`15.35045` to `26.50194`. This independently confirms that the exact X-point
+limit is singular. The frozen endpoint policy is therefore retained as
+`hold_last_valid_strictly_interior`; M2 does not reinterpret the held number as
+the mathematical separatrix q.
