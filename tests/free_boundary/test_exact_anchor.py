@@ -84,7 +84,7 @@ def test_zero_path_is_exact_anchor_identity(free_boundary_solver, exact_free_bou
     assert result.final_state.state_id == result.anchor_id
 
 
-def test_anchor_accepts_a_same_mesh_warm_start_without_changing_identity(
+def test_anchor_accepts_a_same_mesh_warm_start_with_own_content_identity(
     free_boundary_solver, exact_free_boundary_anchor
 ):
     """Mesh-refinement qualification may seed the immutable anchor solve.
