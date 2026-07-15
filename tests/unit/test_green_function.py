@@ -4,7 +4,12 @@ import numpy as np
 import pytest
 from scipy.special import ellipe, ellipk
 
-from solver.reference.green_function import elliptic_parameter_m, ring_flux_hat, ring_green_hat
+from solver.reference.green_function import (
+    elliptic_parameter_m,
+    ring_field_hat,
+    ring_flux_hat,
+    ring_green_hat,
+)
 
 
 def test_elliptic_parameter_is_k_squared_and_direct_formula_matches() -> None:
@@ -52,6 +57,25 @@ def test_current_linearity_and_superposition() -> None:
         1.0, 0.0, 0.7, -0.4
     )
     assert total == pytest.approx(explicit)
+
+
+def test_direct_ring_field_matches_independent_flux_derivatives() -> None:
+    field_R = np.array([0.83, 1.02, 1.19])
+    field_Z = np.array([-0.17, 0.03, 0.22])
+    source_R = np.array([1.21, 0.76, 0.91])
+    source_Z = np.array([0.31, -0.19, 0.04])
+    B_R, B_Z = ring_field_hat(field_R, field_Z, source_R, source_Z)
+    step = 2.0e-6
+    dpsi_dR = (
+        ring_green_hat(field_R + step, field_Z, source_R, source_Z)
+        - ring_green_hat(field_R - step, field_Z, source_R, source_Z)
+    ) / (2.0 * step)
+    dpsi_dZ = (
+        ring_green_hat(field_R, field_Z + step, source_R, source_Z)
+        - ring_green_hat(field_R, field_Z - step, source_R, source_Z)
+    ) / (2.0 * step)
+    np.testing.assert_allclose(B_R, -dpsi_dZ / field_R, rtol=2.0e-9, atol=2.0e-11)
+    np.testing.assert_allclose(B_Z, dpsi_dR / field_R, rtol=2.0e-9, atol=2.0e-11)
 
 
 def test_coincident_filament_requires_regularization() -> None:

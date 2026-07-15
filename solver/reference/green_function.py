@@ -130,3 +130,61 @@ def ring_flux_hat(
         source_Z_hat,
         epsilon_hat2=epsilon_hat2,
     ) * current
+
+
+def ring_field_hat(
+    field_R_hat: ArrayLike,
+    field_Z_hat: ArrayLike,
+    source_R_hat: ArrayLike,
+    source_Z_hat: ArrayLike,
+    *,
+    epsilon_hat2: float = 0.0,
+) -> tuple[FloatArray, FloatArray]:
+    """Return normalized ``(B_R,B_Z)`` per normalized circular-loop current.
+
+    This direct loop-field expression is independently arranged from the
+    vector-potential formula in :func:`ring_green_hat`; SciPy receives the
+    elliptic parameter ``m=k**2``.
+    """
+
+    field_R, field_Z, source_R, source_Z = _broadcast_coordinates(
+        field_R_hat, field_Z_hat, source_R_hat, source_Z_hat
+    )
+    if not np.isfinite(epsilon_hat2) or epsilon_hat2 < 0.0:
+        raise ValueError("ring-field epsilon_hat2 must be finite and nonnegative")
+    delta_Z = field_Z - source_Z
+    near_denominator = (
+        (field_R - source_R) ** 2 + delta_Z**2 + float(epsilon_hat2)
+    )
+    if np.any(near_denominator == 0.0):
+        raise ValueError("unregularized field point lies on a filament source")
+    far_denominator = (
+        (field_R + source_R) ** 2 + delta_Z**2 + float(epsilon_hat2)
+    )
+    m = 4.0 * field_R * source_R / far_denominator
+    if np.any(m < 0.0) or np.any(m > 1.0 + 64.0 * np.finfo(float).eps):
+        raise ValueError("ring-field elliptic parameter lies outside [0,1]")
+    m = np.minimum(m, np.nextafter(1.0, 0.0))
+    K = ellipk(m)
+    E = ellipe(m)
+    scale = 1.0 / (2.0 * np.pi * np.sqrt(far_denominator))
+    B_R = (
+        scale
+        * delta_Z
+        / field_R
+        * (
+            -K
+            + (source_R**2 + field_R**2 + delta_Z**2)
+            / near_denominator
+            * E
+        )
+    )
+    B_Z = scale * (
+        K
+        + (source_R**2 - field_R**2 - delta_Z**2)
+        / near_denominator
+        * E
+    )
+    if not np.all(np.isfinite(B_R)) or not np.all(np.isfinite(B_Z)):
+        raise FloatingPointError("ring-field evaluation produced NaN or Inf")
+    return np.asarray(B_R, dtype=np.float64), np.asarray(B_Z, dtype=np.float64)
