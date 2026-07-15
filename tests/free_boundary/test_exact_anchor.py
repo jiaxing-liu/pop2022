@@ -84,6 +84,28 @@ def test_zero_path_is_exact_anchor_identity(free_boundary_solver, exact_free_bou
     assert result.final_state.state_id == result.anchor_id
 
 
+def test_anchor_accepts_a_same_mesh_warm_start_without_changing_identity(
+    free_boundary_solver, exact_free_boundary_anchor
+):
+    """Mesh-refinement qualification may seed the immutable anchor solve.
+
+    A warm start changes convergence only.  It must not turn the anchor into a
+    continuation request or change its content identity.
+    """
+
+    result = free_boundary_solver.solve_anchor(
+        initial_plasma_hat=exact_free_boundary_anchor.psi_plasma_hat
+    )
+    assert isinstance(result, FreeBoundaryState)
+    assert result.success
+    assert result.anchor_kind == "free_boundary_anchor"
+    # Content IDs include the final floating-point arrays.  A warm start is a
+    # valid alternate numerical route, so it must identify itself as its own
+    # exact anchor rather than impersonating the byte-frozen cold route.
+    assert result.exact_anchor_id == result.state_id
+    assert result.forward_anchor_id == exact_free_boundary_anchor.forward_anchor_id
+
+
 def test_failure_never_carries_stale_equilibrium_arrays(
     free_boundary_solver, exact_free_boundary_anchor
 ):

@@ -324,7 +324,6 @@ class FreeBoundarySolver:
             if anchor_kind == "free_boundary_anchor":
                 if (
                     initial_state is not None
-                    or initial_plasma_hat is not None
                     or path_progress != 0.0
                     or not np.array_equal(currents, self.baseline_currents_hat)
                 ):
@@ -348,6 +347,7 @@ class FreeBoundarySolver:
             if not np.all(np.isfinite(coil)):
                 raise ValueError("nonfinite_state:coil_flux")
             history: list[NonlinearIteration] = []
+            validation_failures: list[str] = []
             plasma_history: list[np.ndarray] = []
             residual_history: list[np.ndarray] = []
             pending_fallback: np.ndarray | None = None
@@ -420,6 +420,7 @@ class FreeBoundarySolver:
                 pending_fallback = None
                 pending_residual = None
                 if relative_update <= self.settings.nonlinear_relative_flux_failure:
+                    validation_base = np.array(plasma, copy=True)
                     plasma = np.array(mapped, copy=True)
                     history.append(
                         NonlinearIteration(
@@ -460,6 +461,16 @@ class FreeBoundarySolver:
                             "boundary_cache_failed",
                         }:
                             raise
+                        validation_failures.append(str(validation_error))
+                        # A fully mapped candidate can cross a cut-cell support
+                        # transition even though its incoming residual is below
+                        # threshold. Resume from the pre-candidate state with
+                        # the declared damping instead of seeding a two-state
+                        # validation cycle from the rejected full step.
+                        plasma = (
+                            validation_base
+                            + self.settings.maximum_damping * residual
+                        )
                         plasma_history.clear()
                         residual_history.clear()
                         continue
@@ -550,9 +561,21 @@ class FreeBoundarySolver:
                     )
                 )
             else:
+                minimum_update = min(
+                    row.fixed_point_relative_update for row in history
+                )
+                final_update = history[-1].fixed_point_relative_update
                 raise ValueError(
                     "nonlinear_not_converged:maximum_iterations="
-                    f"{self.settings.maximum_nonlinear_iterations}"
+                    f"{self.settings.maximum_nonlinear_iterations}:"
+                    f"final_update={final_update:.9g}:"
+                    f"minimum_update={minimum_update:.9g}:"
+                    "last_validation="
+                    + (
+                        validation_failures[-1]
+                        if validation_failures
+                        else "not_reached"
+                    )
                 )
         except Exception as error:
             return self._failure(
@@ -845,9 +868,16 @@ class FreeBoundarySolver:
             errors=(),
         )
 
-    def solve_anchor(self) -> FreeBoundaryState | FreeBoundaryFailure:
+    def solve_anchor(
+        self,
+        *,
+        initial_plasma_hat: ArrayLike | None = None,
+    ) -> FreeBoundaryState | FreeBoundaryFailure:
+        """Solve the exact anchor, optionally from a same-model mesh warm start."""
+
         return self.solve(
             self.baseline_currents_hat,
+            initial_plasma_hat=initial_plasma_hat,
             anchor_kind="free_boundary_anchor",
             path_progress=0.0,
         )
