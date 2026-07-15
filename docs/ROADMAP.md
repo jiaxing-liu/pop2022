@@ -94,8 +94,8 @@ M5.
 
 ### M5 — exact free-boundary anchor and nonlinear continuation
 
-State: implementation, first detached adversarial review and all finding repairs
-complete; focused detached re-review and acceptance are in progress.
+State: accepted and frozen at `d27e92a`; all initial adversarial findings are
+resolved and the full repository passes.
 
 Implement fixed-boundary manufactured solves, continuum anchor-current
 convergence, Green free-space boundary, exact-anchor bridge, moving source,
@@ -104,7 +104,7 @@ All nonzero M5 paths remain experimental until M6.
 
 ### M6 — nonlinear and exact-GEQDSK qualification
 
-State: planned; blocked on M5 acceptance.
+State: active next after M5 acceptance.
 
 Run detached scientific review, grid/box/path/topology/mutation tests, actual
 FreeGS comparison, supported-domain freeze, and a separate exact GEQDSK

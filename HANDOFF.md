@@ -2,17 +2,18 @@
 
 ## Current milestone
 
-M4 frozen-source PF-current response is complete after detached adversarial
-review, repair, and detached focused re-review. M5 exact free-boundary anchor and
-nonlinear continuation is the active successor under the owner's continuous
-authorization through M15.
+M5 exact free-boundary anchor and nonlinear continuation is accepted after
+detached adversarial review, repair and focused detached re-review. M6 nonlinear
+domain/external-solver/exact-GEQDSK qualification is the active successor under
+the owner's continuous authorization through M15.
 
 ## Branch and refs
 
-- Current branch: `codex/frozen-source-preview-m4`.
-- M4 implementation: `665b49e8d388a001bc11f40df51e0462c2f945c5`.
-- M4 reviewed fix: `11e645b0426dda4c4e29d24cb4960f12cfe4896f`.
-- M4 accepted content: `697362ce73b723f7660649ff9f82f2e6a5ec98d5`.
+- Current branch: `codex/free-boundary-continuation-m5`.
+- M5 initial implementation: `84899bce81b83f969558c0ce6aad1c69a7e1ecd1`.
+- M5 product repair: `9889904484f76b15addac942eeecc09caefaf3e0`.
+- M5 accepted content: `d27e92a242374ef4b9aceed014990586dc6f9de1`.
+- Exact anchor ID: `e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83`.
 - M3 tag: `pf-response-model-specified`.
 - Forward oracle tag: `forward-oracle-scientifically-qualified`.
 - Frozen Stage 2.5/external tags and canonical artifacts remain unchanged.
@@ -21,29 +22,28 @@ authorization through M15.
 
 - Stage 1/2/2.5, external GEQDSK/COCOS validation, workflow, M2 independent
   qualification, and M3 response-model specification remain frozen.
-- `solver.response` loads/constructs a content-addressed immutable
-  `forward_matched_anchor` and superposes complete signed PF group responses on
-  explicit non-square `(NZ,NR)` fields.
-- Direct Green held-outs, whole-grid critical scans, Hessian classification,
-  tracked axis/X branches, competing-saddle rejection, axis-connected ray roots,
-  flux/domain gates, and shape observables are implemented.
-- Implicit derivatives are independently checked with adaptive complete nonlinear
-  central differences. Finite-difference-only area/perimeter rows must converge
-  and are included in linear prediction.
-- Trust is the maximum of ellipsoidal, actual combined-flux, and critical-motion
-  components. Outside it, only the nonlinear frozen-source result may return,
-  with warnings and no linear prediction.
-- Atomic library/CLI JSON/CSV/NPZ/PNG outputs carry COCOS/normalization/`2*pi`
-  metadata and cannot be exported through GEQDSK.
+- `solver.free_boundary` constructs the content-addressed exact fixed-`Ip`/
+  fixed-`p_axis` anchor and continues prescribed PF group currents with exact
+  completion, rollback and named topology/numerical failures.
+- The non-square sparse `Delta*` solve uses a conservative nodal source,
+  free-space Green boundary, independent Carlson physical oracle, cut-cell
+  moments and independent boundary-current moment.
+- Whole-grid axis/saddle search, Hessian classification, limiting-saddle branch,
+  axis-connected LCFS rays, LCFS/support/profile/anisotropic-domain gates and
+  bridge checks are mandatory for success.
+- Atomic JSON/CSV/NPZ/PNG output binds solver/Git/request/content provenance and
+  cannot publish success without matching invariant and bridge evidence.
+- The five predeclared positive/negative/combined/refined/return paths all pass;
+  refined paths truly cap every attempt at `1/16`.
 
 ## Tests
 
 ```text
-python -m pytest tests/response -q
-22 passed in 38.50 s
+python -m pytest tests/free_boundary -q
+36 passed in 165.76 s
 
 python -m pytest -q
-289 passed in 97.06 s
+325 passed in 262.08 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
@@ -52,24 +52,25 @@ exit status 0
 Canonical g-file SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
-## M4 adversarial findings
+## M5 adversarial findings
 
-- F001 Major resolved: combined forcing/displacement now participate in trust.
-- F002 Major resolved: area/perimeter use converged FD rows, never zero fill.
-- F003 Major resolved: LCFS/configuration are bound into anchor content identity.
-- F004 Major resolved: adaptive Richardson convergence gates every response row.
-- F005 Major resolved: a lower competing saddle is a named branch failure.
-- F006 Minor resolved: every bundle repeats COCOS/sign/normalization/`2*pi`.
-- F007 Minor resolved: contradictory failed/mismatched Jacobians cannot be written.
-- F008 Minor resolved: strict JSON constants and named initialization failures.
+- F001/F002 resolved: actual nodal current and independent Carlson/boundary-
+  moment truths replace algebraic/shared-oracle checks.
+- F003 resolved: refined and recovery paths enforce a true per-run `1/16` cap.
+- F004 Critical resolved: complete physical content, lineage, bridge and exact
+  completion identities cannot be forged.
+- F005/F006 resolved: success evidence and strict failure serialization are
+  mandatory; physical profiles are explicit inputs.
+- F007–F009 resolved: anisotropic margin, named failure mutation matrix and
+  component-wise symmetry enforcement match the specification.
 
 ## Known limitations
 
 - Exact-X GEQDSK Q remains a last-strictly-interior hold.
-- M4 is deliberately not an equilibrium; its trust region is not a qualified
-  physical current domain and its geometry may differ from M5 at first order.
-- The continuum `I_p` target, bridge-qualified `free_boundary_anchor`, and exact
-  changed-current GEQDSK remain unimplemented until M5/M6.
+- M4 remains deliberately non-equilibrium; M5 is an equilibrium but remains
+  `experimental_unqualified` outside its exact anchor/small evidence paths.
+- A public PF-current domain, multiple-case grid/box qualification, independent
+  maintained-solver comparison and exact changed-current GEQDSK remain M6.
 
 ## Do not change
 
@@ -81,9 +82,8 @@ Canonical g-file SHA-256 remains
 
 ## Next action
 
-Start M5 on a dedicated branch and new high/critical-risk task manifest. First
-converge analytic anchor invariants by two independent paths, then implement the
-fixed-boundary manufactured elliptic solver, independently checked free-space
-Green boundary, and bridge-gated `free_boundary_anchor` before any nonzero
-continuation. Do not expose a public exact current range or exact GEQDSK before
-M6 qualification.
+Merge/tag accepted M5, then start M6 on a dedicated critical-risk task. Freeze a
+machine-readable supported-current domain only after mesh/box/step/topology and
+multiple-case scans plus an independent maintained-solver comparison. Exact
+changed-current GEQDSK requires a separate SI/profile/CURRENT/Q/COCOS/PSIRZ and
+two-reader gate; unsupported requests remain failures and are never clipped.

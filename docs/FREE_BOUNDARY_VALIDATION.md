@@ -1,10 +1,10 @@
 # M5 free-boundary validation
 
-## Repair qualification status
+## Accepted M5 status
 
-The implementation, first detached review, all nine finding regressions and the
-predeclared numerical matrix pass. Final detached re-review and acceptance remain
-before this document may call M5 frozen.
+The implementation, first detached review, all nine finding regressions,
+predeclared numerical matrix, focused detached re-review and acceptance pass.
+M5 is frozen at `d27e92a242374ef4b9aceed014990586dc6f9de1`.
 
 ## Exact anchor
 
@@ -70,7 +70,8 @@ python -m solver.free_boundary.cli \
 - `reference/expected_outputs/free_boundary_m5_qualification.json`: all paths;
 - `tests/free_boundary/`: analytic, numerical, truth, output and CLI regressions.
 
-The complete M5 suite reports `36 passed in 165.76 s`; focused repair tests live
+The complete M5 suite reports `36 passed in 165.76 s`; the complete repository
+reports `325 passed in 262.08 s`. Focused repair tests live
 in `test_adversarial_regressions.py` and reproduce every first-review attack.
 
 ## M5 limits

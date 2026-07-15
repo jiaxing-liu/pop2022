@@ -5,7 +5,7 @@
     "title": "Exact free-boundary anchor and nonlinear continuation",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "d2a486b97fcb62aa3bffed53f6334f01d6c506bb",
     "goal": "Construct and bridge-qualify the exact fixed-Ip/fixed-paxis free-boundary anchor, then implement experimental prescribed-PF-current continuation with truthful topology/failure semantics.",
@@ -226,8 +226,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "d27e92a242374ef4b9aceed014990586dc6f9de1",
     "accepted_finding_ids": [],
     "limitations": []
   }

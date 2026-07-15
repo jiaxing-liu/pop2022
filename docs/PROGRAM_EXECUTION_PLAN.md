@@ -60,9 +60,9 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 28 | FROZEN | qualified forward-oracle fix `f4a9f20d` and acceptance tag |
 | 29 | FROZEN | M3 fixed-Ip/fixed-paxis free-boundary specification, exact anchor, range, failure, and export gates accepted |
 | 30 | FROZEN | M4 frozen-source response, adaptive derivative oracle, trust/topology gates, atomic non-equilibrium output |
-| 31 | ACTIVE_NEXT | M5 nonlinear equilibrium continuation |
-| 32 | ACTIVE_NEXT | M5 topology/failure state machine |
-| 33 | PLANNED | M6 nonlinear solver qualification |
+| 31 | FROZEN | M5 nonlinear equilibrium continuation, exact-anchor bridge and path refinement |
+| 32 | FROZEN | M5 topology/failure state machine, atomic truth output and adversarial repair |
+| 33 | ACTIVE_NEXT | M6 nonlinear solver and exact-GEQDSK qualification |
 | 34 | PLANNED | M7 versioned browser contract and golden corpus |
 | 35 | PLANNED | M8 browser-core ADR and benchmark |
 | 36 | PLANNED | M9 portable forward/response core in Web Worker |

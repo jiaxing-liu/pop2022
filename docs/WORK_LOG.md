@@ -417,3 +417,28 @@ command records otherwise.
 - Detached adversarial review, repairs, full repository verification and M5
   acceptance remain pending. M6, external solver comparison, exact changed-
   current GEQDSK, portable/browser/design/deployment work have not started.
+
+## 2026-07-15 - M5 adversarial repair and acceptance
+
+- Detached review of `84899bce` found one Critical, seven Major and one Minor
+  defect: actual nodal current was not gated, the physical Green oracle shared a
+  kernel, refinement regrew, content/bridge/completion could be forged, success
+  evidence/failure JSON was incomplete, profiles were implicit, anisotropic box
+  margin was wrong, and failure/symmetry mutations were incomplete.
+- Product repair `98899044` adds conservative nodal source projection,
+  independent Carlson and boundary-moment oracles, complete state addressing,
+  strict bridge/lineage/completion contracts, explicit profiles, per-run path
+  caps, per-axis margins and executable mutation coverage.
+- The hardened anchor converges in 15 maps. Nonlinear/PDE/independent-Green
+  residuals are `6.85547e-9`/`9.31397e-10`/`1.53273e-9`; actual nodal current is
+  `-0.001392839233483345` and the independent current error is `5.10459e-9`.
+- All five qualification paths pass in `750.707 s`; refined and return paths
+  each use 16 attempts capped at `0.0625`. Coarse/refined and return field errors
+  are `6.35511e-9` and `8.82860e-9` of anchor span.
+- Focused detached re-review at `a98141d` reports `35 passed, 1 deselected in
+  47.83 s`, blocks every original attack and leaves the review tree clean.
+- Complete M5 verification reports `36 passed in 165.76 s`; the complete
+  repository reports `325 passed in 262.08 s`. Source checksums pass and the
+  canonical Stage-2.5 gfile hash remains `878f3331...76c78b5`.
+- Accepted M5 content is `d27e92a`. M5 remains exact-GEQDSK-forbidden and has no
+  public current range until M6; browser/design/deployment work has not started.
