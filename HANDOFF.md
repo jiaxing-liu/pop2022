@@ -12,6 +12,7 @@ authorization through M15.
 - Current branch: `codex/frozen-source-preview-m4`.
 - M4 implementation: `665b49e8d388a001bc11f40df51e0462c2f945c5`.
 - M4 reviewed fix: `11e645b0426dda4c4e29d24cb4960f12cfe4896f`.
+- M4 accepted content: `697362ce73b723f7660649ff9f82f2e6a5ec98d5`.
 - M3 tag: `pf-response-model-specified`.
 - Forward oracle tag: `forward-oracle-scientifically-qualified`.
 - Frozen Stage 2.5/external tags and canonical artifacts remain unchanged.

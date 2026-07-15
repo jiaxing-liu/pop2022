@@ -5,7 +5,7 @@
     "title": "Frozen-source PF-current response preview",
     "kind": "numerics",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "529bf059d514be117f5ab3821e7f63b4f78aebd2",
     "goal": "Implement and independently verify a fast frozen-source PF-current field/geometry response that cannot be mistaken for an equilibrium.",
@@ -206,8 +206,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "697362ce73b723f7660649ff9f82f2e6a5ec98d5",
     "accepted_finding_ids": [],
     "limitations": []
   }
