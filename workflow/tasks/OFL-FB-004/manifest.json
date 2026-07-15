@@ -5,7 +5,7 @@
     "title": "Exact free-boundary anchor and nonlinear continuation",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "d2a486b97fcb62aa3bffed53f6334f01d6c506bb",
     "goal": "Construct and bridge-qualify the exact fixed-Ip/fixed-paxis free-boundary anchor, then implement experimental prescribed-PF-current continuation with truthful topology/failure semantics.",
@@ -94,7 +94,7 @@
     "acceptance": "workflow/tasks/OFL-FB-004/acceptance.md"
   },
   "implementation": {
-    "commit": "8733000908752ee916245efc4901822f282ce472",
+    "commit": "84899bce81b83f969558c0ce6aad1c69a7e1ecd1",
     "tests": [
       {
         "command": "python -m pytest tests/free_boundary -m 'not slow' -q",
@@ -114,11 +114,91 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached falsification pass in /tmp/openfusionlab-m5-review-9pgn6u",
+    "reviewed_ref": "84899bce81b83f969558c0ce6aad1c69a7e1ecd1",
+    "adversarial_checks": [
+      "Reintegrated the actual nodal PDE source current instead of trusting cell-moment diagnostics.",
+      "Mutated the shared Green kernel and compared cache, direct and independent truth.",
+      "Inspected every coarse/refined continuation attempt and maximum step.",
+      "Mutated closure, grid, forward identity, bridge and continuation completion invariants.",
+      "Attacked unbridged output, nonfinite failure serialization, hidden physical defaults and anisotropic margins.",
+      "Audited named failure mutations, baseline scope, dependencies and next-milestone exclusion."
+    ],
+    "findings": [
+      {
+        "id": "M5-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "The signed-current gate tests algebraically constrained cell weights, not the actual nodal PDE source current.",
+        "evidence": "Canonical nodal PDE current is -0.001392803008438497 versus target -0.0013928392334833437, a 2.6008058917188476e-05 relative error above 1e-8.",
+        "required_action": "Use a conservative nodal source and independently gate its signed current plus boundary-moment current."
+      },
+      {
+        "id": "M5-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "The physical Green-boundary oracle and production cache share ring_green_hat.",
+        "evidence": "A 1.25 kernel scale mutation left cache/direct difference zero while both were wrong by 0.25 relative.",
+        "required_action": "Implement a separately arranged Green kernel for r_B and add a common-kernel mutation regression."
+      },
+      {
+        "id": "M5-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "The claimed refined continuation regrows to the same 1/8 maximum step as the coarse path.",
+        "evidence": "Frozen refined steps are 0.0625, 0.09375, then repeated 0.125; both path maxima equal 0.125.",
+        "required_action": "Add a per-run maximum-step cap and enforce 1/16 for refined/return evidence."
+      },
+      {
+        "id": "M5-F004",
+        "severity": "critical",
+        "status": "open",
+        "summary": "State content, anchor bridge and continuation completion invariants can be forged while retaining success.",
+        "evidence": "Closure mutation retained state ID; foreign grid zero path, wrong-forward bridge and progress=0.5/mismatched-current result all returned or constructed success.",
+        "required_action": "Bind complete physical content and strictly validate state, solver, anchor, bridge, parent, progress and requested/final current identities."
+      },
+      {
+        "id": "M5-F005",
+        "severity": "major",
+        "status": "open",
+        "summary": "Success output may omit bridge/invariant evidence, while a nonfinite failure cannot be serialized.",
+        "evidence": "Unbridged result_mapping emitted success=true; all-NaN continuation failure raised strict-JSON ValueError; solver-version provenance is absent.",
+        "required_action": "Gate success bundles on matching evidence, safely encode invalid attempts and include solver/provenance identity."
+      },
+      {
+        "id": "M5-F006",
+        "severity": "major",
+        "status": "open",
+        "summary": "Axis pressure, boundary pressure and boundary F are hidden constructor defaults absent from the request.",
+        "evidence": "The canonical input has no profile object and CLI calls FreeBoundarySolver without the three schema-required physical values.",
+        "required_action": "Make the physical closure explicit and mandatory in library/CLI input with validation and provenance."
+      },
+      {
+        "id": "M5-F007",
+        "severity": "major",
+        "status": "open",
+        "summary": "LCFS domain margin overstates cell distance on anisotropic grids.",
+        "evidence": "topology.py divides the minimum physical distance by min(dR,dZ) rather than normalizing each axis separately.",
+        "required_action": "Compute per-edge margin in its own grid spacing and add an anisotropic domain-contact regression."
+      },
+      {
+        "id": "M5-F008",
+        "severity": "major",
+        "status": "open",
+        "summary": "The specification-required named failure and topology mutation matrix is missing.",
+        "evidence": "Current tests omit executable domain/profile/support/current/multiple-critical/conditioning failure mutations.",
+        "required_action": "Add stable-status and representative numerical mutation tests with no-stale payload assertions."
+      },
+      {
+        "id": "M5-F009",
+        "severity": "minor",
+        "status": "open",
+        "summary": "Symmetry projection is enabled by total-field symmetry rather than independent plasma/group symmetry.",
+        "evidence": "nonlinear.py checks only _initial_total_hat although the method document claims separate source and coil checks.",
+        "required_action": "Require plasma and every response group to be symmetric before projection and test cancellation."
+      }
+    ]
   },
   "fix": {
     "commit": "",
