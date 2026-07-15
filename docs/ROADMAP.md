@@ -110,33 +110,37 @@ Run detached scientific review, grid/box/path/topology/mutation tests, actual
 FreeGS comparison, supported-domain freeze, and a separate exact GEQDSK
 SI/CURRENT/profile/Q/COCOS/PSIRZ/two-reader gate.
 
-### M7–M9 — stable product contract, browser architecture, portable core
+### M7–M9 — qualified response, single Kernel contract and local service
 
-State: M7 accepted at `db0cef8`; M8 architecture-plan repair is active next.
+State: M7 accepted at `m7-qualified-response-accepted`; `OFL-ARCH-001` is active
+next, followed by M8 Kernel facade/contracts and M9 local service.
 
 M7 freezes the qualified exact/preview response contract, fully replayed local
-response evidence and measured workload.  The owner selected one Python
-scientific kernel on the local containerized server, so the prior
-TypeScript/Rust-WASM/Python-in-browser comparison and Web Worker scientific port
-are obsolete.  M8 must replace M8/M9 and downstream parity/deployment wording
-with a single-kernel API/worker/container plan before any product code begins.
+response evidence and measured workload.  ADR-002 freezes one independently
+callable Python Kernel, a thin browser, Cloudflare Pages/Tunnel and the local
+container/storage/backup boundary.  M8 freezes the facade/schemas/goldens; M9
+implements synchronous preview plus asynchronous exact/GEQDSK API/worker jobs,
+same-host SQLite metadata and content-addressed local artifacts.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 
 State: planned; blocked on stable scientific/product contracts.
 
-Create the visual system and responsive main site/Explorer, result states,
-local import/export/IndexedDB, then qualify scientific parity, WCAG 2.2 AA,
-cross-browser behavior, visuals, and performance.
+Create the visual system and responsive main site/Explorer, API job/result
+states, import/export/IndexedDB, then qualify Kernel-to-API-to-browser transport
+parity, WCAG 2.2 AA, cross-browser behavior, visuals and performance.  No
+scientific algorithm is ported to the browser.
 
 ### M14–M15 — Cloudflare deployment and independent release acceptance
 
 State: planned; blocked on M13.
 
-Deploy preview-first with tested rollback and secret hygiene, then configure the
-approved `openfusionlab.com` hostname/HTTPS/cache/analytics. Release only after
-fresh scientific, security, UX/accessibility, deterministic-build, provenance,
-and clean-environment review with zero open Critical/Major findings.
+Deploy preview-first with tested rollback and secret hygiene, then configure
+Pages at `openfusionlab.com` and an outbound Tunnel at
+`api.openfusionlab.com`, including auth, HTTPS, cache/analytics and campus-host
+outage behavior. Release only after fresh scientific, security, data-recovery,
+UX/accessibility, deterministic-build, provenance and clean-environment review
+with zero open Critical/Major findings.
 
 ## Dependency chain
 
@@ -153,7 +157,10 @@ M1 workflow -> M2 qualification -> M3 response definition -> M4 preview
                                                         M6 qualification
                                                              |
                                                              v
-                                               M7-M9 contract/portable core
+                                               M7 response -> architecture
+                                                             |
+                                                             v
+                                               M8 Kernel contract -> M9 service
                                                              |
                                                              v
                                                  M10-M13 design/browser QA

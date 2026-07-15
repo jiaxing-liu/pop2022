@@ -189,3 +189,22 @@ cannot be resolved from evidence. Record the issue in `DECISIONS_NEEDED.md`.
 Continue independent non-blocked work. Any false-success path, rank deficiency,
 non-convergence, non-finite value, severe ill-conditioning, unexplained topology
 change, or failed gate prevents acceptance.
+
+## Milestone-specific adversarial attack matrix
+
+The generic review loop is applied with different independent attacks at each
+product boundary.  Passing one column never substitutes for another.
+
+| Milestone class | Builder evidence | Detached reviewer must try to falsify | Required repair evidence |
+|---|---|---|---|
+| Python Kernel/contracts | transport-free imports, versioned schema, rectangular goldens, named failures | hidden web dependency; convention/version loss; stale success; shared-oracle or transposition mutation | focused regression plus complete Kernel/golden suite |
+| API/job/storage | state-transition tests, atomic artifact publication, auth and recovery fixtures | duplicate claim; crash/lease race; partial download; disk full; CSRF/CORS/auth bypass; secret/log leak; backup that cannot restore | deterministic failure injection, security regression and fresh-root restore drill |
+| Container/operations | pinned images, health/readiness, bounded resources, localhost maintenance | public origin port; false readiness; destructive shutdown; WAL/network mount; host migration/rollback failure | Compose inspection, outage drill, verified backup restore and migration replay |
+| Product design | tokens, complete state matrix, responsive compositions, WCAG annotations | misleading truth hierarchy; inaccessible contrast/focus; long scientific values; failure/offline/mobile omissions; generic visual quality | revised design evidence, keyboard/contrast checks and independent aesthetic re-review |
+| Thin browser | API golden consumption, E2E states, import/export manifests | browser-side scientific mutation; version mismatch; cached result presented as fresh; cross-browser grid/order/render defects | transport golden, stale-cache mutation, Playwright/axe/screenshot regression |
+| Cloudflare release | redacted state snapshot, proposed diff, preview smoke, rollback | credential exposure; DNS overwrite; origin bypass; bad CORS/CSP/cache; Tunnel/offline false-success; rollback failure | scoped external diff, production smoke, outage test and executed rollback rehearsal |
+
+For scientific, security/data and visual findings, use separate finding IDs and
+review verdicts even if one detached review session executes all attacks.  A
+visual pass cannot waive a scientific or security failure, and a numerically
+correct response cannot waive misleading presentation.

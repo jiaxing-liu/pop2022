@@ -62,23 +62,25 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 30 | FROZEN | M4 frozen-source response, adaptive derivative oracle, trust/topology gates, atomic non-equilibrium output |
 | 31 | FROZEN | M5 nonlinear equilibrium continuation, exact-anchor bridge and path refinement |
 | 32 | FROZEN | M5 topology/failure state machine, atomic truth output and adversarial repair |
-| 33 | ACTIVE_NEXT | M6 nonlinear solver and exact-GEQDSK qualification |
-| 34 | PLANNED | M7 versioned browser contract and golden corpus |
-| 35 | PLANNED | M8 browser-core ADR and benchmark |
-| 36 | PLANNED | M9 portable forward/response core in Web Worker |
+| 33 | FROZEN | M6 qualified local nonlinear/current/GEQDSK domain plus M7 exact-response replay |
+| 34 | ACTIVE_NEXT | OFL-ARCH-001 then M8 versioned Python-Kernel/API contract and golden corpus |
+| 35 | PLANNED | M8 single-Kernel facade/API boundary; browser scientific-port choice is retired |
+| 36 | PLANNED | M9 containerized API, exact worker, SQLite queue and artifact service using the same Kernel |
 | 37 | PLANNED | M10 design system and M11 main site implementation |
 | 38 | PLANNED | M10/M11 Equilibrium Explorer |
 | 39 | PLANNED | M11 quantitative result panels |
-| 40 | PLANNED | M12 local export bundle |
-| 41 | PLANNED | M12 import and IndexedDB history |
-| 42 | PLANNED | M13 Python/browser parity and cross-browser matrix |
+| 40 | PLANNED | M12 server-generated scientific exports plus browser download/manifest bundle |
+| 41 | PLANNED | M12 JSON import, IndexedDB recent history and server job/result references |
+| 42 | PLANNED | M13 Kernel/API/golden semantic parity and cross-browser transport/render matrix |
 | 43 | PLANNED | M10 design plus M13 interaction/visual/performance qualification |
-| 44 | PLANNED | M14 Cloudflare preview, production domain, HTTPS, cache, analytics |
+| 44 | PLANNED | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics |
 | 45 | PLANNED | M15 independent release qualification |
 
 Counting list entries is misleading: 25 entries have implementations, but the
-remaining inverse solver, portable core, product design, browser application,
-and deployment are larger than most foundation entries.
+remaining Kernel/service productization, product design, browser application and
+deployment are larger than most foundation entries.  The local inverse/current-
+change solver is accepted only inside its frozen M6 domain; this is not a claim
+of an unrestricted tokamak free-boundary solver.
 
 ## Milestone execution sequence
 
@@ -194,42 +196,66 @@ Exit: freeze `supported_current_domain.json`, golden responses, and the separate
 exact-GEQDSK SI/CURRENT/profile/Q/COCOS/PSIRZ/third-party gate; unsupported
 regions fail explicitly and are never clipped.
 
-### M7 — stable product and browser contract
+### M7 — qualified response contract and workload gate
 
-Maps to 34. Risk: high.
+Maps to the scientific prerequisite for 34–36. Risk: critical.
 
-Freeze versioned schemas for cases, coils, solve requests, results, diagnostics,
-failures, provenance, arrays, downloads, forward compatibility, and migrations.
-Generate JSON Schema/TypeScript types from one source where practical. Provide
-golden rectangular-grid cases and failure fixtures.
+State: accepted at `m7-qualified-response-accepted` after five-Major repair,
+full PF1/PF2/PF4 endpoint replay, detached re-review and 356-test full suite.
 
-### M8 — browser-compute architecture decision
+M7 freezes certificate-bound exact requests, non-equilibrium preview truth,
+same-current `model_form_difference`, h/h2 response evidence and measured
+preview/exact/GEQDSK workload.  The owner selected one Python scientific Kernel
+on the local server and explicitly retired a second browser scientific
+implementation.
 
-Maps to 35. Risk: high.
+### Architecture gate — single Python Kernel and local containers
 
-Benchmark pure TypeScript, Rust/WASM, and a Python-in-browser option using the
-same golden work: accuracy, elliptic integrals, nonlinear linear algebra,
-contouring, bundle size, startup, memory, Web Worker transfer, browser support,
-debuggability, and maintenance. Record the decision in an ADR; do not select by
-preference alone.
+Maps to the architecture prerequisite for 34–44. Risk: high.
 
-Likely UI stack candidates may be prototyped, but no framework or numerical
-language is frozen until the benchmark passes.
+State: `OFL-ARCH-001` active next.
 
-### M9 — portable numerical core
+Accept ADR-002, same-host container/service/storage/backup architecture and this
+revised plan.  Freeze Cloudflare Pages plus outbound Tunnel, a thin client, one
+API preview cache, one asynchronous exact worker, SQLite WAL metadata/queue,
+content-addressed local artifacts and tested backup/migration.  No API or UI
+code begins before detached architecture review passes.
 
-Maps to 36. Risk: critical for scientific parity.
+### M8 — stable Python Kernel facade and product contracts
 
-Port the frozen forward core first, then preview and re-equilibrated modes. Run
-all compute in Web Workers with cancellation, progress, deterministic seeds,
-transferable typed arrays, and memory limits. Every scalar/array and failure state
-is compared with the Python oracle, including non-square grids and sign cases.
+Maps to 34–35. Risk: high; detached review.
+
+Expose the accepted solver through an independently callable, transport-neutral
+Python Kernel facade.  Freeze versioned schemas for cases, coils, preview/exact
+requests, job/result diagnostics, named failures, provenance, arrays, downloads
+and migrations.  Generate JSON Schema and TypeScript *transport types* from the
+Python-owned source; generated types contain no scientific algorithms.
+
+Provide golden non-square cases, exact/preview truth fixtures, outside-domain,
+nonconvergence, topology and version-mismatch failures.  Kernel import/CLI tests
+must run without FastAPI, SQLite, Docker, Cloudflare or Node.
+
+### M9 — local API, job worker and persistent service
+
+Maps to 36. Risk: high for security/data integrity and critical at the Kernel
+truth boundary; detached review.
+
+Implement one image with separate API/worker commands, an internal-only Compose
+network, SQLite WAL durable job leases/events, a content-addressed artifact
+store, atomic success publication, cancellation/heartbeat/recovery, auth/CSRF/
+CORS/rate limits, health/readiness, disk quotas and structured redacted logs.
+
+Preview is synchronous and bounded.  Exact equilibrium/GEQDSK are queued and
+one-concurrent-job.  Add online backup, checksum manifest, fresh-root restore
+drill, schema migration and host-migration tests.  `cloudflared` configuration
+is locally testable but external Tunnel/DNS state remains M14 scope.
 
 ### M10 — product design system and Figma compositions
 
 Maps to the design portions of 37–39 and 43. Risk: high product quality.
 
-Use the installed Figma capabilities in this order:
+Inventory and use the best available design capabilities (Figma, Opendesign or
+an independently proven alternative) in this order:
 
 1. `figma:figma-generate-library` + `figma:figma-use` for variables, tokens,
    themes, typography, grids, components, states, and chart grammar;
@@ -237,9 +263,10 @@ Use the installed Figma capabilities in this order:
    tablet, and mobile screens;
 3. motion skills only for deliberate reduced-motion-safe transitions.
 
-Re-inventory available plugins at task start. A tool called Opendesign is not
-currently verified; install/use it only after exact provenance, permissions,
-license, and value are established.
+Re-inventory skills/plugins at task start. Install/use Opendesign only after its
+exact provenance, permissions, license and ability to preserve the repository's
+design-evidence workflow are established.  If unavailable, use Figma/code-native
+tokens and record that limitation rather than claiming tool use.
 
 Design with representative success, warning, non-converged, topology-change,
 long-number, negative-current, asymmetric, and mobile datasets. Require WCAG
@@ -249,49 +276,54 @@ long-number, negative-current, asymmetric, and mobile datasets. Require WCAG
 
 Maps to 37–39. Risk: high.
 
-Implement a static/local-first OpenFusionLab site with:
+Implement a static OpenFusionLab thin client with:
 
 - home, project/model explanation, experiment guide, assumptions/limits, and
   data-format documentation;
-- Equilibrium Explorer case/input/coil controls;
+- Equilibrium Explorer case/input/coil controls backed by the versioned API;
 - R-Z flux visualization with LCFS, matching surface, axes, X points, coils,
   before/after comparison, preview/exact status, zoom/pan/reset;
 - coefficients, currents, geometry, shape, residual, rank/condition, warnings,
   solver/model/version, and provenance;
-- explicit no-success presentation for failed/non-converged results.
+- explicit queued/running/cancelled/offline/version-mismatch/no-success
+  presentation for failed/non-converged results.
 
-Do not add a traditional backend, account system, database, or personal-name
-branding without a separate requirement.
+The browser never recomputes scientific fields.  Initial compute is a protected
+single-user beta using the accepted secret boundary; public documentation and
+frozen examples remain public.  Do not add personal-name branding.
 
 ### M12 — local import, export, and history
 
 Maps to 40–41. Risk: high data integrity.
 
-Generate JSON, all requested CSVs, binary flux, PNG/SVG, GEQDSK, and a manifest-
-hashed ZIP entirely in-browser. Re-import every exported type that claims
-round-trip support. Store recent cases/results in versioned IndexedDB with
-migrations, quotas, clear/delete controls, and no server dependency.
+The Python Kernel/server generates scientific JSON, CSV, binary flux, PNG/SVG
+and GEQDSK.  The browser downloads and may package returned immutable files into
+a manifest-hashed ZIP without modifying scientific content.  Re-import every
+supported case/result format.  Store recent cases, job IDs and result references
+in versioned IndexedDB with migrations, quotas and clear/delete controls; server
+metadata/artifacts remain independently backed up.
 
 ### M13 — browser qualification and visual optimization
 
 Maps to 42–43. Risk: critical for parity, high for UI.
 
-- Python/browser golden comparison for every field and failure state;
+- direct Kernel versus API/serialized/browser-consumed golden comparison for
+  every field and failure state (there is no second browser Kernel);
 - GEQDSK semantic comparison with both third-party readers in CI/reference jobs;
 - Chromium/Firefox/WebKit, desktop/tablet/mobile, non-square grids, units/signs;
 - component, property, integration, end-to-end, keyboard, axe, manual
   accessibility, 200% zoom, and reduced-motion tests;
 - pinned Playwright screenshot baselines with human diff review;
-- performance budgets for load, interaction, preview, exact solve, memory, and
-  worker cancellation;
+- performance budgets for load, interaction, API preview, queued exact solve,
+  memory, job polling and cancellation/recovery;
 - Figma/code visual reconciliation and independent aesthetic review.
 
 ### M14 — Cloudflare preview and production deployment
 
 Maps to 44. Risk: high external state.
 
-Use a static Cloudflare Pages deployment unless accepted requirements introduce
-server behavior. Before any write:
+Use Cloudflare Pages for static content and an outbound Cloudflare Tunnel to the
+accepted local API. Before any write:
 
 - safely load `.env` without sourcing it as shell code or printing values;
 - verify token status and least-privilege account/zone scope;
@@ -299,17 +331,21 @@ server behavior. Before any write:
 - decide Git integration versus Direct Upload before project creation, because
   Cloudflare documents that a Direct Upload project cannot later switch to Git
   integration;
-- deploy an immutable preview, run smoke/E2E/security/header tests, then promote;
+- deploy immutable Pages/API previews, run smoke/E2E/security/header/outage and
+  exact-job tests, then promote;
 - associate the custom domain through the Pages custom-domain API/workflow before
   DNS changes, preserve unrelated records, verify HTTPS, redirects, CSP, caching,
   compression, and rollback;
+- create/protect `api.openfusionlab.com` without opening an origin port; validate
+  Tunnel/application-auth behavior and rollback;
 - enable privacy-conscious basic analytics only after documenting the injected
   beacon/CSP effect.
 
-The intended public routes are `https://openfusionlab.com/` and an explorer route
-under the same origin unless discovery justifies a subdomain. Production remains
-public. Add authentication only to previews or administrative surfaces that
-actually need it; credentials are secrets, never client code or Git data.
+The intended public routes are `https://openfusionlab.com/` and an Explorer route
+under that Pages origin.  Live compute uses `https://api.openfusionlab.com/` and
+is protected for the initial beta because exact capacity is finite. Credentials
+are secrets, never client code or Git data. A later public-compute mode requires
+a separate capacity/abuse-control acceptance.
 
 Official deployment references:
 
@@ -322,12 +358,13 @@ Official deployment references:
 
 Maps to 45. Risk: critical; detached scientific, security, and UI reviews.
 
-From clean environments, reproduce Python and browser golden cases, third-party
-GEQDSK compatibility, all import/export round trips, failure truthfulness,
-cross-browser/accessibility/visual/performance gates, deterministic build, asset
-and dependency licenses, deployed headers/TLS/domain, analytics disclosure, and
-rollback. Publish limitations prominently, including any surviving QPSI or model
-domain restriction.
+From clean environments, reproduce Kernel/API/browser-consumed golden cases,
+third-party GEQDSK compatibility, all import/export round trips, restore/migration
+drills, failure truthfulness, campus-host-offline behavior, cross-browser/
+accessibility/visual/performance gates, deterministic images/build, asset and
+dependency licenses, deployed Pages/Tunnel/auth/headers/TLS/domain, analytics
+disclosure and rollback. Publish limitations prominently, including any
+surviving QPSI, model-domain or availability restriction.
 
 Exit: zero open critical/major findings, production smoke tests pass, release tag
 and immutable artifact hashes are recorded, `HANDOFF.md` is complete, and the
@@ -355,8 +392,12 @@ program stops.
 - COCOS, signs, units, `2*pi`, array order, model name, and validity domain travel
   with every result.
 - A preview is never labelled equilibrium; failure never reuses stale success.
-- Python remains the numerical oracle until browser parity is independently
-  accepted.
+- Python is the sole scientific Kernel. API/serialization/browser transport
+  parity is independently accepted; browser code never becomes a second oracle.
+- Persistent job/result state lives outside container writable layers and has a
+  verified backup/restore/migration path before production.
+- Origin compute is not publicly port-forwarded; Tunnel, application auth,
+  admission control and truthful offline behavior are mandatory.
 - A screenshot cannot validate physics, and passing numbers cannot validate UI.
 - No secret enters Git, logs, browser bundles, screenshots, or downloaded cases.
 - No DNS record is overwritten without a snapshot, exact diff, verification, and

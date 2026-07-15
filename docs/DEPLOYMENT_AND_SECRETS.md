@@ -66,14 +66,42 @@ tests, Git integration or a GitHub Actions + Wrangler Direct Upload pipeline are
 both candidates; the accepted M14 specification chooses one from actual account
 and repository capabilities.
 
+ADR-002 has already selected the service topology: Pages serves the static site
+and `api.openfusionlab.com` reaches the local Compose API only through an
+outbound Cloudflare Tunnel.  The API container has no public host binding.  M14
+still chooses Pages upload mode and reads/diffs actual account/Tunnel/DNS state
+before any external write.
+
 ## Authentication
 
-- Production is public unless a later accepted requirement says otherwise.
-- Protect preview or administrative endpoints at the edge, not with credentials
-  embedded in JavaScript.
+- Production documentation/static examples are public.  Initial live compute is
+  a protected beta because one exact solve consumes about 110 seconds of the
+  single local worker.
+- Protect preview, live compute and administrative endpoints without credentials
+  embedded in JavaScript.  Tunnel connectivity is not authorization.
 - Store only a strong one-way verifier or platform secret where a password check
   is unavoidable; use constant-time comparison and HTTPS-only transport.
 - Never reuse the deployment API token for user authentication.
+- The supplied password is read only from the protected local secret boundary
+  and converted to an Argon2id verifier.  Never place the literal in Compose,
+  database fixtures, docs, tests or final output.
+- Use Secure/HttpOnly/SameSite sessions, CSRF protection, strict accepted-origin
+  CORS and rate limits.  If Cloudflare Access is added, validate its signed
+  application token at the connector/origin as an additional gate.
+
+## Local data boundary
+
+- Persistent state resides under an explicit host data root outside Git and
+  outside container writable layers.
+- Same-host SQLite WAL may be shared by API and one worker only on the local
+  filesystem; never place it on NFS/network storage.
+- Scientific artifacts are immutable/content-addressed and are published only
+  after Kernel success and checksum manifest completion.
+- Backups use SQLite online backup plus artifact SHA-256 manifests and are
+  restored into a fresh root during drills.
+- A same-NVMe copy is not disaster recovery.  A physically separate/off-host
+  target is a final-release blocker, to be supplied/configured without putting
+  credentials in Git.
 
 ## Incident response
 
