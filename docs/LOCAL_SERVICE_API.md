@@ -28,8 +28,11 @@ thin browser / maintenance client
 ```
 
 Only the API is intended to join the future origin/Tunnel network.  Worker and
-backup roles have no network.  Production Compose publishes no host port; the
-maintenance override binds only `127.0.0.1:8000`.
+backup roles have no network.  `origin_net` is an internal bridge, so the
+secret-bearing API has no default egress.  A later `cloudflared` role must use
+that bridge for origin ingress plus a separate egress-capable network.
+Production Compose publishes no host port; the maintenance override binds only
+`127.0.0.1:8000`.
 
 The worker bind-mounts the dedicated data root as one filesystem.  This is a
 correctness boundary, not only convenience: `work/` and `artifacts/` must share
@@ -70,17 +73,29 @@ must retain this setting or repeat scientific runtime qualification before
 changing it.  `OMP_NUM_THREADS`, MKL and NumExpr remain fixed at one.
 
 Provision the password verifier and token pepper outside the repository.  The
-command prompts without echo and writes only mode-`0600` protected files:
+command prompts without echo and writes only mode-`0600` protected files.  Both
+files must be owned by the runtime UID (`10001` in the frozen image); every
+parent component and final file must be real rather than a symlink.  A typical
+container deployment first creates the host directory as UID/GID 10001 and then
+runs the same offline image interactively:
 
 ```bash
-.venv/bin/python -m service.cli provision-secrets \
-  --verifier /srv/openfusionlab/secrets/password.verifier \
-  --pepper /srv/openfusionlab/secrets/token.pepper
+sudo install -d -o 10001 -g 10001 -m 0700 /srv/openfusionlab/secrets
+docker run --rm --network none -it \
+  -v /srv/openfusionlab/secrets:/secrets \
+  openfusionlab-equilibrium-service:1.0.0 provision-secrets \
+  --verifier /secrets/password.verifier \
+  --pepper /secrets/token.pepper
 ```
 
 The raw password is not an environment variable, container variable, database
 field, log field, response field, or Git artifact.  Changing the verifier
-fingerprint revokes existing sessions.
+fingerprint revokes existing sessions.  The safe default rejects passwords
+shorter than 12 characters and all inputs above 1024 UTF-8 bytes.  If the owner
+explicitly directs a shorter credential, the operator must additionally pass
+`--acknowledge-short-owner-password`; the value still enters only through the
+interactive hidden prompt.  The acknowledgement is an explicit risk record,
+not a recommendation or a browser/API option.
 
 ## Configuration
 
@@ -94,6 +109,7 @@ The API requires these names:
 | `OFL_PROTECTED_USERNAME` | initial protected owner name |
 | `OFL_PASSWORD_VERIFIER_FILE` | protected Argon2id verifier path |
 | `OFL_TOKEN_PEPPER_FILE` | protected random token-pepper path |
+| `OFL_DISK_MIN_FREE_BYTES` | explicit artifact-mount low-water override; Compose default is 20 GiB |
 
 The worker/backup loader consumes only repository/data-root and numerical
 resource-limit names.  It deliberately does not load authentication-secret
@@ -153,7 +169,8 @@ queued -> running -> succeeded | failed | timed_out | interrupted
 cancelled  cancel_requested -> cancelled
 ```
 
-Every transition appends a `job_events` row.  One short `BEGIN IMMEDIATE`
+Every transition appends a `job_events` row.  Schema v2 installs SQLite triggers
+that abort direct update or deletion of event history.  One short `BEGIN IMMEDIATE`
 transaction performs admission, claim, state transition, lease renewal, or
 publication; no transaction spans a solve or filesystem copy.
 
@@ -163,6 +180,9 @@ network, arbitrary output path, or success-publication capability.  The parent
 validates the strict Kernel response schema, request/state identity,
 qualification truth, every descriptor/hash/size and the artifact manifest.
 
+Before importing the scientific Kernel, each production child installs Linux
+`PR_SET_PDEATHSIG(SIGKILL)` and checks for the reparenting race.  A worker death
+therefore cannot leave an untracked child in the spawn-to-registration window.
 The supervisor records both child PID and Linux `/proc` start ticks.  At startup
 it may terminate an expired orphan only when both values still match and the PID
 is the leader of its isolated process group.  It then clears that identity and
@@ -215,6 +235,11 @@ python -m service.cli restore \
 with referenced bundle verification and detection of missing, tampered,
 misaddressed or unreferenced bundles.
 
+Cold restore deliberately invalidates live authority: all sessions are revoked,
+login challenges deleted, workers marked offline, worker/job pointers cleared,
+and `running`/`cancel_requested` jobs become explicit `interrupted`/`cancelled`
+events.  A restored directory cannot inherit a live cookie, lease, or PID.
+
 Build the image from the repository root:
 
 ```bash
@@ -235,6 +260,12 @@ docker compose --env-file /path/to/private.env \
 docker compose --env-file /path/to/private.env \
   -f deployment/compose.yaml up -d api worker
 ```
+
+The artifact low-water check is evaluated on the actual artifact bind mount,
+not the image overlay or its parent.  Production should retain the 20 GiB
+default.  A deliberately smaller test filesystem may set an explicit
+`OFL_DISK_MIN_FREE_BYTES` in its private Compose environment; readiness and job
+admission expose failure rather than silently substituting another filesystem.
 
 For localhost maintenance only:
 

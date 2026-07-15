@@ -210,3 +210,44 @@ F001–F008 require regressions and resolution before acceptance.  F009–F010 a
 small enough to repair in the same pass.  Re-review must rerun every exact probe,
 service/Kernel/workflow suites, real container readiness/exact/backup/restore,
 source checksums and canonical gfile hash.
+
+## Findings discovered during detached fix re-review
+
+The first detached replay at fix ref `2fc7ff3` intentionally reran the complete
+service suite rather than only the new tests.  It exposed three additional
+Major races/path issues; the later real-container drill exposed one Minor
+configuration gap.  They are part of the same acceptance gate.
+
+### OFL-SVC-002-F011 — Major — cancel can beat child PID registration
+
+The worker committed `running`, spawned a child, and then required the database
+state still equal `running` while recording PID/start ticks.  An authenticated
+cancel in that window changed the state to `cancel_requested`; registration
+raised `StateConflict`, the worker thread exited and the job remained active.
+The detached suite reproduced this nondeterministically, then a deterministic
+claim/cancel/spawn/register regression fixed the race.
+
+### OFL-SVC-002-F012 — Major — data-root resolution hid symlink configuration
+
+`Settings` resolved `data_root` before the directory safety checks, the same
+unsafe pattern found for secret files.  A configured symlink therefore became
+an apparently canonical target.  The lexical absolute path must be preserved
+and rejected before any child DB/artifact/work directory is created.
+
+### OFL-SVC-002-F013 — Major — cancel can beat success publication
+
+A child can finish after the polling loop but before the final DB transaction.
+If cancel commits in that interval, `finish_success` correctly rolls back, but
+the generic `StateConflict` branch crashed the worker and left
+`cancel_requested`.  The worker must recognize this one authenticated state,
+publish no DB/artifact link, finalize `cancelled`, and keep unrelated lease
+conflicts fail-closed.
+
+### OFL-SVC-002-F014 — Minor — Compose could not pass the disk threshold
+
+The actual artifact bind mount in the container drill had about 8 GiB capacity,
+and the repaired 20 GiB default correctly made readiness false.  The Python
+configuration already supported an explicit threshold, but Compose omitted the
+name, so a deliberately small test filesystem could not be admitted without
+bypassing Compose.  Production retains 20 GiB; Compose now exposes an explicit,
+recorded override used only by the temporary drill.

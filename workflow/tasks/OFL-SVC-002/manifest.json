@@ -5,7 +5,7 @@
     "title": "Local API, job worker, storage, backup, and container boundary",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "707e55d9425098cd4c8c81d8fcc234d846f92521",
     "goal": "Wrap the accepted single Python Kernel in an authenticated local API, crash-safe one-worker queue, immutable verified artifact store, and tested backup/restore container boundary without changing science.",
@@ -120,7 +120,7 @@
       {
         "id": "OFL-SVC-002-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Settings resolves away protected-file symlinks and the reader reopens checked paths.",
         "evidence": "Detached final-symlink probe showed both configured paths no longer symlinks and Secrets.from_files accepted them.",
         "required_action": "Preserve lexical paths, require canonical parents and use one O_NOFOLLOW/fstat/read descriptor with ownership/mode validation."
@@ -128,7 +128,7 @@
       {
         "id": "OFL-SVC-002-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Disk admission measures the container parent layer instead of the artifact mount.",
         "evidence": "Detached tmpfs probe reported 489997189120 bytes for data_root and 16777216 bytes for artifact_root.",
         "required_action": "Measure the actual artifact mount for readiness/admission and regress distinct capacities."
@@ -136,7 +136,7 @@
       {
         "id": "OFL-SVC-002-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Supervisor death after Popen but before PID registration leaves an untracked orphan.",
         "evidence": "A matching start_new_session probe survived parent exit with PPID 1; child.py has no parent-death setup.",
         "required_action": "Install Linux parent-death signal plus reparent race check before science and add a real subprocess regression."
@@ -144,7 +144,7 @@
       {
         "id": "OFL-SVC-002-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "SQLite job_events rows can be updated or deleted.",
         "evidence": "A normal application connection deleted an admitted event and left count zero.",
         "required_action": "Add aborting UPDATE/DELETE triggers and regress both mutations."
@@ -152,7 +152,7 @@
       {
         "id": "OFL-SVC-002-F005",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Backup reports success below a symlinked parent but verify_backup rejects the returned path.",
         "evidence": "Detached create returned linked-backups/snapshot; immediate verification raised backup root is unsafe.",
         "required_action": "Reject noncanonical/symlink destination parents before backup material is created."
@@ -160,7 +160,7 @@
       {
         "id": "OFL-SVC-002-F006",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Readiness accepts any recent online worker regardless of service/Kernel version.",
         "evidence": "A 0.0.0 service and 99.0.0 Kernel heartbeat returned worker_ready true.",
         "required_action": "Filter readiness by exact accepted service and Kernel versions and regress mismatches."
@@ -168,7 +168,7 @@
       {
         "id": "OFL-SVC-002-F007",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Restore preserves live sessions and stale worker/lease/child authority.",
         "evidence": "A session authenticated successfully after backup and fresh-root restore.",
         "required_action": "Transactionally revoke session/challenges, offline workers and interrupt/cancel active jobs with child identities cleared."
@@ -176,7 +176,7 @@
       {
         "id": "OFL-SVC-002-F008",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Provisioning cannot honor the explicitly owner-directed short credential policy.",
         "evidence": "A detached below-12-character test credential was unconditionally rejected.",
         "required_action": "Keep the secure default but add explicit operator acknowledgement, a hard maximum and no argv/log/env secret."
@@ -184,7 +184,7 @@
       {
         "id": "OFL-SVC-002-F009",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "The secret-bearing API origin bridge allows default egress.",
         "evidence": "origin_net is a normal non-internal bridge although API needs only later inbound cloudflared traffic.",
         "required_action": "Mark origin_net internal and later give cloudflared a separate egress network."
@@ -192,13 +192,69 @@
       {
         "id": "OFL-SVC-002-F010",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "CLI failures expose only exception type and are not actionable.",
         "evidence": "Real anchor and WAL failures both required custom traceback runs after generic CLI output.",
         "required_action": "Emit allowlisted safe codes/messages while redacting unknown exceptions and all secret material."
+      },
+      {
+        "id": "OFL-SVC-002-F011",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Cancellation between child spawn and PID registration left cancel_requested and crashed the worker.",
+        "evidence": "The first detached fix replay failed the cancel/reap test with StateConflict from record_child_process.",
+        "required_action": "Permit exact identity registration in either active state for the same lease and regress the race deterministically."
+      },
+      {
+        "id": "OFL-SVC-002-F012",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Settings resolved away a configured service data-root symlink.",
+        "evidence": "A lexical data-root symlink became its canonical target before initialization checks.",
+        "required_action": "Preserve the lexical absolute root and reject it before creating child directories."
+      },
+      {
+        "id": "OFL-SVC-002-F013",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Cancellation immediately before publication rolled back success but left the active job and crashed the worker.",
+        "evidence": "Injected cancellation before finish_success produced StateConflict after the child had completed.",
+        "required_action": "Finalize the authenticated cancellation with no DB artifact link while unrelated conflicts remain fail-closed."
+      },
+      {
+        "id": "OFL-SVC-002-F014",
+        "severity": "minor",
+        "status": "resolved",
+        "summary": "Compose did not expose the supported artifact disk low-water configuration.",
+        "evidence": "The repaired real mount check correctly failed on an 8 GiB test bind, but Compose could not pass an explicit test threshold.",
+        "required_action": "Pass the setting through Compose while retaining the 20 GiB production default."
       }
     ]
   },
-  "fix": {"commit": "", "regression_tests": []},
+  "fix": {
+    "commit": "521de478e4e5f6bbf1eca91a109a55d042571c65",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/service -q",
+        "outcome": "passed",
+        "evidence": "45 tests cover secret/data symlinks, mount low-water, exact worker identity, pdeath, event triggers/migration, restore authority, both cancel races, safe diagnostics and Compose isolation."
+      },
+      {
+        "command": "detached worktree at 521de478e4e5f6bbf1eca91a109a55d042571c65: python -m pytest tests/service -q",
+        "outcome": "passed",
+        "evidence": "45 passed in 7.65 s; detached tree was clean before and after."
+      },
+      {
+        "command": "Docker schema-v2 API/worker exact and integrity drill",
+        "outcome": "passed",
+        "evidence": "All six readiness components true; exact attempt 1 succeeded with frozen manifest 5a11b530...2291a; live integrity passed."
+      },
+      {
+        "command": "Docker online backup, seven-file verify and fresh-root restore",
+        "outcome": "passed",
+        "evidence": "Restored integrity/schema/manifest passed; active sessions zero; all workers offline with no current job."
+      }
+    ]
+  },
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }

@@ -124,8 +124,11 @@ Install the service/test extras in the project environment:
 
 The API delegates all science to `solver.kernel`; exact and exact-GEQDSK work
 runs in a disposable, deadline-supervised child. Production Compose exposes no
-host port and gives worker/backup no network. Protected files and persistent
-data must be outside the repository.
+host port, uses an internal API origin bridge, and gives worker/backup no
+network. Protected files and persistent data must be outside the repository;
+protected files are mode `0600`, non-symlink, and owned by container UID 10001.
+SQLite schema v2 makes job events append-only and cold restore revokes sessions,
+workers, leases and active child identities.
 
 ```bash
 python -m service.cli provision-secrets \
