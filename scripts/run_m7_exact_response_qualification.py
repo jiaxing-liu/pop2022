@@ -103,7 +103,12 @@ def run(
         "maximum_significant_h_h2_relative_difference": (
             None
             if table.h_h2_scaled_difference is None or table.significant_response_mask is None
-            else float(np.max(table.h_h2_scaled_difference[table.significant_response_mask]))
+            else float(
+                np.max(
+                    table.h_h2_scaled_difference[table.significant_response_mask],
+                    initial=0.0,
+                )
+            )
         ),
         "maximum_insignificant_effect_floor_fraction": (
             None
@@ -158,7 +163,7 @@ def reclassify_existing(
     existing["response_effect_significance_fraction"] = fraction
     existing["maximum_h_h2_scaled_difference"] = float(np.max(scaled))
     existing["maximum_significant_h_h2_relative_difference"] = float(
-        np.max(scaled[significant])
+        np.max(scaled[significant], initial=0.0)
     )
     existing["maximum_insignificant_effect_floor_fraction"] = float(
         np.max(scaled[~significant], initial=0.0)

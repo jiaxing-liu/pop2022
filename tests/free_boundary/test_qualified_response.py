@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from solver.free_boundary.qualified_response import (
+    RESPONSE_EFFECT_SIGNIFICANCE_FRACTION,
     QualifiedResponseEngine,
     exact_observables,
 )
@@ -66,3 +68,56 @@ def test_qualified_response_schema_and_response_validation_are_strict(
     assert table.status == "invalid_input"
     assert table.derivative_h_hat_per_current is None
     assert table.endpoint_state_ids == {}
+
+    boundary = engine.centered_response(
+        (engine.group_ids[0],),
+        normalized_radius_h=engine.domain.normalized_radius,
+    )
+    assert boundary.success is False
+    assert boundary.status == "invalid_input"
+
+
+def test_response_consistency_uses_effect_units_and_enforces_symmetry_zero(
+    free_boundary_solver,
+    exact_free_boundary_anchor,
+) -> None:
+    engine = QualifiedResponseEngine(
+        free_boundary_solver, exact_free_boundary_anchor, DOMAIN
+    )
+    group = engine.group_ids[0]
+    names = tuple(exact_observables(engine.anchor))
+    shape = (len(names), 1)
+    first = np.zeros(shape, dtype=np.float64)
+    second = np.zeros(shape, dtype=np.float64)
+    step = (
+        0.01
+        * engine.domain.per_group_scale_hat[engine.group_ids.index(group)]
+    )
+    axis_r = names.index("axis_R_hat")
+    axis_z = names.index("axis_Z_hat")
+    first[axis_r, 0] = 2.0 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    second[axis_r, 0] = 1.5 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    first[axis_z, 0] = 0.25 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    second[axis_z, 0] = 0.20 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+
+    absolute, scaled, significant, fraction = engine.classify_response_consistency(
+        (group,),
+        normalized_radius_h=0.01,
+        derivative_h=first,
+        derivative_h2=second,
+    )
+    assert fraction == RESPONSE_EFFECT_SIGNIFICANCE_FRACTION
+    assert significant[axis_r, 0]
+    assert not significant[axis_z, 0]
+    assert scaled[axis_r, 0] == pytest.approx(
+        absolute[axis_r, 0] / abs(second[axis_r, 0])
+    )
+
+    first[axis_z, 0] = 2.0 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    with pytest.raises(ValueError, match="symmetry_zero_response"):
+        engine.classify_response_consistency(
+            (group,),
+            normalized_radius_h=0.01,
+            derivative_h=first,
+            derivative_h2=second,
+        )

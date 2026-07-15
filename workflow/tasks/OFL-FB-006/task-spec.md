@@ -78,6 +78,14 @@ strict second-order behavior across a nonlinear moving-boundary problem.  A
 one-sided response may be recorded only if the corresponding opposite exact path
 fails and is labelled unavailable, never silently substituted.
 
+`scale_y` is dimensionally implemented through the actual response effect at
+the `h` step.  Effects below `1e-10*max(abs(y_anchor),1)` are classified as
+numerically insignificant and audited with an absolute-effect ratio; larger
+effects use relative derivative disagreement.  On an enforced up/down-symmetric
+branch, `axis_Z` is a known symmetry-zero response and is always placed in the
+absolute-effect category.  This prevents division by root noise without hiding
+the absolute discrepancy.
+
 The preview-vs-exact quantity compares values at identical currents and is named
 `model_form_difference`, not preview error or equilibrium residual.
 

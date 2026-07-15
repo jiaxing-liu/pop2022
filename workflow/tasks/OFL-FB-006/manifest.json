@@ -9,8 +9,53 @@
     "owner": "Codex",
     "base_ref": "m6-local-domain-geqdsk-accepted",
     "goal": "Expose truthful exact and preview response contracts, independently validate local response, and measure workload before a browser deployment decision.",
+    "context": [
+      "M6 accepted a radius-0.02 local prescribed-PF-current domain at 129 by 131 resolution and bound exact changed-current GEQDSK export to persisted physical and third-party evidence.",
+      "M4 provides a frozen-source non-equilibrium preview while M5/M6 provide the fixed-Ip/fixed-paxis exact continuation; their outputs require distinct truth labels.",
+      "The owner requires a measured workload and an explicit deployment choice before any web compute implementation."
+    ],
     "scope_in": ["strict contract", "M6-domain exact continuation", "h/h2 exact response", "preview/exact model-form comparison", "benchmark evidence"],
-    "scope_out": ["browser core", "UI", "deployment", "expanded physics/current domain"]
+    "scope_out": ["browser core", "UI", "deployment", "expanded physics/current domain"],
+    "constraints": [
+      "COCOS 3, psi=Phi_p/(2*pi), signed current, fixed-Ip/fixed-paxis closure, R-fastest GEQDSK order and the persisted M6 domain certificate remain frozen.",
+      "Preview remains model=frozen_source_preview, is_equilibrium=false and GEQDSK-forbidden; exact failure cannot fall back to preview or stale output.",
+      "Requests outside the M6 ellipsoid or without complete endpoint/topology evidence fail without clipping.",
+      "Original POP sources, canonical forward gfile and accepted M6 artifacts remain byte-frozen."
+    ],
+    "done_when": [
+      "Strict versioned preview/exact request and result contracts reject invalid groups, nonfinite data, out-of-domain currents and stale success payloads.",
+      "PF1, PF2 and PF4 exact centered h/h2 response evidence passes endpoint, topology, deterministic replay and dimensionally scaled significance checks.",
+      "Preview-versus-exact differences are recorded only as model_form_difference and never authorize GEQDSK.",
+      "Reference-machine runtime/memory evidence, full targeted tests, raw checksums and detached review pass with no open Critical or Major finding."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "The only exact model is the accepted solovev_free_boundary_fixed_ip_paxis closure inside the persisted M6 local current domain.",
+      "The frozen-source preview holds the accepted plasma source fixed and is not a Grad-Shafranov re-equilibrium.",
+      "Centered h and h/2 responses are local numerical qualification data, not authorization to extrapolate the supported current domain."
+    ],
+    "normalization": [
+      "PF response coordinates use the persisted per-group M6 current scales and a dimensionless radius strictly below 0.02.",
+      "R/Z, psi, current and GEQDSK SI conversions inherit the accepted Rref, Bref, mu0 and Wb/rad definitions without an additional 2*pi."
+    ],
+    "sign_conventions": [
+      "COCOS 3: BR=-psi_Z/R, BZ=psi_R/R, q sign=sign((SIBRY-SIMAG)*F), with no extra 2*pi.",
+      "-p'=a, -F*F'=b and Jphi=-aR-b/R; PF deltas preserve the accepted group-current directions and signed plasma current."
+    ],
+    "independent_validation": [
+      "Each exact response column is reconstructed from four independently completed nonlinear continuation endpoints at h and h/2, with path/topology/domain evidence checked before differencing.",
+      "Step-halving, symmetry-zero effects, deterministic replay and direct endpoint observable differences independently attack derivative scaling and cancellation errors.",
+      "Frozen-source values are compared at identical currents only as model-form differences, providing a separate model boundary rather than a shared exact oracle."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
   },
   "artifacts": {
     "spec": "workflow/tasks/OFL-FB-006/task-spec.md",
@@ -21,8 +66,8 @@
   },
   "capabilities": {
     "considered": [
-      {"name": "openfusionlab-delivery", "kind": "workflow", "decision": "used", "reason": "critical physical/product boundary"},
-      {"name": "Figma/Opendesign", "kind": "design", "decision": "deferred", "reason": "explicitly out of scope before workload decision"}
+      {"name": "openfusionlab-delivery", "kind": "skill", "decision": "used", "reason": "critical physical/product boundary"},
+      {"name": "Figma/Opendesign", "kind": "tool", "decision": "skipped", "reason": "explicitly out of scope before workload decision"}
     ]
   },
   "implementation": {"commit": "", "tests": []},

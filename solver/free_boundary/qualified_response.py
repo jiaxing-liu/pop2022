@@ -24,6 +24,7 @@ from solver.free_boundary.nonlinear import FreeBoundarySolver
 FloatArray = NDArray[np.float64]
 FORMAT_VERSION = "1.0.0"
 QUALIFICATION_STATUS = "qualified_local_v1"
+RESPONSE_EFFECT_SIGNIFICANCE_FRACTION = 1.0e-10
 
 
 def exact_observables(state: FreeBoundaryState) -> Mapping[str, float]:
@@ -144,14 +145,45 @@ class ExactResponseTable:
             self.h_h2_scaled_difference,
         )
         if self.success:
+            if (
+                self.format_version != FORMAT_VERSION
+                or self.model != MODEL_ID
+                or self.qualification_status != QUALIFICATION_STATUS
+                or not self.group_ids
+                or len(set(self.group_ids)) != len(self.group_ids)
+                or not self.observable_names
+                or len(set(self.observable_names)) != len(self.observable_names)
+                or not np.isfinite(self.normalized_radius_h)
+                or not np.isfinite(self.normalized_radius_h2)
+                or self.normalized_radius_h <= 0.0
+                or self.normalized_radius_h2 != 0.5 * self.normalized_radius_h
+                or self.response_effect_significance_fraction
+                != RESPONSE_EFFECT_SIGNIFICANCE_FRACTION
+            ):
+                raise ValueError("successful exact response metadata is inconsistent")
             if any(value is None for value in matrices) or self.errors:
                 raise ValueError("successful exact response table is incomplete")
-            if any(value.shape != shape or not np.all(np.isfinite(value)) for value in matrices):
+            if any(
+                value.shape != shape
+                or not np.all(np.isfinite(value))
+                or value.flags.writeable
+                for value in matrices
+            ):
                 raise ValueError("exact response table matrix shape/finiteness failure")
-            if self.significant_response_mask is None or self.significant_response_mask.shape != shape:
+            if (
+                self.significant_response_mask is None
+                or self.significant_response_mask.shape != shape
+                or self.significant_response_mask.dtype != np.bool_
+                or self.significant_response_mask.flags.writeable
+            ):
                 raise ValueError("exact response significance-mask shape failure")
             if set(self.endpoint_state_ids) != set(self.group_ids):
                 raise ValueError("exact response endpoint IDs are incomplete")
+            if any(
+                len(values) != 4 or len(set(values)) != 4
+                for values in self.endpoint_state_ids.values()
+            ):
+                raise ValueError("exact response endpoint IDs are not four distinct states")
         elif (
             any(value is not None for value in matrices)
             or self.significant_response_mask is not None
@@ -289,7 +321,7 @@ class QualifiedResponseEngine:
         if (
             not np.isfinite(normalized_radius_h)
             or normalized_radius_h <= 0.0
-            or normalized_radius_h > self.domain.normalized_radius
+            or normalized_radius_h >= self.domain.normalized_radius
         ):
             return self._response_failure(selected, normalized_radius_h, "invalid_input:response_radius")
         names = tuple(exact_observables(self.anchor))
@@ -327,12 +359,19 @@ class QualifiedResponseEngine:
                 plus_h2.state.state_id,
                 minus_h2.state.state_id,
             )
-        absolute, scaled, significant, significance_fraction = self.classify_response_consistency(
-            selected,
-            normalized_radius_h=normalized_radius_h,
-            derivative_h=derivative_h,
-            derivative_h2=derivative_h2,
-        )
+        try:
+            absolute, scaled, significant, significance_fraction = (
+                self.classify_response_consistency(
+                    selected,
+                    normalized_radius_h=normalized_radius_h,
+                    derivative_h=derivative_h,
+                    derivative_h2=derivative_h2,
+                )
+            )
+        except ValueError as error:
+            return self._response_failure(
+                selected, normalized_radius_h, str(error)
+            )
         return ExactResponseTable(
             format_version=FORMAT_VERSION,
             model=MODEL_ID,
@@ -372,7 +411,12 @@ class QualifiedResponseEngine:
         first = np.asarray(derivative_h, dtype=np.float64)
         second = np.asarray(derivative_h2, dtype=np.float64)
         if (
-            first.shape != shape
+            not selected
+            or len(set(selected)) != len(selected)
+            or not np.isfinite(normalized_radius_h)
+            or normalized_radius_h <= 0.0
+            or normalized_radius_h >= self.domain.normalized_radius
+            or first.shape != shape
             or second.shape != shape
             or not np.all(np.isfinite(first))
             or not np.all(np.isfinite(second))
@@ -385,7 +429,10 @@ class QualifiedResponseEngine:
         # actual h-step observable effect, then report either relative
         # derivative disagreement (significant) or disagreement divided by a
         # dimensionally matching absolute-effect floor (insignificant).
-        significance_fraction = 1.0e-12
+        # The exact topology/root gates resolve geometry at roughly 1e-10 of
+        # the normalized device scale.  Derivative effects below that level
+        # are not physically distinguishable from converged root/field noise.
+        significance_fraction = RESPONSE_EFFECT_SIGNIFICANCE_FRACTION
         anchor_values = np.asarray(
             list(exact_observables(self.anchor).values()), dtype=np.float64
         )
@@ -401,6 +448,11 @@ class QualifiedResponseEngine:
         effect = np.maximum(np.abs(first), np.abs(second)) * step_by_column
         floor = significance_fraction * characteristic
         significant = effect > floor
+        if self.anchor.diagnostics.up_down_symmetry_enforced and "axis_Z_hat" in names:
+            axis_z = names.index("axis_Z_hat")
+            if np.any(effect[axis_z, :] > floor[axis_z, :]):
+                raise ValueError("failed_validation:symmetry_zero_response")
+            significant[axis_z, :] = False
         relative = absolute / np.maximum(np.abs(second), np.finfo(float).tiny)
         insignificant = absolute * step_by_column / floor
         scaled = np.where(significant, relative, insignificant)
@@ -424,7 +476,9 @@ class QualifiedResponseEngine:
             h_h2_absolute_difference=None,
             h_h2_scaled_difference=None,
             significant_response_mask=None,
-            response_effect_significance_fraction=1.0e-12,
+            response_effect_significance_fraction=(
+                RESPONSE_EFFECT_SIGNIFICANCE_FRACTION
+            ),
             endpoint_state_ids={},
             success=False,
             status=error.split(":", 1)[0],
