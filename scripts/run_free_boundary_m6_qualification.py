@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
 
 from solver.free_boundary.continuation import continue_currents
 from solver.free_boundary.domain import candidate_domain
+from solver.free_boundary.grid_compare import bicubic_common_core_field_difference
 from solver.free_boundary.invariants import compute_anchor_current
 from solver.free_boundary.model import FreeBoundarySettings, FreeBoundaryState
 from solver.free_boundary.nonlinear import FreeBoundarySolver, compare_anchor_bridge
@@ -146,24 +147,16 @@ def _different_grid_comparison(
     reference: FreeBoundaryState,
     candidate: FreeBoundaryState,
 ) -> dict[str, Any]:
-    interpolator = RegularGridInterpolator(
-        (candidate.Z_hat, candidate.R_hat),
+    field = bicubic_common_core_field_difference(
+        reference.R_hat,
+        reference.Z_hat,
+        reference.psi_total_hat,
+        candidate.R_hat,
+        candidate.Z_hat,
         candidate.psi_total_hat,
-        method="linear",
-        bounds_error=False,
-        fill_value=np.nan,
+        reference_axis_psi_hat=reference.topology.axis.psi_hat,
+        reference_flux_span_hat=reference.topology.boundary.flux_span_hat,
     )
-    RR, ZZ = np.meshgrid(reference.R_hat, reference.Z_hat, indexing="xy")
-    mapped = interpolator(np.column_stack((ZZ.ravel(), RR.ravel()))).reshape(
-        reference.psi_total_hat.shape
-    )
-    normalized = (
-        reference.psi_total_hat - reference.topology.axis.psi_hat
-    ) / reference.topology.boundary.flux_span_hat
-    core = np.isfinite(mapped) & (normalized <= 0.9)
-    difference = mapped - reference.psi_total_hat
-    gauge = float(np.median(difference[core]))
-    span = reference.topology.boundary.flux_span_hat
     first_x = reference.topology.x_points[reference.topology.limiting_x_point_index]
     second_x = candidate.topology.x_points[candidate.topology.limiting_x_point_index]
     geometry = compare_curves(
@@ -172,9 +165,7 @@ def _different_grid_comparison(
         sample_count=1440,
     )
     values = {
-        "field_over_anchor_span": float(
-            np.max(np.abs(difference[core] - gauge)) / span
-        ),
+        "field_over_anchor_span": field["field_over_reference_span"],
         "axis_displacement_hat": float(
             np.hypot(
                 reference.topology.axis.R_hat - candidate.topology.axis.R_hat,
@@ -193,8 +184,10 @@ def _different_grid_comparison(
         name for name, value in values.items() if value > MESH_THRESHOLDS[name]
     ]
     return values | {
-        "gauge_offset_hat": gauge,
-        "common_core_point_count": int(np.count_nonzero(core)),
+        "field_interpolation": field["field_interpolation"],
+        "field_rms_over_anchor_span": field["field_rms_over_reference_span"],
+        "gauge_offset_hat": field["gauge_offset_hat"],
+        "common_core_point_count": field["common_core_point_count"],
         "thresholds": MESH_THRESHOLDS,
         "success": not failures,
         "failures": failures,
