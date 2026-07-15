@@ -124,6 +124,8 @@ def create_backup(settings: Settings, destination: Path) -> Path:
     if final.exists() or final.is_symlink():
         raise FileExistsError("backup destination already exists")
     parent = final.parent.resolve(strict=True)
+    if final.parent != parent:
+        raise BackupError("backup destination parent must not contain symlinks")
     try:
         parent.relative_to(settings.data_root.resolve())
     except ValueError:
@@ -140,12 +142,14 @@ def create_backup(settings: Settings, destination: Path) -> Path:
         source = sqlite3.connect(
             f"file:{settings.database_path}?mode=ro", uri=True, timeout=5.0
         )
-        source.execute("PRAGMA foreign_keys=ON")
-        target = sqlite3.connect(snapshot)
         try:
-            source.backup(target)
+            source.execute("PRAGMA foreign_keys=ON")
+            target = sqlite3.connect(snapshot)
+            try:
+                source.backup(target)
+            finally:
+                target.close()
         finally:
-            target.close()
             source.close()
         check = sqlite3.connect(snapshot)
         try:
@@ -200,6 +204,9 @@ def create_backup(settings: Settings, destination: Path) -> Path:
         installed = True
         _fsync_directory(parent)
         return final
+    except sqlite3.Error as error:
+        shutil.rmtree(final if installed else temporary, ignore_errors=True)
+        raise BackupError("online SQLite backup failed") from error
     except Exception:
         shutil.rmtree(final if installed else temporary, ignore_errors=True)
         raise
@@ -284,6 +291,7 @@ def restore_backup(backup: Path, destination: Path, template: Settings) -> Path:
         restored.initialize_directories()
         database = Database(restored)
         database.migrate()
+        database.sanitize_restored_state()
         integrity = database.integrity()
         if not integrity["success"]:
             raise BackupError("restored database integrity failed")

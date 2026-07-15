@@ -85,9 +85,9 @@ class Settings:
         object.__setattr__(self, "repository_root", repository)
         object.__setattr__(self, "data_root", data)
         object.__setattr__(
-            self, "password_verifier_path", self.password_verifier_path.resolve()
+            self, "password_verifier_path", self.password_verifier_path.absolute()
         )
-        object.__setattr__(self, "token_pepper_path", self.token_pepper_path.resolve())
+        object.__setattr__(self, "token_pepper_path", self.token_pepper_path.absolute())
         if not repository.is_dir():
             raise ConfigurationError("repository root must exist")
         try:

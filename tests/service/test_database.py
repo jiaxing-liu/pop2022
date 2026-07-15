@@ -42,8 +42,46 @@ def test_fresh_schema_enforces_wal_foreign_keys_and_integrity(settings):
         "foreign_key_errors": [],
         "job_state_errors": 0,
         "journal_mode": "wal",
-        "schema_version": 1,
+        "schema_version": 2,
     }
+
+
+def test_job_events_are_append_only_at_database_boundary(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "9" * 64)
+    job = _submit(
+        database,
+        owner,
+        "append-only-key-123",
+        request_document("exact-zero.request.json"),
+    ).job
+    connection = database.connect()
+    try:
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "UPDATE job_events SET category='tampered' WHERE job_id=?",
+                (job["id"],),
+            )
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute("DELETE FROM job_events WHERE job_id=?", (job["id"],))
+    finally:
+        connection.close()
+    assert database.job_events(job["id"])[0]["category"] == "admitted"
+
+
+def test_worker_readiness_requires_exact_service_and_kernel_versions(settings):
+    database = Database(settings)
+    database.migrate()
+    now = time.time()
+    database.heartbeat("wrong", "0.0.0", "99.0.0", None)
+    assert not database.worker_ready(
+        service_version="1.0.0", kernel_version="1.0.0", now=now
+    )
+    database.heartbeat("accepted", "1.0.0", "1.0.0", None)
+    assert database.worker_ready(
+        service_version="1.0.0", kernel_version="1.0.0", now=now
+    )
 
 
 def test_idempotent_admission_and_atomic_claim_under_concurrency(settings):
@@ -168,3 +206,29 @@ def test_failed_fresh_migration_rolls_back_all_schema_objects(settings, monkeypa
     finally:
         connection.close()
     assert tables == set()
+
+
+def test_version_one_database_is_atomically_upgraded(settings):
+    connection = sqlite3.connect(settings.database_path)
+    try:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.executescript(
+            database_module.MIGRATION_1
+            + "\nINSERT INTO schema_migrations(version,applied_at) VALUES(1,0.0);"
+        )
+    finally:
+        connection.close()
+    database = Database(settings)
+    database.migrate()
+    assert database.schema_version() == 2
+    connection = database.connect()
+    try:
+        triggers = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger'"
+            )
+        }
+    finally:
+        connection.close()
+    assert triggers == {"job_events_no_update", "job_events_no_delete"}

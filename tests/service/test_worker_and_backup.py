@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -325,3 +326,70 @@ def test_online_backup_restore_and_corruption_rejection(settings, tmp_path):
     (linked / "unsafe-link").symlink_to(linked / "db")
     with pytest.raises(BackupError, match="symlink"):
         verify_backup(linked)
+
+
+def test_backup_rejects_symlink_destination_parent(settings, tmp_path):
+    database = Database(settings)
+    database.migrate()
+    real = tmp_path / "real-backups"
+    real.mkdir()
+    linked = tmp_path / "linked-backups"
+    linked.symlink_to(real, target_is_directory=True)
+    with pytest.raises(BackupError, match="parent must not contain symlinks"):
+        create_backup(settings, linked / "snapshot")
+    assert not (real / "snapshot").exists()
+
+
+@pytest.mark.parametrize(
+    ("request_cancel", "expected_state", "expected_code"),
+    [
+        (False, "interrupted", "restore_interrupted"),
+        (True, "cancelled", "restore_cancelled"),
+    ],
+)
+def test_restore_revokes_live_authority_and_recovers_active_jobs(
+    settings, tmp_path, request_cancel, expected_state, expected_code
+):
+    database, job = submit(
+        settings,
+        f"restore-authority-{str(request_cancel).lower()}-key",
+    )
+    owner = job["owner_id"]
+    now = time.time()
+    database.create_login_challenge("binding", "csrf", now + 300)
+    database.create_session(owner, "live-session", "session-csrf", now=now)
+    database.heartbeat("restore-worker", "1.0.0", "1.0.0", None)
+    claimed = database.claim_job("restore-worker")
+    assert claimed is not None
+    identity = Worker._process_identity(os.getpid())
+    assert identity is not None
+    database.record_child_process(
+        job["id"],
+        "restore-worker",
+        pid=os.getpid(),
+        start_ticks=identity[1],
+    )
+    if request_cancel:
+        database.request_cancel(job["id"], owner_id=owner)
+
+    backup = create_backup(settings, tmp_path / "authority-backup")
+    restored_root = restore_backup(backup, tmp_path / "authority-restored", settings)
+    restored_settings = Settings(**{**settings.__dict__, "data_root": restored_root})
+    restored = Database(restored_settings)
+    assert restored.authenticate_session("live-session", now=time.time()) is None
+    recovered = restored.get_job(job["id"])
+    assert recovered["state"] == expected_state
+    assert recovered["error_code"] == expected_code
+    assert recovered["child_pid"] is None
+    assert recovered["child_start_ticks"] is None
+    assert recovered["lease_owner"] is None
+    assert restored.job_events(job["id"])[-1]["category"] == expected_code
+    connection = restored.connect()
+    try:
+        assert connection.execute("SELECT COUNT(*) FROM login_challenges").fetchone()[0] == 0
+        worker = connection.execute(
+            "SELECT status,current_job_id FROM workers WHERE id='restore-worker'"
+        ).fetchone()
+    finally:
+        connection.close()
+    assert tuple(worker) == ("offline", None)

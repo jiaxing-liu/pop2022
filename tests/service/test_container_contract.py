@@ -69,6 +69,7 @@ def test_compose_production_has_no_host_port_and_is_least_privilege(tmp_path):
         assert "no-new-privileges:true" in service["security_opt"]
         assert service["pids_limit"] == 256
     assert set(services["api"]["networks"]) == {"origin_net"}
+    assert config["networks"]["origin_net"]["internal"] is True
     for name in ("api", "worker"):
         assert services[name]["environment"]["OPENBLAS_NUM_THREADS"] == "12"
     worker_mounts = services["worker"]["volumes"]

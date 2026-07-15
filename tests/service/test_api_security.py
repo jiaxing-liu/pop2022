@@ -3,14 +3,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import pytest
+import shutil
 import sys
 from httpx import ASGITransport, AsyncClient
 
 from service import SERVICE_VERSION
 from service.api import create_app
+import service.api as api_module
 from service.config import Settings
 from service.database import Database
 from service.worker import Worker
+from solver.kernel import KERNEL_VERSION
 from solver.kernel.contracts import canonical_sha256
 
 from _service_helpers import ORIGIN, ROOT, TEST_PASSWORD, TEST_USERNAME, login, request_document
@@ -24,10 +27,57 @@ async def test_liveness_readiness_and_worker_truth(client, settings):
     not_ready = await client.get("/health/ready")
     assert not_ready.status_code == 503
     assert not not_ready.json()["components"]["worker"]
-    Database(settings).heartbeat("test-worker", SERVICE_VERSION, "1.0.0", None)
+    Database(settings).heartbeat("test-worker", SERVICE_VERSION, KERNEL_VERSION, None)
     ready = await client.get("/health/ready")
     assert ready.status_code == 200
     assert ready.json()["status"] == "ready"
+
+
+async def test_readiness_rejects_incompatible_worker_identity(client, settings):
+    database = Database(settings)
+    database.heartbeat("wrong-worker", "0.0.0", "99.0.0", None)
+    response = await client.get("/health/ready")
+    assert response.status_code == 503
+    assert response.json()["components"]["worker"] is False
+
+
+async def test_storage_admission_measures_artifact_mount(
+    client, settings, monkeypatch
+):
+    constrained = Settings(
+        **{
+            **settings.__dict__,
+            "disk_min_free_bytes": 100,
+            "disk_min_free_fraction": 0.0,
+        }
+    )
+    app = create_app(constrained, facade=client.app.state.facade)
+    observed: list[Path] = []
+    usage = shutil._ntuple_diskusage(total=10_000, used=9_950, free=50)
+
+    def mounted_usage(path):
+        observed.append(Path(path))
+        assert Path(path) == constrained.artifact_root
+        return usage
+
+    monkeypatch.setattr(api_module.shutil, "disk_usage", mounted_usage)
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="https://api.openfusionlab.test",
+    ) as bounded:
+        csrf = await login(bounded)
+        response = await bounded.post(
+            "/v1/jobs",
+            headers={
+                "Origin": ORIGIN,
+                "X-CSRF-Token": csrf,
+                "Idempotency-Key": "artifact-mount-key-12",
+            },
+            json=request_document("exact-zero.request.json"),
+        )
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "disk_low"
+    assert observed == [constrained.artifact_root]
 
 
 async def test_exact_origin_cors_login_cookie_csrf_rotation_and_logout(client):

@@ -3,15 +3,34 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import os
 from pathlib import Path
+import signal
 import sys
 
-from solver.kernel import KernelFacade, loads_strict
+
+def install_parent_death_guard() -> int:
+    """Make Linux kill this disposable child if its direct supervisor dies."""
+
+    if not sys.platform.startswith("linux"):
+        raise RuntimeError("parent-death enforcement requires Linux")
+    parent_pid = os.getppid()
+    if parent_pid <= 1:
+        raise RuntimeError("scientific child has no live supervisor")
+    library = ctypes.CDLL(None, use_errno=True)
+    if library.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG
+        error_number = ctypes.get_errno()
+        raise OSError(error_number, os.strerror(error_number))
+    if os.getppid() != parent_pid:
+        os.kill(os.getpid(), signal.SIGKILL)
+    return parent_pid
 
 
 def execute_child(request_path: Path, private_root: Path, repository: Path) -> int:
+    from solver.kernel import KernelFacade, loads_strict
+
     root = private_root.resolve(strict=True)
     if root != private_root or not root.is_dir() or root.is_symlink():
         raise ValueError("private child root is unsafe")
@@ -55,8 +74,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
     try:
+        install_parent_death_guard()
+        args = build_parser().parse_args(argv)
         return execute_child(args.request, args.private_root, args.repository)
     except Exception as error:
         print(f"child failed ({type(error).__name__})", file=sys.stderr)

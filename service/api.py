@@ -36,6 +36,10 @@ SESSION_COOKIE = "__Host-ofl_session"
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+class ServiceStartupError(RuntimeError):
+    """The accepted Kernel/service identity cannot be established safely."""
+
+
 def _error(status: int, code: str, message: str, **headers: str) -> HTTPException:
     return HTTPException(
         status_code=status,
@@ -133,7 +137,7 @@ def create_app(
     facade = KernelFacade(repository=settings.repository_root) if facade is None else facade
     capability = facade.capabilities(request_id="service-startup")
     if not capability.success or capability.kernel_version != KERNEL_VERSION:
-        raise RuntimeError("accepted Kernel capability identity is unavailable")
+        raise ServiceStartupError("accepted Kernel capability identity is unavailable")
     preview_request = loads_strict(
         (
             settings.repository_root
@@ -142,14 +146,16 @@ def create_app(
     )
     parsed_preview = KernelRequest.from_mapping(preview_request)
     if parsed_preview.operation != "preview":
-        raise RuntimeError("trusted preview preparation request is invalid")
+        raise ServiceStartupError("trusted preview preparation request is invalid")
     prepared_preview = facade.execute(preview_request)
     if (
         not prepared_preview.success
         or prepared_preview.truth["is_equilibrium"]
         or prepared_preview.truth["geqdsk_export_allowed"]
     ):
-        raise RuntimeError("accepted preview preparation failed")
+        raise ServiceStartupError("accepted preview preparation failed")
+    preview_ready = True
+    del prepared_preview
     preview_lock = threading.Lock()
     login_limiter = SlidingWindowLimiter(
         settings.login_rate_limit, settings.rate_window_seconds
@@ -251,7 +257,7 @@ def create_app(
             "schema": False,
             "database": False,
             "kernel": capability.success,
-            "preview": prepared_preview.success,
+            "preview": preview_ready,
             "worker": False,
             "storage": False,
         }
@@ -259,9 +265,19 @@ def create_app(
             integrity = database.integrity()
             components["schema"] = integrity["schema_version"] == SCHEMA_VERSION
             components["database"] = bool(integrity["success"])
-            components["worker"] = database.worker_ready(now=clock())
-            usage = shutil.disk_usage(settings.data_root)
-            components["storage"] = usage.free > 0 and settings.artifact_root.is_dir()
+            components["worker"] = database.worker_ready(
+                service_version=SERVICE_VERSION,
+                kernel_version=KERNEL_VERSION,
+                now=clock(),
+            )
+            usage = shutil.disk_usage(settings.artifact_root)
+            required_free = max(
+                settings.disk_min_free_bytes,
+                int(usage.total * settings.disk_min_free_fraction),
+            )
+            components["storage"] = (
+                settings.artifact_root.is_dir() and usage.free >= required_free
+            )
         except Exception:
             pass
         ready = all(components.values())
@@ -423,7 +439,7 @@ def create_app(
             raise _error(422, error.code, error.message) from error
         if parsed.operation not in {"exact", "exact_geqdsk"}:
             raise _error(422, "unsupported_operation", "job endpoint accepts only exact operations")
-        usage = shutil.disk_usage(settings.data_root)
+        usage = shutil.disk_usage(settings.artifact_root)
         required_free = max(
             settings.disk_min_free_bytes,
             int(usage.total * settings.disk_min_free_fraction),

@@ -6,13 +6,32 @@ import argparse
 from pathlib import Path
 import sys
 
-from service.api import create_app
-from service.artifacts import audit_artifact_store
+from service.api import ServiceStartupError, create_app
+from service.artifacts import ArtifactIntegrityError, audit_artifact_store
 from service.backup import create_backup, restore_backup, verify_backup
-from service.config import Settings
-from service.database import Database
-from service.security import provision_secret_files
+from service.backup import BackupError
+from service.config import ConfigurationError, Settings
+from service.database import Database, DatabaseError
+from service.security import SecretError, provision_secret_files
 from service.worker import Worker
+
+
+def operator_failure_message(error: Exception) -> str:
+    """Return actionable text only for errors whose messages are allowlisted."""
+
+    safe_errors = (
+        ArtifactIntegrityError,
+        BackupError,
+        ConfigurationError,
+        DatabaseError,
+        SecretError,
+        ServiceStartupError,
+    )
+    if isinstance(error, safe_errors):
+        return f"operation failed [{type(error).__name__}]: {error}"
+    if isinstance(error, FileExistsError):
+        return "operation failed [destination_exists]: destination already exists"
+    return f"operation failed ({type(error).__name__})"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
     provision = commands.add_parser("provision-secrets")
     provision.add_argument("--verifier", required=True, type=Path)
     provision.add_argument("--pepper", required=True, type=Path)
+    provision.add_argument(
+        "--acknowledge-short-owner-password",
+        action="store_true",
+        help="explicitly accept an owner-directed password shorter than 12 characters",
+    )
     backup = commands.add_parser("backup")
     backup.add_argument("destination", type=Path)
     verify = commands.add_parser("verify-backup")
@@ -41,7 +65,11 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "provision-secrets":
-            provision_secret_files(args.verifier, args.pepper)
+            provision_secret_files(
+                args.verifier,
+                args.pepper,
+                allow_short_password=args.acknowledge_short_owner_password,
+            )
             return 0
         if args.command == "verify-backup":
             result = verify_backup(args.backup)
@@ -88,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         raise AssertionError("unhandled command")
     except Exception as error:
-        print(f"operation failed ({type(error).__name__})", file=sys.stderr)
+        print(operator_failure_message(error), file=sys.stderr)
         return 1
 
 

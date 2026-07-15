@@ -112,3 +112,4 @@ services:
 networks:
   origin_net:
     driver: bridge
+    internal: true

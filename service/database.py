@@ -15,7 +15,7 @@ import uuid
 from service.config import Settings
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 NONTERMINAL_STATES = ("queued", "running", "cancel_requested")
 TERMINAL_STATES = (
     "succeeded",
@@ -198,6 +198,21 @@ CREATE TABLE job_artifacts (
 """
 
 
+MIGRATION_2 = """
+CREATE TRIGGER job_events_no_update
+BEFORE UPDATE ON job_events
+BEGIN
+    SELECT RAISE(ABORT, 'job_events are append-only');
+END;
+
+CREATE TRIGGER job_events_no_delete
+BEFORE DELETE ON job_events
+BEGIN
+    SELECT RAISE(ABORT, 'job_events are append-only');
+END;
+"""
+
+
 @dataclass(frozen=True)
 class Submission:
     job: dict[str, Any]
@@ -254,7 +269,25 @@ class Database:
                         "BEGIN IMMEDIATE;\n"
                         + MIGRATION_1
                         + "\nINSERT INTO schema_migrations(version,applied_at) "
-                        + f"VALUES({SCHEMA_VERSION},{time.time():.9f});\nCOMMIT;\n"
+                        + f"VALUES(1,{time.time():.9f});\nCOMMIT;\n"
+                    )
+                except Exception:
+                    if connection.in_transaction:
+                        connection.rollback()
+                    raise
+            versions = [
+                row[0]
+                for row in connection.execute(
+                    "SELECT version FROM schema_migrations ORDER BY version"
+                )
+            ]
+            if versions == [1]:
+                try:
+                    connection.executescript(
+                        "BEGIN IMMEDIATE;\n"
+                        + MIGRATION_2
+                        + "\nINSERT INTO schema_migrations(version,applied_at) "
+                        + f"VALUES(2,{time.time():.9f});\nCOMMIT;\n"
                     )
                 except Exception:
                     if connection.in_transaction:
@@ -274,6 +307,48 @@ class Database:
                 raise DatabaseError("required SQLite PRAGMAs are inactive")
         finally:
             connection.close()
+
+    def sanitize_restored_state(self, *, now: float | None = None) -> dict[str, int]:
+        """Remove live authority from a cold restore before it can be served."""
+
+        when = time.time() if now is None else now
+        counts = {"sessions_revoked": 0, "challenges_deleted": 0, "jobs_recovered": 0}
+        with self.immediate() as connection:
+            counts["sessions_revoked"] = connection.execute(
+                "UPDATE sessions SET revoked_at=? WHERE revoked_at IS NULL", (when,)
+            ).rowcount
+            counts["challenges_deleted"] = connection.execute(
+                "DELETE FROM login_challenges"
+            ).rowcount
+            active = connection.execute(
+                "SELECT id,state FROM jobs WHERE state IN ('running','cancel_requested') "
+                "ORDER BY created_at,id"
+            ).fetchall()
+            for row in active:
+                target = "cancelled" if row["state"] == "cancel_requested" else "interrupted"
+                code = "restore_cancelled" if target == "cancelled" else "restore_interrupted"
+                message = "active execution authority was invalidated by cold restore"
+                connection.execute(
+                    "UPDATE jobs SET state=?,version=version+1,updated_at=?,finished_at=?,"
+                    "lease_owner=NULL,lease_expires_at=NULL,heartbeat_at=NULL,"
+                    "child_pid=NULL,child_start_ticks=NULL,error_code=?,error_message=? "
+                    "WHERE id=? AND state=?",
+                    (target, when, when, code, message, row["id"], row["state"]),
+                )
+                self._event(
+                    connection,
+                    row["id"],
+                    row["state"],
+                    target,
+                    code,
+                    message,
+                    when,
+                )
+                counts["jobs_recovered"] += 1
+            connection.execute(
+                "UPDATE workers SET status='offline',current_job_id=NULL"
+            )
+        return counts
 
     def schema_version(self) -> int:
         connection = self.connect()
@@ -686,12 +761,20 @@ class Database:
         finally:
             connection.close()
 
-    def worker_ready(self, *, now: float | None = None) -> bool:
+    def worker_ready(
+        self,
+        *,
+        service_version: str,
+        kernel_version: str,
+        now: float | None = None,
+    ) -> bool:
         when = time.time() if now is None else now
         connection = self.connect()
         try:
             row = connection.execute(
-                "SELECT MAX(heartbeat_at) FROM workers WHERE status='online'"
+                "SELECT MAX(heartbeat_at) FROM workers WHERE status='online' "
+                "AND service_version=? AND kernel_version=?",
+                (service_version, kernel_version),
             ).fetchone()
             return row[0] is not None and row[0] > when - self.settings.worker_stale_seconds
         finally:
