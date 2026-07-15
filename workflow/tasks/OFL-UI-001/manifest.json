@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-UI-001",
+    "title": "Product design system and responsive compositions",
+    "kind": "ui",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "2a5a8df7fd55a1716975adc7bbe99407cb97d1fb",
+    "goal": "Freeze an accessible, scientifically honest visual and product contract for the OpenFusionLab public site and Equilibrium Explorer before production implementation.",
+    "context": [
+      "M8 and M9 freeze one Python Kernel, its browser-facing contracts, and the authenticated local service boundary.",
+      "The product must distinguish frozen-source preview from exact equilibrium and keep failure, staleness, units, conventions, provenance, and export eligibility visible.",
+      "M10 supplies deterministic design evidence for M11; it does not implement the production application."
+    ],
+    "scope_in": [
+      "Information architecture, user journeys, semantic tokens, chart grammar, component variants, and truth-state rules.",
+      "Code-native high-fidelity public-home and Explorer compositions at desktop, tablet, mobile, and 200-percent reflow viewports.",
+      "Representative scientific and failure fixtures, deterministic screenshots, accessibility checks, and detached visual review."
+    ],
+    "scope_out": [
+      "Production application code, API integration, authentication behavior, browser persistence, export generation, Cloudflare, DNS, or deployment.",
+      "Scientific computation, a browser Kernel, TypeScript or WebAssembly solver, unit or sign conversion, and GEQDSK generation.",
+      "Modification of accepted M1-M9 contracts, original POP sources, reference outputs, or canonical gfile."
+    ],
+    "constraints": [
+      "Preview is always labelled Frozen-source preview and Not an equilibrium and never exposes equilibrium export.",
+      "Only qualified exact success is styled as an exportable equilibrium; failures and stale results remain explicit at every viewport.",
+      "Every physical value keeps an explicit unit and sign, COCOS 3 is stated, R is horizontal, Z is vertical, and plots preserve equal physical aspect.",
+      "Critical chart and state distinctions use color plus line, marker, label, or text semantics; WCAG 2.2 AA is the target.",
+      "The prototype is deterministic, network-free, science-free, and isolated under design/prototype so it cannot become a second application."
+    ],
+    "done_when": [
+      "Information architecture, user journeys, state matrix, chart grammar, and design tokens are versioned and consistent.",
+      "Representative fixtures cover accepted result, preview, warnings, failures, extreme values, multiple X points, and a non-square grid.",
+      "Home and Explorer compositions render at all target viewports without document overflow or hidden truth, status, units, warnings, identity, or eligibility.",
+      "Automated token, contrast, semantic structure, accessibility, overflow, and deterministic screenshot checks pass and manual evidence is recorded.",
+      "Detached adversarial review leaves no open critical or major finding and original checksums plus canonical gfile remain unchanged."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [
+      "Semantic repository JSON tokens for color, typography, spacing, grid, radius, border, elevation, focus, motion, and chart roles.",
+      "Humanist sans UI and tabular mono numerical typography with deterministic local fallbacks and no runtime font request.",
+      "Editorial neutral canvas, restrained semantic accents, plot-first hierarchy, equal-aspect scientific geometry, and reusable state variants."
+    ],
+    "states": [
+      "pristine and edited frozen-source preview",
+      "queued, running, cancelling, cancelled, timed-out, and interrupted exact jobs",
+      "exact success, success with warning, stale result, and download or integrity failure",
+      "non-converged, topology changed, validation error, origin offline, and version mismatch"
+    ],
+    "viewports": [
+      "1440x1024 desktop",
+      "1024x1366 tablet",
+      "390x844 mobile",
+      "720x900 reflow representing 200-percent zoom"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA with logical landmarks and focus order, visible focus, 44px targets, reduced motion, non-color chart cues, plot summaries, and 200-percent reflow.",
+    "visual_validation": [
+      "Pinned Chromium deterministic screenshots at all target viewports and representative truth and failure states.",
+      "Automated token-reference, contrast, accessible-name, landmark, focus-order, overflow, state-coverage, and screenshot-dimension checks.",
+      "Manual hierarchy, rhythm, density, legibility, keyboard, focus, reflow, reduced-motion, sign, unit, and export-eligibility inspection.",
+      "Detached UI attack-pack review followed by repair and re-review."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Required specification, implementation, detached review, repair, and acceptance workflow."
+      },
+      {
+        "name": "official Figma skills",
+        "kind": "skill",
+        "decision": "unavailable",
+        "reason": "Installed from openai/skills at 49f948faa9258a0c61caceaf225e179651397431, but no Figma MCP tool is callable in the active session."
+      },
+      {
+        "name": "Opendesign",
+        "kind": "skill",
+        "decision": "unavailable",
+        "reason": "No exact trusted package or callable tool was found; similarly named unknown software is not substituted."
+      },
+      {
+        "name": "code-native HTML CSS SVG compositions",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Provides auditable deterministic design source without creating a production application or second Kernel."
+      },
+      {
+        "name": "Playwright Chromium",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Pinned development-only renderer for deterministic viewport, overflow, interaction, and screenshot evidence."
+      },
+      {
+        "name": "axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Pinned development-only accessibility smoke checks paired with manual inspection."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "The scientific chart and UI primitives must be code-native and this milestone needs no bespoke raster illustration."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-UI-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-UI-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-UI-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-UI-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-UI-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
