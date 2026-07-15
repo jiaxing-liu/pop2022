@@ -127,6 +127,8 @@ class ExactResponseTable:
     derivative_h2_hat_per_current: FloatArray | None
     h_h2_absolute_difference: FloatArray | None
     h_h2_scaled_difference: FloatArray | None
+    significant_response_mask: NDArray[np.bool_] | None
+    response_effect_significance_fraction: float
     endpoint_state_ids: Mapping[str, tuple[str, str, str, str]]
     success: bool
     status: str
@@ -146,9 +148,15 @@ class ExactResponseTable:
                 raise ValueError("successful exact response table is incomplete")
             if any(value.shape != shape or not np.all(np.isfinite(value)) for value in matrices):
                 raise ValueError("exact response table matrix shape/finiteness failure")
+            if self.significant_response_mask is None or self.significant_response_mask.shape != shape:
+                raise ValueError("exact response significance-mask shape failure")
             if set(self.endpoint_state_ids) != set(self.group_ids):
                 raise ValueError("exact response endpoint IDs are incomplete")
-        elif any(value is not None for value in matrices) or self.endpoint_state_ids:
+        elif (
+            any(value is not None for value in matrices)
+            or self.significant_response_mask is not None
+            or self.endpoint_state_ids
+        ):
             raise ValueError("failed exact response table carries stale numerical payload")
 
 
@@ -285,7 +293,6 @@ class QualifiedResponseEngine:
         ):
             return self._response_failure(selected, normalized_radius_h, "invalid_input:response_radius")
         names = tuple(exact_observables(self.anchor))
-        anchor_values = np.asarray(list(exact_observables(self.anchor).values()), dtype=np.float64)
         derivative_h = np.empty((len(names), len(selected)), dtype=np.float64)
         derivative_h2 = np.empty_like(derivative_h)
         endpoint_ids: dict[str, tuple[str, str, str, str]] = {}
@@ -320,9 +327,12 @@ class QualifiedResponseEngine:
                 plus_h2.state.state_id,
                 minus_h2.state.state_id,
             )
-        absolute = np.abs(derivative_h - derivative_h2)
-        observable_scale = np.maximum(np.abs(anchor_values), 1.0e-12)[:, None]
-        scaled = absolute / np.maximum(np.abs(derivative_h2), observable_scale)
+        absolute, scaled, significant, significance_fraction = self.classify_response_consistency(
+            selected,
+            normalized_radius_h=normalized_radius_h,
+            derivative_h=derivative_h,
+            derivative_h2=derivative_h2,
+        )
         return ExactResponseTable(
             format_version=FORMAT_VERSION,
             model=MODEL_ID,
@@ -337,12 +347,64 @@ class QualifiedResponseEngine:
             derivative_h2_hat_per_current=readonly(derivative_h2),
             h_h2_absolute_difference=readonly(absolute),
             h_h2_scaled_difference=readonly(scaled),
+            significant_response_mask=readonly(significant, dtype=bool),
+            response_effect_significance_fraction=significance_fraction,
             endpoint_state_ids=MappingProxyType(endpoint_ids),
             success=True,
             status="qualified_exact_response",
             warnings=("h/h2 difference is a truncation indicator, not a strict order proof",),
             errors=(),
         )
+
+    def classify_response_consistency(
+        self,
+        group_ids: Sequence[str],
+        *,
+        normalized_radius_h: float,
+        derivative_h: ArrayLike,
+        derivative_h2: ArrayLike,
+    ) -> tuple[FloatArray, FloatArray, NDArray[np.bool_], float]:
+        """Classify h/h2 agreement without dividing symmetry zeros by noise."""
+
+        selected = tuple(group_ids)
+        names = tuple(exact_observables(self.anchor))
+        shape = (len(names), len(selected))
+        first = np.asarray(derivative_h, dtype=np.float64)
+        second = np.asarray(derivative_h2, dtype=np.float64)
+        if (
+            first.shape != shape
+            or second.shape != shape
+            or not np.all(np.isfinite(first))
+            or not np.all(np.isfinite(second))
+            or any(group not in self.group_ids for group in selected)
+        ):
+            raise ValueError("invalid_input:response_consistency_arrays")
+        absolute = np.abs(first - second)
+        # A relative derivative comparison is meaningless for a
+        # symmetry-protected zero response.  Classify significance by the
+        # actual h-step observable effect, then report either relative
+        # derivative disagreement (significant) or disagreement divided by a
+        # dimensionally matching absolute-effect floor (insignificant).
+        significance_fraction = 1.0e-12
+        anchor_values = np.asarray(
+            list(exact_observables(self.anchor).values()), dtype=np.float64
+        )
+        characteristic = np.maximum(np.abs(anchor_values), 1.0)[:, None]
+        step_by_column = np.asarray(
+            [
+                normalized_radius_h
+                * self.domain.per_group_scale_hat[self.group_ids.index(group)]
+                for group in selected
+            ],
+            dtype=np.float64,
+        )[None, :]
+        effect = np.maximum(np.abs(first), np.abs(second)) * step_by_column
+        floor = significance_fraction * characteristic
+        significant = effect > floor
+        relative = absolute / np.maximum(np.abs(second), np.finfo(float).tiny)
+        insignificant = absolute * step_by_column / floor
+        scaled = np.where(significant, relative, insignificant)
+        return readonly(absolute), readonly(scaled), readonly(significant, dtype=bool), significance_fraction
 
     def _response_failure(
         self, groups: tuple[str, ...], radius: float, error: str
@@ -361,6 +423,8 @@ class QualifiedResponseEngine:
             derivative_h2_hat_per_current=None,
             h_h2_absolute_difference=None,
             h_h2_scaled_difference=None,
+            significant_response_mask=None,
+            response_effect_significance_fraction=1.0e-12,
             endpoint_state_ids={},
             success=False,
             status=error.split(":", 1)[0],
