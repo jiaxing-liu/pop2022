@@ -97,10 +97,16 @@ Successful truth matrix:
 | Operation | Equilibrium | GEQDSK allowed | Model |
 |---|---:|---:|---|
 | capabilities | false | false | `openfusionlab_kernel` |
-| forward | true | true | `solovev_fixed_boundary_green_pf` |
+| forward | true | false | `solovev_fixed_boundary_green_pf` |
 | preview | false | false | `frozen_source_preview` |
 | exact | true | true | `solovev_free_boundary_fixed_ip_paxis` |
 | exact_geqdsk | true | true | `solovev_free_boundary_fixed_ip_paxis` |
+
+A successful client-supplied forward case is a numerically validated reference
+equilibrium only.  It is labelled `numerically_validated_forward_only` and is
+not authorized for production GEQDSK because its case, grid and validation
+controls are not the certificate-bound exact path.  This clarification resolves
+adversarial finding F004; it changes no equation, tolerance or numerical value.
 
 Any failure forces both truth booleans false, empty scientific data and no
 artifact descriptors.  The underlying named error is preserved under a stable

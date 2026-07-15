@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 
+import jsonschema
 import numpy as np
 
 from solver.geqdsk.reader import read_geqdsk
 from solver.kernel.artifacts import verify_artifact_bundle
+from solver.kernel.backend import KernelResources, ScientificBackend
+from solver.kernel.facade import KernelFacade
 
 
 def test_forward_facade_matches_direct_non_square_field_and_artifacts(
@@ -23,12 +27,12 @@ def test_forward_facade_matches_direct_non_square_field_and_artifacts(
     assert response.model == "solovev_fixed_boundary_green_pf"
     assert response.truth == {
         "is_equilibrium": True,
-        "geqdsk_export_allowed": True,
-        "qualification_status": "stage_2_5_qualified",
+        "geqdsk_export_allowed": False,
+        "qualification_status": "numerically_validated_forward_only",
     }
     grid = response.data["grid"]
-    assert grid["shape"] == [103, 101]
-    assert grid["axis_order"] == ["Z", "R"]
+    assert grid["shape"] == (103, 101)
+    assert grid["axis_order"] == ("Z", "R")
     actual = np.asarray(grid["psi_total_hat"])
     expected = free_boundary_forward.flux_components.psi_total_hat
     points = (
@@ -73,13 +77,37 @@ def test_preview_and_exact_zero_truth_identity_and_failure_isolation(
     assert preview.truth["is_equilibrium"] is False
     assert preview.truth["geqdsk_export_allowed"] is False
     assert preview.provenance["exact_anchor_id"] == exact_free_boundary_anchor.state_id
-    assert preview.data["grid"]["shape"] == [131, 129]
+    assert preview.data["grid"]["shape"] == (131, 129)
     np.testing.assert_allclose(
         preview.data["grid"]["psi_preview_hat"],
         exact_free_boundary_anchor.psi_total_hat,
         rtol=0.0,
         atol=5e-14,
     )
+
+    preview_with_jacobian = prepared_kernel_facade.execute(
+        kernel_request_factory(
+            "preview",
+            request_id="preview-with-jacobian",
+            include_response_jacobian=True,
+        )
+    )
+    assert preview_with_jacobian.success, preview_with_jacobian.errors
+    jacobian = preview_with_jacobian.data["response_jacobian"]
+    assert jacobian is not None
+    missing = []
+    for row_index, row in enumerate(jacobian["implicit_hat_per_current"]):
+        for value in row:
+            if value is None:
+                missing.append(row_index)
+                assert jacobian["analytic_mask"][row_index] is False
+    assert missing
+    response_schema = json.loads(
+        Path("reference/contracts/kernel/v1/kernel-response.schema.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    jsonschema.validate(preview_with_jacobian.to_mapping(), response_schema)
 
     exact = prepared_kernel_facade.execute(kernel_request_factory("exact"))
     assert exact.success, exact.errors
@@ -169,3 +197,30 @@ def test_physical_config_convention_mismatch_fails_without_artifact(
     assert response.data == {}
     assert response.artifacts == ()
     assert not output.exists()
+
+
+def test_certificate_and_anchor_mismatch_do_not_prepare_science(
+    monkeypatch, kernel_request_factory, domain_mapping
+) -> None:
+    backend = ScientificBackend(KernelResources.defaults())
+
+    def preparation_bomb() -> None:
+        raise AssertionError("expensive scientific preparation was called")
+
+    monkeypatch.setattr(backend, "_prepare", preparation_bomb)
+    facade = KernelFacade(backend)
+
+    wrong_certificate = kernel_request_factory("exact", request_id="wrong-certificate")
+    wrong_certificate["payload"]["domain_certificate_id"] = "0" * 64
+    response = facade.execute(wrong_certificate)
+    assert not response.success
+    assert response.status == "certificate_mismatch"
+    assert not backend.prepared
+
+    wrong_anchor = kernel_request_factory("exact", request_id="wrong-anchor")
+    wrong_anchor["payload"]["exact_anchor_id"] = "0" * 64
+    response = facade.execute(wrong_anchor)
+    assert not response.success
+    assert response.status == "anchor_mismatch"
+    assert backend.domain.certificate_id == domain_mapping["certificate_id"]
+    assert not backend.prepared

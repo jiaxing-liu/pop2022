@@ -6,7 +6,14 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from solver.kernel.contracts import CONTRACT_VERSION, KERNEL_VERSION, OPERATIONS
+from solver.kernel.contracts import (
+    CAPABILITIES_DATA,
+    CONTRACT_VERSION,
+    CONVENTIONS,
+    KERNEL_VERSION,
+    OPERATIONS,
+    canonical_json_bytes,
+)
 
 
 SCHEMA_BASE = "https://openfusionlab.com/contracts/kernel/v1"
@@ -373,80 +380,506 @@ def request_schema() -> dict[str, Any]:
     }
 
 
-def response_schema() -> dict[str, Any]:
-    descriptor = _closed(
+def _plain(value: Any) -> Any:
+    return json.loads(canonical_json_bytes(value))
+
+
+def _artifact_descriptor_schema() -> dict[str, Any]:
+    return _closed(
         ["relative_path", "media_type", "size_bytes", "sha256"],
         {
-            "relative_path": STRING,
+            "relative_path": {
+                "type": "string",
+                "pattern": r"^(?!/)(?!.*//)(?!\.\.?(?:/|$))(?!.*\/\.\.?(?:/|$)).+$",
+            },
             "media_type": STRING,
             "size_bytes": {"type": "integer", "minimum": 0},
             "sha256": SHA256,
+        },
+    )
+
+
+def _vector(items: Mapping[str, Any] = NUMBER, *, nonempty: bool = False) -> dict[str, Any]:
+    value: dict[str, Any] = {"type": "array", "items": dict(items)}
+    if nonempty:
+        value["minItems"] = 1
+    return value
+
+
+def _matrix(items: Mapping[str, Any] = NUMBER) -> dict[str, Any]:
+    return {"type": "array", "items": _vector(items)}
+
+
+def _point_pair() -> dict[str, Any]:
+    return {
+        "type": "array",
+        "prefixItems": [NUMBER, NUMBER],
+        "items": False,
+        "minItems": 2,
+        "maxItems": 2,
+    }
+
+
+def _critical_point() -> dict[str, Any]:
+    return _closed(
+        ["id", "classification", "R_hat", "Z_hat", "psi_hat", "gradient_norm"],
+        {
+            "id": {"oneOf": [STRING, {"type": "null"}]},
+            "classification": STRING,
+            "R_hat": NUMBER,
+            "Z_hat": NUMBER,
+            "psi_hat": NUMBER,
+            "gradient_norm": NUMBER,
+        },
+    )
+
+
+def _critical_points() -> dict[str, Any]:
+    return _closed(
+        ["magnetic_axis", "x_points", "limiting_x_point_index"],
+        {
+            "magnetic_axis": _critical_point(),
+            "x_points": _vector(_critical_point(), nonempty=True),
+            "limiting_x_point_index": INTEGER,
+        },
+    )
+
+
+def _flux_grid(field_names: tuple[str, ...]) -> dict[str, Any]:
+    properties: dict[str, Any] = {
+        "axis_order": {"const": ["Z", "R"]},
+        "shape": {
+            "type": "array",
+            "prefixItems": [INTEGER, INTEGER],
+            "items": False,
+            "minItems": 2,
+            "maxItems": 2,
+        },
+        "R_hat": _vector(NUMBER, nonempty=True),
+        "Z_hat": _vector(NUMBER, nonempty=True),
+    }
+    properties.update({name: _matrix() for name in field_names})
+    return _closed(list(properties), properties)
+
+
+def _numeric_object() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": NUMBER,
+    }
+
+
+def _forward_data() -> dict[str, Any]:
+    geometry = _closed(
+        [
+            "lcfs_points_hat",
+            "matching_surface_points_hat",
+            "matching_points_hat",
+            "psi_axis_hat",
+            "psi_boundary_hat",
+            "psi_match_hat",
+        ],
+        {
+            "lcfs_points_hat": _vector(_point_pair(), nonempty=True),
+            "matching_surface_points_hat": _vector(_point_pair(), nonempty=True),
+            "matching_points_hat": _vector(_point_pair(), nonempty=True),
+            "psi_axis_hat": NUMBER,
+            "psi_boundary_hat": NUMBER,
+            "psi_match_hat": NUMBER,
+        },
+    )
+    diagnostics = _closed(
+        [
+            "matrix_rank",
+            "condition_number",
+            "relative_residual",
+            "maximum_matching_error_hat",
+            "lcfs_flux_error_hat",
+            "maximum_decomposition_error_hat",
+        ],
+        {
+            "matrix_rank": INTEGER,
+            "condition_number": NUMBER,
+            "relative_residual": NUMBER,
+            "maximum_matching_error_hat": NUMBER,
+            "lcfs_flux_error_hat": NUMBER,
+            "maximum_decomposition_error_hat": NUMBER,
+        },
+    )
+    return _closed(
+        [
+            "case_id",
+            "coefficients_hat",
+            "pf_currents_hat",
+            "critical_points",
+            "geometry",
+            "grid",
+            "diagnostics",
+        ],
+        {
+            "case_id": STRING,
+            "coefficients_hat": _vector(NUMBER, nonempty=True),
+            "pf_currents_hat": _numeric_object(),
+            "critical_points": _critical_points(),
+            "geometry": geometry,
+            "grid": _flux_grid(
+                ("psi_plasma_hat", "psi_coils_hat", "psi_total_hat")
+            ),
+            "diagnostics": diagnostics,
+        },
+    )
+
+
+def _preview_jacobian() -> dict[str, Any]:
+    fields: dict[str, Any] = {
+        "model": STRING,
+        "is_equilibrium": {"const": False},
+        "geqdsk_export_allowed": {"const": False},
+        "anchor_id": SHA256,
+        "group_ids": _vector(STRING, nonempty=True),
+        "observable_names": _vector(STRING, nonempty=True),
+        "implicit_hat_per_current": _matrix(
+            {"oneOf": [NUMBER, {"type": "null"}]}
+        ),
+        "finite_difference_hat_per_current": _matrix(),
+        "richardson_error_hat_per_current": _matrix(),
+        "analytic_mask": _vector(BOOLEAN, nonempty=True),
+        "finite_difference_steps_hat": _vector(NUMBER, nonempty=True),
+        "per_group_trust_radii_hat": _vector(NUMBER, nonempty=True),
+        "maximum_analytic_absolute_difference": NUMBER,
+        "maximum_analytic_scaled_difference": NUMBER,
+        "maximum_finite_difference_scaled_error": NUMBER,
+        "success": BOOLEAN,
+        "status": STRING,
+        "warnings": _vector(STRING),
+        "errors": _vector(STRING),
+    }
+    return _closed(list(fields), fields)
+
+
+def _preview_data() -> dict[str, Any]:
+    diagnostic_fields = {
+        "candidate_count": INTEGER,
+        "coil_flux_forcing_ratio": NUMBER,
+        "displacement_trust_norm": NUMBER,
+        "ellipsoidal_trust_norm": NUMBER,
+        "extremum_candidate_count": INTEGER,
+        "field_superposition_maximum_error_hat": NUMBER,
+        "forcing_trust_norm": NUMBER,
+        "interpolation_heldout_maximum_error_hat": NUMBER,
+        "maximum_hessian_condition_number": NUMBER,
+        "minimum_absolute_hessian_eigenvalue": NUMBER,
+        "minimum_assignment_margin_ratio": NUMBER,
+        "normalized_trust_norm": NUMBER,
+        "per_group_trust_radii_hat": _vector(NUMBER, nonempty=True),
+        "plasma_unchanged": BOOLEAN,
+        "saddle_candidate_count": INTEGER,
+        "within_linear_trust_region": BOOLEAN,
+    }
+    return _closed(
+        [
+            "case_id",
+            "group_ids",
+            "baseline_currents_hat",
+            "delta_currents_hat",
+            "currents_hat",
+            "observables",
+            "critical_points",
+            "boundary",
+            "grid",
+            "diagnostics",
+            "response_jacobian",
+        ],
+        {
+            "case_id": STRING,
+            "group_ids": _vector(STRING, nonempty=True),
+            "baseline_currents_hat": _vector(NUMBER, nonempty=True),
+            "delta_currents_hat": _vector(NUMBER, nonempty=True),
+            "currents_hat": _vector(NUMBER, nonempty=True),
+            "observables": _numeric_object(),
+            "critical_points": _critical_points(),
+            "boundary": _closed(
+                ["points_hat", "psi_boundary_hat"],
+                {
+                    "points_hat": _vector(_point_pair(), nonempty=True),
+                    "psi_boundary_hat": NUMBER,
+                },
+            ),
+            "grid": _flux_grid(
+                ("psi_anchor_hat", "psi_delta_coils_hat", "psi_preview_hat")
+            ),
+            "diagnostics": _closed(list(diagnostic_fields), diagnostic_fields),
+            "response_jacobian": {
+                "oneOf": [{"type": "null"}, _preview_jacobian()]
+            },
+        },
+    )
+
+
+def _exact_data(*, geqdsk: bool) -> dict[str, Any]:
+    diagnostic_fields = {
+        "nonlinear_relative_update": NUMBER,
+        "pde_relative_residual": NUMBER,
+        "green_boundary_relative_residual": NUMBER,
+        "boundary_cache_relative_error": NUMBER,
+        "current_relative_error": NUMBER,
+        "plasma_current_hat": NUMBER,
+        "plasma_current_target_hat": NUMBER,
+    }
+    properties: dict[str, Any] = {
+        "case_id": STRING,
+        "state_id": SHA256,
+        "group_ids": _vector(STRING, nonempty=True),
+        "currents_hat": _vector(NUMBER, nonempty=True),
+        "source_parameters_hat": _closed(
+            ["a_hat", "b_hat"], {"a_hat": NUMBER, "b_hat": NUMBER}
+        ),
+        "observables": _numeric_object(),
+        "critical_points": _critical_points(),
+        "lcfs": _closed(
+            ["orientation", "points_hat", "psi_boundary_hat"],
+            {
+                "orientation": STRING,
+                "points_hat": _vector(_point_pair(), nonempty=True),
+                "psi_boundary_hat": NUMBER,
+            },
+        ),
+        "grid": _flux_grid(
+            ("psi_plasma_hat", "psi_coils_hat", "psi_total_hat")
+        ),
+        "diagnostics": _closed(list(diagnostic_fields), diagnostic_fields),
+    }
+    if geqdsk:
+        properties["geqdsk"] = _closed(
+            [
+                "gfile_sha256",
+                "NW",
+                "NH",
+                "CURRENT_a",
+                "SIMAG_wb_per_rad",
+                "SIBRY_wb_per_rad",
+                "q_validation_status",
+                "production_ready",
+            ],
+            {
+                "gfile_sha256": SHA256,
+                "NW": INTEGER,
+                "NH": INTEGER,
+                "CURRENT_a": NUMBER,
+                "SIMAG_wb_per_rad": NUMBER,
+                "SIBRY_wb_per_rad": NUMBER,
+                "q_validation_status": STRING,
+                "production_ready": {"const": True},
+            },
+        )
+    return _closed(list(properties), properties)
+
+
+_RESPONSE_FIELDS = [
+    "contract_version",
+    "kernel_version",
+    "request_id",
+    "request_sha256",
+    "operation",
+    "model",
+    "success",
+    "status",
+    "truth",
+    "conventions",
+    "provenance",
+    "data",
+    "artifacts",
+    "artifact_manifest_sha256",
+    "elapsed_time_s",
+    "warnings",
+    "errors",
+]
+
+
+def _success_response(
+    operation: str,
+    *,
+    model: str,
+    truth: Mapping[str, Any],
+    provenance: Mapping[str, Any],
+    data: Mapping[str, Any],
+    artifact_mode: str,
+) -> dict[str, Any]:
+    descriptor = _artifact_descriptor_schema()
+    if artifact_mode == "none":
+        artifact_schema = {"type": "array", "maxItems": 0}
+        manifest_schema: Mapping[str, Any] = {"type": "null"}
+        correlation = None
+    elif artifact_mode == "required":
+        artifact_schema = {"type": "array", "minItems": 1, "items": descriptor}
+        manifest_schema = SHA256
+        correlation = None
+    else:
+        artifact_schema = {"type": "array", "items": descriptor}
+        manifest_schema = {"oneOf": [SHA256, {"type": "null"}]}
+        correlation = {
+            "oneOf": [
+                {
+                    "properties": {
+                        "artifacts": {"maxItems": 0},
+                        "artifact_manifest_sha256": {"type": "null"},
+                    }
+                },
+                {
+                    "properties": {
+                        "artifacts": {"minItems": 1},
+                        "artifact_manifest_sha256": SHA256,
+                    }
+                },
+            ]
+        }
+    schema = _closed(
+        _RESPONSE_FIELDS,
+        {
+            "contract_version": {"const": CONTRACT_VERSION},
+            "kernel_version": {"const": KERNEL_VERSION},
+            "request_id": REQUEST_ID,
+            "request_sha256": SHA256,
+            "operation": {"const": operation},
+            "model": {"const": model},
+            "success": {"const": True},
+            "status": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+            "truth": truth,
+            "conventions": {"const": _plain(CONVENTIONS)},
+            "provenance": provenance,
+            "data": data,
+            "artifacts": artifact_schema,
+            "artifact_manifest_sha256": manifest_schema,
+            "elapsed_time_s": {"type": "number", "minimum": 0},
+            "warnings": _vector(STRING),
+            "errors": {"type": "array", "maxItems": 0},
+        },
+    )
+    if correlation is not None:
+        schema["allOf"] = [correlation]
+    return schema
+
+
+def response_schema() -> dict[str, Any]:
+    truth = lambda equilibrium, export, qualification: _closed(
+        ["is_equilibrium", "geqdsk_export_allowed", "qualification_status"],
+        {
+            "is_equilibrium": {"const": equilibrium},
+            "geqdsk_export_allowed": {"const": export},
+            "qualification_status": (
+                STRING if qualification is None else {"const": qualification}
+            ),
+        },
+    )
+    capabilities = _success_response(
+        "capabilities",
+        model="openfusionlab_kernel",
+        truth=truth(False, False, "not_applicable"),
+        provenance={"const": {"contract_source": "solver.kernel.contracts"}},
+        data={"const": _plain(CAPABILITIES_DATA)},
+        artifact_mode="none",
+    )
+    forward = _success_response(
+        "forward",
+        model="solovev_fixed_boundary_green_pf",
+        truth=truth(True, False, "numerically_validated_forward_only"),
+        provenance=_closed(
+            ["case_id", "input_sha256"], {"case_id": STRING, "input_sha256": SHA256}
+        ),
+        data=_forward_data(),
+        artifact_mode="optional",
+    )
+    preview = _success_response(
+        "preview",
+        model="frozen_source_preview",
+        truth=truth(False, False, "non_equilibrium_preview"),
+        provenance=_closed(
+            ["case_id", "domain_certificate_id", "exact_anchor_id", "preview_anchor_id"],
+            {
+                "case_id": STRING,
+                "domain_certificate_id": SHA256,
+                "exact_anchor_id": SHA256,
+                "preview_anchor_id": SHA256,
+            },
+        ),
+        data=_preview_data(),
+        artifact_mode="optional",
+    )
+    exact_provenance = _closed(
+        ["domain_certificate_id", "exact_anchor_id", "state_id"],
+        {
+            "domain_certificate_id": SHA256,
+            "exact_anchor_id": SHA256,
+            "state_id": SHA256,
+        },
+    )
+    exact = _success_response(
+        "exact",
+        model="solovev_free_boundary_fixed_ip_paxis",
+        truth=truth(True, True, None),
+        provenance=exact_provenance,
+        data=_exact_data(geqdsk=False),
+        artifact_mode="optional",
+    )
+    geqdsk_provenance = _closed(
+        [
+            "domain_certificate_id",
+            "exact_anchor_id",
+            "state_id",
+            "physical_config_sha256",
+        ],
+        {
+            "domain_certificate_id": SHA256,
+            "exact_anchor_id": SHA256,
+            "state_id": SHA256,
+            "physical_config_sha256": SHA256,
+        },
+    )
+    exact_geqdsk = _success_response(
+        "exact_geqdsk",
+        model="solovev_free_boundary_fixed_ip_paxis",
+        truth=truth(True, True, None),
+        provenance=geqdsk_provenance,
+        data=_exact_data(geqdsk=True),
+        artifact_mode="required",
+    )
+    failure = _closed(
+        _RESPONSE_FIELDS,
+        {
+            "contract_version": {"const": CONTRACT_VERSION},
+            "kernel_version": {"const": KERNEL_VERSION},
+            "request_id": {"oneOf": [REQUEST_ID, {"type": "null"}]},
+            "request_sha256": {"oneOf": [SHA256, {"type": "null"}]},
+            "operation": {"oneOf": [{"enum": list(OPERATIONS)}, {"type": "null"}]},
+            "model": STRING,
+            "success": {"const": False},
+            "status": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+            "truth": {"const": {
+                "is_equilibrium": False,
+                "geqdsk_export_allowed": False,
+                "qualification_status": "failed",
+            }},
+            "conventions": {"const": _plain(CONVENTIONS)},
+            "provenance": {"type": "object"},
+            "data": _closed([], {}),
+            "artifacts": {"type": "array", "maxItems": 0},
+            "artifact_manifest_sha256": {"type": "null"},
+            "elapsed_time_s": {"type": "number", "minimum": 0},
+            "warnings": _vector(STRING),
+            "errors": {"type": "array", "minItems": 1, "items": STRING},
         },
     )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": f"{SCHEMA_BASE}/kernel-response.schema.json",
         "title": "OpenFusionLab Kernel response v1",
-        **_closed(
-            [
-                "contract_version",
-                "kernel_version",
-                "request_id",
-                "request_sha256",
-                "operation",
-                "model",
-                "success",
-                "status",
-                "truth",
-                "conventions",
-                "provenance",
-                "data",
-                "artifacts",
-                "artifact_manifest_sha256",
-                "elapsed_time_s",
-                "warnings",
-                "errors",
-            ],
-            {
-                "contract_version": {"const": CONTRACT_VERSION},
-                "kernel_version": {"const": KERNEL_VERSION},
-                "request_id": {"oneOf": [REQUEST_ID, {"type": "null"}]},
-                "request_sha256": {"oneOf": [SHA256, {"type": "null"}]},
-                "operation": {
-                    "oneOf": [{"enum": list(OPERATIONS)}, {"type": "null"}]
-                },
-                "model": STRING,
-                "success": BOOLEAN,
-                "status": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
-                "truth": _closed(
-                    [
-                        "is_equilibrium",
-                        "geqdsk_export_allowed",
-                        "qualification_status",
-                    ],
-                    {
-                        "is_equilibrium": BOOLEAN,
-                        "geqdsk_export_allowed": BOOLEAN,
-                        "qualification_status": STRING,
-                    },
-                ),
-                "conventions": {"type": "object"},
-                "provenance": {"type": "object"},
-                "data": {"type": "object"},
-                "artifacts": {"type": "array", "items": descriptor},
-                "artifact_manifest_sha256": {
-                    "oneOf": [SHA256, {"type": "null"}]
-                },
-                "elapsed_time_s": {"type": "number", "minimum": 0},
-                "warnings": {"type": "array", "items": STRING},
-                "errors": {"type": "array", "items": STRING},
-            },
-        ),
+        "oneOf": [capabilities, forward, preview, exact, exact_geqdsk, failure],
     }
 
 
 def artifact_manifest_schema() -> dict[str, Any]:
-    descriptor = response_schema()["properties"]["artifacts"]["items"]
+    descriptor = _artifact_descriptor_schema()
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": f"{SCHEMA_BASE}/artifact-manifest.schema.json",
@@ -463,8 +896,8 @@ def artifact_manifest_schema() -> dict[str, Any]:
                 "format_version": {"const": CONTRACT_VERSION},
                 "kernel_version": {"const": KERNEL_VERSION},
                 "request_sha256": SHA256,
-                "operation": {"enum": list(OPERATIONS)},
-                "artifacts": {"type": "array", "items": descriptor},
+                "operation": {"enum": ["forward", "preview", "exact", "exact_geqdsk"]},
+                "artifacts": {"type": "array", "minItems": 1, "items": descriptor},
             },
         ),
     }
@@ -480,6 +913,70 @@ export const KERNEL_VERSION = {KERNEL_VERSION!r} as const;
 export type JsonValue = null | boolean | number | string | JsonValue[] | {{ [key: string]: JsonValue }};
 export type JsonObject = {{ [key: string]: JsonValue }};
 export type KernelOperation = 'capabilities' | 'forward' | 'preview' | 'exact' | 'exact_geqdsk';
+export type NumericVector = number[];
+export type NumericMatrix = number[][];
+
+export interface HatGridSpecV1 {{
+  R_min_hat: number; R_max_hat: number; Z_min_hat: number; Z_max_hat: number;
+  NR: number; NZ: number;
+}}
+
+export interface ForwardCaseV1 {{
+  format_version: string;
+  model: 'solovev_fixed_boundary_green_pf';
+  case_id: string;
+  source: {{ a_hat: number; b_hat: number }};
+  shape: {{
+    family: string; basis_indices: number[]; flux_gauge: string;
+    magnetic_axis: {{ R_hat: number; Z_hat: number }};
+    x_points: Array<{{ R_hat: number; Z_hat: number }}>;
+    limiting_x_point_index: number;
+    inner_midplane_R_hat: number; outer_midplane_R_hat: number;
+  }};
+  coils: {{
+    filaments: Array<{{ id: string; R_hat: number; Z_hat: number }}>;
+    current_groups: Array<{{ id: string; members: Array<{{ filament_id: string; multiplier?: number }}> }}>;
+  }};
+  geometry: {{
+    contour_grid: HatGridSpecV1; matching_eta: number; matching_point_count: number;
+    matching_point_mode: string; canonical_curve_points: number; ray_count: number;
+    lcfs_guide_eta: number;
+  }};
+  integration: {{ grid: HatGridSpecV1; quadrature: string; green_epsilon_hat2: number; chunk_size: number }};
+  output_grid: HatGridSpecV1;
+  solver: {{
+    sympy_digits: number; coefficient_condition_warning: number;
+    coefficient_condition_failure: number; coefficient_relative_residual_failure: number;
+    coefficient_agreement_absolute_failure: number; pf_condition_warning: number;
+    pf_condition_failure: number; pf_relative_residual_failure: number;
+    critical_gradient_failure: number; surface_max_relative_failure: number;
+  }};
+}}
+
+export interface PhysicalConfigV1 {{
+  format_version: string; case_label: string;
+  reference_major_radius_m: number; reference_magnetic_field_t: number;
+  rcentr_m: number; bcentr_t: number; toroidal_field_sign: number;
+  plasma_current_sign: number; flux_convention: string; two_pi_convention: string;
+  pressure: {{ reference_surface: string; reference_pressure_pa: number; negative_policy: string; reference_psi_hat?: number }};
+  f_profile: {{ reference_surface: string; reference_f_m_t: number; branch_sign: number; reference_psi_hat?: number }};
+  grid: {{ R_min_m: number; R_max_m: number; Z_min_m: number; Z_max_m: number; NW: number; NH: number }};
+  limiter: {{ mode: string; points_m: Array<{{ R_m: number; Z_m: number }}> }};
+  q_profile: {{
+    ray_count: number; ray_bracket_samples: number; root_flux_tolerance_hat: number;
+    contour_flux_tolerance_hat: number; minimum_gradient_hat: number;
+    segment_quadrature_order: number; contour_point_count: number;
+    method_relative_tolerance: number; axis_first_relative_tolerance: number;
+    maximum_adjacent_relative_jump: number; boundary_fit_count: number;
+    boundary_extrapolation: string; validation_fractions: number[];
+  }};
+  validation: {{
+    maximum_boundary_relative_flux_error: number; maximum_axis_relative_flux_error: number;
+    maximum_interior_relative_flux_error: number; current_normalization_relative_failure: number;
+    current_ampere_relative_failure: number; f_boundary_relative_tolerance: number;
+    profile_derivative_relative_tolerance: number;
+  }};
+}}
 
 export interface CurrentIdentityV1 {{
   domain_certificate_id: string;
@@ -489,10 +986,10 @@ export interface CurrentIdentityV1 {{
 
 export type KernelRequestV1 =
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'capabilities'; payload: Record<string, never> }}
-  | {{ contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: {{ case: JsonObject }} }}
+  | {{ contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: {{ case: ForwardCaseV1 }} }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'preview'; payload: CurrentIdentityV1 & {{ include_response_jacobian: boolean }} }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact'; payload: CurrentIdentityV1 }}
-  | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & {{ physical_config: JsonObject }} }};
+  | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & {{ physical_config: PhysicalConfigV1 }} }};
 
 export interface ArtifactDescriptorV1 {{
   relative_path: string;
@@ -507,25 +1004,163 @@ export interface KernelTruthV1 {{
   qualification_status: string;
 }}
 
-export interface KernelResponseV1 {{
+export interface KernelConventionsV1 {{
+  cocos: 3;
+  coordinates: string;
+  psi_definition: string;
+  poloidal_field: {{ B_R: string; B_Z: string }};
+  source_signs: {{ pprime_hat: string; ffprime_hat: string; Jphi_hat: string }};
+  two_pi: string;
+  normalization: {{ R_hat: string; Z_hat: string; psi_hat: string; current_hat: string }};
+  array_order: {{ internal: ['Z', 'R']; shape: '(NZ,NR)'; geqdsk_psirz: 'R_index_fastest' }};
+}}
+
+export interface CriticalPointV1 {{
+  id: string | null; classification: string; R_hat: number; Z_hat: number;
+  psi_hat: number; gradient_norm: number;
+}}
+
+export interface CriticalPointsV1 {{
+  magnetic_axis: CriticalPointV1;
+  x_points: CriticalPointV1[];
+  limiting_x_point_index: number;
+}}
+
+export interface FluxGridBaseV1 {{
+  axis_order: ['Z', 'R']; shape: [number, number]; R_hat: NumericVector; Z_hat: NumericVector;
+}}
+
+export interface ForwardDataV1 {{
+  case_id: string; coefficients_hat: NumericVector; pf_currents_hat: Record<string, number>;
+  critical_points: CriticalPointsV1;
+  geometry: {{
+    lcfs_points_hat: number[][]; matching_surface_points_hat: number[][];
+    matching_points_hat: number[][]; psi_axis_hat: number;
+    psi_boundary_hat: number; psi_match_hat: number;
+  }};
+  grid: FluxGridBaseV1 & {{ psi_plasma_hat: NumericMatrix; psi_coils_hat: NumericMatrix; psi_total_hat: NumericMatrix }};
+  diagnostics: {{
+    matrix_rank: number; condition_number: number; relative_residual: number;
+    maximum_matching_error_hat: number; lcfs_flux_error_hat: number;
+    maximum_decomposition_error_hat: number;
+  }};
+}}
+
+export interface PreviewDiagnosticsV1 {{
+  candidate_count: number; coil_flux_forcing_ratio: number; displacement_trust_norm: number;
+  ellipsoidal_trust_norm: number; extremum_candidate_count: number;
+  field_superposition_maximum_error_hat: number; forcing_trust_norm: number;
+  interpolation_heldout_maximum_error_hat: number; maximum_hessian_condition_number: number;
+  minimum_absolute_hessian_eigenvalue: number; minimum_assignment_margin_ratio: number;
+  normalized_trust_norm: number; per_group_trust_radii_hat: NumericVector;
+  plasma_unchanged: boolean; saddle_candidate_count: number; within_linear_trust_region: boolean;
+}}
+
+export interface ResponseJacobianV1 {{
+  model: string; is_equilibrium: false; geqdsk_export_allowed: false; anchor_id: string;
+  group_ids: string[]; observable_names: string[];
+  implicit_hat_per_current: Array<Array<number | null>>; finite_difference_hat_per_current: NumericMatrix;
+  richardson_error_hat_per_current: NumericMatrix; analytic_mask: boolean[];
+  finite_difference_steps_hat: NumericVector; per_group_trust_radii_hat: NumericVector;
+  maximum_analytic_absolute_difference: number; maximum_analytic_scaled_difference: number;
+  maximum_finite_difference_scaled_error: number; success: boolean; status: string;
+  warnings: string[]; errors: string[];
+}}
+
+export interface PreviewDataV1 {{
+  case_id: string; group_ids: string[]; baseline_currents_hat: NumericVector;
+  delta_currents_hat: NumericVector; currents_hat: NumericVector;
+  observables: Record<string, number>; critical_points: CriticalPointsV1;
+  boundary: {{ points_hat: number[][]; psi_boundary_hat: number }};
+  grid: FluxGridBaseV1 & {{ psi_anchor_hat: NumericMatrix; psi_delta_coils_hat: NumericMatrix; psi_preview_hat: NumericMatrix }};
+  diagnostics: PreviewDiagnosticsV1;
+  response_jacobian: ResponseJacobianV1 | null;
+}}
+
+export interface ExactDataV1 {{
+  case_id: string; state_id: string; group_ids: string[]; currents_hat: NumericVector;
+  source_parameters_hat: {{ a_hat: number; b_hat: number }};
+  observables: Record<string, number>; critical_points: CriticalPointsV1;
+  lcfs: {{ orientation: string; points_hat: number[][]; psi_boundary_hat: number }};
+  grid: FluxGridBaseV1 & {{ psi_plasma_hat: NumericMatrix; psi_coils_hat: NumericMatrix; psi_total_hat: NumericMatrix }};
+  diagnostics: {{
+    nonlinear_relative_update: number; pde_relative_residual: number;
+    green_boundary_relative_residual: number; boundary_cache_relative_error: number;
+    current_relative_error: number; plasma_current_hat: number; plasma_current_target_hat: number;
+  }};
+}}
+
+export interface GEQDSKSummaryV1 {{
+  gfile_sha256: string; NW: number; NH: number; CURRENT_a: number;
+  SIMAG_wb_per_rad: number; SIBRY_wb_per_rad: number;
+  q_validation_status: string; production_ready: true;
+}}
+
+export interface KernelResponseCommonV1 {{
   contract_version: '1.0.0';
   kernel_version: '1.0.0';
-  request_id: string | null;
-  request_sha256: string | null;
-  operation: KernelOperation | null;
-  model: string;
-  success: boolean;
   status: string;
-  truth: KernelTruthV1;
-  conventions: JsonObject;
-  provenance: JsonObject;
-  data: JsonObject;
-  artifacts: ArtifactDescriptorV1[];
-  artifact_manifest_sha256: string | null;
+  conventions: KernelConventionsV1;
   elapsed_time_s: number;
   warnings: string[];
-  errors: string[];
 }}
+
+export type OptionalArtifactEnvelopeV1 =
+  | {{ artifacts: []; artifact_manifest_sha256: null }}
+  | {{ artifacts: [ArtifactDescriptorV1, ...ArtifactDescriptorV1[]]; artifact_manifest_sha256: string }};
+
+export type CapabilitiesSuccessV1 = KernelResponseCommonV1 & {{
+  request_id: string; request_sha256: string; operation: 'capabilities';
+  model: 'openfusionlab_kernel'; success: true;
+  truth: {{ is_equilibrium: false; geqdsk_export_allowed: false; qualification_status: 'not_applicable' }};
+  provenance: {{ contract_source: 'solver.kernel.contracts' }};
+  data: JsonObject;
+  artifacts: []; artifact_manifest_sha256: null; errors: [];
+}};
+
+export type ForwardSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {{
+  request_id: string; request_sha256: string; operation: 'forward';
+  model: 'solovev_fixed_boundary_green_pf'; success: true;
+  truth: {{ is_equilibrium: true; geqdsk_export_allowed: false; qualification_status: 'numerically_validated_forward_only' }};
+  provenance: {{ case_id: string; input_sha256: string }}; data: ForwardDataV1; errors: [];
+}};
+
+export type PreviewSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {{
+  request_id: string; request_sha256: string; operation: 'preview';
+  model: 'frozen_source_preview'; success: true;
+  truth: {{ is_equilibrium: false; geqdsk_export_allowed: false; qualification_status: 'non_equilibrium_preview' }};
+  provenance: {{ case_id: string; domain_certificate_id: string; exact_anchor_id: string; preview_anchor_id: string }};
+  data: PreviewDataV1; errors: [];
+}};
+
+export type ExactSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {{
+  request_id: string; request_sha256: string; operation: 'exact';
+  model: 'solovev_free_boundary_fixed_ip_paxis'; success: true;
+  truth: {{ is_equilibrium: true; geqdsk_export_allowed: true; qualification_status: string }};
+  provenance: {{ domain_certificate_id: string; exact_anchor_id: string; state_id: string }};
+  data: ExactDataV1; errors: [];
+}};
+
+export type ExactGEQDSKSuccessV1 = KernelResponseCommonV1 & {{
+  request_id: string; request_sha256: string; operation: 'exact_geqdsk';
+  model: 'solovev_free_boundary_fixed_ip_paxis'; success: true;
+  truth: {{ is_equilibrium: true; geqdsk_export_allowed: true; qualification_status: string }};
+  provenance: {{ domain_certificate_id: string; exact_anchor_id: string; state_id: string; physical_config_sha256: string }};
+  data: ExactDataV1 & {{ geqdsk: GEQDSKSummaryV1 }};
+  artifacts: [ArtifactDescriptorV1, ...ArtifactDescriptorV1[]]; artifact_manifest_sha256: string; errors: [];
+}};
+
+export type KernelFailureV1 = KernelResponseCommonV1 & {{
+  request_id: string | null; request_sha256: string | null;
+  operation: KernelOperation | null; model: string; success: false;
+  truth: {{ is_equilibrium: false; geqdsk_export_allowed: false; qualification_status: 'failed' }};
+  provenance: JsonObject; data: Record<string, never>;
+  artifacts: []; artifact_manifest_sha256: null; errors: [string, ...string[]];
+}};
+
+export type KernelResponseV1 =
+  | CapabilitiesSuccessV1 | ForwardSuccessV1 | PreviewSuccessV1
+  | ExactSuccessV1 | ExactGEQDSKSuccessV1 | KernelFailureV1;
 """
 
 

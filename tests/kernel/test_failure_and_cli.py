@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from solver.kernel.contracts import OperationOutcome
+from solver.kernel.cli import response_exit_code
 from solver.kernel.facade import KernelFacade
 
 
@@ -85,6 +86,7 @@ def test_injected_topology_failure_cannot_reuse_prior_success() -> None:
     assert failure.artifacts == ()
     assert not failure.truth["is_equilibrium"]
     assert not failure.truth["geqdsk_export_allowed"]
+    assert response_exit_code(failure) == 1
 
 
 def test_cli_capabilities_and_duplicate_json_exit_codes(tmp_path) -> None:
@@ -124,6 +126,37 @@ def test_cli_capabilities_and_duplicate_json_exit_codes(tmp_path) -> None:
     error = json.loads(failed.stderr)
     assert error["status"] == "invalid_request"
     assert error["data"] == {}
+
+    capability_request = tmp_path / "capabilities.json"
+    capability_request.write_text(
+        json.dumps(
+            {
+                "contract_version": "1.0.0",
+                "request_id": "artifact-flag",
+                "operation": "capabilities",
+                "payload": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+    artifact_flag = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "solver.kernel.cli",
+            "execute",
+            "--request",
+            str(capability_request),
+            "--artifacts",
+            str(tmp_path / "not-created"),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert artifact_flag.returncode == 2
+    assert json.loads(artifact_flag.stderr)["status"] == "invalid_request"
 
 
 def test_artifact_failure_is_diagnostic_only_and_redacts_host_path(tmp_path) -> None:

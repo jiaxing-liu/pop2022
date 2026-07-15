@@ -11,6 +11,7 @@
             "type": "string"
           },
           "relative_path": {
+            "pattern": "^(?!/)(?!.*//)(?!\\.\\.?(?:/|$))(?!.*\\/\\.\\.?(?:/|$)).+$",
             "type": "string"
           },
           "sha256": {
@@ -30,6 +31,7 @@
         ],
         "type": "object"
       },
+      "minItems": 1,
       "type": "array"
     },
     "format_version": {
@@ -40,7 +42,6 @@
     },
     "operation": {
       "enum": [
-        "capabilities",
         "forward",
         "preview",
         "exact",

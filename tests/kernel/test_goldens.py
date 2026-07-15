@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import jsonschema
 
 from solver.kernel.golden import semantic_projection
 
@@ -15,6 +16,11 @@ from solver.kernel.golden import semantic_projection
 ROOT = Path(__file__).resolve().parents[2]
 REQUEST_ROOT = ROOT / "reference/inputs/kernel_v1"
 GOLDEN_ROOT = ROOT / "reference/expected_outputs/kernel_v1"
+RESPONSE_SCHEMA = json.loads(
+    (ROOT / "reference/contracts/kernel/v1/kernel-response.schema.json").read_text(
+        encoding="utf-8"
+    )
+)
 
 
 def _read(path: Path) -> dict[str, Any]:
@@ -50,6 +56,7 @@ def live_success_projections(prepared_kernel_facade, tmp_path_factory):
             request, artifact_directory=artifact_directory
         )
         assert response.success, response.errors
+        jsonschema.validate(response.to_mapping(), RESPONSE_SCHEMA)
         projections[request_path.name.replace(".request.json", ".golden.json")] = (
             semantic_projection(response)
         )
@@ -118,7 +125,9 @@ def test_named_failure_goldens_match_runtime(
         "version-mismatch.golden.json": version,
     }
     for name, request in cases.items():
-        actual = semantic_projection(prepared_kernel_facade.execute(request))
+        response = prepared_kernel_facade.execute(request)
+        jsonschema.validate(response.to_mapping(), RESPONSE_SCHEMA)
+        actual = semantic_projection(response)
         assert not actual["success"]
         assert _equivalent(actual, _read(GOLDEN_ROOT / name)), name
         assert actual["data"] == {}

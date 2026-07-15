@@ -61,7 +61,7 @@ Kernel version.
 | Operation | Payload | Equilibrium truth | Artifact behavior |
 |---|---|---:|---|
 | `capabilities` | empty | no | none |
-| `forward` | strict Stage-2 scientific case under `case` | yes | optional Stage-2 output bundle |
+| `forward` | strict Stage-2 scientific case under `case` | yes, reference-only | optional Stage-2 output bundle |
 | `preview` | certificate, anchor, all signed current deltas, Jacobian flag | no | optional preview bundle |
 | `exact` | certificate, anchor, all signed current deltas | yes | optional exact-state bundle |
 | `exact_geqdsk` | exact payload plus complete physical configuration | yes | required evidence-bound bundle |
@@ -73,15 +73,18 @@ product input.
 `preview` uses the exact-state anchor and a frozen plasma source.  Its field,
 critical-point and boundary response is useful for interaction, but it is never
 labelled an equilibrium and can never authorize GEQDSK.
+When a response Jacobian is requested, an unsupported analytic derivative is
+represented by `null` exactly where `analytic_mask` is false; finite-difference
+values remain numerical.  NaN/Infinity anywhere else fails the response.
 
 `exact` and `exact_geqdsk` require the exact active certificate and anchor IDs,
 all seven current-group keys and a point inside the qualified current domain.
 There is no clipping or fallback to a previous state.  `exact_geqdsk` also
 requires the accepted qualification report and two-reader external validation
-from trusted repository resources.  The `forward` truth flag
-`geqdsk_export_allowed=true` records scientific eligibility of the successful
-Stage-2.5 equilibrium; it does not mean that the forward operation emitted a
-gfile.  Only `exact_geqdsk` is the v1 evidence-bound gfile operation.
+from trusted repository resources.  A client-supplied forward case is labelled
+`numerically_validated_forward_only` with `geqdsk_export_allowed=false`; its
+case and numerical controls are not certificate-bound.  Only `exact_geqdsk` is
+the v1 evidence-bound production gfile operation.
 
 Canonical request examples live in [reference/inputs/kernel_v1](../reference/inputs/kernel_v1).
 The machine schema is
@@ -98,7 +101,7 @@ Successful truth is fixed as follows:
 | Operation | `is_equilibrium` | `geqdsk_export_allowed` | Qualification |
 |---|---:|---:|---|
 | capabilities | false | false | `not_applicable` |
-| forward | true | true | `stage_2_5_qualified` |
+| forward | true | false | `numerically_validated_forward_only` |
 | preview | false | false | `non_equilibrium_preview` |
 | exact | true | true | certificate result |
 | exact_geqdsk | true | true | certificate result plus GEQDSK evidence |

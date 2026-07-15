@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
+from dataclasses import replace
 
 import pytest
 
 from solver.kernel import ContractError, KernelFacade, KernelRequest, loads_strict
 from solver.kernel.contracts import (
     CONTRACT_VERSION,
+    CONVENTIONS,
     KERNEL_VERSION,
     KernelResponse,
 )
@@ -107,7 +110,7 @@ def test_failed_response_class_rejects_stale_truth_data_or_artifacts() -> None:
             "geqdsk_export_allowed": False,
             "qualification_status": "failed",
         },
-        conventions={},
+        conventions=CONVENTIONS,
         provenance={},
         data={},
         artifacts=(),
@@ -134,11 +137,82 @@ def test_failed_response_class_rejects_stale_truth_data_or_artifacts() -> None:
         )
 
 
+def test_request_response_and_conventions_are_recursively_immutable() -> None:
+    request_document = json.loads(
+        Path("reference/inputs/kernel_v1/exact-zero.request.json").read_text()
+    )
+    request = KernelRequest.from_mapping(request_document)
+    group = next(iter(request.payload["delta_currents_hat"]))
+    with pytest.raises(TypeError):
+        request.payload["delta_currents_hat"][group] = 1.0
+
+    failure = KernelFacade().execute(
+        {
+            "contract_version": CONTRACT_VERSION,
+            "request_id": "immutable-failure",
+            "operation": "capabilities",
+            "payload": {"unexpected": True},
+        }
+    )
+    with pytest.raises(TypeError):
+        failure.data["stale"] = {"equilibrium": True}
+    with pytest.raises(TypeError):
+        failure.truth["is_equilibrium"] = True
+
+    first = KernelFacade().capabilities(request_id="immutable-convention")
+    with pytest.raises(TypeError):
+        first.conventions["poloidal_field"]["B_R"] = "mutated"
+    second = KernelFacade().capabilities(request_id="still-frozen")
+    assert second.conventions["poloidal_field"]["B_R"] == "-(1/R)*dpsi/dZ"
+
+    with pytest.raises(ValueError, match="must correlate"):
+        replace(second, artifact_manifest_sha256="0" * 64)
+
+
+@pytest.mark.parametrize(
+    "request_name, mutate",
+    [
+        (
+            "forward.request.json",
+            lambda value: value["payload"]["case"]["geometry"].__setitem__(
+                "matching_eta", "0.1"
+            ),
+        ),
+        (
+            "exact-zero.request.json",
+            lambda value: value["payload"]["delta_currents_hat"].__setitem__(
+                next(iter(value["payload"]["delta_currents_hat"])), "0.0"
+            ),
+        ),
+        (
+            "exact-zero.request.json",
+            lambda value: value["payload"]["delta_currents_hat"].__setitem__(
+                next(iter(value["payload"]["delta_currents_hat"])), False
+            ),
+        ),
+        (
+            "exact-geqdsk-zero.request.json",
+            lambda value: value["payload"]["physical_config"].__setitem__(
+                "reference_major_radius_m", "0.25"
+            ),
+        ),
+    ],
+    ids=("forward-string", "current-string", "current-bool", "config-string"),
+)
+def test_runtime_rejects_schema_invalid_numeric_types(request_name, mutate) -> None:
+    request = json.loads(
+        Path("reference/inputs/kernel_v1", request_name).read_text(encoding="utf-8")
+    )
+    mutate(request)
+    with pytest.raises(ContractError, match="finite number"):
+        KernelRequest.from_mapping(request)
+
+
 def test_capabilities_freeze_single_kernel_and_conventions() -> None:
     response = KernelFacade().capabilities(request_id="caps")
     assert response.success
     assert response.data["scientific_kernel_count"] == 1
     assert response.data["browser_scientific_implementation"] is False
     assert response.conventions["cocos"] == 3
-    assert response.conventions["array_order"]["internal"] == ["Z", "R"]
+    assert response.conventions["array_order"]["internal"] == ("Z", "R")
     assert response.conventions["two_pi"].startswith("no_extra_2pi")

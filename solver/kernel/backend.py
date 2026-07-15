@@ -114,6 +114,24 @@ def _critical(point: Any) -> dict[str, Any]:
     }
 
 
+def _response_jacobian_data(jacobian: Any) -> dict[str, Any]:
+    data = _jsonify(jacobian)
+    implicit = np.asarray(jacobian.implicit_hat_per_current, dtype=np.float64)
+    analytic = np.asarray(jacobian.analytic_mask, dtype=bool)
+    allowed_missing = np.broadcast_to((~analytic)[:, None], implicit.shape)
+    finite = np.isfinite(implicit)
+    if np.any(np.isinf(implicit)) or np.any((~finite) & (~allowed_missing)):
+        raise ValueError(
+            "nonfinite_response:analytic Jacobian entries contain nonfinite values"
+        )
+    data["implicit_hat_per_current"] = [
+        [None if not finite[row, column] else float(implicit[row, column])
+         for column in range(implicit.shape[1])]
+        for row in range(implicit.shape[0])
+    ]
+    return data
+
+
 def _stable_status(value: str, *, fallback: str = "failed_validation") -> str:
     prefix = value.split(":", 1)[0]
     if prefix and prefix[0].isalpha() and all(
@@ -282,10 +300,16 @@ class ScientificBackend:
     def prepared(self) -> bool:
         return self._exact_engine is not None and self._preview_engine is not None
 
+    def _load_domain(self) -> SupportedCurrentDomain:
+        if self._domain is None:
+            self.resources.validate_exact()
+            self._domain = load_supported_domain(self.resources.domain_certificate)
+        return self._domain
+
     def _prepare(self) -> None:
         if self.prepared:
             return
-        self.resources.validate_exact()
+        domain = self._load_domain()
         if self._forward is None:
             self._forward = solve_forward_equilibrium(load_case(self.resources.canonical_case))
         if not self._forward.success:
@@ -306,11 +330,12 @@ class ScientificBackend:
             self._anchor = self._solver.solve_anchor()
         if not self._anchor.success:
             raise ValueError(f"kernel_unavailable:anchor:{self._anchor.errors}")
+        if self._anchor.state_id != domain.exact_anchor_id:
+            raise ValueError("kernel_unavailable:anchor_identity_mismatch")
         if self._bridge is None:
             self._bridge = compare_anchor_bridge(self._solver, self._anchor)
         if not self._bridge.success:
             raise ValueError(f"kernel_unavailable:bridge:{self._bridge.errors}")
-        self._domain = load_supported_domain(self.resources.domain_certificate)
         self._exact_engine = QualifiedResponseEngine(
             self._solver, self._anchor, self.resources.domain_certificate
         )
@@ -321,19 +346,17 @@ class ScientificBackend:
 
     @property
     def domain(self) -> SupportedCurrentDomain:
-        self._prepare()
-        assert self._domain is not None
-        return self._domain
+        return self._load_domain()
 
     def _check_identity(self, payload: Mapping[str, Any]) -> None:
-        self._prepare()
-        assert self._anchor is not None and self._domain is not None
-        if payload["domain_certificate_id"] != self._domain.certificate_id:
+        domain = self._load_domain()
+        if payload["domain_certificate_id"] != domain.certificate_id:
             raise ContractError(
                 "certificate_mismatch", "request domain certificate ID is not active"
             )
-        if payload["exact_anchor_id"] != self._anchor.state_id:
+        if payload["exact_anchor_id"] != domain.exact_anchor_id:
             raise ContractError("anchor_mismatch", "request exact anchor ID is not active")
+        self._prepare()
 
     def execute(self, operation: str, payload: Mapping[str, Any]) -> OperationOutcome:
         if operation == "forward":
@@ -418,8 +441,8 @@ class ScientificBackend:
             success=True,
             status=result.status,
             is_equilibrium=True,
-            geqdsk_export_allowed=True,
-            qualification_status="stage_2_5_qualified",
+            geqdsk_export_allowed=False,
+            qualification_status="numerically_validated_forward_only",
             provenance=provenance,
             data=data,
             warnings=tuple(result.warnings),
@@ -489,7 +512,9 @@ class ScientificBackend:
                 "psi_preview_hat": result.psi_preview_hat.tolist(),
             },
             "diagnostics": _jsonify(result.diagnostics),
-            "response_jacobian": None if jacobian is None else _jsonify(jacobian),
+            "response_jacobian": (
+                None if jacobian is None else _response_jacobian_data(jacobian)
+            ),
         }
 
         def writer(root: Path) -> None:

@@ -10,6 +10,7 @@ from typing import Any, Mapping
 from solver.kernel.artifacts import publish_artifacts
 from solver.kernel.contracts import (
     CONTRACT_VERSION,
+    CAPABILITIES_DATA,
     KERNEL_MODEL,
     KERNEL_VERSION,
     CONVENTIONS,
@@ -45,34 +46,7 @@ class KernelFacade:
             geqdsk_export_allowed=False,
             qualification_status="not_applicable",
             provenance={"contract_source": "solver.kernel.contracts"},
-            data={
-                "supported_contract_versions": [CONTRACT_VERSION],
-                "operations": {
-                    "capabilities": {"execution": "synchronous", "artifacts": False},
-                    "forward": {"execution": "synchronous_kernel_call", "artifacts": True},
-                    "preview": {
-                        "execution": "prepared_synchronous_kernel_call",
-                        "artifacts": True,
-                        "is_equilibrium": False,
-                    },
-                    "exact": {
-                        "execution": "synchronous_kernel_call_async_at_service_boundary",
-                        "artifacts": True,
-                    },
-                    "exact_geqdsk": {
-                        "execution": "synchronous_kernel_call_async_at_service_boundary",
-                        "artifacts": True,
-                        "artifact_output_required": True,
-                    },
-                },
-                "models": {
-                    "forward": "solovev_fixed_boundary_green_pf",
-                    "preview": "frozen_source_preview",
-                    "exact": "solovev_free_boundary_fixed_ip_paxis",
-                },
-                "scientific_kernel_count": 1,
-                "browser_scientific_implementation": False,
-            },
+            data=CAPABILITIES_DATA,
         )
 
     def capabilities(self, *, request_id: str = "capabilities") -> KernelResponse:
@@ -108,7 +82,7 @@ class KernelFacade:
                         "exact_geqdsk requires a fresh out-of-band artifact directory",
                     )
                 outcome = self._scientific_backend().execute(
-                    request.operation, request.payload
+                    request.operation, request.to_mapping()["payload"]
                 )
             elapsed = time.perf_counter() - started
             if not outcome.success:

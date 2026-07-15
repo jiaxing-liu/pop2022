@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "jsonschema>=4.22"]
 external-geqdsk = [
   "freeqdsk==0.5.2",
   "eqdsk==0.8.0",

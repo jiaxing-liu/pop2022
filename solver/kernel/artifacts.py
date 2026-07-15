@@ -14,12 +14,28 @@ from typing import Callable
 from solver.kernel.contracts import (
     CONTRACT_VERSION,
     KERNEL_VERSION,
+    OPERATIONS,
+    SHA256_RE,
     ArtifactDescriptor,
     loads_strict,
 )
 
 
 MANIFEST_NAME = "manifest.json"
+
+
+def _canonical_path(path: str | Path, *, must_exist: bool) -> Path:
+    requested = Path(path)
+    if any(part == ".." for part in requested.parts):
+        raise ValueError("artifact path traversal is forbidden")
+    absolute = requested if requested.is_absolute() else Path.cwd() / requested
+    try:
+        resolved = absolute.resolve(strict=must_exist)
+    except OSError as error:
+        raise ValueError("artifact path does not exist") from error
+    if absolute != resolved:
+        raise ValueError("artifact path must not contain symlinks")
+    return resolved
 
 
 def _sha256_file(path: Path) -> str:
@@ -109,10 +125,10 @@ def publish_artifacts(
     """Produce a fresh bundle, verify it, and atomically install it."""
 
     requested_output = Path(destination)
-    if requested_output.is_symlink():
-        raise ValueError("artifact destination symlink is forbidden")
-    output = requested_output.resolve()
-    parent = output.parent
+    if requested_output.name in {"", ".", ".."}:
+        raise ValueError("artifact destination name is invalid")
+    parent = _canonical_path(requested_output.parent, must_exist=True)
+    output = parent / requested_output.name
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"artifact destination already exists: {output}")
     if not parent.is_dir() or parent.is_symlink():
@@ -175,10 +191,7 @@ def verify_artifact_bundle(
     expected_operation: str | None = None,
     expected_manifest_sha256: str | None = None,
 ) -> tuple[ArtifactDescriptor, ...]:
-    requested_root = Path(directory)
-    if requested_root.is_symlink():
-        raise ValueError("artifact bundle symlink is forbidden")
-    root = requested_root.resolve()
+    root = _canonical_path(directory, must_exist=True)
     if not root.is_dir() or root.is_symlink():
         raise ValueError("artifact bundle must be a real directory")
     manifest_path = root / MANIFEST_NAME
@@ -199,13 +212,20 @@ def verify_artifact_bundle(
         raise ValueError("artifact manifest fields are invalid")
     if manifest["format_version"] != CONTRACT_VERSION or manifest["kernel_version"] != KERNEL_VERSION:
         raise ValueError("artifact manifest version mismatch")
+    if (
+        not isinstance(manifest["request_sha256"], str)
+        or not SHA256_RE.fullmatch(manifest["request_sha256"])
+        or not isinstance(manifest["operation"], str)
+        or manifest["operation"] not in set(OPERATIONS) - {"capabilities"}
+    ):
+        raise ValueError("artifact manifest identity is invalid")
     if expected_request_sha256 is not None and manifest["request_sha256"] != expected_request_sha256:
         raise ValueError("artifact manifest request identity mismatch")
     if expected_operation is not None and manifest["operation"] != expected_operation:
         raise ValueError("artifact manifest operation mismatch")
     raw_descriptors = manifest["artifacts"]
-    if not isinstance(raw_descriptors, list):
-        raise ValueError("artifact manifest descriptors must be an array")
+    if not isinstance(raw_descriptors, list) or not raw_descriptors:
+        raise ValueError("artifact manifest descriptors must be a nonempty array")
     descriptors: list[ArtifactDescriptor] = []
     for index, value in enumerate(raw_descriptors):
         if not isinstance(value, dict) or set(value) != {

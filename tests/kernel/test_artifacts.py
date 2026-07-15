@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 
 import pytest
 
@@ -111,3 +112,36 @@ def test_bundle_root_symlink_is_rejected(tmp_path) -> None:
     alias.symlink_to(destination, target_is_directory=True)
     with pytest.raises(ValueError, match="symlink"):
         verify_artifact_bundle(alias)
+
+
+def test_destination_symlink_parent_and_empty_manifest_are_rejected(tmp_path) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(real, target_is_directory=True)
+
+    def producer(root: Path) -> None:
+        (root / "value.txt").write_text("complete", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="symlink"):
+        publish_artifacts(
+            alias / "bundle",
+            request_sha256="6" * 64,
+            operation="exact",
+            producer=producer,
+        )
+    assert not (real / "bundle").exists()
+
+    destination = tmp_path / "manifest-bundle"
+    publish_artifacts(
+        destination,
+        request_sha256="7" * 64,
+        operation="exact",
+        producer=producer,
+    )
+    manifest_path = destination / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["artifacts"] = []
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="nonempty"):
+        verify_artifact_bundle(destination)

@@ -264,9 +264,9 @@
   "status": "success_with_warnings",
   "success": true,
   "truth": {
-    "geqdsk_export_allowed": true,
+    "geqdsk_export_allowed": false,
     "is_equilibrium": true,
-    "qualification_status": "stage_2_5_qualified"
+    "qualification_status": "numerically_validated_forward_only"
   },
   "warnings": [
     "condition number 1.04806e+09 exceeds warning threshold"

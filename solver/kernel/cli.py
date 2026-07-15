@@ -13,6 +13,20 @@ from solver.kernel.facade import KernelFacade
 from solver.kernel.schema import write_contract_artifacts
 
 
+REQUEST_ERROR_STATUSES = frozenset(
+    {
+        "invalid_request",
+        "invalid_input",
+        "unsupported_contract_version",
+        "unsupported_operation",
+        "artifact_output_required",
+        "artifact_not_supported",
+        "certificate_mismatch",
+        "anchor_mismatch",
+    }
+)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -23,7 +37,13 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     execute = subparsers.add_parser("execute", help="execute one strict request")
     execute.add_argument("--request", required=True, type=Path)
-    execute.add_argument("--output", type=Path)
+    execute.add_argument(
+        "--artifacts",
+        "--output",
+        dest="artifacts",
+        type=Path,
+        help="fresh out-of-band artifact directory (--output is a compatibility alias)",
+    )
     capability = subparsers.add_parser("capabilities", help="print Kernel capabilities")
     capability.add_argument("--request-id", default="capabilities")
     contracts = subparsers.add_parser("contracts", help="generate/check contract files")
@@ -43,6 +63,12 @@ def _print(response, *, error: bool = False) -> None:
         ),
         file=sys.stderr if error else sys.stdout,
     )
+
+
+def response_exit_code(response) -> int:
+    if response.success:
+        return 0
+    return 2 if response.status in REQUEST_ERROR_STATUSES else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -73,9 +99,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         _print(response, error=True)
         return 2
-    response = facade.execute(document, artifact_directory=arguments.output)
+    response = facade.execute(document, artifact_directory=arguments.artifacts)
     _print(response, error=not response.success)
-    return 0 if response.success else 2
+    return response_exit_code(response)
 
 
 if __name__ == "__main__":
