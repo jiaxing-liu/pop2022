@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-FB-005",
+    "title": "Nonlinear supported-domain and exact GEQDSK qualification",
+    "kind": "free_boundary",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "aba6566156937209d0bafdfd23450bfe1b67e6a2",
+    "goal": "Freeze a truthful local prescribed-PF-current domain for the accepted exact free-boundary model, independently qualify it, and permit changed-current GEQDSK only through a state-bound physical and third-party certificate.",
+    "context": [
+      "M5 accepted the exact fixed-Ip/fixed-paxis model, exact anchor and experimental small paths but deliberately left the public current domain empty and exact GEQDSK forbidden.",
+      "Stage 2.5 froze COCOS 3, SI/profile/Q/GEQDSK writer semantics and two third-party readers for the forward baseline.",
+      "M7 browser/product contracts remain blocked until this scientific qualification is accepted."
+    ],
+    "scope_in": [
+      "Current-domain certificate and membership, canonical axis/coupled/refined/return paths, mesh/box/parameter/case/failure scans, maintained external-solver comparison, exact-state SI/profile/CURRENT/Q/COCOS/PSIRZ/third-party GEQDSK, frozen evidence and detached review."
+    ],
+    "scope_out": [
+      "Browser schemas/portable core/UI/design/deployment, arbitrary profiles, walls/limiter contact, circuits/time evolution, or a current range larger than the qualified certificate."
+    ],
+    "constraints": [
+      "M5 state/numerical contracts, COCOS 3, psi=Phi_p/(2*pi), no extra 2*pi, signed current, source signs and (NZ,NR) order cannot be weakened or silently changed.",
+      "Unsupported currents and failed topology/numerics are rejected without clipping or stale arrays.",
+      "Changed-current GEQDSK must use the actual exact state and matching certificate; substituting the analytic forward result is forbidden.",
+      "The canonical Stage-2.5 gfile and original POP sources remain byte-frozen."
+    ],
+    "done_when": [
+      "The machine-supported domain, complete path/mesh/box/case/mutation matrix and maintained external comparison pass predeclared gates with zero unexplained sign/2pi/topology conflict.",
+      "Exact-state GEQDSK passes SI/profile/CURRENT/Q/COCOS/PSIRZ/internal/two-reader/write-back validation and binds all state/domain/config hashes.",
+      "Full tests, raw checksums, frozen gfile and detached adversarial review pass with no open Critical/Major finding."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "The accepted M5 fixed signed-Ip/fixed-axis-pressure constant-Solov'ev closure is the only exact model qualified here.",
+      "The initial candidate domain is the radius-0.02 ellipsoid in accepted M4 per-group-radius coordinates and may only shrink after failures.",
+      "A maintained solver may use a different representation, but comparisons must preserve the same physical signs, profiles, coils and boundary problem."
+    ],
+    "normalization": [
+      "R=Rref*Rhat, Z=Rref*Zhat, psi=Rref^2*Bref*psihat, F=Rref*Bref*Fhat and Ihat=mu0*I/(Bref*Rref).",
+      "GEQDSK psi remains Wb/rad and internal/grid/file order remains (Z,R) with R fastest in the file."
+    ],
+    "sign_conventions": [
+      "COCOS 3: BR=-psi_Z/R, BZ=psi_R/R, q sign=sign((SIBRY-SIMAG)*F), no extra 2*pi.",
+      "-p'=a, -F*F'=b, Jphi=-aR-b/R; canonical CURRENT is negative while F, BCENTR and Q are positive."
+    ],
+    "independent_validation": [
+      "Nonlinear endpoints are cross-checked by mesh/box/order/step/path/hysteresis/case scans plus independent current and Green truths.",
+      "A pinned maintained Grad-Shafranov solver independently checks common fields/topology/current without copying its implementation.",
+      "Exact GEQDSK receives independent q/current routes plus project reader, FreeQDSK, eqdsk and third-party writer round-trip checks."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Critical-risk specification, immutable review, repair and acceptance gates."
+      },
+      {
+        "name": "FreeGS",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Maintained independent Grad-Shafranov comparison required by M6."
+      },
+      {
+        "name": "FreeQDSK 0.5.2 and eqdsk 0.8.0",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Already pinned independent GEQDSK readers/writers for exact-state compatibility."
+      },
+      {
+        "name": "Jupyter/UI/Figma/Opendesign/imagegen",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "M6 is deterministic scientific qualification with no exploratory notebook or product-design artifact."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-FB-005/task-spec.md",
+    "implementation": "workflow/tasks/OFL-FB-005/implementation-report.md",
+    "review": "workflow/tasks/OFL-FB-005/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-FB-005/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-FB-005/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
