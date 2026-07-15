@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-FB-006",
+    "title": "Qualified PF-current response product contract and workload gate",
+    "kind": "free_boundary",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "m6-local-domain-geqdsk-accepted",
+    "goal": "Expose truthful exact and preview response contracts, independently validate local response, and measure workload before a browser deployment decision.",
+    "scope_in": ["strict contract", "M6-domain exact continuation", "h/h2 exact response", "preview/exact model-form comparison", "benchmark evidence"],
+    "scope_out": ["browser core", "UI", "deployment", "expanded physics/current domain"]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-FB-006/task-spec.md",
+    "implementation": "workflow/tasks/OFL-FB-006/implementation-report.md",
+    "review": "workflow/tasks/OFL-FB-006/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-FB-006/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-FB-006/acceptance.md"
+  },
+  "capabilities": {
+    "considered": [
+      {"name": "openfusionlab-delivery", "kind": "workflow", "decision": "used", "reason": "critical physical/product boundary"},
+      {"name": "Figma/Opendesign", "kind": "design", "decision": "deferred", "reason": "explicitly out of scope before workload decision"}
+    ]
+  },
+  "implementation": {"commit": "", "tests": []},
+  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "fix": {"commit": "", "regression_tests": []},
+  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+}
