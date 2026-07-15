@@ -81,6 +81,30 @@ cycle from a rejected full map.  Cold M5 anchor reproduction remains unchanged;
 a mesh warm start is deliberately assigned its own content ID because the
 floating-point state is different.
 
+## Corrected local-domain result
+
+After the bicubic transfer correction, the canonical M6 report at
+`reference/expected_outputs/free_boundary_m6_qualification.json` is `passed`.
+It records all 18 endpoint paths, all five worst-path checks, stable failure
+mutations, the high-elongation case, 97/129/161/193 grid evidence, both nested
+boxes and both parameter scans.  Required field/span comparisons are:
+
+| Scan | field/span |
+|---|---:|
+| 97 by 99 coarse diagnostic | `1.7197602626196128e-3` |
+| 161 by 163 | `5.644362896315806e-4` |
+| 193 by 196 | `9.838318784995044e-4` |
+| nested 145 by 147 box | `2.3084364183567022e-5` |
+| nested 161 by 163 box | `3.3238066025766644e-5` |
+
+The 257 by 261 stress configuration remains explicitly
+`diagnostic_out_of_scope` and `nonlinear_not_converged`; no certificate, gfile,
+browser golden or UI option claims that resolution.  The successful local-only
+certificate is
+`reference/expected_outputs/supported_current_domain.json`, with
+`exact_geqdsk_qualified=false` and `production_ready=false` pending the final
+export review gate.
+
 Focused regression command:
 
 ```text
