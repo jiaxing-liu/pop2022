@@ -5,7 +5,7 @@
     "title": "Single Python kernel and local container deployment architecture",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "f99c744",
     "goal": "Freeze one independently callable Python scientific Kernel and a portable local-container service behind Cloudflare Pages and an outbound Tunnel, then replace the obsolete browser-scientific-kernel plan.",
@@ -121,7 +121,7 @@
       {
         "id": "OFL-ARCH-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Hard deadline and cancellation cannot interrupt a stuck in-process scientific call.",
         "evidence": "Only cooperative stage-boundary cancellation is specified despite a 15-minute deadline for the sole worker.",
         "required_action": "Supervise exact jobs in disposable child processes with terminate/kill, lease, state and no-publication semantics."
@@ -129,7 +129,7 @@
       {
         "id": "OFL-ARCH-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The single private Docker network is ambiguous with cloudflared outbound egress.",
         "evidence": "One network cannot simultaneously be Docker-internal and provide cloudflared internet connectivity as diagrammed.",
         "required_action": "Define explicit edge/backend memberships, worker isolation and no published ports."
@@ -137,7 +137,7 @@
       {
         "id": "OFL-ARCH-001-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Admission and reconnect retry semantics can duplicate expensive exact jobs.",
         "evidence": "No idempotency-key conflict rule or numeric queue, active-job and attempt limits are frozen.",
         "required_action": "Freeze canonical request/idempotency behavior and initial numeric admission/retry limits."
@@ -145,7 +145,7 @@
       {
         "id": "OFL-ARCH-001-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Cross-origin session, CORS and CSRF policy is not implementation-exact.",
         "evidence": "Cookie host/path, credentialed CORS, null/wildcard rejection and CSRF binding are absent.",
         "required_action": "Specify exact host-only cookie, accepted origins, credential/preflight, CSRF and proxy-header rules."
@@ -153,7 +153,7 @@
       {
         "id": "OFL-ARCH-001-F005",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Container least-privilege, mount and secret boundaries are missing.",
         "evidence": "No non-root, read-only-root, capability-drop, no-new-privileges or per-service mount contract exists.",
         "required_action": "Freeze least-privilege defaults and explicit per-service exceptions and access."
@@ -161,7 +161,7 @@
       {
         "id": "OFL-ARCH-001-F006",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Secret-literal mutation outside .env.example incorrectly passes the checker.",
         "evidence": "A sentinel password assignment appended to local architecture text returned success=true.",
         "required_action": "Scan all supplied plan/architecture documents and regress the exact mutation."
@@ -169,8 +169,24 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "497b8419e460df9b1d58df3dc77e13069a48e757",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/workflow/test_single_kernel_architecture.py tests/workflow/test_workflow_gate.py -q",
+        "outcome": "passed",
+        "evidence": "16 passed in 0.78 s in the detached fix tree; each F001-F006 contract has a removal or injection mutation."
+      },
+      {
+        "command": "detached focused F001-F006 replay",
+        "outcome": "passed",
+        "evidence": "All hard-process, network, idempotency/bounds, auth, least-privilege and secret-scan assertions passed; sentinel secret was rejected."
+      },
+      {
+        "command": "git diff 6ff1972..497b841 --check",
+        "outcome": "passed",
+        "evidence": "No whitespace errors in the repair diff."
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
