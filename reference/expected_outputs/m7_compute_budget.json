@@ -4,6 +4,23 @@
     "nonlinear_iterations": 1,
     "state_id": "f247ca9af13415531242a5c4a43dd6f4a41118ebf7e6a6173e5aefebd56f03d2"
   },
+  "exact_geqdsk": {
+    "build_status": "qualified_exact",
+    "external_compatibility_status": "requires_M6_two_reader_certificate",
+    "gfile_sha256": "170b07e529b049914503b80b3b85fe3053653346dcf8ae7ae03b285b3ca52297",
+    "production_ready": true,
+    "q_validation_status": "success_with_warnings",
+    "state_id": "f247ca9af13415531242a5c4a43dd6f4a41118ebf7e6a6173e5aefebd56f03d2",
+    "write_status": "qualified_exact"
+  },
+  "exact_preview": {
+    "anchor_id": "69b26fe01531d4d323c49ba8e15e1fafa4aa25a678e8aebee6ab40cca0b27dd1",
+    "anchor_kind": "free_boundary_exact_anchor",
+    "domain_certificate_id": "de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e",
+    "exact_state_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
+    "geqdsk_export_allowed": false,
+    "is_equilibrium": false
+  },
   "format_version": "1.0.0",
   "inputs": {
     "case": "/home/cloud/software/openfusionlab/equilibrium/pop2022/reference/inputs/symmetric_baseline.json",
@@ -15,62 +32,95 @@
       "group_index": 3,
       "normalized_current_norm": 0.020000001062644254
     },
+    "exact_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
     "grid": {
       "NR": 129,
       "NZ": 131
     }
   },
   "interpretation": {
-    "deployment_decision_required_before_m8": true,
+    "browser_scientific_kernel_rewrite": false,
+    "delivery_topology": "cloudflare_static_site_and_tunnel_to_campus_host",
+    "deployment_decision_required_before_m8": false,
     "exact_interaction": "anchor and nonlinear endpoint continuation are scientific truth work, not suitable for unmeasured synchronous UI dragging",
+    "owner_decision": "single_python_kernel_on_local_containerized_server",
     "preview_interaction": "preparation can be amortized; evaluate is the relevant per-change cost"
   },
   "measurements": [
     {
       "name": "analytic_forward_symmetric_baseline",
-      "peak_rss_after_bytes": 255606784,
-      "peak_rss_before_bytes": 155136000,
-      "peak_rss_increment_bytes": 100470784,
-      "wall_time_s": 12.467347248923033
-    },
-    {
-      "name": "frozen_source_preview_prepare",
-      "peak_rss_after_bytes": 255606784,
-      "peak_rss_before_bytes": 255606784,
-      "peak_rss_increment_bytes": 0,
-      "wall_time_s": 0.0911393710412085
-    },
-    {
-      "name": "frozen_source_preview_zero_delta",
-      "peak_rss_after_bytes": 255606784,
-      "peak_rss_before_bytes": 255606784,
-      "peak_rss_increment_bytes": 0,
-      "wall_time_s": 0.0712786439107731
+      "peak_rss_after_bytes": 257044480,
+      "peak_rss_before_bytes": 156082176,
+      "peak_rss_increment_bytes": 100962304,
+      "wall_time_s": 12.516543459962122
     },
     {
       "name": "exact_current_invariant",
-      "peak_rss_after_bytes": 255606784,
-      "peak_rss_before_bytes": 255606784,
+      "peak_rss_after_bytes": 257044480,
+      "peak_rss_before_bytes": 257044480,
       "peak_rss_increment_bytes": 0,
-      "wall_time_s": 4.311770419939421
+      "wall_time_s": 4.421299039036967
     },
     {
       "name": "exact_free_boundary_anchor",
-      "peak_rss_after_bytes": 360304640,
-      "peak_rss_before_bytes": 360304640,
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
       "peak_rss_increment_bytes": 0,
-      "wall_time_s": 8.052515363087878
+      "wall_time_s": 8.629969842964783
+    },
+    {
+      "name": "exact_state_preview_anchor_build",
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
+      "peak_rss_increment_bytes": 0,
+      "wall_time_s": 0.003709714044816792
+    },
+    {
+      "name": "exact_state_frozen_source_preview_prepare",
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
+      "peak_rss_increment_bytes": 0,
+      "wall_time_s": 0.14381736691575497
+    },
+    {
+      "name": "exact_state_frozen_source_preview_zero_delta",
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
+      "peak_rss_increment_bytes": 0,
+      "wall_time_s": 0.09700851701200008
     },
     {
       "name": "exact_free_boundary_endpoint_continuation",
-      "peak_rss_after_bytes": 360304640,
-      "peak_rss_before_bytes": 360304640,
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
       "peak_rss_increment_bytes": 0,
-      "wall_time_s": 106.50517633091658
+      "wall_time_s": 110.40820360102225
+    },
+    {
+      "name": "exact_endpoint_geqdsk_build",
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
+      "peak_rss_increment_bytes": 0,
+      "wall_time_s": 5.714346460998058
+    },
+    {
+      "name": "exact_endpoint_geqdsk_write",
+      "peak_rss_after_bytes": 362242048,
+      "peak_rss_before_bytes": 362242048,
+      "peak_rss_increment_bytes": 0,
+      "wall_time_s": 0.03134337498340756
     }
   ],
   "model": "solovev_free_boundary_fixed_ip_paxis",
   "platform": {
+    "dependencies": {
+      "eqdsk": "0.8.0",
+      "freeqdsk": "0.5.2",
+      "matplotlib": "3.11.0",
+      "numpy": "2.5.1",
+      "scipy": "1.18.0",
+      "sympy": "1.14.0"
+    },
     "pid": 2,
     "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
     "processor": "",
