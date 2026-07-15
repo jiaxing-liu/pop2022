@@ -716,7 +716,7 @@ class Database:
         with self.immediate() as connection:
             cursor = connection.execute(
                 "UPDATE jobs SET child_pid=?,child_start_ticks=?,updated_at=? "
-                "WHERE id=? AND lease_owner=? AND state='running' "
+                "WHERE id=? AND lease_owner=? AND state IN ('running','cancel_requested') "
                 "AND child_pid IS NULL AND child_start_ticks IS NULL",
                 (pid, start_ticks, now, job_id, worker_id),
             )

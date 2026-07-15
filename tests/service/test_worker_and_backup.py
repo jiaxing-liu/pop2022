@@ -181,6 +181,49 @@ def test_hard_timeout_and_authenticated_cancel_reap_child(settings):
     assert database2.get_job(job2["id"])["state"] == "cancelled"
 
 
+def test_cancel_between_claim_and_child_registration_is_reaped(settings):
+    database, job = submit(settings, "cancel-registration-key")
+    database.heartbeat("race-worker", "1.0.0", "1.0.0", None)
+    claimed = database.claim_job("race-worker")
+    assert claimed is not None
+    database.request_cancel(job["id"], owner_id=job["owner_id"])
+    process = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+        close_fds=True,
+    )
+    try:
+        identity = Worker._process_identity(process.pid)
+        assert identity is not None
+        database.record_child_process(
+            job["id"],
+            "race-worker",
+            pid=process.pid,
+            start_ticks=identity[1],
+        )
+        recorded = database.get_job(job["id"])
+        assert recorded["state"] == "cancel_requested"
+        assert recorded["child_pid"] == process.pid
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+    database.clear_child_process(
+        job["id"], pid=process.pid, start_ticks=identity[1]
+    )
+    database.finish_failure(
+        job["id"],
+        "race-worker",
+        target="cancelled",
+        error_code="cancelled",
+        error_message="cancelled during child registration",
+    )
+    assert database.get_job(job["id"])["state"] == "cancelled"
+
+
 def test_graceful_worker_shutdown_requeues_without_publication(settings):
     database, job = submit(settings, "shutdown-key-123456")
     worker = Worker(
