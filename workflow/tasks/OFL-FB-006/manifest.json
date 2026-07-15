@@ -5,7 +5,7 @@
     "title": "Qualified PF-current response product contract and workload gate",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "m6-local-domain-geqdsk-accepted",
     "goal": "Expose truthful exact and preview response contracts, independently validate local response, and measure workload before a browser deployment decision.",
@@ -70,7 +70,26 @@
       {"name": "Figma/Opendesign", "kind": "tool", "decision": "skipped", "reason": "explicitly out of scope before workload decision"}
     ]
   },
-  "implementation": {"commit": "", "tests": []},
+  "implementation": {
+    "commit": "f6f6d4a4e2e294ac3f0a1f101ce438b324a84547",
+    "tests": [
+      {
+        "command": "python -m pytest tests/free_boundary/test_qualified_response.py tests/free_boundary/test_m7_exact_response_artifacts.py tests/response/test_exact_preview_anchor.py tests/workflow/test_m7_compute_budget.py -q",
+        "outcome": "passed",
+        "evidence": "7 passed in 42.87 s"
+      },
+      {
+        "command": "python -m pytest tests/free_boundary tests/response tests/workflow -q",
+        "outcome": "passed",
+        "evidence": "109 passed, 1 documented FreeGS environment skip in 485.55 s"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256",
+        "outcome": "passed",
+        "evidence": "exit status 0; original source set unchanged"
+      }
+    ]
+  },
   "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}

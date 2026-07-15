@@ -22,6 +22,11 @@ The endpoint is the certified `PF4_pair` negative radius-0.02 perturbation.
 | exact free-boundary anchor | 8.05 s | process peak 344 MiB | not slider-synchronous work |
 | one exact nonzero endpoint continuation | 106.51 s | process peak 344 MiB | asynchronous scientific job only |
 
+The subsequently frozen four-endpoint `h`/`h/2` local-response runs took
+1181.80 s for `PF1_pair`, 1004.96 s for `PF2_pair`, and 976.67 s for
+`PF4_pair`.  These are qualification/offline derivative products, not the cost
+of one ordinary exact solve.
+
 The endpoint took eight accepted continuation substeps.  The benchmark does not
 include the separately validated third-party reader/writer work; a full exact
 GEQDSK production replay therefore has additional time after the nonlinear
@@ -52,13 +57,19 @@ real-time exact slider updates.  Pure static/no-server is appropriate only for a
 preview-only educational mode, which cannot claim re-equilibrated LCFS or exact
 GEQDSK.
 
-## Required owner decision
+## Owner deployment decision
 
-Before M8 starts, the owner must choose one of:
+On 2026-07-16 the owner selected a single-kernel, server-compute architecture:
 
-- hybrid (recommended);
-- server-side exact only plus static presentation; or
-- preview-only static first release, explicitly without exact response/export.
+- the Python scientific kernel remains the only implementation of preview,
+  exact equilibrium and GEQDSK physics;
+- Cloudflare provides Pages, DNS/HTTPS and an outbound Tunnel;
+- the current campus desktop runs a containerized API, one-concurrent-job exact
+  worker and local persistent metadata/artifact storage;
+- the browser is a thin visualization/API client and does not reimplement the
+  scientific kernel in TypeScript or WebAssembly for the first release.
 
-This decision changes deployment and UX sequencing, but not the frozen physics
-or transport-neutral M7 response contract.
+This satisfies the pre-browser workload gate.  The successor architecture task
+must update the old portable-core milestones before web product code begins;
+the decision does not change frozen physics or the transport-neutral M7
+response contract.
