@@ -104,6 +104,7 @@ def _path_summary(result) -> dict:
         state = result.final_state
         document["final_state"] = {
             "state_id": state.state_id,
+            "exact_anchor_id": state.exact_anchor_id,
             "parent_state_id": state.parent_state_id,
             "currents_hat": state.currents_hat.tolist(),
             "axis_hat": [state.topology.axis.R_hat, state.topology.axis.Z_hat],
@@ -133,7 +134,13 @@ def run() -> dict:
         load_case(ROOT / "reference/inputs/symmetric_baseline.json")
     )
     invariant = compute_anchor_current(forward)
-    solver = FreeBoundarySolver(forward, invariant)
+    solver = FreeBoundarySolver(
+        forward,
+        invariant,
+        axis_pressure_target_hat=0.00012338151786210893,
+        boundary_pressure_hat=0.0,
+        boundary_f_hat=1.0,
+    )
     anchor = solver.solve_anchor()
     if not anchor.success:
         raise RuntimeError("exact anchor failed: " + ";".join(anchor.errors))
@@ -159,6 +166,7 @@ def run() -> dict:
         anchor,
         combined_currents,
         initial_path_step=REFINED_PATH_STEP,
+        maximum_path_step=REFINED_PATH_STEP,
     )
     if not all(item.success for item in (positive, negative, combined, refined)):
         raise RuntimeError("one or more qualification paths failed")
@@ -168,6 +176,7 @@ def run() -> dict:
         anchor.currents_hat,
         starting_state=positive.final_state,
         initial_path_step=REFINED_PATH_STEP,
+        maximum_path_step=REFINED_PATH_STEP,
     )
     if not recovered.success:
         raise RuntimeError("up/down recovery path failed")
@@ -192,8 +201,13 @@ def run() -> dict:
         "perturbation_fraction_of_m4_per_group_radius": PERTURBATION_FRACTION,
         "per_group_m4_preview_radii_hat": radii.tolist(),
         "comparison_thresholds": COMPARISON_THRESHOLDS,
+        "path_step_caps": {
+            "coarse": solver.settings.maximum_path_step,
+            "refined": REFINED_PATH_STEP,
+        },
         "anchor": {
             "state_id": anchor.state_id,
+            "exact_anchor_id": anchor.exact_anchor_id,
             "forward_anchor_id": anchor.forward_anchor_id,
             "currents_hat": anchor.currents_hat.tolist(),
             "invariant_hat": invariant.resolved_value_hat,

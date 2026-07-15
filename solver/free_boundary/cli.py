@@ -53,6 +53,29 @@ def _settings(value) -> FreeBoundarySettings:
     return FreeBoundarySettings(**value)
 
 
+def _profile(value) -> dict[str, float]:
+    required = {
+        "axis_pressure_target_hat",
+        "boundary_pressure_hat",
+        "boundary_f_hat",
+    }
+    if not isinstance(value, dict) or set(value) != required:
+        raise ValueError(
+            "invalid_input:profile_requires_exact_keys:" + ",".join(sorted(required))
+        )
+    try:
+        result = {name: float(value[name]) for name in required}
+    except (TypeError, ValueError) as error:
+        raise ValueError("invalid_input:profile_values_must_be_numeric") from error
+    if not all(np.isfinite(item) for item in result.values()):
+        raise ValueError("invalid_input:profile_values_must_be_finite")
+    if result["axis_pressure_target_hat"] <= result["boundary_pressure_hat"]:
+        raise ValueError("profile_invalid:axis_pressure_must_exceed_boundary")
+    if result["boundary_f_hat"] <= 0.0:
+        raise ValueError("profile_invalid:boundary_f_branch")
+    return result
+
+
 def _current_request(document: dict, solver: FreeBoundarySolver) -> np.ndarray | None:
     absolute = document.get("currents_hat")
     delta = document.get("delta_currents_hat")
@@ -92,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         solver = FreeBoundarySolver(
             forward,
             invariant,
+            **_profile(document.get("profile")),
             settings=_settings(document.get("settings")),
         )
         anchor = solver.solve_anchor()

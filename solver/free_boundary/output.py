@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -24,6 +27,32 @@ from solver.reference.contour_geometry import without_duplicate_endpoint
 
 
 OUTPUT_MARKER = ".openfusionlab-free-boundary-output.json"
+
+
+def _solver_version() -> str:
+    try:
+        return version("openfusionlab-equilibrium")
+    except PackageNotFoundError:
+        return "0.1.0+source"
+
+
+def _git_commit() -> str:
+    root = Path(__file__).resolve().parents[2]
+    completed = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    return completed.stdout.strip() if completed.returncode == 0 else "unknown"
+
+
+def _canonical_document_hash(value: Mapping[str, Any]) -> str:
+    encoded = json.dumps(
+        dict(value), sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _conventions() -> dict[str, Any]:
@@ -73,6 +102,7 @@ def _state_mapping(state: FreeBoundaryState) -> dict[str, Any]:
         "state_id": state.state_id,
         "anchor_kind": state.anchor_kind,
         "forward_anchor_id": state.forward_anchor_id,
+        "exact_anchor_id": state.exact_anchor_id,
         "parent_state_id": state.parent_state_id,
         "case_id": state.case_id,
         "current_groups": [
@@ -145,6 +175,10 @@ def _state_mapping(state: FreeBoundaryState) -> dict[str, Any]:
             "boundary_cache_relative_error": diagnostics.boundary_cache_relative_error,
             "current_absolute_error_hat": diagnostics.current_absolute_error_hat,
             "current_relative_error": diagnostics.current_relative_error,
+            "pde_source_current_hat": diagnostics.pde_source_current_hat,
+            "cut_cell_current_hat": diagnostics.cut_cell_current_hat,
+            "boundary_moment_current_hat": diagnostics.boundary_moment_current_hat,
+            "boundary_moment_current_relative_error": diagnostics.boundary_moment_current_relative_error,
             "pressure_absolute_error_hat": diagnostics.pressure_absolute_error_hat,
             "pressure_relative_error": diagnostics.pressure_relative_error,
             "lcfs_maximum_flux_error_hat": diagnostics.lcfs_maximum_flux_error_hat,
@@ -227,6 +261,7 @@ def result_mapping(
     result: FreeBoundaryState | FreeBoundaryFailure | ContinuationResult,
     *,
     generated_at: str,
+    invariant: AnchorCurrentInvariant | None = None,
     bridge: BridgeDiagnostics | None = None,
 ) -> dict[str, Any]:
     if isinstance(result, ContinuationResult):
@@ -259,7 +294,7 @@ def result_mapping(
         status = result.status
         warnings = result.warnings
         errors = result.errors
-        anchor_id = result.state_id if result.anchor_kind == "free_boundary_anchor" else None
+        anchor_id = result.exact_anchor_id
     else:
         state = None
         failure = result
@@ -270,8 +305,24 @@ def result_mapping(
         warnings = result.warnings
         errors = result.errors
         anchor_id = result.last_accepted_state_id
+    if success:
+        if state is None or invariant is None or bridge is None:
+            raise ValueError(
+                "successful M5 output requires invariant and bridge evidence"
+            )
+        if not invariant.success or not bridge.success:
+            raise ValueError("successful M5 output evidence must pass")
+        if (
+            bridge.forward_anchor_id != state.forward_anchor_id
+            or bridge.free_boundary_anchor_id != anchor_id
+            or state.exact_anchor_id != anchor_id
+            or invariant.resolved_value_hat != state.plasma_current_target_hat
+        ):
+            raise ValueError("successful M5 output evidence identity mismatch")
     document: dict[str, Any] = {
         "format_version": "1.0.0",
+        "solver_version": _solver_version(),
+        "git_commit": _git_commit(),
         "generated_at_utc": generated_at,
         "model": "solovev_free_boundary_fixed_ip_paxis",
         "is_equilibrium": bool(success),
@@ -297,7 +348,9 @@ def result_mapping(
         "failure": None
         if failure is None
         else {
-            "attempted_currents_hat": failure.attempted_currents_hat.tolist(),
+            "attempted_currents_hat": [
+                _finite(value) for value in failure.attempted_currents_hat
+            ],
             "path_progress": failure.path_progress,
             "last_accepted_state_id": failure.last_accepted_state_id,
             "attempted_iterations": failure.attempted_iterations,
@@ -402,7 +455,23 @@ def write_free_boundary_outputs(
         result if isinstance(result, FreeBoundaryState) else None
     )
     try:
-        mapping = result_mapping(result, generated_at=generated_at, bridge=bridge)
+        mapping = result_mapping(
+            result,
+            generated_at=generated_at,
+            invariant=invariant,
+            bridge=bridge,
+        )
+        mapping["provenance"] = {
+            "request_canonical_sha256": (
+                None
+                if request_document is None
+                else _canonical_document_hash(request_document)
+            ),
+            "forward_anchor_id": (
+                None if state is None else state.forward_anchor_id
+            ),
+            "exact_anchor_id": None if state is None else state.exact_anchor_id,
+        }
         _write_json(temporary / "result.json", mapping)
         if request_document is not None:
             _write_json(temporary / "request.json", dict(request_document))
@@ -414,6 +483,7 @@ def write_free_boundary_outputs(
             temporary / OUTPUT_MARKER,
             {
                 "model": "solovev_free_boundary_fixed_ip_paxis",
+                "solver_version": mapping["solver_version"],
                 "success": bool(mapping["success"]),
                 "generated_at_utc": generated_at,
             },
@@ -505,6 +575,8 @@ def write_free_boundary_error(
     try:
         document = {
             "format_version": "1.0.0",
+            "solver_version": _solver_version(),
+            "git_commit": _git_commit(),
             "generated_at_utc": generated_at,
             "model": "solovev_free_boundary_fixed_ip_paxis",
             "is_equilibrium": False,
@@ -524,6 +596,15 @@ def write_free_boundary_error(
             "state": None,
             "failure": None,
             "artifacts": {},
+            "provenance": {
+                "request_canonical_sha256": (
+                    None
+                    if request_document is None
+                    else _canonical_document_hash(request_document)
+                ),
+                "forward_anchor_id": None,
+                "exact_anchor_id": None,
+            },
         }
         _write_json(temporary / "result.json", document)
         if request_document is not None:
@@ -532,6 +613,7 @@ def write_free_boundary_error(
             temporary / OUTPUT_MARKER,
             {
                 "model": "solovev_free_boundary_fixed_ip_paxis",
+                "solver_version": document["solver_version"],
                 "success": False,
                 "generated_at_utc": generated_at,
             },
@@ -549,10 +631,20 @@ def load_free_boundary_bundle(path: str | Path) -> tuple[dict[str, Any], dict[st
     document = json.loads((directory / "result.json").read_text(encoding="utf-8"))
     if marker.get("model") != document.get("model") or document.get("model") != "solovev_free_boundary_fixed_ip_paxis":
         raise ValueError("free-boundary output model/marker mismatch")
+    if marker.get("success") is not document.get("success"):
+        raise ValueError("free-boundary output success/marker mismatch")
+    if marker.get("solver_version") != document.get("solver_version"):
+        raise ValueError("free-boundary output version/marker mismatch")
     arrays: dict[str, np.ndarray] = {}
     grid_path = directory / "equilibrium_grid.npz"
     if document.get("success"):
-        if not grid_path.is_file() or document.get("state") is None:
+        if (
+            not grid_path.is_file()
+            or document.get("state") is None
+            or document.get("bridge") is None
+            or document.get("provenance", {}).get("exact_anchor_id")
+            != document.get("anchor_id")
+        ):
             raise ValueError("successful free-boundary bundle is incomplete")
         with np.load(grid_path, allow_pickle=False) as values:
             arrays = {name: np.array(values[name], copy=True) for name in values.files}

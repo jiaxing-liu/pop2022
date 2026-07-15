@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-
 import numpy as np
 from numpy.typing import ArrayLike
 
@@ -11,6 +9,7 @@ from solver.free_boundary.elliptic import DeltaStarOperator
 from solver.free_boundary.green_boundary import BoundaryGreenCache
 from solver.free_boundary.model import (
     FORMAT_VERSION,
+    FAILURE_STATUSES,
     MODEL_ID,
     AnchorCurrentInvariant,
     BridgeDiagnostics,
@@ -19,9 +18,14 @@ from solver.free_boundary.model import (
     FreeBoundarySettings,
     FreeBoundaryState,
     NonlinearIteration,
+    free_boundary_state_id,
     readonly,
 )
-from solver.free_boundary.source_quadrature import build_cut_cell_quadrature
+from solver.free_boundary.source_quadrature import (
+    boundary_moment_current,
+    build_cut_cell_quadrature,
+    conservative_nodal_source,
+)
 from solver.free_boundary.topology import find_equilibrium_topology
 from solver.reference.coil_response import unit_response_matrix
 from solver.reference.contour_geometry import compare_curves
@@ -33,30 +37,42 @@ from solver.reference.plasma_current import (
 )
 from solver.response.anchor import anchor_from_forward
 
-
-def _state_id(
-    forward_anchor_id: str,
-    currents_hat: np.ndarray,
-    psi_plasma_hat: np.ndarray,
-    a_hat: float,
-    b_hat: float,
-    boundary_points_hat: np.ndarray,
-) -> str:
-    digest = hashlib.sha256()
-    for value in (
-        forward_anchor_id.encode("ascii"),
-        np.ascontiguousarray(currents_hat, dtype="<f8").tobytes(),
-        np.ascontiguousarray(psi_plasma_hat, dtype="<f8").tobytes(),
-        np.asarray([a_hat, b_hat], dtype="<f8").tobytes(),
-        np.ascontiguousarray(boundary_points_hat, dtype="<f8").tobytes(),
-    ):
-        digest.update(len(value).to_bytes(8, "big"))
-        digest.update(value)
-    return digest.hexdigest()
-
-
 def _relative_error(value: float, target: float, floor: float = 1.0e-14) -> float:
     return abs(value - target) / max(abs(target), floor)
+
+
+def supports_up_down_symmetry(
+    Z_hat: ArrayLike,
+    plasma_hat: ArrayLike,
+    group_response_hat: ArrayLike,
+    *,
+    relative_tolerance: float = 2.0e-11,
+) -> bool:
+    """Require the plasma and every current-group response to be even in Z."""
+
+    Z = np.asarray(Z_hat, dtype=np.float64)
+    plasma = np.asarray(plasma_hat, dtype=np.float64)
+    response = np.asarray(group_response_hat, dtype=np.float64)
+    if (
+        Z.ndim != 1
+        or plasma.ndim != 2
+        or response.ndim != 3
+        or plasma.shape != response.shape[:2]
+        or plasma.shape[0] != len(Z)
+        or not np.all(np.isfinite(plasma))
+        or not np.all(np.isfinite(response))
+        or not np.allclose(Z, -Z[::-1], rtol=0.0, atol=2.0e-14)
+    ):
+        return False
+
+    def relative_odd(values: np.ndarray) -> float:
+        scale = max(float(np.max(np.abs(values))), np.finfo(float).tiny)
+        return float(np.max(np.abs(values - values[::-1, ...])) / scale)
+
+    return relative_odd(plasma) <= relative_tolerance and all(
+        relative_odd(response[:, :, index]) <= relative_tolerance
+        for index in range(response.shape[2])
+    )
 
 
 class FreeBoundarySolver:
@@ -67,10 +83,10 @@ class FreeBoundarySolver:
         forward: ForwardEquilibrium,
         invariant: AnchorCurrentInvariant,
         *,
+        axis_pressure_target_hat: float,
+        boundary_pressure_hat: float,
+        boundary_f_hat: float,
         settings: FreeBoundarySettings | None = None,
-        axis_pressure_target_hat: float = 0.00012338151786210893,
-        boundary_pressure_hat: float = 0.0,
-        boundary_f_hat: float = 1.0,
     ) -> None:
         if not forward.success or not invariant.success:
             raise ValueError("anchor_invalid:forward_or_invariant_failed")
@@ -132,17 +148,10 @@ class FreeBoundarySolver:
             self._initial_plasma_hat
             + self._coil_flux(self.baseline_currents_hat)
         )
-        symmetry_scale = max(
-            float(np.max(np.abs(self._initial_total_hat))),
-            np.finfo(float).tiny,
-        )
-        self.up_down_symmetry_enforced = bool(
-            np.allclose(self.Z_hat, -self.Z_hat[::-1], rtol=0.0, atol=2.0e-14)
-            and np.max(
-                np.abs(self._initial_total_hat - self._initial_total_hat[::-1, :])
-            )
-            / symmetry_scale
-            <= 2.0e-11
+        self.up_down_symmetry_enforced = supports_up_down_symmetry(
+            self.Z_hat,
+            self._initial_plasma_hat,
+            self.group_response_grid_hat,
         )
 
     def _coerce_currents(self, value: ArrayLike) -> np.ndarray:
@@ -162,30 +171,7 @@ class FreeBoundarySolver:
     ) -> FreeBoundaryFailure:
         message = str(error)
         prefix = message.split(":", 1)[0]
-        known = {
-            "invalid_input",
-            "nonfinite_state",
-            "linear_solve_failed",
-            "nonlinear_not_converged",
-            "continuation_step_underflow",
-            "no_magnetic_axis",
-            "multiple_axis_candidates",
-            "no_closed_core",
-            "no_separatrix",
-            "multiple_x_candidates",
-            "ambiguous_topology",
-            "topology_changed",
-            "limiter_contact",
-            "domain_contact",
-            "source_support_mismatch",
-            "current_constraint_failed",
-            "pressure_constraint_failed",
-            "profile_invalid",
-            "unsupported_flux_orientation",
-            "outside_qualified_current_domain",
-            "conditioning_failure",
-        }
-        status = prefix if prefix in known else "nonlinear_not_converged"
+        status = prefix if prefix in FAILURE_STATUSES else "nonlinear_not_converged"
         return FreeBoundaryFailure(
             format_version=FORMAT_VERSION,
             model=MODEL_ID,
@@ -207,6 +193,36 @@ class FreeBoundarySolver:
 
     def _coil_flux(self, currents: np.ndarray) -> np.ndarray:
         return np.tensordot(self.group_response_grid_hat, currents, axes=(2, 0))
+
+    def _validate_compatible_state(
+        self,
+        state: FreeBoundaryState,
+        *,
+        require_anchor: bool = False,
+    ) -> None:
+        if not isinstance(state, FreeBoundaryState):
+            raise ValueError("invalid_input:initial_state_type")
+        checks = (
+            state.model == MODEL_ID,
+            state.forward_anchor_id == self.forward_anchor_id,
+            state.case_id == self.forward.case.case_id,
+            state.group_ids == self.group_ids,
+            np.array_equal(state.R_hat, self.R_hat),
+            np.array_equal(state.Z_hat, self.Z_hat),
+            state.plasma_current_target_hat == self.invariant.resolved_value_hat,
+            state.axis_pressure_target_hat == self.axis_pressure_target_hat,
+            state.boundary_pressure_hat == self.boundary_pressure_hat,
+            state.boundary_f_hat == self.boundary_f_hat,
+        )
+        if not all(checks):
+            raise ValueError("invalid_input:incompatible_initial_state")
+        if require_anchor and (
+            state.anchor_kind != "free_boundary_anchor"
+            or state.exact_anchor_id != state.state_id
+            or state.parent_state_id is not None
+            or not np.array_equal(state.currents_hat, self.baseline_currents_hat)
+        ):
+            raise ValueError("invalid_input:continuation_anchor")
 
     def _topology(
         self,
@@ -273,7 +289,11 @@ class FreeBoundarySolver:
             -a_hat * quadrature.R_moment_weights_hat3
             - b_hat * quadrature.inverse_R_moment_weights_hat
         )
-        source = (a_hat * self.RR_hat**2 + b_hat) * quadrature.nodal_fraction
+        source = conservative_nodal_source(
+            self.R_hat,
+            self.Z_hat,
+            weighted_current,
+        )
         return quadrature, a_hat, b_hat, weighted_current, source
 
     def solve(
@@ -297,11 +317,23 @@ class FreeBoundarySolver:
                 attempted_iterations=0,
             )
         try:
+            if anchor_kind not in {"free_boundary_anchor", "continuation_state"}:
+                raise ValueError("invalid_input:anchor_kind")
+            if not np.isfinite(path_progress) or not 0.0 <= path_progress <= 1.0:
+                raise ValueError("invalid_input:path_progress")
+            if anchor_kind == "free_boundary_anchor":
+                if (
+                    initial_state is not None
+                    or initial_plasma_hat is not None
+                    or path_progress != 0.0
+                    or not np.array_equal(currents, self.baseline_currents_hat)
+                ):
+                    raise ValueError("invalid_input:free_boundary_anchor_request")
+            else:
+                if initial_state is None or not 0.0 < path_progress <= 1.0:
+                    raise ValueError("invalid_input:continuation_parent_or_progress")
+                self._validate_compatible_state(initial_state)
             if initial_plasma_hat is not None:
-                if initial_state is None:
-                    raise ValueError(
-                        "invalid_input:predicted_plasma_requires_parent_state"
-                    )
                 predicted = np.asarray(initial_plasma_hat, dtype=np.float64)
                 if predicted.shape != self.operator.shape or not np.all(
                     np.isfinite(predicted)
@@ -309,8 +341,6 @@ class FreeBoundarySolver:
                     raise ValueError("invalid_input:predicted_plasma")
                 plasma = np.array(predicted, copy=True)
             elif initial_state is not None:
-                if initial_state.model != MODEL_ID or initial_state.R_hat.shape != self.R_hat.shape:
-                    raise ValueError("invalid_input:initial_state")
                 plasma = np.array(initial_state.psi_plasma_hat, copy=True)
             else:
                 plasma = np.array(self._initial_plasma_hat, copy=True)
@@ -591,7 +621,7 @@ class FreeBoundarySolver:
             -a_hat * refined.R_moment_weights_hat3
             - b_hat * refined.inverse_R_moment_weights_hat
         )
-        independent_boundary = self.green_cache.evaluate_direct(refined_weighted)
+        independent_boundary = self.green_cache.evaluate_independent(refined_weighted)
         solved_boundary = plasma.ravel()[self.green_cache.boundary_flat_indices]
         boundary_numerator = float(
             np.max(np.abs(solved_boundary - independent_boundary))
@@ -602,16 +632,42 @@ class FreeBoundarySolver:
             epsilon_flux,
         )
         boundary_relative = boundary_numerator / boundary_denominator
-        current = float(np.sum(weighted_current))
-        current_absolute = abs(current - self.invariant.resolved_value_hat)
-        current_relative = _relative_error(current, self.invariant.resolved_value_hat)
+        dR_weights = trapezoid_weights(self.R_hat)
+        dZ_weights = trapezoid_weights(self.Z_hat)
+        nodal_area_weights = np.outer(dZ_weights, dR_weights)
+        pde_current = float(
+            np.sum(-source / self.RR_hat * nodal_area_weights)
+        )
+        cut_cell_current = float(np.sum(weighted_current))
+        independent_current = boundary_moment_current(
+            topology.boundary.curve.points_hat,
+            a_hat,
+            b_hat,
+        )
+        pde_current_relative = _relative_error(
+            pde_current, self.invariant.resolved_value_hat
+        )
+        cut_cell_current_relative = _relative_error(
+            cut_cell_current, self.invariant.resolved_value_hat
+        )
+        independent_current_relative = _relative_error(
+            independent_current, self.invariant.resolved_value_hat
+        )
+        current_relative = max(
+            pde_current_relative,
+            cut_cell_current_relative,
+            independent_current_relative,
+        )
+        current_absolute = max(
+            abs(pde_current - self.invariant.resolved_value_hat),
+            abs(cut_cell_current - self.invariant.resolved_value_hat),
+            abs(independent_current - self.invariant.resolved_value_hat),
+        )
         pressure_axis = self.boundary_pressure_hat + a_hat * span
         pressure_absolute = abs(pressure_axis - self.axis_pressure_target_hat)
         pressure_relative = _relative_error(
             pressure_axis, self.axis_pressure_target_hat
         )
-        dR_weights = trapezoid_weights(self.R_hat)
-        dZ_weights = trapezoid_weights(self.Z_hat)
         nodal_area = float(
             np.sum(
                 quadrature.nodal_fraction
@@ -623,7 +679,14 @@ class FreeBoundarySolver:
         lcfs_relative = topology.boundary.maximum_flux_error_hat / span
         refined_area_relative = abs(refined.area_hat2 - quadrature.area_hat2) / refined.area_hat2
         refined_current = float(np.sum(refined_weighted))
-        refined_current_relative = _relative_error(refined_current, current)
+        refined_current_relative = _relative_error(
+            refined_current, self.invariant.resolved_value_hat
+        )
+        current_relative = max(current_relative, refined_current_relative)
+        current_absolute = max(
+            current_absolute,
+            abs(refined_current - self.invariant.resolved_value_hat),
+        )
         gates = {
             "nonlinear_not_converged": nonlinear_relative
             <= self.settings.nonlinear_relative_flux_failure,
@@ -680,6 +743,10 @@ class FreeBoundarySolver:
             boundary_cache_relative_error=cache_relative,
             current_absolute_error_hat=current_absolute,
             current_relative_error=current_relative,
+            pde_source_current_hat=pde_current,
+            cut_cell_current_hat=cut_cell_current,
+            boundary_moment_current_hat=independent_current,
+            boundary_moment_current_relative_error=independent_current_relative,
             pressure_absolute_error_hat=pressure_absolute,
             pressure_relative_error=pressure_relative,
             lcfs_maximum_flux_error_hat=topology.boundary.maximum_flux_error_hat,
@@ -702,13 +769,36 @@ class FreeBoundarySolver:
             ),
             iteration_history=history,
         )
-        state_identifier = _state_id(
-            self.forward_anchor_id,
-            currents,
-            plasma,
+        exact_anchor_reference = (
+            "" if anchor_kind == "free_boundary_anchor" else initial_state.exact_anchor_id
+        )
+        physical_scalars = (
             a_hat,
             b_hat,
-            topology.boundary.curve.points_hat,
+            self.invariant.resolved_value_hat,
+            pde_current,
+            self.axis_pressure_target_hat,
+            self.boundary_pressure_hat,
+            self.boundary_f_hat,
+            topology.axis.psi_hat,
+        )
+        state_identifier = free_boundary_state_id(
+            anchor_kind=anchor_kind,
+            exact_anchor_reference=exact_anchor_reference,
+            forward_anchor_id=self.forward_anchor_id,
+            case_id=self.forward.case.case_id,
+            group_ids=self.group_ids,
+            currents_hat=currents,
+            R_hat=self.R_hat,
+            Z_hat=self.Z_hat,
+            psi_plasma_hat=plasma,
+            psi_coils_hat=coil,
+            psi_total_hat=total,
+            source_cell_weights_hat2=quadrature.area_weights_hat2,
+            source_nodal_fraction=quadrature.nodal_fraction,
+            source_weighted_current_hat=weighted_current,
+            physical_scalars=physical_scalars,
+            boundary_points_hat=topology.boundary.curve.points_hat,
         )
         return FreeBoundaryState(
             format_version=FORMAT_VERSION,
@@ -716,6 +806,11 @@ class FreeBoundarySolver:
             state_id=state_identifier,
             anchor_kind=anchor_kind,
             forward_anchor_id=self.forward_anchor_id,
+            exact_anchor_id=(
+                state_identifier
+                if anchor_kind == "free_boundary_anchor"
+                else initial_state.exact_anchor_id
+            ),
             parent_state_id=None if initial_state is None else initial_state.state_id,
             case_id=self.forward.case.case_id,
             group_ids=self.group_ids,
@@ -731,7 +826,7 @@ class FreeBoundarySolver:
             a_hat=a_hat,
             b_hat=b_hat,
             plasma_current_target_hat=self.invariant.resolved_value_hat,
-            plasma_current_hat=current,
+            plasma_current_hat=pde_current,
             axis_pressure_target_hat=self.axis_pressure_target_hat,
             boundary_pressure_hat=self.boundary_pressure_hat,
             boundary_f_hat=self.boundary_f_hat,
@@ -761,6 +856,7 @@ class FreeBoundarySolver:
 def compare_anchor_bridge(
     solver: FreeBoundarySolver, state: FreeBoundaryState
 ) -> BridgeDiagnostics:
+    solver._validate_compatible_state(state, require_anchor=True)
     if state.anchor_kind != "free_boundary_anchor" or not state.success:
         raise ValueError("bridge requires a successful free_boundary_anchor")
     forward_topology = solver._topology(solver._initial_total_hat, previous=None)

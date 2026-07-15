@@ -34,7 +34,11 @@ def test_success_bundle_round_trip_is_atomic_and_truth_labelled(
     assert document["qualification_status"] == "experimental_unqualified"
     assert document["exact_geqdsk_qualified"] is False
     assert document["geqdsk_export_allowed"] is False
+    assert document["solver_version"]
+    assert len(document["git_commit"]) == 40
     assert document["state"]["state_id"] == exact_free_boundary_anchor.state_id
+    assert document["state"]["exact_anchor_id"] == exact_free_boundary_anchor.state_id
+    assert document["provenance"]["exact_anchor_id"] == exact_free_boundary_anchor.state_id
     assert document["conventions"]["cocos"] == 3
     assert document["conventions"]["extra_2pi_factor"] is False
     assert arrays["psi_total_hat"].shape == (
@@ -60,10 +64,17 @@ def test_success_bundle_round_trip_is_atomic_and_truth_labelled(
 def test_failure_overwrite_removes_all_success_arrays(
     tmp_path,
     free_boundary_solver,
+    free_boundary_invariant,
     exact_free_boundary_anchor,
+    exact_anchor_bridge,
 ):
     output = tmp_path / "replace"
-    write_free_boundary_outputs(exact_free_boundary_anchor, output)
+    write_free_boundary_outputs(
+        exact_free_boundary_anchor,
+        output,
+        invariant=free_boundary_invariant,
+        bridge=exact_anchor_bridge,
+    )
     failure = free_boundary_solver._failure(
         exact_free_boundary_anchor.currents_hat,
         "no_separatrix:adversarial",
@@ -106,6 +117,11 @@ def test_cli_anchor_request_and_strict_nan_failure_are_machine_readable(
         "format_version": "1.0.0",
         "model": "solovev_free_boundary_fixed_ip_paxis",
         "case": "ignored-by-test",
+        "profile": {
+            "axis_pressure_target_hat": 0.00012338151786210893,
+            "boundary_pressure_hat": 0.0,
+            "boundary_f_hat": 1.0,
+        },
     }
     request_path = tmp_path / "request.json"
     request_path.write_text(json.dumps(request), encoding="utf-8")

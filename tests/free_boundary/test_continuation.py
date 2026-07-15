@@ -6,9 +6,52 @@ import numpy as np
 import pytest
 
 from solver.free_boundary.continuation import continue_currents
-from solver.free_boundary.model import FreeBoundaryFailure
+from solver.free_boundary.model import (
+    FreeBoundaryFailure,
+    free_boundary_state_id,
+    readonly,
+)
 from solver.response.anchor import anchor_from_forward
 from solver.response.preview import FrozenSourcePreviewEngine
+
+
+def _synthetic_continuation_state(anchor, currents, parent):
+    currents = readonly(currents)
+    physical_scalars = (
+        anchor.a_hat,
+        anchor.b_hat,
+        anchor.plasma_current_target_hat,
+        anchor.plasma_current_hat,
+        anchor.axis_pressure_target_hat,
+        anchor.boundary_pressure_hat,
+        anchor.boundary_f_hat,
+        anchor.presentation_gauge_offset_hat,
+    )
+    state_id = free_boundary_state_id(
+        anchor_kind="continuation_state",
+        exact_anchor_reference=anchor.exact_anchor_id,
+        forward_anchor_id=anchor.forward_anchor_id,
+        case_id=anchor.case_id,
+        group_ids=anchor.group_ids,
+        currents_hat=currents,
+        R_hat=anchor.R_hat,
+        Z_hat=anchor.Z_hat,
+        psi_plasma_hat=anchor.psi_plasma_hat,
+        psi_coils_hat=anchor.psi_coils_hat,
+        psi_total_hat=anchor.psi_total_hat,
+        source_cell_weights_hat2=anchor.source_cell_weights_hat2,
+        source_nodal_fraction=anchor.source_nodal_fraction,
+        source_weighted_current_hat=anchor.source_weighted_current_hat,
+        physical_scalars=physical_scalars,
+        boundary_points_hat=anchor.topology.boundary.curve.points_hat,
+    )
+    return replace(
+        anchor,
+        state_id=state_id,
+        anchor_kind="continuation_state",
+        parent_state_id=parent.state_id,
+        currents_hat=currents,
+    )
 
 
 @pytest.mark.slow
@@ -46,12 +89,10 @@ def test_rejected_trial_rolls_back_and_halves_without_mutating_anchor(
                 path_progress=kwargs["path_progress"],
                 attempted_iterations=3,
             )
-        return replace(
+        return _synthetic_continuation_state(
             exact_free_boundary_anchor,
-            state_id=f"accepted-{calls}",
-            anchor_kind="continuation_state",
-            parent_state_id=initial_state.state_id,
-            currents_hat=np.asarray(currents),
+            currents,
+            initial_state,
         )
 
     monkeypatch.setattr(free_boundary_solver, "solve", fake_solve)

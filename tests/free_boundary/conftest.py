@@ -26,7 +26,13 @@ def free_boundary_invariant(free_boundary_forward):
 
 @pytest.fixture(scope="session")
 def free_boundary_solver(free_boundary_forward, free_boundary_invariant):
-    return FreeBoundarySolver(free_boundary_forward, free_boundary_invariant)
+    return FreeBoundarySolver(
+        free_boundary_forward,
+        free_boundary_invariant,
+        axis_pressure_target_hat=0.00012338151786210893,
+        boundary_pressure_hat=0.0,
+        boundary_f_hat=1.0,
+    )
 
 
 @pytest.fixture(scope="session")

@@ -2,6 +2,11 @@
   "format_version": "1.0.0",
   "model": "solovev_free_boundary_fixed_ip_paxis",
   "case": "reference/inputs/symmetric_baseline.json",
+  "profile": {
+    "axis_pressure_target_hat": 0.00012338151786210893,
+    "boundary_pressure_hat": 0.0,
+    "boundary_f_hat": 1.0
+  },
   "settings": {
     "R_min_hat": 0.82,
     "R_max_hat": 1.18,

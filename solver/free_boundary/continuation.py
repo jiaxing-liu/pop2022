@@ -55,38 +55,48 @@ def continue_currents(
     *,
     starting_state: FreeBoundaryState | None = None,
     initial_path_step: float | None = None,
+    maximum_path_step: float | None = None,
 ) -> ContinuationResult:
     """Trace an absolute-current request with secant prediction and rollback."""
 
+    requested: np.ndarray | None = None
     try:
         requested = solver._coerce_currents(requested_currents_hat)
         start = anchor if starting_state is None else starting_state
-        if (
-            anchor.model != MODEL_ID
-            or anchor.anchor_kind != "free_boundary_anchor"
-            or anchor.forward_anchor_id != solver.forward_anchor_id
-            or anchor.currents_hat.shape != requested.shape
-            or not np.array_equal(anchor.currents_hat, solver.baseline_currents_hat)
-            or start.model != MODEL_ID
-            or start.forward_anchor_id != anchor.forward_anchor_id
-            or start.currents_hat.shape != requested.shape
-        ):
+        solver._validate_compatible_state(anchor, require_anchor=True)
+        solver._validate_compatible_state(start)
+        if start.exact_anchor_id != anchor.state_id:
             raise ValueError("invalid_input:continuation_anchor")
-        step = (
+        path_cap = (
             solver.settings.maximum_path_step
+            if maximum_path_step is None
+            else float(maximum_path_step)
+        )
+        if (
+            not np.isfinite(path_cap)
+            or path_cap <= 0.0
+            or path_cap > solver.settings.maximum_path_step
+        ):
+            raise ValueError("invalid_input:maximum_path_step")
+        step = (
+            path_cap
             if initial_path_step is None
             else float(initial_path_step)
         )
         if (
             not np.isfinite(step)
             or step <= 0.0
-            or step > solver.settings.maximum_path_step
+            or step > path_cap
         ):
             raise ValueError("invalid_input:initial_path_step")
     except Exception as error:
-        requested = np.full(len(solver.group_ids), np.nan)
+        attempted = (
+            np.full(len(solver.group_ids), np.nan)
+            if requested is None
+            else requested
+        )
         failure = solver._failure(
-            requested,
+            attempted,
             error,
             last_state=None,
             path_progress=0.0,
@@ -94,7 +104,7 @@ def continue_currents(
         )
         return _result(
             anchor,
-            requested,
+            attempted,
             final_state=None,
             failure=failure,
             attempts=[],
@@ -152,7 +162,7 @@ def continue_currents(
             progress = target
             if solved.diagnostics.nonlinear_iterations <= 25 and progress < 1.0:
                 step = min(
-                    solver.settings.maximum_path_step,
+                    path_cap,
                     step * 1.5,
                     1.0 - progress,
                 )

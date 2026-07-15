@@ -4,12 +4,85 @@ from __future__ import annotations
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+from scipy.special import elliprd, elliprf
 
 from solver.free_boundary.model import readonly
 from solver.reference.green_function import ring_green_hat
 
 
 FloatArray = NDArray[np.float64]
+
+
+def independent_ring_green_carlson(
+    field_R_hat: ArrayLike,
+    field_Z_hat: ArrayLike,
+    source_R_hat: ArrayLike,
+    source_Z_hat: ArrayLike,
+    *,
+    epsilon_hat2: float = 0.0,
+    small_m_threshold: float = 1.0e-4,
+) -> FloatArray:
+    """Independent ring Green kernel using Carlson symmetric integrals.
+
+    This route neither calls the production ``ellipk/ellipe`` combination nor
+    its parameter helper. For ordinary ``m`` it uses
+    ``K=RF`` and ``E=RF-m*RD/3``; a directly derived small-``m`` series avoids
+    cancellation in ``2*RD/3-RF``.
+    """
+
+    arrays = tuple(
+        np.asarray(value, dtype=np.float64)
+        for value in (field_R_hat, field_Z_hat, source_R_hat, source_Z_hat)
+    )
+    field_R, field_Z, source_R, source_Z = np.broadcast_arrays(*arrays)
+    if not all(np.all(np.isfinite(value)) for value in arrays):
+        raise ValueError("independent Green coordinates must be finite")
+    if np.any(field_R <= 0.0) or np.any(source_R <= 0.0):
+        raise ValueError("independent Green radii must be positive")
+    if not np.isfinite(epsilon_hat2) or epsilon_hat2 < 0.0:
+        raise ValueError("independent Green epsilon must be finite and nonnegative")
+    if not 0.0 < small_m_threshold < 0.1:
+        raise ValueError("independent Green small-m threshold is invalid")
+    separation = (
+        (field_R - source_R) ** 2
+        + (field_Z - source_Z) ** 2
+        + float(epsilon_hat2)
+    )
+    if np.any(separation == 0.0):
+        raise ValueError("independent Green point coincides with source")
+    denominator = (
+        (field_R + source_R) ** 2
+        + (field_Z - source_Z) ** 2
+        + float(epsilon_hat2)
+    )
+    m = 4.0 * field_R * source_R / denominator
+    if np.any(m < 0.0) or np.any(m > 1.0 + 64.0 * np.finfo(float).eps):
+        raise ValueError("independent Green parameter lies outside [0,1]")
+    m = np.minimum(m, np.nextafter(1.0, 0.0))
+    sqrt_radius = np.sqrt(field_R * source_R)
+    result = np.empty_like(m)
+    small = m < small_m_threshold
+    if np.any(small):
+        selected = m[small]
+        result[small] = (
+            sqrt_radius[small]
+            * selected**1.5
+            / 32.0
+            * (1.0 + 0.75 * selected + 75.0 * selected**2 / 128.0)
+        )
+    if np.any(~small):
+        selected = m[~small]
+        rf = elliprf(0.0, 1.0 - selected, 1.0)
+        rd = elliprd(0.0, 1.0 - selected, 1.0)
+        result[~small] = (
+            sqrt_radius[~small]
+            * np.sqrt(selected)
+            / (2.0 * np.pi)
+            * (2.0 * rd / 3.0 - rf)
+        )
+    if not np.all(np.isfinite(result)):
+        raise FloatingPointError("independent Green evaluation produced NaN or Inf")
+    return readonly(result)
 
 
 def rectangular_boundary_indices(NR: int, NZ: int) -> NDArray[np.int64]:
@@ -117,4 +190,39 @@ class BoundaryGreenCache:
             values[start:stop] = response @ weighted
         if not np.all(np.isfinite(values)):
             raise ValueError("nonfinite_state:direct_boundary_green")
+        return readonly(values)
+
+    def evaluate_independent(
+        self,
+        weighted_current_hat: ArrayLike,
+        *,
+        selected_boundary_indices: ArrayLike | None = None,
+    ) -> FloatArray:
+        """Evaluate the physical-boundary oracle with the Carlson kernel."""
+
+        weighted = np.asarray(weighted_current_hat, dtype=np.float64).reshape(-1)
+        if weighted.shape != self.source_R_hat.shape or not np.all(np.isfinite(weighted)):
+            raise ValueError("independent weighted current shape/finiteness failure")
+        if selected_boundary_indices is None:
+            selected = np.arange(len(self.boundary_R_hat), dtype=np.int64)
+        else:
+            selected = np.asarray(selected_boundary_indices, dtype=np.int64)
+        if selected.ndim != 1 or np.any(selected < 0) or np.any(
+            selected >= len(self.boundary_R_hat)
+        ):
+            raise ValueError("selected independent boundary indices are invalid")
+        values = np.empty(len(selected), dtype=np.float64)
+        for start in range(0, len(selected), self.chunk_size):
+            stop = min(len(selected), start + self.chunk_size)
+            index = selected[start:stop]
+            response = independent_ring_green_carlson(
+                self.boundary_R_hat[index, None],
+                self.boundary_Z_hat[index, None],
+                self.source_R_hat[None, :],
+                self.source_Z_hat[None, :],
+                epsilon_hat2=self.epsilon_hat2,
+            )
+            values[start:stop] = response @ weighted
+        if not np.all(np.isfinite(values)):
+            raise ValueError("nonfinite_state:independent_boundary_green")
         return readonly(values)

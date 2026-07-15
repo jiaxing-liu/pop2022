@@ -23,6 +23,35 @@ from solver.response.preview import (
 )
 
 
+def domain_margin_cells(
+    R_hat: ArrayLike,
+    Z_hat: ArrayLike,
+    boundary_points_hat: ArrayLike,
+) -> float:
+    """Minimum boundary-to-box distance measured in the matching axis cells."""
+
+    R = np.asarray(R_hat, dtype=np.float64)
+    Z = np.asarray(Z_hat, dtype=np.float64)
+    points = np.asarray(boundary_points_hat, dtype=np.float64)
+    if (
+        R.ndim != 1
+        or Z.ndim != 1
+        or points.ndim != 2
+        or points.shape[1] != 2
+        or len(R) < 2
+        or len(Z) < 2
+    ):
+        raise ValueError("domain-margin inputs are invalid")
+    dR = float(np.min(np.diff(R)))
+    dZ = float(np.min(np.diff(Z)))
+    return min(
+        float(np.min(points[:, 0]) - R[0]) / dR,
+        float(R[-1] - np.max(points[:, 0])) / dR,
+        float(np.min(points[:, 1]) - Z[0]) / dZ,
+        float(Z[-1] - np.max(points[:, 1])) / dZ,
+    )
+
+
 def _preview_settings(settings: FreeBoundarySettings) -> PreviewSettings:
     return PreviewSettings(
         ray_count=settings.ray_count,
@@ -121,14 +150,7 @@ def _boundary_geometry(
         raise ValueError(
             f"no_separatrix:flux_error={relative_flux_error:.6g}"
         )
-    dR = float(np.min(np.diff(field.R_hat)))
-    dZ = float(np.min(np.diff(field.Z_hat)))
-    margin = min(
-        float(np.min(points[:, 0]) - field.R_hat[0]),
-        float(field.R_hat[-1] - np.max(points[:, 0])),
-        float(np.min(points[:, 1]) - field.Z_hat[0]),
-        float(field.Z_hat[-1] - np.max(points[:, 1])),
-    ) / min(dR, dZ)
+    margin = domain_margin_cells(field.R_hat, field.Z_hat, points)
     if margin < settings.minimum_lcfs_margin_cells:
         raise ValueError("domain_contact")
     return PreviewBoundaryGeometry(
