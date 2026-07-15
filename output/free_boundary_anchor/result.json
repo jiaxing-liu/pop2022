@@ -1,0 +1,511 @@
+{
+  "anchor_id": "c8acce8edd438599351d57733cfdd5f0f64bfef50d56fceaff505b1fd6d3ae57",
+  "artifacts": {
+    "coil_currents_csv": "coil_currents.csv",
+    "critical_points_csv": "critical_points.csv",
+    "grid_npz": "equilibrium_grid.npz",
+    "iteration_history_csv": "iteration_history.csv",
+    "lcfs_csv": "lcfs.csv",
+    "preview_png": "equilibrium.png"
+  },
+  "bridge": {
+    "a_relative_change": 0.0009351294433684876,
+    "axis_displacement_hat": 9.64393320842527e-05,
+    "b_relative_change": 0.0014871840249850443,
+    "core_field_difference_over_forward_span": 0.00881851595897445,
+    "errors": [],
+    "forward_anchor_id": "a71e98e7031e3735a02a9ef1680c81047ee53029474a00127f9589ebee49c911",
+    "free_boundary_anchor_id": "c8acce8edd438599351d57733cfdd5f0f64bfef50d56fceaff505b1fd6d3ae57",
+    "lcfs_bidirectional_distance_hat": 0.0002883345840167553,
+    "lcfs_relative_area_difference": 0.0023151767811452053,
+    "limiting_saddle_displacement_hat": 0.00024207079080824432,
+    "status": "success",
+    "success": true
+  },
+  "completed_progress": 1.0,
+  "continuation_attempts": [],
+  "conventions": {
+    "B_R_relation": "B_R=-(1/R)*dpsi/dZ",
+    "B_Z_relation": "B_Z=+(1/R)*dpsi/dR",
+    "array_order": [
+      "Z",
+      "R"
+    ],
+    "cocos": 3,
+    "coordinate_system": "right-handed cylindrical (R,phi,Z)",
+    "current_normalization": "I_hat=mu0*I/(B_ref*R_ref)",
+    "extra_2pi_factor": false,
+    "flux_normalization": "psi_hat=psi/(R_ref^2*B_ref)",
+    "length_normalization": "R_hat=R/R_ref; Z_hat=Z/R_ref",
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "si_scale_present": false
+  },
+  "errors": [],
+  "exact_geqdsk_qualified": false,
+  "failure": null,
+  "format_version": "1.0.0",
+  "generated_at_utc": "2026-07-15T04:37:27.022618Z",
+  "geqdsk_export_allowed": false,
+  "is_equilibrium": true,
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "qualification_status": "experimental_unqualified",
+  "state": {
+    "anchor_kind": "free_boundary_anchor",
+    "boundary": {
+      "area_hat2": 0.00788211474002325,
+      "bottom_point_hat": [
+        0.9505859493208472,
+        -0.05905638893159206
+      ],
+      "domain_margin_cells": 43.674081774703225,
+      "elongation": 1.1950405308266667,
+      "flux_span_hat": 0.00010291416962191071,
+      "inner_midplane_R_hat": 0.9499564765548181,
+      "lower_triangularity": 0.9872622508406991,
+      "major_radius_hat": 0.9993743727746901,
+      "maximum_flux_error_hat": 2.812948983986485e-15,
+      "method": "ray_root_256_plus_2_required",
+      "minor_radius_hat": 0.049417896219872026,
+      "orientation": "counter_clockwise",
+      "outer_midplane_R_hat": 1.0487922689945621,
+      "perimeter_hat": 0.35773601487303874,
+      "point_count": 258,
+      "psi_axis_hat": -2.2624258773410313e-08,
+      "psi_boundary_hat": 0.0001028915453631373,
+      "top_point_hat": [
+        0.9505859493237178,
+        0.05905638893027392
+      ],
+      "upper_triangularity": 0.987262250782611
+    },
+    "case_id": "symmetric_baseline",
+    "critical_points": {
+      "candidate_count": 4,
+      "magnetic_axis": {
+        "R_hat": 0.999903005814815,
+        "Z_hat": 4.920133042187953e-12,
+        "assignment_margin_ratio": null,
+        "classification": "minimum",
+        "gradient_hat": [
+          -2.0515137982498842e-18,
+          2.278221774103159e-20
+        ],
+        "gradient_norm": 2.0516402934858895e-18,
+        "hessian_condition_number": 1.373677006345896,
+        "hessian_determinant": 0.009765657524146333,
+        "hessian_eigenvalues": [
+          0.08431569622790293,
+          0.11582253318231565
+        ],
+        "hessian_hat": [
+          [
+            0.08431569622790293,
+            -3.133687292789528e-10
+          ],
+          [
+            -3.133687292789528e-10,
+            0.11582253318231565
+          ]
+        ],
+        "id": "axis",
+        "psi_hat": -2.2624258773410313e-08,
+        "seed_distance_hat": 9.699418518505101e-05
+      },
+      "x_points": [
+        {
+          "R_hat": 0.9505859493237178,
+          "Z_hat": 0.05905638893027392,
+          "assignment_margin_ratio": 107.18806076915939,
+          "classification": "saddle",
+          "gradient_hat": [
+            2.7675742760350196e-18,
+            7.215238402948944e-18
+          ],
+          "gradient_norm": 7.72781551182221e-18,
+          "hessian_condition_number": 1.1407859379657173,
+          "hessian_determinant": -0.02143983230850993,
+          "hessian_eigenvalues": [
+            -0.13709089524811174,
+            0.15639136552217706
+          ],
+          "hessian_hat": [
+            [
+              0.05201770425510548,
+              0.14049183929054063
+            ],
+            [
+              0.14049183929054063,
+              -0.03271723398104013
+            ]
+          ],
+          "id": "x0",
+          "limiting": true,
+          "psi_hat": 0.0001028915453631373,
+          "seed_distance_hat": 0.0011107378002368257
+        },
+        {
+          "R_hat": 0.9505859493208472,
+          "Z_hat": -0.05905638893159206,
+          "assignment_margin_ratio": 107.18806102218386,
+          "classification": "saddle",
+          "gradient_hat": [
+            -2.8589479552200772e-18,
+            7.435255210998248e-18
+          ],
+          "gradient_norm": 7.965965318988884e-18,
+          "hessian_condition_number": 1.140785935400071,
+          "hessian_determinant": -0.021439832272251255,
+          "hessian_eigenvalues": [
+            -0.1370908952863487,
+            0.1563913652140705
+          ],
+          "hessian_hat": [
+            [
+              0.05201770386860373,
+              -0.14049183921393665
+            ],
+            [
+              -0.14049183921393665,
+              -0.03271723394088193
+            ]
+          ],
+          "id": "x1",
+          "limiting": false,
+          "psi_hat": 0.00010289154536595025,
+          "seed_distance_hat": 0.0011107377976026906
+        }
+      ]
+    },
+    "current_groups": [
+      {
+        "current_hat": -10.133096153790298,
+        "id": "PF1_pair"
+      },
+      {
+        "current_hat": 43.30068604711604,
+        "id": "PF2_pair"
+      },
+      {
+        "current_hat": 53.520906488657374,
+        "id": "PF3_pair"
+      },
+      {
+        "current_hat": -150.24734453660434,
+        "id": "PF4_pair"
+      },
+      {
+        "current_hat": 77.75424996258845,
+        "id": "PF5_pair"
+      },
+      {
+        "current_hat": -0.9071873127598877,
+        "id": "PF6_pair"
+      },
+      {
+        "current_hat": -0.2660826551044764,
+        "id": "PF7_pair"
+      }
+    ],
+    "diagnostics": {
+      "anderson_accepted_steps": 10,
+      "anderson_rejected_steps": 0,
+      "boundary_cache_relative_error": 4.7755277979539e-16,
+      "current_absolute_error_hat": 2.168404344971009e-19,
+      "current_relative_error": 1.5568231371168796e-16,
+      "cut_cell_refinement_relative_area": 2.200835097170504e-16,
+      "cut_cell_refinement_relative_current": 1.5568231371168793e-16,
+      "green_boundary_relative_residual": 1.1795853325948078e-09,
+      "green_boundary_residual_denominator": 0.0004540659036230046,
+      "green_boundary_residual_numerator": 5.356094799451039e-13,
+      "iteration_history": [
+        {
+          "a_hat": 1.2030008500690237,
+          "accelerated_candidate_accepted": false,
+          "anderson_history_size": 1,
+          "axis_R_hat": 0.9999994451468992,
+          "axis_Z_hat": 5.032281618918155e-12,
+          "b_hat": -1.002284750821628,
+          "damping": 0.04,
+          "fixed_point_relative_update": 0.00489894291082997,
+          "flux_span_hat": 0.00010256145526001062,
+          "iteration": 0,
+          "limiting_x_R_hat": 0.9504752466880183,
+          "limiting_x_Z_hat": 0.05927166362505183,
+          "plasma_current_hat": -0.0013928392334833456,
+          "psi_axis_hat": 6.110906920208492e-10,
+          "psi_boundary_hat": 0.00010256206635070264,
+          "update_method": "damped_picard"
+        },
+        {
+          "a_hat": 1.2026743450837731,
+          "accelerated_candidate_accepted": false,
+          "anderson_history_size": 2,
+          "axis_R_hat": 0.9999994867058906,
+          "axis_Z_hat": 5.035017950586402e-12,
+          "b_hat": -1.0019882879871478,
+          "damping": 0.04,
+          "fixed_point_relative_update": 0.004713039986470807,
+          "flux_span_hat": 0.00010258929889579935,
+          "iteration": 1,
+          "limiting_x_R_hat": 0.9504807695024512,
+          "limiting_x_Z_hat": 0.05926318734107659,
+          "plasma_current_hat": -0.001392839233483345,
+          "psi_axis_hat": -9.654160670435481e-09,
+          "psi_boundary_hat": 0.00010257964473512891,
+          "update_method": "damped_picard"
+        },
+        {
+          "a_hat": 1.2023671089768302,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 3,
+          "axis_R_hat": 0.9999994911178691,
+          "axis_Z_hat": 5.039019360163382e-12,
+          "b_hat": -1.0017099140790513,
+          "damping": 0.7,
+          "fixed_point_relative_update": 0.004535056450832644,
+          "flux_span_hat": 0.00010261551313317447,
+          "iteration": 2,
+          "limiting_x_R_hat": 0.9504860680642299,
+          "limiting_x_Z_hat": 0.05925499933257914,
+          "plasma_current_hat": -0.0013928392334833471,
+          "psi_axis_hat": -1.8932835493291625e-08,
+          "psi_boundary_hat": 0.00010259658029768117,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1976266575553527,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 4,
+          "axis_R_hat": 0.9999967768861323,
+          "axis_Z_hat": 2.0997607118631864e-12,
+          "b_hat": -0.997658642019521,
+          "damping": 0.7,
+          "fixed_point_relative_update": 0.0015856310562935806,
+          "flux_span_hat": 0.00010302168633584076,
+          "iteration": 3,
+          "limiting_x_R_hat": 0.950603904176253,
+          "limiting_x_Z_hat": 0.05905487206962883,
+          "plasma_current_hat": -0.0013928392334833452,
+          "psi_axis_hat": -1.0201598357789728e-08,
+          "psi_boundary_hat": 0.00010301148473748296,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.198815197815997,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 5,
+          "axis_R_hat": 0.9998786419433506,
+          "axis_Z_hat": -1.2241011053415293e-10,
+          "b_hat": -0.9984202881432634,
+          "damping": 0.7,
+          "fixed_point_relative_update": 0.0005676689566880311,
+          "flux_span_hat": 0.00010291954763910695,
+          "iteration": 4,
+          "limiting_x_R_hat": 0.9505758819303739,
+          "limiting_x_Z_hat": 0.05905918250974889,
+          "plasma_current_hat": -0.0013928392334833428,
+          "psi_axis_hat": -4.1689638868281015e-08,
+          "psi_boundary_hat": 0.00010287785800023867,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1987318759518708,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 6,
+          "axis_R_hat": 0.9999074811215296,
+          "axis_Z_hat": 1.806366477996673e-11,
+          "b_hat": -0.9983938154289559,
+          "damping": 0.7,
+          "fixed_point_relative_update": 0.00020692464298373924,
+          "flux_span_hat": 0.00010292670140613055,
+          "iteration": 5,
+          "limiting_x_R_hat": 0.9505844159921235,
+          "limiting_x_Z_hat": 0.05905294126641352,
+          "plasma_current_hat": -0.0013928392334833445,
+          "psi_axis_hat": -2.5503632453914266e-08,
+          "psi_boundary_hat": 0.00010290119777367664,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1988885836959575,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.9999023828113708,
+          "axis_Z_hat": 2.3137100982541297e-11,
+          "b_hat": -0.9985142547307468,
+          "damping": 0.7,
+          "fixed_point_relative_update": 8.359770206733796e-05,
+          "flux_span_hat": 0.00010291324776965174,
+          "iteration": 6,
+          "limiting_x_R_hat": 0.9505839310514552,
+          "limiting_x_Z_hat": 0.05905542946660062,
+          "plasma_current_hat": -0.0013928392334833426,
+          "psi_axis_hat": -2.467010051702297e-08,
+          "psi_boundary_hat": 0.00010288857766913472,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1988832023267275,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.9999027654228804,
+          "axis_Z_hat": 4.423333942617888e-12,
+          "b_hat": -0.9985168753006263,
+          "damping": 0.7,
+          "fixed_point_relative_update": 5.887291479518124e-06,
+          "flux_span_hat": 0.00010291370971138536,
+          "iteration": 7,
+          "limiting_x_R_hat": 0.9505855745354426,
+          "limiting_x_Z_hat": 0.05905631528929152,
+          "plasma_current_hat": -0.0013928392334833432,
+          "psi_axis_hat": -2.259684491903563e-08,
+          "psi_boundary_hat": 0.00010289111286646632,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1988755233199382,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.9999031334722458,
+          "axis_Z_hat": 4.771065471447607e-12,
+          "b_hat": -0.9985109788531977,
+          "damping": 0.7,
+          "fixed_point_relative_update": 3.247855971147377e-06,
+          "flux_span_hat": 0.00010291436889164238,
+          "iteration": 8,
+          "limiting_x_R_hat": 0.950585908115864,
+          "limiting_x_Z_hat": 0.05905636100479629,
+          "plasma_current_hat": -0.0013928392334833437,
+          "psi_axis_hat": -2.2680148600944064e-08,
+          "psi_boundary_hat": 0.00010289168874304144,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1988772767668028,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.9999030149741904,
+          "axis_Z_hat": 4.925526364601565e-12,
+          "b_hat": -0.9985123064997596,
+          "damping": 0.7,
+          "fixed_point_relative_update": 4.4072994911868375e-07,
+          "flux_span_hat": 0.00010291421837175102,
+          "iteration": 9,
+          "limiting_x_R_hat": 0.9505859584762357,
+          "limiting_x_Z_hat": 0.059056389801255466,
+          "plasma_current_hat": -0.0013928392334833437,
+          "psi_axis_hat": -2.2656217996625783e-08,
+          "psi_boundary_hat": 0.00010289156215375439,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.198877848619283,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.9999030022605205,
+          "axis_Z_hat": 4.932734160110892e-12,
+          "b_hat": -0.9985128116187176,
+          "damping": 0.7,
+          "fixed_point_relative_update": 1.2230410698795643e-07,
+          "flux_span_hat": 0.00010291416928272072,
+          "iteration": 10,
+          "limiting_x_R_hat": 0.9505859491417186,
+          "limiting_x_Z_hat": 0.05905638789542737,
+          "plasma_current_hat": -0.0013928392334833432,
+          "psi_axis_hat": -2.262580975705817e-08,
+          "psi_boundary_hat": 0.00010289154347296366,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1988778620252782,
+          "accelerated_candidate_accepted": true,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.999903006532667,
+          "axis_Z_hat": 4.916232390279042e-12,
+          "b_hat": -0.9985128343724452,
+          "damping": 0.7,
+          "fixed_point_relative_update": 2.8782901647806786e-08,
+          "flux_span_hat": 0.00010291416813192221,
+          "iteration": 11,
+          "limiting_x_R_hat": 0.9505859490421382,
+          "limiting_x_Z_hat": 0.059056388626532806,
+          "plasma_current_hat": -0.0013928392334833424,
+          "psi_axis_hat": -2.262235022850099e-08,
+          "psi_boundary_hat": 0.00010289154578169371,
+          "update_method": "anderson_type2"
+        },
+        {
+          "a_hat": 1.1988778417159283,
+          "accelerated_candidate_accepted": false,
+          "anderson_history_size": 7,
+          "axis_R_hat": 0.9999030059134913,
+          "axis_Z_hat": 4.9122588676303055e-12,
+          "b_hat": -0.9985128129096611,
+          "damping": 1.0,
+          "fixed_point_relative_update": 7.239415308056492e-09,
+          "flux_span_hat": 0.00010291416987531906,
+          "iteration": 12,
+          "limiting_x_R_hat": 0.9505859492814769,
+          "limiting_x_Z_hat": 0.059056389067176814,
+          "plasma_current_hat": -0.001392839233483344,
+          "psi_axis_hat": -2.262471923834185e-08,
+          "psi_boundary_hat": 0.00010289154515608072,
+          "update_method": "fixed_point_validation_candidate"
+        }
+      ],
+      "lcfs_maximum_flux_error_hat": 2.812948983986485e-15,
+      "lcfs_relative_flux_error": 2.733296099381441e-11,
+      "linear_solve_relative_residual": 2.6146499056740086e-12,
+      "minimum_lcfs_margin_cells": 43.674081774703225,
+      "nonlinear_iterations": 13,
+      "nonlinear_relative_update": 5.8216874728197835e-09,
+      "pde_relative_residual": 9.524826348702267e-09,
+      "pde_residual_denominator": 0.3106917623485115,
+      "pde_residual_numerator": 2.959285084341845e-09,
+      "pressure_absolute_error_hat": 0.0,
+      "pressure_relative_error": 0.0,
+      "source_support_area_mismatch_hat2": 5.204170427930421e-18,
+      "source_support_relative_area_mismatch": 6.602505291511511e-16,
+      "up_down_symmetry_enforced": true
+    },
+    "forward_anchor_id": "a71e98e7031e3735a02a9ef1680c81047ee53029474a00127f9589ebee49c911",
+    "grid": {
+      "NR": 129,
+      "NZ": 131,
+      "R_max_hat": 1.18,
+      "R_min_hat": 0.82,
+      "Z_max_hat": 0.18,
+      "Z_min_hat": -0.18,
+      "axis_order": [
+        "Z",
+        "R"
+      ],
+      "shape": [
+        131,
+        129
+      ]
+    },
+    "parent_state_id": null,
+    "presentation_gauge": {
+      "presented_psi_axis_hat": 0.0,
+      "raw_arrays_preserved": true,
+      "raw_axis_offset_hat": -2.2624258773410313e-08
+    },
+    "source": {
+      "a_hat": 1.1988778446679578,
+      "axis_pressure_target_hat": 0.00012338151786210893,
+      "b_hat": -0.998512815975015,
+      "boundary_f_hat": 1.0,
+      "boundary_pressure_hat": 0.0,
+      "plasma_current_hat": -0.0013928392334833439,
+      "plasma_current_target_hat": -0.0013928392334833437
+    },
+    "state_id": "c8acce8edd438599351d57733cfdd5f0f64bfef50d56fceaff505b1fd6d3ae57"
+  },
+  "status": "converged",
+  "success": true,
+  "truth_notice": "Self-consistent M5 equilibrium, but its nonzero current domain and exact GEQDSK export are unqualified until M6.",
+  "warnings": [
+    "M5 equilibrium is experimental_unqualified until M6"
+  ]
+}

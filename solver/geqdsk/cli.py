@@ -54,7 +54,8 @@ def _load_result_document(path: Path) -> dict:
         model = document.get("model", "missing")
         if document.get("geqdsk_export_allowed") is False:
             raise ValueError(
-                f"GEQDSK export forbidden for model {model}: it is not an equilibrium"
+                f"GEQDSK export forbidden for model {model}: its exact "
+                "GEQDSK qualification flag is false"
             )
         raise ValueError(f"GEQDSK export requires qualified model {FORWARD_MODEL_ID}")
     return document

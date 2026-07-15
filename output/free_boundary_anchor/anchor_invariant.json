@@ -1,0 +1,36 @@
+{
+  "errors": [],
+  "final_refinement_relative_change_a": 5.072957323387576e-07,
+  "final_refinement_relative_change_b": 2.1153949519067778e-07,
+  "final_value_a_hat": -0.001392838981053253,
+  "final_value_b_hat": -0.0013928394859134342,
+  "legacy_grid_value_hat": -0.001393060238262845,
+  "legacy_relative_difference": 0.00015867213831178466,
+  "maximum_relative_tolerance": 1e-06,
+  "method_a": "independent_polar_area_gauss",
+  "method_b": "independent_green_theorem_implicit_boundary_moments",
+  "method_relative_difference": 3.624683147824667e-07,
+  "ray_counts_a": [
+    512,
+    1024,
+    2048
+  ],
+  "ray_counts_b": [
+    32,
+    64,
+    128
+  ],
+  "resolved_value_hat": -0.0013928392334833437,
+  "status": "success",
+  "success": true,
+  "values_a_hat": [
+    -0.0013928245299073582,
+    -0.0013928396876345239,
+    -0.001392838981053253
+  ],
+  "values_b_hat": [
+    -0.0013928400891864527,
+    -0.0013928391912728724,
+    -0.0013928394859134342
+  ]
+}
