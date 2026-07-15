@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-KERNEL-001",
+    "title": "Transport-neutral Python Kernel facade and v1 product contracts",
+    "kind": "infrastructure",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "d3036652e899f5a4c696bdc76090d8b22bc3f9ac",
+    "goal": "Expose the accepted forward, exact-state preview, qualified exact equilibrium and evidence-bound exact GEQDSK paths through one independently callable Python facade with strict versioned contracts, deterministic schemas and a mutation-tested golden corpus.",
+    "context": [
+      "ADR-002 accepts exactly one Python scientific Kernel and forbids a browser scientific duplicate.",
+      "M6/M7 freeze the exact anchor, certificate-bound radius-0.02 domain, exact-state preview and exact GEQDSK evidence requirements.",
+      "M9 will consume this facade from a child worker, so no web, database, queue, container or client path may enter the Kernel request."
+    ],
+    "scope_in": [
+      "A lazy transport-neutral solver.kernel facade for capabilities, forward, preview, exact and exact_geqdsk operations.",
+      "Strict request/result/failure/truth/provenance/artifact contracts, content hashes, semantic version policy and explicit v1 migration behavior.",
+      "Deterministically generated JSON Schema and transport-only TypeScript declarations plus rectangular success and named failure goldens.",
+      "Atomic content-hashed artifact manifests when an out-of-band caller supplies a fresh output directory."
+    ],
+    "scope_out": [
+      "HTTP, FastAPI, authentication, SQLite, worker supervision, Docker/Compose, Cloudflare, product design, browser code or IndexedDB.",
+      "Any new scientific algorithm, physical convention, current-domain expansion, exact-X Q policy or reinterpretation of preview as equilibrium."
+    ],
+    "constraints": [
+      "solver.kernel must import and answer capabilities without FastAPI, SQLite, Docker, Cloudflare, Node or preparing a scientific anchor.",
+      "Requests contain no filesystem path, evidence path, output path or secret; trusted repository resources are configured out of band.",
+      "Unknown/duplicate fields, nonstandard JSON constants, unsupported contract versions, non-finite values and certificate/anchor mismatches fail with no stale data or artifact.",
+      "Canonical request SHA-256 excludes request_id but includes exact contract version, operation and scientific payload.",
+      "All successful results carry model, truth flags, COCOS 3, signs, normalization, 2*pi, array axes, Kernel/contract versions and evidence identities.",
+      "Failures always set is_equilibrium=false, geqdsk_export_allowed=false, data={} and artifacts=[] regardless of a previous success."
+    ],
+    "done_when": [
+      "Direct Python and CLI execution cover capabilities, forward baseline, exact-state zero preview, qualified exact zero identity and evidence-bound exact GEQDSK without importing an outward adapter.",
+      "Outside-domain, missing/current-key, unsupported-version, duplicate-key, NaN/Infinity, certificate mismatch and injected topology/nonconvergence failures are stable diagnostics-only responses.",
+      "JSON schemas and TypeScript transport declarations regenerate byte-for-byte and contain no scientific implementation.",
+      "Golden corpus includes an NR!=NZ field identity, exact conventions/truth, fixed request hashes and named failures; realistic mutations are detected.",
+      "Artifact manifests reject traversal, overwrite, missing/hash-changed files and never publish a failed result.",
+      "Detached review leaves zero open critical or major findings and the complete frozen repository suite/checksums pass."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "The facade is an adapter over accepted solver.reference, solver.response, solver.free_boundary and solver.geqdsk modules; it introduces no governing equation or alternate numerical path.",
+      "Preview uses the exact-state frozen plasma source and remains a non-equilibrium field/topology diagnostic; exact work remains certificate-bound with no clipping."
+    ],
+    "normalization": [
+      "Dimensionless R,Z,psi and current retain R/R0, Z/R0, psi/(R0^2 B0) and mu0 I/(R0 B0); physical GEQDSK scales are explicit payload fields consumed by the accepted config parser.",
+      "Arrays use (Z,R)=(NZ,NR) internally; GEQDSK PSIRZ remains R-fastest on disk."
+    ],
+    "sign_conventions": [
+      "COCOS 3: psi=R*Aphi=Phi_p/(2*pi), BR=-psi_Z/R, BZ=psi_R/R and no extra 2*pi.",
+      "-dp/dpsi=a, -F dF/dpsi=b, Jphi=-aR-b/R; signed PF currents, CURRENT, FPOL and Q retain the accepted M6/M7 orientation."
+    ],
+    "independent_validation": [
+      "Compare facade success summaries/arrays and exact identities directly with independently invoked accepted module results on the same inputs, including NR!=NZ coordinates.",
+      "Regenerate checked-in schema/transport/golden artifacts from the Python contract source and use mutations for transposition, convention loss, version drift, certificate mismatch and stale failure payloads."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforce the high-risk specification, detached contract/science review, repair and acceptance loop."
+      },
+      {
+        "name": "Python standard library dataclasses/json/hashlib/pathlib",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Provide a small transport contract and deterministic generators without adding a runtime validation framework."
+      },
+      {
+        "name": "Pydantic/FastAPI/jsonschema",
+        "kind": "dependency",
+        "decision": "skipped",
+        "reason": "M8 needs no web stack and existing strict scientific parsers plus generated schemas can be wrapped without expanding the Kernel runtime dependency surface."
+      },
+      {
+        "name": "TypeScript compiler/Node",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "M8 emits deterministic transport declarations only; browser build/typechecking begins after the service and design contracts are accepted."
+      },
+      {
+        "name": "Figma/Opendesign/imagegen",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "This is a Kernel contract milestone; product visual design is M10 scope."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-KERNEL-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-KERNEL-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-KERNEL-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-KERNEL-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-KERNEL-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
