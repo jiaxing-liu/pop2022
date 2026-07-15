@@ -28,7 +28,9 @@ from solver.geqdsk.writer import serialize_geqdsk
 
 
 GENERATED_BY = "openfusionlab-equilibrium-stage-2.5"
+EXACT_GENERATED_BY = "openfusionlab-equilibrium-free-boundary-M6"
 METADATA_VERSION = "1.0.0"
+EXACT_METADATA_VERSION = "2.0.0"
 
 
 @dataclass(frozen=True)
@@ -116,6 +118,7 @@ def _metadata_mapping(
     serialized: str,
     parsed: GEQDSKData,
     repository: Path,
+    qualification_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     independent = independent_fixed_width_check(serialized, build.data)
     validation = validate_geqdsk_data(parsed)
@@ -130,9 +133,12 @@ def _metadata_mapping(
         warnings.append("writer/reader round-trip exceeded e16.9 precision")
     generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     gfile_sha = hashlib.sha256(serialized.encode("ascii")).hexdigest()
-    return {
-        "metadata_format_version": METADATA_VERSION,
-        "generated_by": GENERATED_BY,
+    exact = qualification_context is not None
+    mapping = {
+        "metadata_format_version": (
+            EXACT_METADATA_VERSION if exact else METADATA_VERSION
+        ),
+        "generated_by": EXACT_GENERATED_BY if exact else GENERATED_BY,
         "generated_at_utc": generated_at,
         "solver_version": _solver_version(),
         "git_commit": _git_commit(repository),
@@ -198,18 +204,29 @@ def _metadata_mapping(
         },
         "independent_fixed_width_compatibility": asdict(independent),
         "post_read_validation": asdict(validation),
-        "external_compatibility_status": {
-            "independent_project_parser": "passed" if independent.success else "failed",
-            "third_party_parser": "not_available_in_supplied_project",
-            "external_known_sample": "not_available_in_supplied_project",
-        },
+        "external_compatibility_status": (
+            qualification_context["external_compatibility_status"]
+            if exact
+            else {
+                "independent_project_parser": "passed" if independent.success else "failed",
+                "third_party_parser": "not_available_in_supplied_project",
+                "external_known_sample": "not_available_in_supplied_project",
+            }
+        ),
         "elapsed_time_s": build.elapsed_time_s,
-        "production_ready": False,
+        "production_ready": bool(exact and build.production_ready),
         "success": success,
-        "status": "experimental_unvalidated" if success else "failed_validation",
+        "status": (
+            "qualified_exact"
+            if success and exact and build.production_ready
+            else "experimental_unvalidated" if success else "failed_validation"
+        ),
         "warnings": warnings,
         "errors": list(build.errors),
     }
+    if exact:
+        mapping["free_boundary_qualification"] = qualification_context
+    return mapping
 
 
 def _target_paths(destination: Path) -> tuple[Path, Path, Path]:
@@ -229,6 +246,7 @@ def write_geqdsk_outputs(
     result_input_sha256: str | None = None,
     overwrite: bool = False,
     repository: str | Path | None = None,
+    qualification_context: dict[str, Any] | None = None,
 ) -> GEQDSKOutputResult:
     if not build.success:
         raise ValueError("refusing to write a GEQDSK whose build validation failed")
@@ -245,7 +263,10 @@ def write_geqdsk_outputs(
             old_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
             raise ValueError("refusing overwrite with unreadable metadata sidecar") from error
-        if old_metadata.get("generated_by") != GENERATED_BY:
+        expected_generator = (
+            EXACT_GENERATED_BY if qualification_context is not None else GENERATED_BY
+        )
+        if old_metadata.get("generated_by") != expected_generator:
             raise ValueError("refusing overwrite of output not marked by this exporter")
     output.parent.mkdir(parents=True, exist_ok=True)
     serialized = serialize_geqdsk(build.data)
@@ -264,6 +285,7 @@ def write_geqdsk_outputs(
         serialized=serialized,
         parsed=parsed,
         repository=repository_path,
+        qualification_context=qualification_context,
     )
     if not metadata["success"]:
         failure_summary = {

@@ -6,7 +6,11 @@ import pytest
 from solver.free_boundary.domain import DOMAIN_FORMAT_VERSION, SupportedCurrentDomain
 from solver.free_boundary.model import MODEL_ID
 from solver.geqdsk.config import load_geqdsk_config
-from solver.geqdsk.free_boundary import build_free_boundary_geqdsk
+from solver.geqdsk.free_boundary import (
+    build_free_boundary_geqdsk,
+    write_free_boundary_geqdsk_outputs,
+)
+from solver.geqdsk.reader import read_geqdsk
 
 
 def _qualified_domain(anchor) -> SupportedCurrentDomain:
@@ -68,3 +72,37 @@ def test_exact_free_boundary_geqdsk_rejects_candidate_domain(
     )
     with pytest.raises(ValueError, match="qualified export-enabled"):
         build_free_boundary_geqdsk(exact_free_boundary_anchor, domain, config)
+
+
+@pytest.mark.slow
+def test_exact_free_boundary_output_binds_state_domain_and_round_trips(
+    tmp_path,
+    exact_free_boundary_anchor,
+):
+    config = load_geqdsk_config("reference/inputs/geqdsk_physical_scale.json")
+    domain = _qualified_domain(exact_free_boundary_anchor)
+    build = build_free_boundary_geqdsk(exact_free_boundary_anchor, domain, config)
+    destination = tmp_path / "g-exact"
+    output = write_free_boundary_geqdsk_outputs(
+        exact_free_boundary_anchor,
+        domain,
+        build,
+        config,
+        destination,
+    )
+    assert output.success and output.production_ready
+    parsed = read_geqdsk(destination)
+    np.testing.assert_allclose(
+        parsed.psirz_wb_per_rad,
+        build.data.psirz_wb_per_rad,
+        rtol=6.0e-10,
+        atol=6.0e-10,
+    )
+    import json
+
+    metadata = json.loads(output.metadata_path.read_text(encoding="utf-8"))
+    assert metadata["generated_by"] == "openfusionlab-equilibrium-free-boundary-M6"
+    assert metadata["production_ready"] is True
+    evidence = metadata["free_boundary_qualification"]
+    assert evidence["state_id"] == exact_free_boundary_anchor.state_id
+    assert evidence["domain_certificate_id"] == domain.certificate_id

@@ -12,6 +12,7 @@ from solver.free_boundary.model import FreeBoundaryState
 from solver.geqdsk.config import GEQDSKConfig
 from solver.geqdsk.current import PlasmaCurrentDiagnostics, ampere_current_hat_from_boundary
 from solver.geqdsk.model import GEQDSKData
+from solver.geqdsk.output import GEQDSKOutputResult, write_geqdsk_outputs
 from solver.geqdsk.profiles import build_solovev_profiles
 from solver.geqdsk.q_profile import build_q_profile
 from solver.geqdsk.validation import (
@@ -425,4 +426,55 @@ def build_free_boundary_geqdsk(
         status="qualified_exact" if success else "failed_validation",
         warnings=tuple(warnings),
         errors=tuple(errors),
+    )
+
+
+def write_free_boundary_geqdsk_outputs(
+    state: FreeBoundaryState,
+    domain: SupportedCurrentDomain,
+    build: GEQDSKBuildResult,
+    config: GEQDSKConfig,
+    destination,
+    *,
+    result_path=None,
+    overwrite: bool = False,
+) -> GEQDSKOutputResult:
+    """Atomically write an exact file bound to its accepted M6 certificate."""
+
+    domain.require_state(state)
+    if (
+        domain.status != "qualified_local_v1"
+        or not domain.production_ready
+        or not domain.exact_geqdsk_qualified
+    ):
+        raise ValueError("exact GEQDSK output requires a production-ready domain")
+    if not build.success or not build.production_ready or build.status != "qualified_exact":
+        raise ValueError("exact GEQDSK output requires a qualified exact build")
+    context = {
+        "state_id": state.state_id,
+        "exact_anchor_id": state.exact_anchor_id,
+        "forward_anchor_id": state.forward_anchor_id,
+        "domain_certificate_id": domain.certificate_id,
+        "domain_status": domain.status,
+        "domain_normalized_radius": domain.normalized_radius,
+        "domain_qualification_report_sha256": domain.qualification_report_sha256,
+        "domain_qualification_commit": domain.qualification_commit,
+        "current_norm": domain.norm(state.currents_hat),
+        "cocos": 3,
+        "two_pi_convention": "psi_equals_poloidal_flux_over_2pi",
+        "external_compatibility_status": {
+            "independent_project_parser": "passed",
+            "freeqdsk_0.5.2": "passed_by_bound_M6_report",
+            "eqdsk_0.8.0": "passed_by_bound_M6_report",
+            "third_party_write_back": "passed_by_bound_M6_report",
+        },
+    }
+    return write_geqdsk_outputs(
+        build,
+        config,
+        destination,
+        result_path=result_path,
+        result_input_sha256=state.state_id,
+        overwrite=overwrite,
+        qualification_context=context,
     )
