@@ -1,0 +1,3099 @@
+{
+  "anchor": {
+    "bridge": {
+      "a_relative_change": 0.0008665925188483525,
+      "axis_displacement_hat": 2.595148575679218e-05,
+      "b_relative_change": 0.001157889756580932,
+      "core_field_difference_over_forward_span": 0.003949405443492226,
+      "errors": [],
+      "forward_anchor_id": "2e15c50e7d42ec14fcee48c50c635210803820ed73d256e20a63ddeefac75ab1",
+      "free_boundary_anchor_id": "6956af9373e0b6397e514103e540df02b163e3005c5ae910ae9a5ff1bb21b88c",
+      "lcfs_bidirectional_distance_hat": 0.00031394189116274747,
+      "lcfs_relative_area_difference": 0.003088553438635424,
+      "limiting_saddle_displacement_hat": 0.00025542680630306853,
+      "status": "success",
+      "success": true
+    },
+    "currents_hat": [
+      -10.1330961537903,
+      43.300686047116145,
+      53.520906488656934,
+      -150.2473445366039,
+      77.75424996258829,
+      -0.9071873127598842,
+      -0.2660826551044906
+    ],
+    "forward_anchor_id": "2e15c50e7d42ec14fcee48c50c635210803820ed73d256e20a63ddeefac75ab1",
+    "invariant_hat": -0.0013928392334833437,
+    "per_group_scale_hat": [
+      1.2654844084639013e-05,
+      1.3465096504813754e-05,
+      1.0280614521241434e-05,
+      8.643203382239915e-06,
+      7.769513991994303e-06,
+      4.541833041385698e-06,
+      4.030544193360458e-06
+    ],
+    "state_id": "6956af9373e0b6397e514103e540df02b163e3005c5ae910ae9a5ff1bb21b88c"
+  },
+  "candidate_domain": {
+    "baseline_currents_hat": [
+      -10.1330961537903,
+      43.300686047116145,
+      53.520906488656934,
+      -150.2473445366039,
+      77.75424996258829,
+      -0.9071873127598842,
+      -0.2660826551044906
+    ],
+    "case_id": "symmetric_baseline",
+    "certificate_id": "7a74969c2edf67e0a6575403a965a483b25afc39e63fbce98845aec4266fbb24",
+    "clipping_allowed": false,
+    "definition": "sum(((I-I0)/per_group_scale)^2) <= normalized_radius^2",
+    "exact_anchor_id": "6956af9373e0b6397e514103e540df02b163e3005c5ae910ae9a5ff1bb21b88c",
+    "exact_geqdsk_qualified": false,
+    "format_version": "1.0.0",
+    "forward_anchor_id": "2e15c50e7d42ec14fcee48c50c635210803820ed73d256e20a63ddeefac75ab1",
+    "group_ids": [
+      "PF1_pair",
+      "PF2_pair",
+      "PF3_pair",
+      "PF4_pair",
+      "PF5_pair",
+      "PF6_pair",
+      "PF7_pair"
+    ],
+    "model": "solovev_free_boundary_fixed_ip_paxis",
+    "normalized_radius": 0.02,
+    "per_group_scale_hat": [
+      1.2654844084639013e-05,
+      1.3465096504813754e-05,
+      1.0280614521241434e-05,
+      8.643203382239915e-06,
+      7.769513991994303e-06,
+      4.541833041385698e-06,
+      4.030544193360458e-06
+    ],
+    "production_ready": false,
+    "qualification_commit": null,
+    "qualification_report_sha256": null,
+    "status": "candidate_unqualified"
+  },
+  "directions": {
+    "axis_1_negative": [
+      -1.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "axis_1_positive": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis_2_negative": [
+      -0.0,
+      -1.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "axis_2_positive": [
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis_3_negative": [
+      -0.0,
+      -0.0,
+      -1.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "axis_3_positive": [
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis_4_negative": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -1.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "axis_4_positive": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis_5_negative": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "axis_5_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "axis_6_negative": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -1.0,
+      -0.0
+    ],
+    "axis_6_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    "axis_7_negative": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "axis_7_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "coupled_all_positive": [
+      0.3779644730092272,
+      0.3779644730092272,
+      0.3779644730092272,
+      0.3779644730092272,
+      0.3779644730092272,
+      0.3779644730092272,
+      0.3779644730092272
+    ],
+    "coupled_alternating": [
+      0.3779644730092272,
+      -0.3779644730092272,
+      0.3779644730092272,
+      -0.3779644730092272,
+      0.3779644730092272,
+      -0.3779644730092272,
+      0.3779644730092272
+    ],
+    "coupled_dense_increasing": [
+      0.08451542547285165,
+      0.1690308509457033,
+      0.253546276418555,
+      0.3380617018914066,
+      0.4225771273642583,
+      0.50709255283711,
+      0.5916079783099616
+    ],
+    "coupled_dense_mixed": [
+      0.1690308509457033,
+      -0.08451542547285165,
+      0.253546276418555,
+      -0.3380617018914066,
+      0.4225771273642583,
+      -0.50709255283711,
+      0.5916079783099616
+    ]
+  },
+  "elapsed_time_s": 1297.9704660889693,
+  "errors": [
+    "one or more canonical M6 gates failed"
+  ],
+  "external_freegs": {
+    "status": "executed_by_separate_pinned_python312_test",
+    "test_command": "MPLCONFIGDIR=/tmp/openfusionlab-mpl312 OPENBLAS_NUM_THREADS=1 /home/cloud/software/openfusionlab/equilibrium/.venv-freegs312/bin/python -m pytest -q tests/free_boundary/test_freegs_comparison.py -m external_freegs"
+  },
+  "failure_mutations": {
+    "expected_statuses": {
+      "negative_F_squared": "profile_invalid",
+      "nonfinite_current": "invalid_input",
+      "outside_domain": "outside_qualified_current_domain"
+    },
+    "mutations": {
+      "negative_F_squared": {
+        "has_final_state": false,
+        "status": "profile_invalid",
+        "success": false
+      },
+      "nonfinite_current": {
+        "has_final_state": false,
+        "status": "invalid_input",
+        "success": false
+      },
+      "outside_domain": {
+        "has_final_state": false,
+        "status": "outside_qualified_current_domain",
+        "success": false
+      }
+    },
+    "success": true
+  },
+  "format_version": "1.0.0",
+  "git_commit": "6b1e01aec3a89e9e4c80a004bb213eb716c3971c",
+  "mesh_box_parameter_scans": {
+    "box_large_143x145": {
+      "comparison": {
+        "a_relative_difference": 7.751071168100294e-06,
+        "axis_displacement_hat": 1.8056866767730265e-07,
+        "b_relative_difference": 7.78576022450477e-06,
+        "common_core_point_count": 6236,
+        "failures": [
+          "field_over_anchor_span"
+        ],
+        "field_over_anchor_span": 0.002505504548263126,
+        "gauge_offset_hat": 6.823521784280265e-09,
+        "lcfs_bidirectional_distance_hat": 3.5500243717748364e-06,
+        "lcfs_relative_area_difference": 7.108488593088004e-06,
+        "limiting_x_displacement_hat": 3.0797184955971364e-06,
+        "success": false,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 46.51521030301228,
+      "name": "box_large_143x145",
+      "settings": {
+        "NR": 143,
+        "NZ": 145,
+        "R_max_hat": 1.2,
+        "R_min_hat": 0.8,
+        "Z_max_hat": 0.2,
+        "Z_min_hat": -0.2,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 8,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-12,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 384,
+        "ray_count": 256,
+        "refined_cut_cell_order": 12,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "9db67c20285f8d7e44765460d7aa7eaed90047f6ad6f6ae5865780c212abf43b",
+      "status": "failed_validation",
+      "success": false
+    },
+    "box_larger_157x159": {
+      "comparison": {
+        "a_relative_difference": 1.1871619002088064e-05,
+        "axis_displacement_hat": 1.3671794269855818e-07,
+        "b_relative_difference": 1.0961613932573367e-05,
+        "common_core_point_count": 6236,
+        "failures": [
+          "field_over_anchor_span"
+        ],
+        "field_over_anchor_span": 0.00322835334220709,
+        "gauge_offset_hat": 1.1369920467618676e-08,
+        "lcfs_bidirectional_distance_hat": 5.228839131081075e-06,
+        "lcfs_relative_area_difference": 1.6494579343479994e-05,
+        "limiting_x_displacement_hat": 4.374190746131422e-06,
+        "success": false,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 56.19134620495606,
+      "name": "box_larger_157x159",
+      "settings": {
+        "NR": 157,
+        "NZ": 159,
+        "R_max_hat": 1.22,
+        "R_min_hat": 0.78,
+        "Z_max_hat": 0.22,
+        "Z_min_hat": -0.22,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 8,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-12,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 384,
+        "ray_count": 256,
+        "refined_cut_cell_order": 12,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "510b3fc7b7351f54cb5f1c6f2032ddcc0a539aacbb8d36787e258e7402d9c6d2",
+      "status": "failed_validation",
+      "success": false
+    },
+    "mesh_coarse_97x99": {
+      "comparison": {
+        "a_relative_difference": 0.0004981370132954372,
+        "axis_displacement_hat": 1.1276979742683692e-05,
+        "b_relative_difference": 0.0005527382328526921,
+        "common_core_point_count": 6236,
+        "failures": [
+          "field_over_anchor_span"
+        ],
+        "field_over_anchor_span": 0.012061590543127467,
+        "gauge_offset_hat": 1.6716695234688566e-08,
+        "lcfs_bidirectional_distance_hat": 8.474025730545063e-05,
+        "lcfs_relative_area_difference": 0.00021698695466212129,
+        "limiting_x_displacement_hat": 7.6609592126126e-05,
+        "success": false,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 30.965741781983525,
+      "name": "mesh_coarse_97x99",
+      "settings": {
+        "NR": 97,
+        "NZ": 99,
+        "R_max_hat": 1.18,
+        "R_min_hat": 0.82,
+        "Z_max_hat": 0.18,
+        "Z_min_hat": -0.18,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 8,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-12,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 384,
+        "ray_count": 256,
+        "refined_cut_cell_order": 12,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "8cfb157765d2765d17bf6c704705ae067eddda0489d4ceb68e8b9928e157965b",
+      "status": "failed_validation",
+      "success": false
+    },
+    "mesh_fine_161x163": {
+      "comparison": {
+        "a_relative_difference": 0.00022028430991962597,
+        "axis_displacement_hat": 1.365270203364711e-06,
+        "b_relative_difference": 0.00027404152819699324,
+        "common_core_point_count": 6236,
+        "failures": [
+          "field_over_anchor_span"
+        ],
+        "field_over_anchor_span": 0.004324775683488074,
+        "gauge_offset_hat": 2.045614323649403e-09,
+        "lcfs_bidirectional_distance_hat": 9.53500042801174e-05,
+        "lcfs_relative_area_difference": 5.032966895929832e-05,
+        "limiting_x_displacement_hat": 7.551804637509343e-05,
+        "success": false,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 59.64391904999502,
+      "name": "mesh_fine_161x163",
+      "settings": {
+        "NR": 161,
+        "NZ": 163,
+        "R_max_hat": 1.18,
+        "R_min_hat": 0.82,
+        "Z_max_hat": 0.18,
+        "Z_min_hat": -0.18,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 8,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-12,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 384,
+        "ray_count": 256,
+        "refined_cut_cell_order": 12,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "0e285b6b698c4b9683b9ccf78481c6684e2c499c6fb9aca7df312e4d3713607b",
+      "status": "failed_validation",
+      "success": false
+    },
+    "parameters_high": {
+      "comparison": {
+        "a_relative_difference": 4.486307842866224e-05,
+        "axis_displacement_hat": 4.63050584353919e-06,
+        "b_relative_difference": 3.761580742311671e-05,
+        "common_core_point_count": 6236,
+        "failures": [],
+        "field_over_anchor_span": 0.00023482502616621644,
+        "gauge_offset_hat": -1.5258603511291487e-09,
+        "lcfs_bidirectional_distance_hat": 1.4538439119243792e-05,
+        "lcfs_relative_area_difference": 4.324952641527006e-05,
+        "limiting_x_displacement_hat": 1.8187680518160884e-06,
+        "success": true,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 29.10391950805206,
+      "name": "parameters_high",
+      "settings": {
+        "NR": 129,
+        "NZ": 131,
+        "R_max_hat": 1.18,
+        "R_min_hat": 0.82,
+        "Z_max_hat": 0.18,
+        "Z_min_hat": -0.18,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 10,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-10,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 512,
+        "ray_count": 384,
+        "refined_cut_cell_order": 14,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "0676f89d1070e0c153c7e515cfc42f9e9dcdd05c1eea16faf04d5cba2ba814e5",
+      "status": "passed",
+      "success": true
+    },
+    "parameters_low": {
+      "comparison": {
+        "a_relative_difference": 6.272499185849717e-05,
+        "axis_displacement_hat": 6.460590380230613e-06,
+        "b_relative_difference": 5.27963052644984e-05,
+        "common_core_point_count": 6236,
+        "failures": [],
+        "field_over_anchor_span": 0.0003300194284150835,
+        "gauge_offset_hat": 2.1272826850201286e-09,
+        "lcfs_bidirectional_distance_hat": 1.925009181934137e-05,
+        "lcfs_relative_area_difference": 5.88699226880926e-05,
+        "limiting_x_displacement_hat": 2.617113153897609e-06,
+        "success": true,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 43.22016175999306,
+      "name": "parameters_low",
+      "settings": {
+        "NR": 129,
+        "NZ": 131,
+        "R_max_hat": 1.18,
+        "R_min_hat": 0.82,
+        "Z_max_hat": 0.18,
+        "Z_min_hat": -0.18,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 6,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-14,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 320,
+        "ray_count": 192,
+        "refined_cut_cell_order": 10,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "e3d3c7accf051f0ca25442bd4259e2965e7538e211fe941a74b2c26476a1c7c5",
+      "status": "passed",
+      "success": true
+    }
+  },
+  "milestone": "M6",
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "objective_worst_endpoint": "coupled_dense_increasing",
+  "paper_cases": {
+    "nonunit_triangularity": {
+      "bridge": {
+        "a_relative_change": 0.0031849720980732985,
+        "axis_displacement_hat": 9.830602280280766e-05,
+        "b_relative_change": 0.004288392111333472,
+        "core_field_difference_over_forward_span": 0.010183598984262819,
+        "errors": [
+          "core_field"
+        ],
+        "forward_anchor_id": "9905cb0b41a8f24d0a5b8997049577b6a95be200fae5280ede3533856522bd80",
+        "free_boundary_anchor_id": "35e64cb928b99204f3b2c6bbe6d3fca98e3737c7bf25eb0a4bd41ca8e823962f",
+        "lcfs_bidirectional_distance_hat": 0.00045172760017653246,
+        "lcfs_relative_area_difference": 0.007729880360879285,
+        "limiting_saddle_displacement_hat": 0.000300030472697972,
+        "status": "bridge_failed",
+        "success": false
+      },
+      "case_path": "reference/inputs/nonunit_triangularity.json",
+      "elapsed_time_s": 132.66119366302155,
+      "exact_state": {
+        "a_hat": 1.196178033482312,
+        "axis_hat": [
+          0.9998994131116813,
+          -3.817692818622174e-11
+        ],
+        "b_hat": -0.9957116078886665,
+        "current_relative_error": 3.1317897906234815e-12,
+        "green_boundary_relative_residual": 4.417073830715075e-09,
+        "nonlinear_relative_update": 9.648020588188026e-09,
+        "pde_relative_residual": 6.573086351998241e-09,
+        "state_id": "35e64cb928b99204f3b2c6bbe6d3fca98e3737c7bf25eb0a4bd41ca8e823962f"
+      },
+      "invariant": {
+        "errors": [],
+        "final_refinement_relative_change_a": 2.940149518238763e-07,
+        "final_refinement_relative_change_b": 5.191324966024845e-07,
+        "path_relative_difference": 3.08981919023989e-10,
+        "resolved_value_hat": -0.001202395830253659,
+        "success": true
+      },
+      "name": "nonunit_triangularity",
+      "outcome": "not_supported",
+      "status": "validation_case_not_supported",
+      "success": false
+    },
+    "symmetric_high_elongation": {
+      "bridge": {
+        "a_relative_change": 0.0002237294163611366,
+        "axis_displacement_hat": 9.01031149190823e-05,
+        "b_relative_change": 0.0005291219694539828,
+        "core_field_difference_over_forward_span": 0.006044573021593366,
+        "errors": [],
+        "forward_anchor_id": "31bb46d9bf79f2cbac3fcfc7b338e60fcddc726479efcb8eebef389877c5eede",
+        "free_boundary_anchor_id": "0dedccf172e7763cfaed320790809fd49fa32b5e235425b2bd0b483db2f9b931",
+        "lcfs_bidirectional_distance_hat": 0.0002838527337940307,
+        "lcfs_relative_area_difference": 0.001922178127710562,
+        "limiting_saddle_displacement_hat": 0.0002450822613440879,
+        "status": "success",
+        "success": true
+      },
+      "case_path": "reference/inputs/symmetric_high_elongation.json",
+      "elapsed_time_s": 83.82319329492748,
+      "exact_state": {
+        "a_hat": 1.1997315247003666,
+        "axis_hat": [
+          0.9999105287823745,
+          4.2369167286052225e-12
+        ],
+        "b_hat": -0.999470878030546,
+        "current_relative_error": 4.587183269394216e-09,
+        "green_boundary_relative_residual": 4.652551900683202e-09,
+        "nonlinear_relative_update": 7.086732598588937e-09,
+        "pde_relative_residual": 4.945736042262114e-09,
+        "state_id": "0dedccf172e7763cfaed320790809fd49fa32b5e235425b2bd0b483db2f9b931"
+      },
+      "invariant": {
+        "errors": [],
+        "final_refinement_relative_change_a": 3.3040650514903506e-07,
+        "final_refinement_relative_change_b": 3.371908432477829e-07,
+        "path_relative_difference": 5.882151477561243e-11,
+        "resolved_value_hat": -0.001820970373733434,
+        "success": true
+      },
+      "name": "symmetric_high_elongation",
+      "outcome": "supported_validation_anchor",
+      "status": "passed",
+      "success": true
+    },
+    "up_down_asymmetric": {
+      "bridge": {
+        "a_relative_change": 0.0014817222055996115,
+        "axis_displacement_hat": 0.0011688928187186351,
+        "b_relative_change": 0.0006394418611754826,
+        "core_field_difference_over_forward_span": 0.07833968100426543,
+        "errors": [
+          "lcfs_distance",
+          "lcfs_area",
+          "core_field"
+        ],
+        "forward_anchor_id": "344bc1dfbdd546b34bb8d6715fa9bc71f79d51b8ae89ab8add457a7589be6527",
+        "free_boundary_anchor_id": "76cc94ba8babce7fe8eb32453435f432479d7306d82c2b9ec643ba237f8a80a0",
+        "lcfs_bidirectional_distance_hat": 0.0032499840144564647,
+        "lcfs_relative_area_difference": 0.020152984543558114,
+        "limiting_saddle_displacement_hat": 0.0005911552725834493,
+        "status": "bridge_failed",
+        "success": false
+      },
+      "case_path": "reference/inputs/asymmetric_baseline.json",
+      "elapsed_time_s": 162.60662512097042,
+      "exact_state": {
+        "a_hat": 1.1982219333532804,
+        "axis_hat": [
+          0.9991559105064225,
+          0.0008204686840795208
+        ],
+        "b_hat": -0.9993605581388245,
+        "current_relative_error": 2.433451644254257e-11,
+        "green_boundary_relative_residual": 4.2546974283166045e-09,
+        "nonlinear_relative_update": 5.255172493987702e-09,
+        "pde_relative_residual": 3.035538650125244e-09,
+        "state_id": "76cc94ba8babce7fe8eb32453435f432479d7306d82c2b9ec643ba237f8a80a0"
+      },
+      "invariant": {
+        "errors": [],
+        "final_refinement_relative_change_a": 1.9303277564583754e-07,
+        "final_refinement_relative_change_b": 7.507523171290946e-07,
+        "path_relative_difference": 9.404384109081724e-10,
+        "resolved_value_hat": -0.0012108731657978784,
+        "success": true
+      },
+      "name": "up_down_asymmetric",
+      "outcome": "not_supported",
+      "status": "validation_case_not_supported",
+      "success": false
+    }
+  },
+  "path_checks": {
+    "coupled_dense_increasing_cross": {
+      "comparison": {
+        "axis_displacement_hat": 1.9656078420562606e-11,
+        "failures": [],
+        "field_over_anchor_span": 8.328923633955814e-09,
+        "lcfs_bidirectional_distance_hat": 3.441914783469202e-11,
+        "limiting_x_displacement_hat": 5.014922658935362e-12,
+        "success": true,
+        "thresholds": {
+          "axis_displacement_hat": 5e-05,
+          "field_over_anchor_span": 5e-05,
+          "lcfs_bidirectional_distance_hat": 0.0001,
+          "limiting_x_displacement_hat": 5e-05
+        }
+      },
+      "direction": [
+        0.08451542547285165,
+        0.1690308509457033,
+        0.253546276418555,
+        0.3380617018914066,
+        0.4225771273642583,
+        0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 288.51869155594613,
+      "endpoint_change": {
+        "a_relative_change": 1.5236356328506652e-06,
+        "area_relative_change": 3.131484310810008e-05,
+        "axis_displacement_hat": 4.2281592019815335e-06,
+        "b_relative_change": 1.4873733022463578e-05,
+        "field_over_anchor_span": 0.0002972954259846282,
+        "lcfs_bidirectional_distance_hat": 7.541451487070642e-06,
+        "limiting_x_displacement_hat": 1.9815254892568755e-06
+      },
+      "mode": "cross",
+      "name": "coupled_dense_increasing",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "negative": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989582794639093,
+            "area_hat2": 0.007888000406145682,
+            "axis_hat": [
+              0.9999692642615953,
+              5.03470555657021e-12
+            ],
+            "b_hat": -0.99882726353018,
+            "current_relative_error": 1.162231990241745e-09,
+            "currents_hat": [
+              -10.13309617518089,
+              43.30068600159581,
+              53.520906436524704,
+              -150.24734459504262,
+              77.75424989692391,
+              -0.9071873588224784,
+              -0.2660827027945326
+            ],
+            "green_boundary_relative_residual": 1.888632581593479e-09,
+            "lcfs_relative_flux_error": 2.869219068309554e-11,
+            "limiting_x_hat": [
+              0.9505759300599639,
+              0.05903906693658158
+            ],
+            "minimum_lcfs_margin_cells": 43.68033693885675,
+            "nonlinear_relative_update": 6.782263578940029e-09,
+            "pde_relative_residual": 8.86101930392109e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c828473356b0e5e77273085f47804b4c4f19af5d8cbf8fe1badf30a388693948"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "8f3dbdc08eb84cb69ce5a7503a45b0eb0bff1682e8f185536b8a99754c8ab95c",
+            "fd84ac1a31213198559b6c4146943ed0369a8265fea1c736312b682931eee621",
+            "ace442b5961fcfba4cdac7cd00015444626b04aaf77dd1fe2953238f5598f5f5",
+            "798845fcc84a23a15f3172cbab2dcea5cd9dabb3b99f22b5b7eb350d6f33b9a3",
+            "ba440407c41ff224b55f6981b1054ed84944960947da2f198f088fa0b8b3b140",
+            "2ccbdd2e224737afc3540a1560e128d1e2ce61b768d6efab2abc2fc1a95c7a85",
+            "a7da7b56e2dc3b7da276145aada563f2357453ec89c9f07a43d1c8b545d16c67",
+            "c828473356b0e5e77273085f47804b4c4f19af5d8cbf8fe1badf30a388693948"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "negative_to_positive": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619157584792,
+            "area_hat2": 0.007888494651493706,
+            "axis_hat": [
+              0.9999777218356865,
+              5.075278976228843e-12
+            ],
+            "b_hat": -0.9988569669752735,
+            "current_relative_error": 2.572964089630086e-09,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.544721565458003e-09,
+            "lcfs_relative_flux_error": 2.7697307592738367e-11,
+            "limiting_x_hat": [
+              0.9505778316785206,
+              0.059035589124185696
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281561019,
+            "nonlinear_relative_update": 5.348304515859279e-09,
+            "pde_relative_residual": 5.214898827527779e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "c5a0b428530b4466a30f6f21cc9b9638074ed7d66d07add0783f0cb25fa02ef5"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "a7d58733d729c1faf8f6f507e140d5201cbe6f359639797fa9561f121f5aa3f7",
+            "2cbec05c55539db3576a250f98b694bc989c765b122f66595969fda193bf6a98",
+            "dd3ed94a5b0d88f5c66b9f6711f4322e96852882748532a433494549700e0ce6",
+            "3c741d772cc4511312984f6091af99142e4177c044586481c031d2e31be6b971",
+            "f6ac696302c19f80655fa47526e9ff53990f7c939f95738160b47989201d5339",
+            "17dc3abb0e1ea73e8863a45b4df16f9f504c54be8751fd91cc50a86660c85121",
+            "e79dbc401b92b8e21ec3b318e9aae5c8d5bb587fe28045ef530d269e71a0b1bd",
+            "c5a0b428530b4466a30f6f21cc9b9638074ed7d66d07add0783f0cb25fa02ef5"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "positive": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_dense_increasing_refined": {
+      "comparison": {
+        "axis_displacement_hat": 2.734636093539853e-11,
+        "failures": [],
+        "field_over_anchor_span": 7.360809683237546e-09,
+        "lcfs_bidirectional_distance_hat": 4.832668364855301e-11,
+        "limiting_x_displacement_hat": 7.132695135853498e-12,
+        "success": true,
+        "thresholds": {
+          "axis_displacement_hat": 5e-05,
+          "field_over_anchor_span": 5e-05,
+          "lcfs_bidirectional_distance_hat": 0.0001,
+          "limiting_x_displacement_hat": 5e-05
+        }
+      },
+      "direction": [
+        0.08451542547285165,
+        0.1690308509457033,
+        0.253546276418555,
+        0.3380617018914066,
+        0.4225771273642583,
+        0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 296.6187045299448,
+      "endpoint_change": {
+        "a_relative_change": 1.5236825730921499e-06,
+        "area_relative_change": 3.131474122532729e-05,
+        "axis_displacement_hat": 4.22815151168869e-06,
+        "b_relative_change": 1.4873756449397041e-05,
+        "field_over_anchor_span": 0.00029729492894770476,
+        "lcfs_bidirectional_distance_hat": 7.54143757952886e-06,
+        "limiting_x_displacement_hat": 1.9815237328013606e-06
+      },
+      "mode": "refined",
+      "name": "coupled_dense_increasing",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "refined": {
+          "accepted_attempts": 16,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619158147589,
+            "area_hat2": 0.007888494650689979,
+            "axis_hat": [
+              0.9999777218279962,
+              5.071852603987117e-12
+            ],
+            "b_hat": -0.998856966998674,
+            "current_relative_error": 3.890015290836302e-09,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.595891375788896e-09,
+            "lcfs_relative_flux_error": 3.19937873927552e-11,
+            "limiting_x_hat": [
+              0.9505778316766289,
+              0.05903558912515345
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281524076,
+            "nonlinear_relative_update": 7.528793299764647e-09,
+            "pde_relative_residual": 1.5697405000321693e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "03b4b3e04263d8b6a9c427eba04694c7cb8d34e766c8e10612424a230f6f4616"
+          },
+          "maximum_step": 0.0625,
+          "minimum_step": 0.0625,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "367ac9875b8144f3355b67f5bf450c5943fd78540a6674f9b7968fbd47d9446a",
+            "9f7a2fb53b0215330bffe4d00ab12150c57119f81ed24ea051e4a8c42e734f5a",
+            "cd54fbb9a722d244a312b9fec216e6c1b303240053cd15740ca1d759513766e7",
+            "76273172a4565b854b24d0f0fad430740b54ea80bd3ef429b0205c19e7784b5f",
+            "a597b2350af3192a8be2e363510a4c4caa4a22388c87edf7b08c9559cdd4676f",
+            "21f6c9384d4841c28ef4784f931a32a87656e81670dbf76267ca4bd17f5ac5d0",
+            "e533c4ab577b59d53a8605bd70134cbf936252c3542fcf0e3d955ca2ccc941a5",
+            "e35946c08606472388102c656a3d3ede2a7f6c15398e0127c0536714132d6fa6",
+            "ce77b035cc02a00f37105763604a13d8d7c05db9544e474f3143f674e2248b49",
+            "1d8e799d9423b2575d557fae85900f93b3b0d28d8d60c109e4014e50dd9927ca",
+            "4f7320794a6f0d239fe0504d934901ce29e21892ce18e515dc4b2b6fe0c89b3a",
+            "a72ce0d2ea7c69660ae3c41a49aafea6bcb78b663eaa314015c376b91595ee96",
+            "644d31b3ec8f2c2c22a7739c4d29474d127452a5f34c4028602634a9717fa9af",
+            "1fdfd887e777d8f9fdae7cf413a1086783e0915506bdb29d4fda0e42a88ee60e",
+            "f570da359f1c02d3431d1de1f252d0a1542a7c1939fc2616d4aa35744d695cf0",
+            "03b4b3e04263d8b6a9c427eba04694c7cb8d34e766c8e10612424a230f6f4616"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_dense_increasing_repeat": {
+      "comparison": {
+        "axis_displacement_hat": 0.0,
+        "failures": [],
+        "field_over_anchor_span": 0.0,
+        "lcfs_bidirectional_distance_hat": 0.0,
+        "limiting_x_displacement_hat": 0.0,
+        "success": true,
+        "thresholds": {
+          "axis_displacement_hat": 5e-05,
+          "field_over_anchor_span": 5e-05,
+          "lcfs_bidirectional_distance_hat": 0.0001,
+          "limiting_x_displacement_hat": 5e-05
+        }
+      },
+      "direction": [
+        0.08451542547285165,
+        0.1690308509457033,
+        0.253546276418555,
+        0.3380617018914066,
+        0.4225771273642583,
+        0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 215.2707727389643,
+      "endpoint_change": {
+        "a_relative_change": 1.52353697687533e-06,
+        "area_relative_change": 3.131506987944008e-05,
+        "axis_displacement_hat": 4.228178858036122e-06,
+        "b_relative_change": 1.487369279199904e-05,
+        "field_over_anchor_span": 0.0002972966738115516,
+        "lcfs_bidirectional_distance_hat": 7.541485906204867e-06,
+        "limiting_x_displacement_hat": 1.981529339927761e-06
+      },
+      "mode": "repeat",
+      "name": "coupled_dense_increasing",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "first": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "second": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_dense_increasing_return": {
+      "comparison": {
+        "axis_displacement_hat": 2.0233155064926524e-11,
+        "failures": [],
+        "field_over_anchor_span": 8.482921810588736e-09,
+        "lcfs_bidirectional_distance_hat": 3.582023938038196e-11,
+        "limiting_x_displacement_hat": 5.264480452346523e-12,
+        "success": true,
+        "thresholds": {
+          "axis_displacement_hat": 5e-05,
+          "field_over_anchor_span": 5e-05,
+          "lcfs_bidirectional_distance_hat": 0.0001,
+          "limiting_x_displacement_hat": 5e-05
+        }
+      },
+      "direction": [
+        0.08451542547285165,
+        0.1690308509457033,
+        0.253546276418555,
+        0.3380617018914066,
+        0.4225771273642583,
+        0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 315.8734321480151,
+      "endpoint_change": {
+        "a_relative_change": 1.0608159100504233e-10,
+        "area_relative_change": 2.426539823191977e-10,
+        "axis_displacement_hat": 2.0233155064926524e-11,
+        "b_relative_change": 4.5245571913851164e-11,
+        "field_over_anchor_span": 8.482921810588736e-09,
+        "lcfs_bidirectional_distance_hat": 3.582023938038196e-11,
+        "limiting_x_displacement_hat": 5.264480452346523e-12
+      },
+      "mode": "return",
+      "name": "coupled_dense_increasing",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "outbound": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "return_refined": {
+          "accepted_attempts": 16,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989600888501943,
+            "area_hat2": 0.00788824762643545,
+            "axis_hat": [
+              0.9999734936967176,
+              8.76037180393987e-12
+            ],
+            "b_hat": -0.9988421101982259,
+            "current_relative_error": 2.2794817554888895e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.6598979990292432e-09,
+            "lcfs_relative_flux_error": 3.3572387024665726e-11,
+            "limiting_x_hat": [
+              0.9505768813425551,
+              0.05903732788465344
+            ],
+            "minimum_lcfs_margin_cells": 43.68096492976016,
+            "nonlinear_relative_update": 6.288585542948405e-09,
+            "pde_relative_residual": 2.5947234141324724e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "b5b8a7fc2d48bab32142cbc2ba4606acbaa0d3716500d5024a01aa2c80b73afb"
+          },
+          "maximum_step": 0.0625,
+          "minimum_step": 0.0625,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "8316adb0bb6005ce08ca544a0290f7b4a103167384a8b4019050a1365894d3c1",
+            "1c031a1c72ed1a341da4f0f8b0310c4eced2dedb7b7a971b48d2d4c17f7a8189",
+            "c713550e1e64f8f161cc1ec3575099479d8f361211776564c500809a93ce16ab",
+            "6c5e7312f18068c0c7ea628607195412ef0d92b197d8af977d25b2436445ead0",
+            "a7b7352ef80054122d394767c1f8efc214c0882cd49ab630617ee2b6e765794c",
+            "81f96f74eedaf3818f1a2605c8e59e772c447148c492abc232881aff8876784f",
+            "ed3b9f2dd2997f023749a3fe4896f93691df33c756877effe813f641bc2db790",
+            "32fcb12baae64250890b6d6033feafc28dce038f9a7c77be424ab0a20cb83ec4",
+            "a356def711c4292ce18cda3ca49a9cd903974dcc59de824ecc9060e1fbccc203",
+            "655a8be6675e2d127a640733021041dcb0b59f2b9cf81d865bdd8c16a5a9932c",
+            "b2db12d8d7cadedb3631b9767930dcff7d9b88bdb720e4a641ad5545d31f4378",
+            "c568dd652754c20bb5f3f39474fc3dde090d2548196520e728a5bb291a3cfd3e",
+            "6cb40a5ffa89f5d122fca258ccff4d98d9a439b291dd601a167deb4dd884b6e7",
+            "3b8514899867a05acd8a09ef32e6c6a8c20dac4db91992173d4a8eae88c2736e",
+            "bc75ccbdf4341bd36362316a6baf9737077ef00c7daef062c628737964a5bc5b",
+            "b5b8a7fc2d48bab32142cbc2ba4606acbaa0d3716500d5024a01aa2c80b73afb"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_dense_increasing_waypoint": {
+      "comparison": {
+        "axis_displacement_hat": 3.9274252082317347e-11,
+        "failures": [],
+        "field_over_anchor_span": 1.1116078420151308e-08,
+        "lcfs_bidirectional_distance_hat": 6.925371476157122e-11,
+        "limiting_x_displacement_hat": 1.0019520932736724e-11,
+        "success": true,
+        "thresholds": {
+          "axis_displacement_hat": 5e-05,
+          "field_over_anchor_span": 5e-05,
+          "lcfs_bidirectional_distance_hat": 0.0001,
+          "limiting_x_displacement_hat": 5e-05
+        }
+      },
+      "direction": [
+        0.08451542547285165,
+        0.1690308509457033,
+        0.253546276418555,
+        0.3380617018914066,
+        0.4225771273642583,
+        0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 296.3724198989803,
+      "endpoint_change": {
+        "a_relative_change": 1.5237457162276724e-06,
+        "area_relative_change": 3.131460872276997e-05,
+        "axis_displacement_hat": 4.228139583785594e-06,
+        "b_relative_change": 1.4873785999568257e-05,
+        "field_over_anchor_span": 0.00029729417345204995,
+        "lcfs_bidirectional_distance_hat": 7.541416652490987e-06,
+        "limiting_x_displacement_hat": 1.981521444192615e-06
+      },
+      "mode": "waypoint",
+      "name": "coupled_dense_increasing",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "direct": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "half": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989610007098184,
+            "area_hat2": 0.0078883711540744,
+            "axis_hat": [
+              0.9999756078828577,
+              8.751574856987458e-12
+            ],
+            "b_hat": -0.9988495376632031,
+            "current_relative_error": 1.9578620226966973e-09,
+            "currents_hat": [
+              -10.133096143095004,
+              43.30068606987631,
+              53.52090651472305,
+              -150.24734450738453,
+              77.75424999542048,
+              -0.9071872897285871,
+              -0.26608263125946957
+            ],
+            "green_boundary_relative_residual": 1.762337420811149e-09,
+            "lcfs_relative_flux_error": 2.9585028436403415e-11,
+            "limiting_x_hat": [
+              0.9505773566804163,
+              0.05903645847836494
+            ],
+            "minimum_lcfs_margin_cells": 43.681278882388355,
+            "nonlinear_relative_update": 9.652116679723646e-09,
+            "pde_relative_residual": 1.039659073060007e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "e35946c08606472388102c656a3d3ede2a7f6c15398e0127c0536714132d6fa6"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "367ac9875b8144f3355b67f5bf450c5943fd78540a6674f9b7968fbd47d9446a",
+            "9f7a2fb53b0215330bffe4d00ab12150c57119f81ed24ea051e4a8c42e734f5a",
+            "cd54fbb9a722d244a312b9fec216e6c1b303240053cd15740ca1d759513766e7",
+            "76273172a4565b854b24d0f0fad430740b54ea80bd3ef429b0205c19e7784b5f",
+            "a597b2350af3192a8be2e363510a4c4caa4a22388c87edf7b08c9559cdd4676f",
+            "21f6c9384d4841c28ef4784f931a32a87656e81670dbf76267ca4bd17f5ac5d0",
+            "e533c4ab577b59d53a8605bd70134cbf936252c3542fcf0e3d955ca2ccc941a5",
+            "e35946c08606472388102c656a3d3ede2a7f6c15398e0127c0536714132d6fa6"
+          ],
+          "status": "converged",
+          "success": true
+        },
+        "partitioned": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619158904652,
+            "area_hat2": 0.0078884946496447,
+            "axis_hat": [
+              0.9999777218160683,
+              5.055736586217249e-12
+            ],
+            "b_hat": -0.9988569670281908,
+            "current_relative_error": 4.86839767771113e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.2718704508279836e-09,
+            "lcfs_relative_flux_error": 2.7331058505516856e-11,
+            "limiting_x_hat": [
+              0.9505778316739871,
+              0.0590355891263177
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281483298,
+            "nonlinear_relative_update": 9.894675503430941e-09,
+            "pde_relative_residual": 1.0743873471380558e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "84121387f231ac357a0100b68e8fe6922f517a3b9755fa1c329e9477c2fd12d9"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "3cced2eda700ecf2de9f96925c2e93b31de2d3a2c08dab10cbd9a07403fa0e1c",
+            "15256d2b3e5cac3ab564ff55cc8ef3a0e9a7ca3bcb2c7fd9d86b56716cc19c72",
+            "e0e5cff40a77cc95e00aed85ad98ac88b0af127a2b62be39dc8a678958751d4a",
+            "7663dd01983faca1242133988099712d7d79e2fb78f150916db447076b1d847f",
+            "1a8ce8c9f467dce7ddc29d8d73384081fe9e7bc898c85e4a4fad2d03e4e39a8b",
+            "e597f099de62bf13a3966cbca4a38c3bda65042c8b04bfa9d636930aafc9027e",
+            "b48e386c4b4940e4c11049799a998dda692b2974e367e7b4a56521f6fefc0403",
+            "84121387f231ac357a0100b68e8fe6922f517a3b9755fa1c329e9477c2fd12d9"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    }
+  },
+  "paths": {
+    "axis_1_negative": {
+      "comparison": null,
+      "direction": [
+        -1.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "elapsed_time_s": 106.04132958699483,
+      "endpoint_change": {
+        "a_relative_change": 3.996012520294819e-08,
+        "area_relative_change": 3.0850202019551274e-07,
+        "axis_displacement_hat": 1.4163968878693646e-07,
+        "b_relative_change": 3.0203254692138014e-07,
+        "field_over_anchor_span": 2.2066161337007154e-05,
+        "lcfs_bidirectional_distance_hat": 1.807773879727388e-07,
+        "limiting_x_displacement_hat": 1.1311350924502369e-07
+      },
+      "mode": "coarse",
+      "name": "axis_1_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989600410667867,
+            "area_hat2": 0.007888250058062414,
+            "axis_hat": [
+              0.9999736353161732,
+              5.75838076473034e-12
+            ],
+            "b_hat": -0.9988424119263367,
+            "current_relative_error": 1.891213801467469e-09,
+            "currents_hat": [
+              -10.133096406887182,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.7281445604528829e-09,
+            "lcfs_relative_flux_error": 3.3427519318701565e-11,
+            "limiting_x_hat": [
+              0.9505769929433326,
+              0.05903730947849144
+            ],
+            "minimum_lcfs_margin_cells": 43.680971576445884,
+            "nonlinear_relative_update": 6.087665648899203e-09,
+            "pde_relative_residual": 5.007208451575436e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "e392f2f2b2ddf3c5deb486aa8caec0400cae81ef186952806a00dea0113f9322"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "53aa46e8490128aad4caf87f523c5a5ccf65f551beb661010b758404547b2a56",
+            "e30910c4d3ea0958981d47e19c5049f1df71911dec8275b6d9ea13abafcebda4",
+            "084d35c64e72ce1e248cf60b3553521cfbd875c5e4289fde01e7c52e282b0f76",
+            "a7867ffe778fba41a2e879911acb782978113eaf84d0239f9c6e058d7f63714d",
+            "0e49ed76ee8d99c2fd7af783cfa79f40b4f4380686abfa2903f834e2d8a09dba",
+            "18c171e22ffb9e360b1602abf998b2316f97426a42d55996c6ec83905a52b5a1",
+            "8763917e8231ad0b8dd41f26e03661b8af2c57e8c52aa5592e1c53e085901720",
+            "e392f2f2b2ddf3c5deb486aa8caec0400cae81ef186952806a00dea0113f9322"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_1_positive": {
+      "comparison": null,
+      "direction": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elapsed_time_s": 84.90047965699341,
+      "endpoint_change": {
+        "a_relative_change": 4.021505131535914e-08,
+        "area_relative_change": 3.090338316677219e-07,
+        "axis_displacement_hat": 1.41642709482177e-07,
+        "b_relative_change": 3.0190783179666546e-07,
+        "field_over_anchor_span": 2.2067215209849393e-05,
+        "lcfs_bidirectional_distance_hat": 1.808558976163004e-07,
+        "limiting_x_displacement_hat": 1.131208887356292e-07
+      },
+      "mode": "coarse",
+      "name": "axis_1_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989601371936254,
+            "area_hat2": 0.007888245186785946,
+            "axis_hat": [
+              0.999973352033775,
+              5.737776881862442e-12
+            ],
+            "b_hat": -0.9988418086851633,
+            "current_relative_error": 2.9717026133425e-09,
+            "currents_hat": [
+              -10.133095900693418,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.4362269822943096e-09,
+            "lcfs_relative_flux_error": 2.891743651219951e-11,
+            "limiting_x_hat": [
+              0.9505767697237685,
+              0.059037346289209286
+            ],
+            "minimum_lcfs_margin_cells": 43.680958284035704,
+            "nonlinear_relative_update": 7.597219642693264e-09,
+            "pde_relative_residual": 1.5759236371985001e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "699e3a064620ac11e0a66a0bcdeae36e3723007b5bf33d290e20881a0ed094b7"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "203e4052157e8141f300c7bd51cd548c59978b74f8ffd6143301e9a342b45db4",
+            "e1f47e4471553bc4306f34c837fb9d2f576fd304bea6224d8de96163557dd267",
+            "a1a70883ba99eca4207b53f27ae47e910fb5caaf300ed3fdded589b522bb64a6",
+            "c1af5a9cc0ad219c14842c89f48bbefe6fa0d42c2df954af3c2f872ebe7ef80e",
+            "b551bdb62279dc08155a4f85329be2a937fe00f55c73b5714825fc035616f98e",
+            "1dedf7745e78e37fd152fbb655ac7172a605bdb0f18f60bddc1e5c9f802e197e",
+            "dc58f5647cb3aff357314f33309a33c52c3b460d57041f2a39ea45420245bf5e",
+            "699e3a064620ac11e0a66a0bcdeae36e3723007b5bf33d290e20881a0ed094b7"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_2_negative": {
+      "comparison": null,
+      "direction": [
+        -0.0,
+        -1.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "elapsed_time_s": 87.00327278696932,
+      "endpoint_change": {
+        "a_relative_change": 4.289679722740389e-07,
+        "area_relative_change": 6.909906382958327e-06,
+        "axis_displacement_hat": 8.650063829796425e-07,
+        "b_relative_change": 3.2374529618041505e-06,
+        "field_over_anchor_span": 6.353977314481609e-05,
+        "lcfs_bidirectional_distance_hat": 1.610067947417882e-06,
+        "limiting_x_displacement_hat": 4.18648093670037e-07
+      },
+      "mode": "coarse",
+      "name": "axis_2_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989595746619037,
+            "area_hat2": 0.007888193117468724,
+            "axis_hat": [
+              0.9999726286701015,
+              3.9344596749306586e-12
+            ],
+            "b_hat": -0.9988388765390709,
+            "current_relative_error": 6.154009769757153e-10,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300685777814216,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.567990039638929e-09,
+            "lcfs_relative_flux_error": 2.8269475441771575e-11,
+            "limiting_x_hat": [
+              0.9505767559930257,
+              0.05903772733015393
+            ],
+            "minimum_lcfs_margin_cells": 43.68082068583551,
+            "nonlinear_relative_update": 6.910612975544116e-09,
+            "pde_relative_residual": 2.4673362613076458e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c1c0358ac7c3589208ce5fad7f82ccb885b2892dca0772f00de8bef213b892a2"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "8568a89d47c88dc4dc6679374404128c2ae90d9c15067ad142d40537c01b2c95",
+            "9fab09a5f11a3c37bbca84ffe54f76b7c9006de48639e107ac01604296aeb00c",
+            "fdd9504df44528ca8e9bea7450be0023c27b16c68c86366f0efd0df0c8a50a05",
+            "6c1aeb2afee00a3aae954a8806ed35c764145a74552da6a27b5762fd6782dfcb",
+            "2e6c0fb94cd1a82b6df8660b63c58bfd98c6403e54e8652204b6184cc1631ccc",
+            "ee5f5b765acbc2298d180e90aa2b033c031ba5c1a429b3925bae6c205acc7313",
+            "8025aba9f67b1c5b56f6195fdc1c09309d918fc385d46478e49d086ed20455f7",
+            "c1c0358ac7c3589208ce5fad7f82ccb885b2892dca0772f00de8bef213b892a2"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_2_positive": {
+      "comparison": null,
+      "direction": [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elapsed_time_s": 96.23383236897644,
+      "endpoint_change": {
+        "a_relative_change": 4.2952480549304937e-07,
+        "area_relative_change": 6.909068428913801e-06,
+        "axis_displacement_hat": 8.649617243771787e-07,
+        "b_relative_change": 3.237836350768583e-06,
+        "field_over_anchor_span": 6.353578909525826e-05,
+        "lcfs_bidirectional_distance_hat": 1.6100064852533198e-06,
+        "limiting_x_displacement_hat": 4.1864503614137107e-07
+      },
+      "mode": "coarse",
+      "name": "axis_2_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989606039607021,
+            "area_hat2": 0.007888302125340507,
+            "axis_hat": [
+              0.9999743586382088,
+              2.7094948605978836e-12
+            ],
+            "b_hat": -0.9988453443411838,
+            "current_relative_error": 6.154781954033163e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.30068631641807,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.871720497501928e-09,
+            "lcfs_relative_flux_error": 2.839829914219115e-11,
+            "limiting_x_hat": [
+              0.9505770066035643,
+              0.05903692842206378
+            ],
+            "minimum_lcfs_margin_cells": 43.6811091804535,
+            "nonlinear_relative_update": 7.494480163246006e-09,
+            "pde_relative_residual": 6.585368150304587e-11,
+            "pressure_relative_error": 0.0,
+            "state_id": "b98a89e6604c27dfafab911ef91b89c436443d6068f3f96cefa0be1bb98e0879"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "ded6bcf0ece9c772cf387f06030b1d645089d5a0ba2606627a1b1fa421c2c062",
+            "3950888855ff874b8732a3b874942c59f7d0ed885cfa7dceb89aac9b891ede3a",
+            "219259456b53e28e96bd3289d4412122320626b749c770a2a1b0589d5f0a67f8",
+            "9c3ac80938568124ccf1152414d2dda30795cb61b2747e79228e49c8bed220b7",
+            "bb5393e3c38e3e2d818edbeed8439d57bc367e7592bbc5bbd88e35705a9227ee",
+            "0d9a253f646c1476a27e1dd8cf5d3eb7b382bb7d91bf90092a27bb4df32bc8ff",
+            "6c2951cc0f556e0414c98f00dd1c5d53ea5661ff9235ace88397ededfa939556",
+            "b98a89e6604c27dfafab911ef91b89c436443d6068f3f96cefa0be1bb98e0879"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_3_negative": {
+      "comparison": null,
+      "direction": [
+        -0.0,
+        -0.0,
+        -1.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "elapsed_time_s": 86.3914941160474,
+      "endpoint_change": {
+        "a_relative_change": 5.545742302938177e-07,
+        "area_relative_change": 9.48394530133818e-06,
+        "axis_displacement_hat": 1.2326938032584295e-06,
+        "b_relative_change": 4.50415527805222e-06,
+        "field_over_anchor_span": 8.896857059558642e-05,
+        "lcfs_bidirectional_distance_hat": 2.2550340867975173e-06,
+        "limiting_x_displacement_hat": 5.888360418956391e-07
+      },
+      "mode": "coarse",
+      "name": "axis_3_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989594240650134,
+            "area_hat2": 0.00788817281281234,
+            "axis_hat": [
+              0.9999722609826812,
+              5.731157396822949e-12
+            ],
+            "b_hat": -0.9988376113034563,
+            "current_relative_error": 1.8668501421008446e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906283044646,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.4026854901401505e-09,
+            "lcfs_relative_flux_error": 3.0629738900625545e-11,
+            "limiting_x_hat": [
+              0.9505766598983793,
+              0.059037873498911285
+            ],
+            "minimum_lcfs_margin_cells": 43.680767902664144,
+            "nonlinear_relative_update": 7.811147871417325e-09,
+            "pde_relative_residual": 2.459446166173318e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "99a3741dcee436d27554394c740efc2e3b73218d19417380956990d9bb4eda72"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "7bfb0c10091ec6572db41d90c29f7399e272f44166732fdbab6224b8c009bb10",
+            "dd62a1af7f9c0d33bbdd317bd4d408944627fa35b28612743da1b51cf47a3ff5",
+            "24ae33922859a97dabbe7fa4d6cb9f5fc2a3aae057cfb9bddca7bf32d84be520",
+            "a42079057d880cd08df2001b6a0bffa07bedc35fbcfc5dc3681047519ef1b6c1",
+            "1e48c9667152862926ecd2498782c6b9b7d7f28cf5f2cd76a96db6a464597226",
+            "67773726e8747817574ade2abc5680e9070572660bdd65e9c9ecd2b49d2e935f",
+            "9efa9083fe8311e0f783b78ea65ab864a574d82acfadcff046b23013fcbad6a7",
+            "99a3741dcee436d27554394c740efc2e3b73218d19417380956990d9bb4eda72"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_3_positive": {
+      "comparison": null,
+      "direction": [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elapsed_time_s": 123.29685030702967,
+      "endpoint_change": {
+        "a_relative_change": 5.557288750073244e-07,
+        "area_relative_change": 9.48205731075348e-06,
+        "axis_displacement_hat": 1.2326442636623296e-06,
+        "b_relative_change": 4.504952027159601e-06,
+        "field_over_anchor_span": 8.896078382070634e-05,
+        "lcfs_bidirectional_distance_hat": 2.2549096752045846e-06,
+        "limiting_x_displacement_hat": 5.887963369588577e-07
+      },
+      "mode": "coarse",
+      "name": "axis_3_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989607552744936,
+            "area_hat2": 0.007888322422046627,
+            "axis_hat": [
+              0.9999747263207481,
+              6.398899563528422e-12
+            ],
+            "b_hat": -0.9988466099994796,
+            "current_relative_error": 4.632607472655956e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.52090669426922,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.971555814368025e-09,
+            "lcfs_relative_flux_error": 3.2496838110859516e-11,
+            "limiting_x_hat": [
+              0.9505771026650647,
+              0.05903678227222952
+            ],
+            "minimum_lcfs_margin_cells": 43.681161956484466,
+            "nonlinear_relative_update": 9.449891669460297e-09,
+            "pde_relative_residual": 1.8401899263315966e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "99c5312ed2a3901410edf0c23935abc174d5e6a9f1f6029543853bf7bc59684b"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "0c53aac4b6a7185bfdbf706983105211b08c3bb47c63f7a87f748a93648bc67d",
+            "50bcc69d61b1b7c73e7b2b46474e38e4b23c3373cf49fa6d17a311c76a4fce35",
+            "288a0656918f3240ee86152515041cd16e1f6b5dc922a4529d484cf1f9ba0c02",
+            "5d3d90a543d77cda0a30fbacd0b67ebf63e694acfa91231ea838ed817b82e999",
+            "503e43e26253be16e176ed1ec96d1a009c52003dbff9ee1436df9aca09e4e628",
+            "8c99515d957d37a31cd98b4e7072f3633be4198e14fb02f3dfc7a1ab6af7540d",
+            "58409cf49c19719b327d31315ec7e1260db3d7b7d4c04a653def18b9cb1a9d67",
+            "99c5312ed2a3901410edf0c23935abc174d5e6a9f1f6029543853bf7bc59684b"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_4_negative": {
+      "comparison": null,
+      "direction": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -1.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "elapsed_time_s": 97.08093250601087,
+      "endpoint_change": {
+        "a_relative_change": 5.981448016901732e-07,
+        "area_relative_change": 1.022444741316344e-05,
+        "axis_displacement_hat": 1.3381992159944293e-06,
+        "b_relative_change": 4.876152082695666e-06,
+        "field_over_anchor_span": 9.636692396838975e-05,
+        "lcfs_bidirectional_distance_hat": 2.4425515383619256e-06,
+        "limiting_x_displacement_hat": 6.392496565289367e-07
+      },
+      "mode": "coarse",
+      "name": "axis_4_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989593718256373,
+            "area_hat2": 0.007888166971548316,
+            "axis_hat": [
+              0.9999721554772685,
+              8.712055474737276e-12
+            ],
+            "b_hat": -0.9988372397373829,
+            "current_relative_error": 2.44307771257117e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.24734470946797,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.698147858796444e-09,
+            "lcfs_relative_flux_error": 3.313763638913394e-11,
+            "limiting_x_hat": [
+              0.9505766343260514,
+              0.05903791748449092
+            ],
+            "minimum_lcfs_margin_cells": 43.680752018949875,
+            "nonlinear_relative_update": 8.80420434883714e-09,
+            "pde_relative_residual": 1.4079617909588836e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "774387623060edba82d1408c380445fb5eb4cc104916d047617a424ee02d64d9"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "2f6184bfb487e65c609fb028e4d72022eb4d425c594843311343eaaab26a83c8",
+            "c40f10aeedfd55919df78a718fd913b63de0b94760db476d6c3357c0c7f1f285",
+            "33e9466f63c5d446bce24f7b77ce1ccbe1035f5cd9670af9a10ff8658f094a9f",
+            "7fa7dbea68dd141cbf352e6a344bfc52d7731200e7a0e3a64fecc7155e03a018",
+            "7942d0e77657cebc22e9acb2275198998b25899f6acf76061f6ca1a75077c54f",
+            "8ceb83e3a6959bdb38bfd30ea05406812045a2c92fa1af9da1b28990da1d627e",
+            "a088a2a8d102f56c5526c1f9458112978f2e79326a0b2d7cdf49f0ec8ebe74db",
+            "774387623060edba82d1408c380445fb5eb4cc104916d047617a424ee02d64d9"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_4_positive": {
+      "comparison": null,
+      "direction": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elapsed_time_s": 113.52714627899695,
+      "endpoint_change": {
+        "a_relative_change": 5.995411285553157e-07,
+        "area_relative_change": 1.0222126654478612e-05,
+        "axis_displacement_hat": 1.3380983748948678e-06,
+        "b_relative_change": 4.877128029560477e-06,
+        "field_over_anchor_span": 9.635793787298442e-05,
+        "lcfs_bidirectional_distance_hat": 2.4424086744265205e-06,
+        "limiting_x_displacement_hat": 6.392090111602397e-07
+      },
+      "mode": "coarse",
+      "name": "axis_4_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989608078036977,
+            "area_hat2": 0.007888328260011901,
+            "axis_hat": [
+              0.9999748317748594,
+              2.694222747853193e-12
+            ],
+            "b_hat": -0.998846981748031,
+            "current_relative_error": 2.1850199548211858e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473443637398,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.6748163652455097e-09,
+            "lcfs_relative_flux_error": 3.3932992946405173e-11,
+            "limiting_x_hat": [
+              0.9505771282435793,
+              0.05903673828898929
+            ],
+            "minimum_lcfs_margin_cells": 43.681177839294556,
+            "nonlinear_relative_update": 7.666018076833852e-09,
+            "pde_relative_residual": 2.3927419313010204e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "8ca10a827093237a28502fe1646242de22262d3919f72a58b67ca36d3366595b"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "e60cf28b884a416c2daf5359c10ace1c151c87b31f4f0228fae2a25c4a4ffb39",
+            "8af911e261e1f8ad1741fdf81cf0a280666c331c41dbbf6eec2c2e0917505710",
+            "17e5b827a2c0dd69ee01b46edb0cb7de0b8a9337b9eac396f6e497464adc295a",
+            "a6912246d1223efe02fd8bfe4157c3bd0605ba947bc7c91001bffe2e906d8c2d",
+            "bc5e6f9dc13692f6687114a0e5010903b9bce239944a8f3027cc1bef27d90d1e",
+            "b1bc11aa98ece02001a5804ae90ac38778ee23f1a6b6c601a44e7547dd76b26f",
+            "fa8ca733ab89f3524a3298d69976aa533d8e131f08f6113f1ef4db3e33860c40",
+            "8ca10a827093237a28502fe1646242de22262d3919f72a58b67ca36d3366595b"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_5_negative": {
+      "comparison": null,
+      "direction": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "elapsed_time_s": 99.89157144993078,
+      "endpoint_change": {
+        "a_relative_change": 6.368681493139775e-07,
+        "area_relative_change": 1.1035210598570101e-05,
+        "axis_displacement_hat": 1.4566327722898011e-06,
+        "b_relative_change": 5.279913476944871e-06,
+        "field_over_anchor_span": 0.0001044861529788175,
+        "lcfs_bidirectional_distance_hat": 2.648494325407924e-06,
+        "limiting_x_displacement_hat": 6.945342928105504e-07
+      },
+      "mode": "coarse",
+      "name": "axis_5_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.198959325397889,
+            "area_hat2": 0.007888160576047545,
+            "axis_hat": [
+              0.9999720370437122,
+              8.763473545910336e-12
+            ],
+            "b_hat": -0.9988368364434999,
+            "current_relative_error": 4.269521444242028e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424980719801,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.567335327013192e-09,
+            "lcfs_relative_flux_error": 3.2220763240677254e-11,
+            "limiting_x_hat": [
+              0.9505766012637845,
+              0.059037963446834
+            ],
+            "minimum_lcfs_margin_cells": 43.680735421214884,
+            "nonlinear_relative_update": 6.933267571678994e-09,
+            "pde_relative_residual": 2.097666592238136e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "e0f95aae5b04138d7631f26880952847b32e7ccf97f9f94509641c806880df2e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "941a6385c7e250b538c6f18da4f216483ecc7b2889666b3d0816eb39e11fa820",
+            "62ddc3b1561c878b22cbfeddb136c0c61c74f09e9e2649d12583ebf21faae8da",
+            "d2191e35db3beac93562b65827913361ee337fbb8a193427e19879563a79b0cf",
+            "e013b5ef28daf444d6e10f0abeedba163eb0fc5009c5257dda33486bc5eddb93",
+            "704bfb660a333bd8b2f213a2aff93919e569d0196d3067f31c0fc858ca5696e9",
+            "799e6bf521f1e35f76d2f56d92185e4feec4720fc5e91477fc453ff6fd26d1f5",
+            "32bf3196fb7bf7671771638b963e5cb58074e4cb5c61f5cde63c20dc15ab9476",
+            "e0f95aae5b04138d7631f26880952847b32e7ccf97f9f94509641c806880df2e"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_5_positive": {
+      "comparison": null,
+      "direction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "elapsed_time_s": 114.30951966391876,
+      "endpoint_change": {
+        "a_relative_change": 6.384031911219719e-07,
+        "area_relative_change": 1.1032860426526683e-05,
+        "axis_displacement_hat": 1.4565282667745966e-06,
+        "b_relative_change": 5.281083864900176e-06,
+        "field_over_anchor_span": 0.00010447836882206787,
+        "lcfs_bidirectional_distance_hat": 2.6483986770298987e-06,
+        "limiting_x_displacement_hat": 6.944516451859752e-07
+      },
+      "mode": "coarse",
+      "name": "axis_5_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989608543978174,
+            "area_hat2": 0.007888334655416586,
+            "axis_hat": [
+              0.9999749502047512,
+              8.087113827992405e-12
+            ],
+            "b_hat": -0.9988473852402288,
+            "current_relative_error": 2.528716685156205e-10,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75425011797857,
+              -0.9071873127598842,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.3654221219022771e-09,
+            "lcfs_relative_flux_error": 3.4398147318532806e-11,
+            "limiting_x_hat": [
+              0.9505771613000792,
+              0.05903669236804916
+            ],
+            "minimum_lcfs_margin_cells": 43.681194421836196,
+            "nonlinear_relative_update": 5.509378648931841e-09,
+            "pde_relative_residual": 3.195156786007804e-11,
+            "pressure_relative_error": 0.0,
+            "state_id": "d5fa4f389e496bca7d382eacbf094975b4fc2324bda528507fe9f411a919958a"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "af54271420833dcebfa2e0163b7163f0f4666db46ef4a8b793f971e7046e7bab",
+            "3f16075b79949e6f7a8f8840ce974689a52308f868f35741add281106df1b21b",
+            "0ba8936b3626316ba7c19ec0ed6458c636f07295cbd35f7a3f67cef62a40b2cd",
+            "daa418cc439e75310124586feef7c996c1a68c224b200c6769b8f4d06138a82a",
+            "a1db8cc4ef3440a0f0af595ddc724ec699769a48c2a1b8815bae768f1fcabd7c",
+            "3d04f069dd004270e8440f7004afbacf284bcba6efc3db7110f725b36a95aa75",
+            "4e2eef8d6fa0050d0753dc67255de70c7e1cda9c3caad6935c0e32ae83048de4",
+            "d5fa4f389e496bca7d382eacbf094975b4fc2324bda528507fe9f411a919958a"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_6_negative": {
+      "comparison": null,
+      "direction": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "elapsed_time_s": 72.27562351094093,
+      "endpoint_change": {
+        "a_relative_change": 7.885694945806226e-07,
+        "area_relative_change": 1.64826780214e-05,
+        "axis_displacement_hat": 2.2669460311153244e-06,
+        "b_relative_change": 7.904516086617005e-06,
+        "field_over_anchor_span": 0.00015831468430224348,
+        "lcfs_bidirectional_distance_hat": 4.015734514251079e-06,
+        "limiting_x_displacement_hat": 1.0646623874979738e-06
+      },
+      "mode": "coarse",
+      "name": "axis_6_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989591435140305,
+            "area_hat2": 0.007888117605075587,
+            "axis_hat": [
+              0.9999712267304534,
+              8.75097847110116e-12
+            ],
+            "b_hat": -0.9988342148798907,
+            "current_relative_error": 1.6877943085377386e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.907187403596545,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.6745669955041427e-09,
+            "lcfs_relative_flux_error": 3.242212245347445e-11,
+            "limiting_x_hat": [
+              0.9505763385525882,
+              0.05903824379640164
+            ],
+            "minimum_lcfs_margin_cells": 43.68063418386614,
+            "nonlinear_relative_update": 5.827938013324029e-09,
+            "pde_relative_residual": 6.595640868466062e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "d3d74f604fa9f0f8dc4eb2d22fb4f2b960b90131140e1bbb5e78c6d6671faeca"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "a8556407699359672e8513912fca9be69f3c1fba83c9f154887a82d99b823ecd",
+            "3e6a8008077079473e386f7b2704f174133b3baee580f8568229b72d040777e7",
+            "ca459df9f21bf9da2b545a41185507c5a00dc41418d504d70a055c646a8646f6",
+            "87231c1444b60ce7235943b2c1218dd5b68a42e225f478fff452a26a075a81ac",
+            "72c3e3761c29d222bd79c351760176f3b9a9c1d18c6f9a7fbff83b533095da00",
+            "ee557322377727ce73571da9b505332be92b5a1f599c7a809d1363e048b07ce0",
+            "53527a47a65e24f7001d8a6ca88dcc8d43d516a42ebc328931ebbc3260392aaa",
+            "d3d74f604fa9f0f8dc4eb2d22fb4f2b960b90131140e1bbb5e78c6d6671faeca"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_6_positive": {
+      "comparison": null,
+      "direction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "elapsed_time_s": 118.33639084897004,
+      "endpoint_change": {
+        "a_relative_change": 7.921058882100665e-07,
+        "area_relative_change": 1.6476663150291146e-05,
+        "axis_displacement_hat": 2.266700033670784e-06,
+        "b_relative_change": 7.907083014422882e-06,
+        "field_over_anchor_span": 0.00015829506681108398,
+        "lcfs_bidirectional_distance_hat": 4.015458596962117e-06,
+        "limiting_x_displacement_hat": 1.064485130381191e-06
+      },
+      "mode": "coarse",
+      "name": "axis_6_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989610386814804,
+            "area_hat2": 0.00788837759866183,
+            "axis_hat": [
+              0.9999757603765181,
+              8.083865096215666e-12
+            ],
+            "b_hat": -0.9988500082333531,
+            "current_relative_error": 4.143809844107605e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071872219232233,
+              -0.2660826551044906
+            ],
+            "green_boundary_relative_residual": 1.7886385723916564e-09,
+            "lcfs_relative_flux_error": 2.8924306488974435e-11,
+            "limiting_x_hat": [
+              0.9505774239003733,
+              0.05903641205151912
+            ],
+            "minimum_lcfs_margin_cells": 43.68129564729515,
+            "nonlinear_relative_update": 5.993513818159967e-09,
+            "pde_relative_residual": 1.3492070124477844e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c3b9d331383afa1e904a8a5e8b6ec1411cc93309ea5190db85c510fc31636dc2"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "eb87b5dfcbce1dbc3e106f939e8269bfd3da1afc56cad04457bd0699978ad93c",
+            "45da77baeb9bd0845abd2b3eb7ba140c2681a8109717f87c74a0b363c8030602",
+            "54620b2817b08f9f959367896a4b73473d03d7eb9de24b48f2659051ced9a1ee",
+            "e32d4a10622748d88797c7df820b4f95b52212b2f3a46c6601f1d39beb8d158f",
+            "7a1836a5e059c2185a57d2dae5926fa8c06a39ef96bd852a7031921fb874a16b",
+            "622b0c62866a7a3009a9907af29be8ab29235cd417d7f37a58e354497762d6f8",
+            "462f13404257ff3b9a8e93f31d695891b1ecf9051b1cb413e475d52dacb3a93a",
+            "c3b9d331383afa1e904a8a5e8b6ec1411cc93309ea5190db85c510fc31636dc2"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_7_negative": {
+      "comparison": null,
+      "direction": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "elapsed_time_s": 105.18326230696402,
+      "endpoint_change": {
+        "a_relative_change": 7.21565304681076e-07,
+        "area_relative_change": 1.9109531504039985e-05,
+        "axis_displacement_hat": 2.6447158293363415e-06,
+        "b_relative_change": 8.985317126234977e-06,
+        "field_over_anchor_span": 0.00018194983354548702,
+        "lcfs_bidirectional_distance_hat": 4.618639941611491e-06,
+        "limiting_x_displacement_hat": 1.227797589219827e-06
+      },
+      "mode": "coarse",
+      "name": "axis_7_negative",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.19895922384938,
+            "area_hat2": 0.007888096883804843,
+            "axis_hat": [
+              0.9999708489606551,
+              8.730217570288234e-12
+            ],
+            "b_hat": -0.9988331353302995,
+            "current_relative_error": 4.031316295136558e-09,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.26608273571537444
+            ],
+            "green_boundary_relative_residual": 1.2284339250280822e-09,
+            "lcfs_relative_flux_error": 2.921412694216407e-11,
+            "limiting_x_hat": [
+              0.9505761949801316,
+              0.059038345924264046
+            ],
+            "minimum_lcfs_margin_cells": 43.68059730436072,
+            "nonlinear_relative_update": 9.229955745319831e-09,
+            "pde_relative_residual": 5.895031670619388e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "665f9db2deb7f37dcabb43bc1d369bc79ac7488c2ad24a5437657b5c6d371ea4"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "025d154741924addf0f494eaee118a8246c6c96da047c45f7faeefb1eefd352a",
+            "fab693980d29cb5dc291e6e7c3415ebf1d7924f15e94becf7464cc03bf9a853d",
+            "438106bee4e8bdc365e09215ddd6fe5f02de697413266c9fd5da967a39d74d72",
+            "942c0e60b6eafea638fa139fa86a6e01c313438e50deda0dff697c5cfc309ef4",
+            "69fa2e7ab2722827ba5937acafa1517ddef9b35f6f15d430a630d9d7a0e42c7f",
+            "c031bfd8754a0e616721a3d3f2642dbedb7151ac4480c0a38eee83751d35549e",
+            "7d6faae96717894d2fd6ed4a60b068f08d2933343217154a370196ff71c6a7a2",
+            "665f9db2deb7f37dcabb43bc1d369bc79ac7488c2ad24a5437657b5c6d371ea4"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "axis_7_positive": {
+      "comparison": null,
+      "direction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "elapsed_time_s": 113.36344836803619,
+      "endpoint_change": {
+        "a_relative_change": 7.261423267066977e-07,
+        "area_relative_change": 1.91016293828139e-05,
+        "axis_displacement_hat": 2.644401697726728e-06,
+        "b_relative_change": 8.988569324115142e-06,
+        "field_over_anchor_span": 0.00018192305979308694,
+        "lcfs_bidirectional_distance_hat": 4.618246225884803e-06,
+        "limiting_x_displacement_hat": 1.227549514677345e-06
+      },
+      "mode": "coarse",
+      "name": "axis_7_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989609595936828,
+            "area_hat2": 0.007888398305782196,
+            "axis_hat": [
+              0.9999761380781822,
+              8.771697002755923e-12
+            ],
+            "b_hat": -0.9988510884856724,
+            "current_relative_error": 5.401192373572914e-10,
+            "currents_hat": [
+              -10.1330961537903,
+              43.300686047116145,
+              53.520906488656934,
+              -150.2473445366039,
+              77.75424996258829,
+              -0.9071873127598842,
+              -0.2660825744936067
+            ],
+            "green_boundary_relative_residual": 1.871097126156791e-09,
+            "lcfs_relative_flux_error": 3.4647715770792153e-11,
+            "limiting_x_hat": [
+              0.9505775674223909,
+              0.059036309964632994
+            ],
+            "minimum_lcfs_margin_cells": 43.68133251197702,
+            "nonlinear_relative_update": 6.832137567647531e-09,
+            "pde_relative_residual": 9.651571782252427e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "55eec35ec814a312b760034110fa7dc93fddf8b78e615552e74e55e676926c0a"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "9e66c5b9c52f5425ffe07d1a24c2af687266aecd398bab16daf14cc587617c47",
+            "0cf9562a1cf11090dbe6c3c4b5099238beb66496cc20939fdeea6212e4b665cc",
+            "3cec5f3bfc048fc3e97099b70a762a4bcf03fa52ce6cccc9709d0c228d95afba",
+            "df65dc458879a0ad5b72060dc48dc3acdf7b49b8eef4771cb76af498de834a69",
+            "b76ad09dd9a11a359f71a9970650eebcb89ab681ee13e390e954d7f8b4ad019b",
+            "1d2ee51117a8546654a973bab0abfa02c18652b79a23266ea64931ea574843d4",
+            "909965caf9b48648c011ef593f02d4cf505ce3f610b1451649d929f6549a6bea",
+            "55eec35ec814a312b760034110fa7dc93fddf8b78e615552e74e55e676926c0a"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_all_positive": {
+      "comparison": null,
+      "direction": [
+        0.3779644730092272,
+        0.3779644730092272,
+        0.3779644730092272,
+        0.3779644730092272,
+        0.3779644730092272,
+        0.3779644730092272,
+        0.3779644730092272
+      ],
+      "elapsed_time_s": 84.83937038702425,
+      "endpoint_change": {
+        "a_relative_change": 1.4319886712528039e-06,
+        "area_relative_change": 2.75550152478638e-05,
+        "axis_displacement_hat": 3.651436807139474e-06,
+        "b_relative_change": 1.3039479038343854e-05,
+        "field_over_anchor_span": 0.000259435384426089,
+        "lcfs_bidirectional_distance_hat": 6.579427638930854e-06,
+        "limiting_x_displacement_hat": 1.7175463844101583e-06
+      },
+      "mode": "coarse",
+      "name": "coupled_all_positive",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989618058771052,
+            "area_hat2": 0.007888464991294452,
+            "axis_hat": [
+              0.9999771451132916,
+              8.109521173479814e-12
+            ],
+            "b_hat": -0.9988551347940116,
+            "current_relative_error": 1.2422925541618627e-09,
+            "currents_hat": [
+              -10.13309605812867,
+              43.300686148902706,
+              53.520906566371075,
+              -150.2473444712674,
+              77.75425002132029,
+              -0.9071872784268535,
+              -0.26608262463644033
+            ],
+            "green_boundary_relative_residual": 1.2929199252941337e-09,
+            "lcfs_relative_flux_error": 3.292935917991584e-11,
+            "limiting_x_hat": [
+              0.950577633410777,
+              0.05903578375224947
+            ],
+            "minimum_lcfs_margin_cells": 43.68152253312458,
+            "nonlinear_relative_update": 5.731864902215039e-09,
+            "pde_relative_residual": 4.777904405703594e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "5b3d6b7719e3e14c4458b9fde3dab3454661b7accf853aa8ad4d5d60675f075d"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "6cfc4e2dcfefdab52f816b5151bcd1305025d00a483b0d34d6a50373b11ef447",
+            "cf0c7f90d038e8f5d063fafb2aee5e80921415ab3a36545843da64fabe5879c8",
+            "a96b36e1cfb6301623e3ca936a5c4cd081d81d53f6e142467dbf34f72b8340bd",
+            "f33159d1147bb3373daab4fbb2e04640f5be049c5cec2d3f186f7363cd23f3d8",
+            "b21a88cd16e724fe58838c56535c00814ce8864b5f6e21c38de4833d28321263",
+            "81d4c071eea7e85334e0bf0d8c5a6e96f9d01d87c93ee36bbe3db87e0cba6592",
+            "673d4f6d8bf610972cda7d3ecdf8ffcca3f6e44943293cd8128b096b5f5267b7",
+            "5b3d6b7719e3e14c4458b9fde3dab3454661b7accf853aa8ad4d5d60675f075d"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_alternating": {
+      "comparison": null,
+      "direction": [
+        0.3779644730092272,
+        -0.3779644730092272,
+        0.3779644730092272,
+        -0.3779644730092272,
+        0.3779644730092272,
+        -0.3779644730092272,
+        0.3779644730092272
+      ],
+      "elapsed_time_s": 80.11600420903414,
+      "endpoint_change": {
+        "a_relative_change": 5.211803765861387e-08,
+        "area_relative_change": 2.1553758233009095e-06,
+        "axis_displacement_hat": 2.7299625217660105e-07,
+        "b_relative_change": 9.259752878325033e-07,
+        "field_over_anchor_span": 1.8933899014938062e-05,
+        "lcfs_bidirectional_distance_hat": 4.812053613452522e-07,
+        "limiting_x_displacement_hat": 1.207492796888662e-07
+      },
+      "mode": "coarse",
+      "name": "coupled_alternating",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989601514648323,
+            "area_hat2": 0.0078882646266962,
+            "axis_hat": [
+              0.9999737666727366,
+              5.706983625722403e-12
+            ],
+            "b_hat": -0.998843035147386,
+            "current_relative_error": 8.038948951252786e-10,
+            "currents_hat": [
+              -10.13309605812867,
+              43.30068594532958,
+              53.520906566371075,
+              -150.24734460194037,
+              77.75425002132029,
+              -0.9071873470929148,
+              -0.26608262463644033
+            ],
+            "green_boundary_relative_residual": 1.434795731469459e-09,
+            "lcfs_relative_flux_error": 3.108700846155326e-11,
+            "limiting_x_hat": [
+              0.9505769422529581,
+              0.05903722362889387
+            ],
+            "minimum_lcfs_margin_cells": 43.681002577751926,
+            "nonlinear_relative_update": 5.97859604756024e-09,
+            "pde_relative_residual": 2.2249092841585964e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "31fb660429765ee314c9996f053aeeb326e3d2c8618e08dd354a9a302817fef7"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "20f0af12c2b20d5b22549815d5b5efd3d154a0605b82decb494c6d052883a6e6",
+            "d5a63c482926f34815470b697745cdc59d158cbc87977e6df40631941d58039f",
+            "48aaffa8ccc17f1efa5aec5fc0828095dca63a6f4a49c86ea1e27d34716b83e9",
+            "1deb0b7c7a3a780fb86232c11bdd3c37e38a12f93d474be54b7e357c6d5eaff4",
+            "5709531bbaaa6d5b2d9838deb0253835159e577fd098f6fbabdbd5614bac311a",
+            "2818458075fa6e1ac7c2c922b37dd495bb61e38d246451407528fb047a1f7f38",
+            "6d3cbad151b7fd32c8ba556e13447a543067180fffa907d5d00717bdf83f8990",
+            "31fb660429765ee314c9996f053aeeb326e3d2c8618e08dd354a9a302817fef7"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_dense_increasing": {
+      "comparison": null,
+      "direction": [
+        0.08451542547285165,
+        0.1690308509457033,
+        0.253546276418555,
+        0.3380617018914066,
+        0.4225771273642583,
+        0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 100.24113508104347,
+      "endpoint_change": {
+        "a_relative_change": 1.52353697687533e-06,
+        "area_relative_change": 3.131506987944008e-05,
+        "axis_displacement_hat": 4.228178858036122e-06,
+        "b_relative_change": 1.487369279199904e-05,
+        "field_over_anchor_span": 0.0002972966738115516,
+        "lcfs_bidirectional_distance_hat": 7.541485906204867e-06,
+        "limiting_x_displacement_hat": 1.981529339927761e-06
+      },
+      "mode": "coarse",
+      "name": "coupled_dense_increasing",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989619156401943,
+            "area_hat2": 0.007888494653282646,
+            "axis_hat": [
+              0.9999777218553425,
+              5.044653175149694e-12
+            ],
+            "b_hat": -0.9988569669350884,
+            "current_relative_error": 7.990687434002162e-10,
+            "currents_hat": [
+              -10.133096132399709,
+              43.30068609263648,
+              53.52090654078916,
+              -150.24734447816516,
+              77.75425002825267,
+              -0.90718726669729,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.7436131910679182e-09,
+            "lcfs_relative_flux_error": 2.9452563927332945e-11,
+            "limiting_x_hat": [
+              0.9505778316831865,
+              0.059035589122347625
+            ],
+            "minimum_lcfs_margin_cells": 43.68159281623319,
+            "nonlinear_relative_update": 6.607683553372487e-09,
+            "pde_relative_residual": 2.1467463615533382e-09,
+            "pressure_relative_error": 0.0,
+            "state_id": "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "07bed310b20da75c12c521029b22f8abae8f4e8b665c662b00237f9e9eadfbbb",
+            "c34d14ee458cfa2f3df365d15d132a0d2d5add8c00bf5fe6c6f22ef6751a5768",
+            "56159cd07297729b688c3170a2c165c9f1b581a85e678fc012d7893575fff26f",
+            "8a4f0a1d417f4d145276ce974e99afc575d3f6f8bce2ab13bebfefa6253889a4",
+            "1930a0d703efb49b8d51389f116518b2dcd7e05a955e4a6c3ca754062c1f2906",
+            "168cb72e3ebf3930ddd0d7f65199b8ccd092c8e81ab84ec2ff79cc6de0a8c081",
+            "660c939f3b07b08f00c00389e5130c0de1f664c62e94685ac69e9c7ab7441c56",
+            "c47cbe7e9013c6c5ba3e7e06979b8dded725cb640b9e2878e468d2097d0cdf5e"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    },
+    "coupled_dense_mixed": {
+      "comparison": null,
+      "direction": [
+        0.1690308509457033,
+        -0.08451542547285165,
+        0.253546276418555,
+        -0.3380617018914066,
+        0.4225771273642583,
+        -0.50709255283711,
+        0.5916079783099616
+      ],
+      "elapsed_time_s": 84.44744165602606,
+      "endpoint_change": {
+        "a_relative_change": 2.058921184453444e-07,
+        "area_relative_change": 5.920999173502812e-06,
+        "axis_displacement_hat": 7.937344805874636e-07,
+        "b_relative_change": 2.708223401321758e-06,
+        "field_over_anchor_span": 5.492369964299802e-05,
+        "lcfs_bidirectional_distance_hat": 1.3946241976820461e-06,
+        "limiting_x_displacement_hat": 3.6356080573084053e-07
+      },
+      "mode": "coarse",
+      "name": "coupled_dense_mixed",
+      "normalized_endpoint_norm": 0.02,
+      "paths": {
+        "coarse": {
+          "accepted_attempts": 8,
+          "completed_progress": 1.0,
+          "errors": [],
+          "final_state": {
+            "a_hat": 1.1989603358338654,
+            "area_hat2": 0.00788829433110555,
+            "axis_hat": [
+              0.9999742874109651,
+              7.441292183516232e-12
+            ],
+            "b_hat": -0.9988448153383223,
+            "current_relative_error": 5.0169360414112164e-09,
+            "currents_hat": [
+              -10.133096111009118,
+              43.300686024355976,
+              53.52090654078916,
+              -150.24734459504262,
+              77.75425002825267,
+              -0.9071873588224784,
+              -0.26608260741444856
+            ],
+            "green_boundary_relative_residual": 1.254518215632659e-09,
+            "lcfs_relative_flux_error": 3.135159197356792e-11,
+            "limiting_x_hat": [
+              0.9505770736737388,
+              0.059037019368917885
+            ],
+            "minimum_lcfs_margin_cells": 43.68107633858693,
+            "nonlinear_relative_update": 6.9235210084761355e-09,
+            "pde_relative_residual": 7.073678228783049e-10,
+            "pressure_relative_error": 0.0,
+            "state_id": "eb0a2467146d9b73e1bf3c137fa1470ac5483ea37f573474485cb82ae55ed792"
+          },
+          "maximum_step": 0.125,
+          "minimum_step": 0.125,
+          "rejected_attempts": 0,
+          "state_ids": [
+            "3a7c28fdbb5a6c3427cfa5d8d239bd7230b44564af0bc75605f25fb3a0bf183d",
+            "15ec9e3ab833fc741791b63ee5357aaa4987234fc9b79d074d7d20e20ee8ae48",
+            "d4ca797910524fe3a1408b600da6745ea971776cdfb80252372f32a9bcb7aea6",
+            "7fa6956cf51f340a45c6c18563d134d3cdecaa5bc61322375f018edc7c48134a",
+            "951b7652a9d752dbd69e6d29dd62daed302f2baed9506d22f72c9d2e444b0617",
+            "9488d41bebacafc7a460b135956ac399256fd2ee0f04b5f6fbe778b9d992856b",
+            "0ed10edb08d9266d12a2a304e6b5ae90be8f38698039f67938174d304c63912f",
+            "eb0a2467146d9b73e1bf3c137fa1470ac5483ea37f573474485cb82ae55ed792"
+          ],
+          "status": "converged",
+          "success": true
+        }
+      },
+      "status": "passed",
+      "success": true
+    }
+  },
+  "predeclared_thresholds": {
+    "mesh_box": {
+      "a_relative_difference": 0.003,
+      "axis_displacement_hat": 0.0003,
+      "b_relative_difference": 0.003,
+      "field_over_anchor_span": 0.002,
+      "lcfs_bidirectional_distance_hat": 0.0006,
+      "lcfs_relative_area_difference": 0.005,
+      "limiting_x_displacement_hat": 0.0003
+    },
+    "path": {
+      "axis_displacement_hat": 5e-05,
+      "field_over_anchor_span": 5e-05,
+      "lcfs_bidirectional_distance_hat": 0.0001,
+      "limiting_x_displacement_hat": 5e-05
+    }
+  },
+  "qualification_scope": "canonical symmetric local PF-current ellipsoid",
+  "solver_version": "0.1.0",
+  "status": "failed_validation",
+  "success": false,
+  "zero_identity": {
+    "attempt_count": 0,
+    "object_identity_preserved": true,
+    "success": true
+  }
+}
