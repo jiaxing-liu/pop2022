@@ -5,7 +5,7 @@
     "title": "Independent scientific qualification of the frozen forward oracle",
     "kind": "physics",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "9cdf38a306e84f6e243fb6b679d77f345c710136",
     "goal": "Falsify or independently qualify the frozen forward equilibrium, GEQDSK, COCOS, and Q-profile baseline before changed-PF-current development.",
@@ -92,8 +92,24 @@
     "acceptance": "workflow/tasks/OFL-SCI-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "f5708a4d67fb03b671c3106f2a55db3527ff086d",
+    "tests": [
+      {
+        "command": "python -m pytest tests/qualification/test_independent_science.py -q",
+        "outcome": "passed",
+        "evidence": "20 passed in 1.02s"
+      },
+      {
+        "command": "MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "248 passed in 53.79s, including external GEQDSK compatibility"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "all original checksums pass; g-file remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
   },
   "review": {
     "mode": "",
