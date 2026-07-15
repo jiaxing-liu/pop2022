@@ -5,7 +5,7 @@
     "title": "Independent scientific qualification of the frozen forward oracle",
     "kind": "physics",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "9cdf38a306e84f6e243fb6b679d77f345c710136",
     "goal": "Falsify or independently qualify the frozen forward equilibrium, GEQDSK, COCOS, and Q-profile baseline before changed-PF-current development.",
@@ -127,7 +127,7 @@
       {
         "id": "OFL-SCI-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The machine qualification verdict under-gates critical physics and format claims and hard-codes the Q endpoint policy.",
         "evidence": "COCOS/sign/profile, critical-point/finite-difference, q-to-gfile, polar/eta, and configured Q endpoint checks are absent from the final boolean aggregation.",
         "required_action": "Make every critical claim a computed verdict dependency and prove bad-field mutations flip the overall verdict."
@@ -135,7 +135,7 @@
       {
         "id": "OFL-SCI-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Geometry and PF matching checks do not independently prove the intended surface or constant target.",
         "evidence": "PF residuals are centered on their own mean, plasma current consumes the production LCFS CSV, and no four-case raw contour topology table is gated.",
         "required_action": "Audit gauge-invariant target flux and four-case raw/independent geometry, including the triangularity middle-root topology."
@@ -143,7 +143,7 @@
       {
         "id": "OFL-SCI-001-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Declared convergence scans and far-field Green attacks are missing from the qualification report.",
         "evidence": "Only eta appears; grid, matching count, curve count, epsilon recomputation, small-m asymptotic, symmetry, and regularization gates are absent.",
         "required_action": "Independently recompute convergence metrics and add far-field/symmetry/epsilon Green evidence and regressions."
@@ -151,7 +151,7 @@
       {
         "id": "OFL-SCI-001-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The report is not deterministic in a relocated detached worktree and does not gate consumed ignored-artifact hashes.",
         "evidence": "The regenerated JSON differs at eight absolute directory paths; canonical output is read without a report-level SHA-256 gate.",
         "required_action": "Use lexical repository-relative paths, gate frozen artifact hashes, and add relocated-source determinism coverage."
@@ -159,7 +159,7 @@
       {
         "id": "OFL-SCI-001-F005",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "The nonfinite mutation is tautological and the Q sign test omits flux-orientation reversal.",
         "evidence": "The report only evaluates numpy.isfinite(nan), while the named test changes F but not flux_orientation.",
         "required_action": "Correct the evidence labels/linkage and test both Q sign inputs."
@@ -167,8 +167,29 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "bd0a83d414037419548ea849793838c435d50496",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/qualification/test_independent_science.py -q",
+        "outcome": "passed",
+        "evidence": "26 passed in 4.63s, including verdict mutations and byte-deterministic regeneration"
+      },
+      {
+        "command": "MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "254 passed in 57.72s"
+      },
+      {
+        "command": "python scripts/run_scientific_qualification.py --output /tmp/m2-fix-report.json && cmp reference/expected_outputs/scientific_qualification_m2.json /tmp/m2-fix-report.json",
+        "outcome": "passed",
+        "evidence": "deterministic report is byte-identical in the implementation worktree"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "all original checksums pass; g-file remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
