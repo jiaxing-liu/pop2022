@@ -109,6 +109,23 @@ def test_provisioning_rejects_symlink_parent(tmp_path):
         )
 
 
+def test_service_data_root_preserves_and_rejects_symlinks(tmp_path):
+    real = tmp_path / "real-data"
+    real.mkdir()
+    linked = tmp_path / "linked-data"
+    linked.symlink_to(real, target_is_directory=True)
+    configured = _settings(
+        tmp_path,
+        tmp_path / "secrets" / "verifier",
+        tmp_path / "secrets" / "pepper",
+    )
+    configured = Settings(**{**configured.__dict__, "data_root": linked})
+    assert configured.data_root.is_symlink()
+    with pytest.raises(ConfigurationError, match="data path is unsafe"):
+        configured.initialize_directories()
+    assert list(real.iterdir()) == []
+
+
 def test_operator_messages_are_actionable_only_for_allowlisted_errors():
     safe = operator_failure_message(ConfigurationError("allowed explanation"))
     assert "allowed explanation" in safe

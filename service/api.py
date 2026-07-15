@@ -331,7 +331,10 @@ def create_app(
         valid_challenge = database.consume_login_challenge(
             security.digest(binding), security.digest(csrf), now=clock()
         )
-        username_valid = hmac.compare_digest(body["username"], settings.protected_username)
+        username_valid = hmac.compare_digest(
+            body["username"].encode("utf-8"),
+            settings.protected_username.encode("utf-8"),
+        )
         password_valid = security.verify_password(body["password"])
         if not (valid_challenge and username_valid and password_valid):
             raise _error(401, "invalid_credentials", "credentials or login challenge are invalid")

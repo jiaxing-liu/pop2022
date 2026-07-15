@@ -143,6 +143,16 @@ async def test_login_challenge_is_one_use_and_credentials_are_not_reflected(clie
         json={"username": TEST_USERNAME, "password": TEST_PASSWORD},
     )
     assert replay.status_code == 401
+    challenge = await client.get("/v1/auth/login-csrf", headers={"Origin": ORIGIN})
+    unicode_login = await client.post(
+        "/v1/auth/login",
+        headers={
+            "Origin": ORIGIN,
+            "X-CSRF-Token": challenge.json()["csrf_token"],
+        },
+        json={"username": "非ASCII用户", "password": TEST_PASSWORD},
+    )
+    assert unicode_login.status_code == 401
 
 
 async def test_preflight_and_oversized_or_duplicate_json_are_rejected(client, settings):

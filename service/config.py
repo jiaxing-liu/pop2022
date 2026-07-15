@@ -81,7 +81,7 @@ class Settings:
 
     def __post_init__(self) -> None:
         repository = self.repository_root.resolve()
-        data = self.data_root.resolve()
+        data = self.data_root.absolute()
         object.__setattr__(self, "repository_root", repository)
         object.__setattr__(self, "data_root", data)
         object.__setattr__(
@@ -155,6 +155,8 @@ class Settings:
 
     def initialize_directories(self) -> None:
         self.data_root.mkdir(parents=True, exist_ok=True, mode=0o750)
+        if self.data_root.is_symlink() or self.data_root.resolve() != self.data_root:
+            raise ConfigurationError(f"service data path is unsafe: {self.data_root}")
         for path in (self.db_dir, self.artifact_root, self.work_root, self.locks_root):
             path.mkdir(exist_ok=True, mode=0o750)
             if path.is_symlink() or path.resolve() != path:

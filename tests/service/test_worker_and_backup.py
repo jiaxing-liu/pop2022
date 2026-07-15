@@ -224,6 +224,30 @@ def test_cancel_between_claim_and_child_registration_is_reaped(settings):
     assert database.get_job(job["id"])["state"] == "cancelled"
 
 
+def test_cancel_wins_race_immediately_before_success_publication(settings):
+    database, job = submit(settings, "cancel-publication-key")
+    worker = Worker(
+        settings,
+        worker_id="publication-race-worker",
+        child_command_factory=command("success"),
+    )
+    worker.initialize()
+    finish_success = worker.database.finish_success
+
+    def cancel_then_finish(*args, **kwargs):
+        database.request_cancel(job["id"], owner_id=job["owner_id"])
+        return finish_success(*args, **kwargs)
+
+    worker.database.finish_success = cancel_then_finish  # type: ignore[method-assign]
+    assert worker.run_once()
+    result = database.get_job(job["id"])
+    assert result["state"] == "cancelled"
+    assert result["artifact_manifest_sha256"] is None
+    assert database.artifact_for_job(
+        job["id"], "result.txt", owner_id=job["owner_id"]
+    ) is None
+
+
 def test_graceful_worker_shutdown_requeues_without_publication(settings):
     database, job = submit(settings, "shutdown-key-123456")
     worker = Worker(

@@ -327,6 +327,15 @@ class Worker:
         except StateConflict:
             if process is not None and process.poll() is None:
                 self._terminate(process, self.settings.terminate_grace_seconds)
+            if self.database.state(job["id"]) == "cancel_requested":
+                self.database.finish_failure(
+                    job["id"],
+                    self.worker_id,
+                    target="cancelled",
+                    error_code="cancelled",
+                    error_message="job cancellation won the publication race",
+                )
+                return
             raise
         except Exception as error:
             try:
