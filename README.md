@@ -339,8 +339,9 @@ The accepted changed-current physics and numerical contracts are:
 
 M4 `frozen_source_preview` is implemented, adversarially repaired, and remains
 `is_equilibrium=false`. M5's bridge-qualified exact anchor and local nonlinear
-continuation are implemented and numerically qualified; its detached adversarial
-review is the current gate. The public exact current domain remains empty until
+continuation are implemented and numerically qualified; all first-review attacks
+have executable repairs and focused detached re-review is the current gate. The
+public exact current domain remains empty until
 M6 freezes a machine-readable domain plus exact-GEQDSK qualification.
 
 The external format/COCOS review and M2 standalone scientific qualification are

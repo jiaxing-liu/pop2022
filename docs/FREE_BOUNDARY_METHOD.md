@@ -43,8 +43,10 @@ M_R   = integral_Omega R dR dZ,
 M_1/R = integral_Omega (1/R) dR dZ.
 ```
 
-The canonical inputs are `paxis_hat=0.00012338151786210893`, `pb_hat=0`, and
-positive boundary `F_hat=1`. Negative `F^2`, zero/reversed flux span, a missing
+The executable request must explicitly provide the `profile` object; no library
+or CLI defaults are permitted. The canonical values are
+`paxis_hat=0.00012338151786210893`, `pb_hat=0`, and positive boundary
+`F_hat=1`. Negative `F^2`, zero/reversed flux span, a missing
 core, or ambiguous topology is a named failure; values are never clipped.
 
 ## Continuum current invariant
@@ -73,8 +75,16 @@ psi_p(x_b) = integral_Omega G(x_b;x') J_phi(x') dR' dZ'.
 ```
 
 Only boundary-node-by-source-cell Green responses are cached. Cache values are
-checked against direct chunked evaluation; accepted states compare the solved
-boundary with direct Green integration using refined source quadrature.
+checked against direct chunked evaluation. The physical boundary gate instead
+uses an independently arranged Carlson-elliptic implementation (`elliprf` and
+`elliprd`, with a separately derived small-parameter limit), so a shared-kernel
+mutation cannot make production and oracle agree while both are wrong.
+
+Cell current mass is conservatively projected to the nodal PDE right-hand side;
+reintegrating that actual nodal source recovers the prescribed signed current.
+Accepted states also gate cut-cell current and an independent Green-theorem
+boundary-moment current, rather than testing only an algebraically constrained
+intermediate array.
 
 Each radial cut cell is split at every LCFS polygon-vertex R coordinate before
 Gauss integration. This avoids integrating across changes in the piecewise
@@ -95,7 +105,7 @@ and retain a damped-Picard rollback. Residual growth is rejectable. Final PDE,
 Green, current, pressure, LCFS, support, profile, and domain checks participate
 in termination rather than becoming warnings.
 
-The canonical anchor converges in 13 maps. Hard limits are `1e-8` for
+The hardened canonical anchor converges in 15 maps. Hard limits are `1e-8` for
 nonlinear/PDE/physical-boundary/current/pressure, `1e-10` for cache agreement,
 `1e-6` for LCFS flux, and `1e-3` for support area.
 
@@ -104,17 +114,23 @@ nonlinear/PDE/physical-boundary/current/pressure, `1e-10` for cache agreement,
 At unchanged Stage 2 PF currents, M5 builds `free_boundary_anchor` and compares
 it with `forward_matched_anchor` after gauge alignment. Frozen limits are axis/X
 `2e-3`, LCFS distance `3e-3`, LCFS area `1e-2`, common-core field/span `1e-2`,
-and relative `a,b` change `2e-2`. The accepted exact anchor ID is
-`c8acce8edd438599351d57733cfdd5f0f64bfef50d56fceaff505b1fd6d3ae57`.
+and relative `a,b` change `2e-2`. The candidate exact anchor ID after adversarial
+repair is
+`e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83`.
+The content address binds the complete physical state, grid, source arrays,
+closure, boundary, coil groups, forward identity and exact-anchor lineage.
 
 ## Continuation and failure truth
 
-Nonzero current requests use secant prediction, exact correction, maximum path
-step `1/8`, rollback and halving to `1/1024`. A zero path returns the immutable
-anchor object. Failures contain progress, attempted currents, last accepted ID,
-and errors but no field/source/LCFS arrays.
+Nonzero current requests use secant prediction, exact correction, an explicit
+per-run maximum path step (normally `1/8`), rollback and halving to `1/1024`.
+Refinement and recovery qualification cap every attempted step at `1/16`; the
+controller may not regrow beyond that cap. A zero path returns the immutable
+anchor object only after solver/grid/forward/exact-anchor compatibility checks.
+Successful continuation requires exact completion (`s=1`) and requested/final
+current identity. Failures contain progress, attempted currents, last accepted
+ID, stable status and finite-safe errors but no field/source/LCFS arrays.
 
 M5 executes positive, negative, combined, refined-combined, and return-to-anchor
 paths. These demonstrate the algorithm but do not establish a public supported
 current domain. External qualification and exact changed-current GEQDSK are M6.
-

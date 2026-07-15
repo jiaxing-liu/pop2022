@@ -113,13 +113,15 @@ is also complete for the canonical symmetric baseline; see
 
 The fixed-`Ip`/fixed-`p_axis` model constructs a self-consistent canonical
 anchor at the frozen PF currents. Its continuum current is
-`-0.0013928392334833437`; nonlinear/PDE/physical-boundary residuals are
-`5.82e-9`, `9.52e-9`, and `1.18e-9`. It passes every forward bridge gate and has
-state ID `c8acce8e...ae57`.
+`-0.0013928392334833437`; nonlinear/PDE/independent-Carlson-boundary residuals
+are `6.86e-9`, `9.31e-10`, and `1.53e-9`. It passes every forward bridge gate,
+including an actual nodal-source current check, and has state ID
+`e3eb11a4...d83`.
 
 Positive, negative, combined, refined and return paths all reach `s=1`.
-Coarse/refined endpoint field disagreement is `9.77e-9` of anchor span and
-return error is `7.64e-9`. Full evidence is in
+Coarse/refined endpoint field disagreement is `6.36e-9` of anchor span and
+return error is `8.83e-9`. Both refined paths enforce a true `1/16` maximum
+step. Full evidence is in
 `reference/expected_outputs/free_boundary_m5_qualification.json` and
 `FREE_BOUNDARY_VALIDATION.md`.
 

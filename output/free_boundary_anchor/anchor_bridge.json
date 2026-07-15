@@ -1,14 +1,14 @@
 {
-  "a_relative_change": 0.0009351294433684876,
-  "axis_displacement_hat": 9.64393320842527e-05,
-  "b_relative_change": 0.0014871840249850443,
-  "core_field_difference_over_forward_span": 0.00881851595897445,
+  "a_relative_change": 0.000866592626739456,
+  "axis_displacement_hat": 2.5951469267426752e-05,
+  "b_relative_change": 0.001157889827990366,
+  "core_field_difference_over_forward_span": 0.003949405502602022,
   "errors": [],
   "forward_anchor_id": "a71e98e7031e3735a02a9ef1680c81047ee53029474a00127f9589ebee49c911",
-  "free_boundary_anchor_id": "c8acce8edd438599351d57733cfdd5f0f64bfef50d56fceaff505b1fd6d3ae57",
-  "lcfs_bidirectional_distance_hat": 0.0002883345840167553,
-  "lcfs_relative_area_difference": 0.0023151767811452053,
-  "limiting_saddle_displacement_hat": 0.00024207079080824432,
+  "free_boundary_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
+  "lcfs_bidirectional_distance_hat": 0.00031394189143166376,
+  "lcfs_relative_area_difference": 0.0030885535843714644,
+  "limiting_saddle_displacement_hat": 0.0002554268051422882,
   "status": "success",
   "success": true
 }

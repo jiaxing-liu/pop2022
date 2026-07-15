@@ -94,8 +94,8 @@ M5.
 
 ### M5 — exact free-boundary anchor and nonlinear continuation
 
-State: implementation and predeclared qualification complete; detached
-critical-risk adversarial review is pending.
+State: implementation, first detached adversarial review and all finding repairs
+complete; focused detached re-review and acceptance are in progress.
 
 Implement fixed-boundary manufactured solves, continuum anchor-current
 convergence, Green free-space boundary, exact-anchor bridge, moving source,

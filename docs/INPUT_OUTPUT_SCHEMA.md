@@ -350,6 +350,11 @@ requested project output directory.
 ### Executable M5 bundle
 
 `reference/inputs/free_boundary_anchor.json` is the canonical executable request.
+Its `profile` object is mandatory and contains finite
+`axis_pressure_target_hat`, `boundary_pressure_hat`, and nonzero
+`boundary_f_hat`; omission is a schema failure rather than an invitation to use
+hidden defaults. The canonical request hash and all three values are copied into
+result provenance/state content addressing.
 `python -m solver.free_boundary.cli --request ... --output ...` atomically writes
 `result.json`, raw and presentation-gauge fields in `equilibrium_grid.npz`,
 LCFS/critical/current/iteration CSVs, a PNG, and invariant/bridge evidence. Raw

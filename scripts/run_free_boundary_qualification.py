@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
 from solver.free_boundary.continuation import continue_currents
 from solver.free_boundary.invariants import compute_anchor_current
 from solver.free_boundary.nonlinear import FreeBoundarySolver, compare_anchor_bridge
+from solver.free_boundary.output import _git_commit, _solver_version
 from solver.reference.contour_geometry import compare_curves
 from solver.reference.forward_solver import solve_forward_equilibrium
 from solver.reference.io import load_case
@@ -193,6 +194,8 @@ def run() -> dict:
     success = refinement_comparison["success"] and recovery_comparison["success"]
     return {
         "format_version": "1.0.0",
+        "solver_version": _solver_version(),
+        "git_commit": _git_commit(),
         "model": "solovev_free_boundary_fixed_ip_paxis",
         "milestone": "M5",
         "qualification_status": "experimental_unqualified",

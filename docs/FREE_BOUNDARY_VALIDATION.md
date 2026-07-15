@@ -1,38 +1,40 @@
 # M5 free-boundary validation
 
-## Pre-review status
+## Repair qualification status
 
-Implementation and the predeclared numerical matrix pass. This is not final M5
-acceptance: critical-risk detached adversarial review and fix/re-review remain.
+The implementation, first detached review, all nine finding regressions and the
+predeclared numerical matrix pass. Final detached re-review and acceptance remain
+before this document may call M5 frozen.
 
 ## Exact anchor
 
 | Diagnostic | Value | Gate |
 |---|---:|---:|
-| nonlinear update | `5.8216874728e-9` | `1e-8` |
-| discrete PDE residual | `9.5248263487e-9` | `1e-8` |
-| independent Green boundary | `1.1795853326e-9` | `1e-8` |
-| cache/direct difference | `4.7755277980e-16` | `1e-10` |
-| signed-current relative error | `1.5568231371e-16` | `1e-8` |
+| nonlinear update | `6.8554718956e-9` | `1e-8` |
+| discrete PDE residual | `9.3139686763e-10` | `1e-8` |
+| independent Carlson Green boundary | `1.5327286953e-9` | `1e-8` |
+| cache/direct difference | `4.7739719687e-16` | `1e-10` |
+| actual nodal-PDE signed-current relative error | `9.34e-16` | `1e-8` |
+| independent boundary-moment current relative error | `5.1045901659e-9` | `1e-8` |
 | axis-pressure relative error | `0` | `1e-8` |
-| LCFS relative flux error | `2.7332960994e-11` | `1e-6` |
-| support relative area mismatch | `6.6025052915e-16` | `1e-3` |
-| minimum box margin | `43.6741` cells | `4` cells |
+| LCFS relative flux error | `2.4392863404e-11` | `1e-6` |
+| support relative area mismatch | `8.7964960445e-16` | `1e-3` |
+| minimum box margin | `43.6810` cells | `4` cells |
 
-The anchor has `a=1.1988778446679578`, `b=-0.998512815975015` and preserves
+The anchor has `a=1.1989600888479126`, `b=-0.9988421101720096` and preserves
 `Ip_hat=-0.0013928392334833437`.
 
 ## Forward bridge
 
 | Quantity | Value | Gate |
 |---|---:|---:|
-| axis displacement | `9.6439332e-5` | `2e-3` |
-| limiting-X displacement | `2.4207079e-4` | `2e-3` |
-| LCFS bidirectional distance | `2.8833458e-4` | `3e-3` |
-| relative LCFS area difference | `2.3151768e-3` | `1e-2` |
-| core field / forward span | `8.8185160e-3` | `1e-2` |
-| relative `a` change | `9.3512944e-4` | `2e-2` |
-| relative `b` change | `1.4871840e-3` | `2e-2` |
+| axis displacement | `2.5951469e-5` | `2e-3` |
+| limiting-X displacement | `2.5542681e-4` | `2e-3` |
+| LCFS bidirectional distance | `3.1394189e-4` | `3e-3` |
+| relative LCFS area difference | `3.0885536e-3` | `1e-2` |
+| core field / forward span | `3.9494055e-3` | `1e-2` |
+| relative `a` change | `8.6659263e-4` | `2e-2` |
+| relative `b` change | `1.1578898e-3` | `2e-2` |
 
 ## Continuation matrix
 
@@ -44,12 +46,14 @@ evidence, not an operating region.
 | PF1 positive | `8 / 0` | `1.0` | pass |
 | PF1 negative | `8 / 0` | `1.0` | pass |
 | seven-group combined | `8 / 0` | `1.0` | pass |
-| combined, initial `1/16` | `9 / 0` | `1.0` | pass |
-| positive then return | `9 / 0` | `1.0` | pass |
+| combined, capped at `1/16` | `16 / 0` | `1.0` | pass |
+| positive then return, capped at `1/16` | `16 / 0` | `1.0` | pass |
 
-Coarse/refined combined endpoints differ by `9.7704e-9` of anchor span,
-`1.7011e-11` in axis position, and `3.0632e-11` in LCFS distance. Return-to-
-anchor differences are `7.6381e-9` of span and `4.4763e-11` in axis position.
+Coarse/refined combined endpoints differ by `6.3551e-9` of anchor span,
+`8.7831e-11` in axis position, and `1.5616e-10` in LCFS distance. Return-to-
+anchor differences are `8.8286e-9` of span and `8.5761e-12` in axis position.
+The full five-path run completed in `750.707 s` at implementation ref
+`9889904484f76b15addac942eeecc09caefaf3e0`.
 
 ## Commands and evidence
 
@@ -66,6 +70,9 @@ python -m solver.free_boundary.cli \
 - `reference/expected_outputs/free_boundary_m5_qualification.json`: all paths;
 - `tests/free_boundary/`: analytic, numerical, truth, output and CLI regressions.
 
+The complete M5 suite reports `36 passed in 165.76 s`; focused repair tests live
+in `test_adversarial_regressions.py` and reproduce every first-review attack.
+
 ## M5 limits
 
 - Only the canonical symmetric anchor and deliberately small paths have been
@@ -74,4 +81,3 @@ python -m solver.free_boundary.cli \
 - M5 is dimensionless. Changed-current SI profiles, Q and GEQDSK are forbidden.
 - Only the positive-span diverted constant-Solov'ev branch is implemented;
   arbitrary profiles, walls, limiter contact and time evolution are out of scope.
-

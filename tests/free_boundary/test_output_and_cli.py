@@ -55,6 +55,8 @@ def test_success_bundle_round_trip_is_atomic_and_truth_labelled(
     assert (output / "anchor_invariant.json").is_file()
     assert (output / "anchor_bridge.json").is_file()
     assert (output / "equilibrium.png").is_file()
+    for csv_path in output.glob("*.csv"):
+        assert b"\r\n" not in csv_path.read_bytes()
     with pytest.raises(FileExistsError):
         write_free_boundary_outputs(exact_free_boundary_anchor, output)
     with pytest.raises(ValueError, match="GEQDSK qualification"):

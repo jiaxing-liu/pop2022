@@ -1,5 +1,6 @@
 {
-  "generated_at_utc": "2026-07-15T04:37:27.022618Z",
+  "generated_at_utc": "2026-07-15T05:46:16.455533Z",
   "model": "solovev_free_boundary_fixed_ip_paxis",
+  "solver_version": "0.1.0+source",
   "success": true
 }
