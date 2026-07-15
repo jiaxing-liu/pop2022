@@ -5,7 +5,7 @@
     "title": "PF-current response and free-boundary physics specification",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "7e27ad88e799da11c468d26d6c173aeacec97ca8",
     "goal": "Freeze distinct preview and self-consistent free-boundary meanings for prescribed PF-current changes before implementing either model.",
@@ -94,8 +94,24 @@
     "acceptance": "workflow/tasks/OFL-PHY-002/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "8782474e6fa9e5231371a319333348bda6bc2e6b",
+    "tests": [
+      {
+        "command": "python -m pytest tests/workflow/test_m3_physics_spec.py -q",
+        "outcome": "passed",
+        "evidence": "8 passed in 0.02s"
+      },
+      {
+        "command": "MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "262 passed in 59.21s"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "original checksum manifest passed and canonical g-file remained 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
   },
   "review": {
     "mode": "",
