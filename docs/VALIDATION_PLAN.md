@@ -414,12 +414,15 @@ called an equilibrium:
    convergence on `NR != NZ`;
 2. compare cached free-space boundary values with independent direct Green
    quadrature and vary box size/Green epsilon;
-3. recover the qualified baseline at zero perturbation, including signed current,
-   axis pressure, `a,b`, axis/X/LCFS, and component flux after gauge alignment;
+3. converge the analytic-anchor current with two independent paths, build an
+   exact free-boundary anchor at frozen PF currents, pass the frozen bridge gates,
+   and recover that exact anchor at zero perturbation;
 4. compare implicit local response with adaptive central finite differences and
    show the expected step-halving trend;
-5. verify preview/exact first-order overlap and explicitly demonstrate that a
-   finite preview is not self-consistent;
+5. verify the preview geometry's second-order Taylor truncation against nonlinear
+   frozen-source geometry; separately measure the generally first-order
+   preview/exact model-form difference and demonstrate that preview is not
+   self-consistent;
 6. test nonlinear/PDE/boundary/current/pressure/support/profile/topology residuals,
    atomic result replacement, and every named failure mutation;
 7. refine grid, box, continuation step, mask, contour, and path direction; run
@@ -428,6 +431,11 @@ called an equilibrium:
    provenanced published benchmark where practical;
 9. perform a detached critical-risk adversarial review and freeze only the
    current/topology domain with zero open Critical/Major findings.
+
+The M6 exact-GEQDSK gate separately reruns SI/CURRENT, profile, Q/endpoint,
+COCOS/sign/`2*pi`, boundary, non-square PSIRZ, internal round-trip, FreeQDSK, and
+eqdsk checks on the new anchor/response corpus. Generic nonlinear convergence
+does not enable export.
 
 Preview results remain `is_equilibrium=false` even when all preview tests pass.
 Exact GEQDSK export stays disabled until M6 acceptance.

@@ -317,7 +317,7 @@ Every response request/result must declare exactly one model:
 | Model | Required constraints | Required truth/export fields |
 |---|---|---|
 | `frozen_source_preview` | qualified baseline ID, absolute/delta PF group currents, preview tolerances | `is_equilibrium=false`, `geqdsk_export_allowed=false`, frozen-source ID, validity radius |
-| `solovev_free_boundary_fixed_ip_paxis` | initial accepted equilibrium, signed `I_p_hat`, `p_axis_hat`, boundary pressure/F reference, PF currents, domain, continuation/topology/solver config | `is_equilibrium=true` only after convergence; export remains false until M6 qualification |
+| `solovev_free_boundary_fixed_ip_paxis` | forward anchor, independently converged continuum `I_p_hat`, accepted exact-anchor ID, `p_axis_hat`, boundary pressure/F reference, PF currents, machine-readable supported domain, domain, continuation/topology/solver config | `is_equilibrium=true` only after convergence; export remains false until the separate M6 exact-GEQDSK gate |
 
 Required exact-result diagnostics include model/schema/solver versions, input and
 last-accepted IDs, current-path progress, `a,b`, flux span, current moments,
@@ -325,6 +325,12 @@ last-accepted IDs, current-path progress, `a,b`, flux span, current moments,
 error, axis and all stationary candidates, LCFS/topology state, domain margin,
 pressure/`F^2` validity, grid order, elapsed iterations/steps, warnings, failure
 state, `success`, and export permission.
+
+Before M6, `public_exact_domain_before_m6="empty"`; M5 nonzero paths are
+`experimental_unqualified`. After M6 every request must satisfy the accepted
+`supported_current_domain.json` per-group, coupled, forcing, and topology bounds.
+No default current range or clipping is permitted. Results retain both
+`forward_matched_anchor` and `free_boundary_anchor` identities and bridge errors.
 
 A failed result contains no equilibrium arrays/LCFS payload and references the
 last accepted result without copying it. Inputs outside configured current bounds

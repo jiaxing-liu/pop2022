@@ -10,7 +10,17 @@
     "source": "Jphi_hat_equals_minus_a_R_minus_b_over_R"
   },
   "constraints": {
-    "signed_plasma_current_hat": -0.001393060238262845,
+    "signed_plasma_current": {
+      "target_kind": "converged_continuum_analytic_anchor",
+      "resolved_value_hat": null,
+      "legacy_grid_value_hat": -0.001393060238262845,
+      "required_methods": [
+        "independent_high_order_area_ray_quadrature",
+        "independent_green_theorem_boundary_moments"
+      ],
+      "maximum_method_relative_difference": 1e-6,
+      "maximum_final_refinement_relative_change": 1e-6
+    },
     "axis_pressure_hat": 0.00012338151786210893,
     "boundary_pressure_hat": 0.0,
     "boundary_f_hat": 1.0,
@@ -20,6 +30,34 @@
     "geometry_and_groups_from_initial_equilibrium": true,
     "current_input": "absolute_group_currents_hat",
     "clip_to_bounds": false
+  },
+  "anchor": {
+    "initial_kind": "forward_matched_anchor",
+    "exact_kind": "free_boundary_anchor",
+    "exact_status": "not_constructed_pre_m5",
+    "same_pf_currents_required": true,
+    "bridge_failure_policy": "block_qualification",
+    "bridge_thresholds": {
+      "maximum_axis_displacement_hat": 0.002,
+      "maximum_limiting_saddle_displacement_hat": 0.002,
+      "maximum_lcfs_bidirectional_distance_hat": 0.003,
+      "maximum_lcfs_relative_area_difference": 0.01,
+      "maximum_core_field_difference_over_forward_span": 0.01,
+      "maximum_source_coefficient_relative_change": 0.02
+    }
+  },
+  "support_policy": {
+    "public_exact_domain_before_m6": "empty",
+    "m5_nonzero_paths": "experimental_unqualified",
+    "m4_radius_meaning": "frozen_source_linearization_and_topology_only",
+    "post_m6_required_artifact": "supported_current_domain.json",
+    "required_post_m6_bounds": [
+      "per_group_absolute_bounds",
+      "coupled_normalized_trust_region",
+      "coil_flux_forcing_over_anchor_span",
+      "topology_margins"
+    ],
+    "outside_domain_policy": "fail_without_clipping"
   },
   "domain": {
     "R_min_hat": 0.82,
@@ -39,6 +77,7 @@
     "limiter": null,
     "track_branch_from_initial_equilibrium": true,
     "allow_balanced_double_null": true,
+    "required_flux_span_sign": 1,
     "ambiguous_candidate_policy": "reduce_step_then_fail"
   },
   "continuation": {
@@ -52,7 +91,10 @@
     "maximum_nonlinear_iterations": 100,
     "nonlinear_relative_flux_failure": 1e-8,
     "pde_relative_residual_failure": 1e-8,
+    "pde_residual_scale": "max(source_inf,plasma_flux_inf/domain_length_squared,epsilon_flux/domain_length_squared)",
     "green_boundary_relative_failure": 1e-8,
+    "green_boundary_residual": "solved_plasma_boundary_minus_independent_green_current_integral",
+    "boundary_cache_relative_failure": 1e-10,
     "current_relative_failure": 1e-8,
     "axis_pressure_relative_failure": 1e-8,
     "lcfs_relative_flux_failure": 1e-6,
@@ -61,7 +103,9 @@
   "output": {
     "array_order": "NZ_NR",
     "atomic_success_only": true,
-    "failed_result_contains_equilibrium_arrays": false
+    "failed_result_contains_equilibrium_arrays": false,
+    "exact_geqdsk_qualified": false,
+    "exact_geqdsk_required_gate": "m6_si_current_profiles_q_cocos_psirz_boundary_internal_and_third_party_round_trip"
   },
   "status": "specification_fixture_not_yet_executable"
 }

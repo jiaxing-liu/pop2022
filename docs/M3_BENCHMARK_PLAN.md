@@ -11,7 +11,7 @@ OpenFusionLab forward result, and convention-mapped external solvers. Plot simil
 |---|---|---|
 | manufactured fixed-boundary GS | stencil/sign/order | pointwise solution, residual, convergence order |
 | free-space Green boundary | outer-boundary physics | direct chunked boundary integral at held-out nodes |
-| frozen zero perturbation | bridge to qualified oracle | coefficients, `I_p`, axis, X point, LCFS, flux components |
+| analytic invariant and exact anchor | bridge to qualified oracle | continuum `I_p`, anchor field/coefficients, axis, X point, LCFS |
 | finite-difference response | local derivative oracle | axis/saddle/intersection/shape derivatives per PF group |
 | FreeGS 0.8.2 | independent free-boundary implementation | field, axis/X, LCFS, `I_p`, pressure, topology after convention mapping |
 | TokaMaker/published data | independent discretization | selected field/topology/convergence quantities |
@@ -77,9 +77,22 @@ Use step, mesh, box, contour, mask, and Green-epsilon refinement. Up-then-down
 and two partitionings of the same current path test numerical hysteresis/path
 dependence. M6 freezes only the domain for which all hard gates pass.
 
+The zero-current-change tests are deliberately two-stage. First converge the
+analytic starting-domain current so `a=1.2,b=-1.0` are an invariant; do not use
+the legacy `100x100` current as continuum truth. Next construct the exact
+free-boundary anchor at frozen PF currents and pass the predeclared bridge gates.
+All exact zero perturbations reproduce that accepted anchor. Preview-versus-
+exact comparison reports generally first-order model-form difference separately
+from the preview geometry's second-order Taylor truncation.
+
 ## Acceptance
 
 M6 requires actual execution of FreeGS and every internal independent layer,
 zero unresolved Critical/Major review findings, and no sign/normalization/`2*pi`
 conflict. A missing TokaMaker installation can yield only an explicit benchmark
 limitation; it cannot erase the FreeGS/manufactured requirements.
+
+Exact GEQDSK permission additionally requires the new equilibrium's SI CURRENT,
+profiles, Q including exact-X endpoint policy, COCOS/sign/`2*pi`, non-square
+PSIRZ, boundary, and internal/two-third-party round-trips. Solver convergence
+alone is insufficient.

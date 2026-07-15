@@ -9,7 +9,7 @@ outputs are intentionally different products:
 | Model ID | What changes | Physical claim | GEQDSK export |
 |---|---|---|---|
 | `frozen_source_preview` | PF vacuum flux and derived topology diagnostics | field/topology preview only | forbidden |
-| `solovev_free_boundary_fixed_ip_paxis` | PF flux, plasma support, source coefficients, axis, saddles, LCFS, and profiles | self-consistent static equilibrium within the stated Solov'ev profile class | allowed only after M6 qualification |
+| `solovev_free_boundary_fixed_ip_paxis` | PF flux, plasma support, source coefficients, axis, saddles, LCFS, and profiles | self-consistent static equilibrium within the stated Solov'ev profile class | allowed only when M6 sets `exact_geqdsk_qualified=true` |
 
 The distinction is machine-readable. A preview always has
 `is_equilibrium=false` and `geqdsk_export_allowed=false`; no UI wording or file
@@ -31,8 +31,13 @@ field, current, or GEQDSK calculations. Normalized quantities obey
 \[
 R=R_{ref}\hat R,\quad Z=R_{ref}\hat Z,\quad
 \psi=R_{ref}^2B_{ref}\hat\psi,\quad
-I_p=\frac{B_{ref}R_{ref}}{\mu_0}\hat I_p.
+I=\frac{B_{ref}R_{ref}}{\mu_0}\hat I,
+\qquad \hat I=\frac{\mu_0 I}{B_{ref}R_{ref}}.
 \]
+
+The same signed current scale applies to total plasma current, every PF filament,
+and every PF current group. A group current is multiplied by its declared signed
+filament multipliers; turns are never inferred.
 
 The Solov'ev signs remain
 
@@ -77,8 +82,18 @@ Required preview metadata include:
 - a positive warning whenever the predicted axis-connected contour no longer
   agrees with the frozen source support within its declared tolerance.
 
-The zero perturbation must reproduce the frozen total field and topology exactly
-within serialization tolerance. Preview failure never falls back to an old plot.
+The zero perturbation must reproduce its named frozen anchor total field and
+topology exactly within serialization tolerance. Before M6 that anchor is the
+qualified forward-matched state; after M6 the product preview of exact-response
+paths uses the accepted free-boundary anchor. Preview failure never falls back to
+an old plot.
+
+The local geometric Taylor error of preview relative to the nonlinear
+frozen-source model is normally second order in current change. Its model-form
+error relative to a re-equilibrated solution is generally first order because
+the exact linearization also changes plasma current and source support. A preview
+validity radius therefore certifies only its own linearization/topology unless an
+additional empirical exact-model discrepancy bound is present.
 
 ## Model B: self-consistent constrained free-boundary equilibrium
 
@@ -115,8 +130,8 @@ PF currents determine an external field but do not determine how the plasma
 pressure/current profiles evolve. M3 therefore freezes an explicit static
 closure rather than hiding an arbitrary choice.
 
-The default exact model preserves two signed/macroscopic quantities from the
-accepted starting equilibrium:
+The default exact model preserves two signed/macroscopic quantities derived from
+the accepted analytic starting equilibrium:
 
 1. total toroidal plasma current `I_p_hat`;
 2. pressure at the magnetic axis `p_axis_hat`, with boundary pressure fixed to
@@ -139,12 +154,12 @@ M_R=\iint_{\Omega_p}\hat R\,d\hat R\,d\hat Z,
 M_{1/R}=\iint_{\Omega_p}\frac{1}{\hat R}\,d\hat R\,d\hat Z.
 \]
 
-For the canonical increasing-flux branch and zero boundary pressure,
+For a signed nonzero flux span and explicit boundary pressure,
 
 \[
-\hat p(\hat\psi)=a(\hat\psi_b-\hat\psi),
+\hat p(\hat\psi)=\hat p_b+a(\hat\psi_b-\hat\psi),
 \qquad
-a=\frac{\hat p_{axis}}{\Delta\hat\psi},
+a=\frac{\hat p_{axis}-\hat p_b}{\Delta\hat\psi},
 \]
 
 and the signed current constraint gives
@@ -155,9 +170,12 @@ and the signed current constraint gives
 b=\frac{-\hat I_p-aM_R}{M_{1/R}}.
 \]
 
-The implementation uses an oriented normalized flux for either span sign; it
-must reduce exactly to these equations for the qualified branch. It must reject a
-zero/non-finite span, non-positive `M_1/R`, or a sign-inconsistent domain.
+These equations already retain the signed span. Version 1 is a continuation from
+the qualified positive-span COCOS-3 branch and requires
+`sign(psi_boundary-psi_axis)=+1`; a sign flip must cross a zero span and returns
+`unsupported_flux_orientation`. A later decreasing-span branch requires its own
+qualified anchor. The solver also rejects a zero/non-finite span, non-positive
+`M_1/R`, or a sign-inconsistent domain.
 
 The associated toroidal-field profile is
 
@@ -169,15 +187,53 @@ The associated toroidal-field profile is
 using the declared branch sign. Negative `p`, negative `F^2`, or inconsistent
 profile derivatives is a failed equilibrium, never clipped data.
 
-For the canonical baseline these frozen quantities are
+For the canonical baseline, pressure is frozen directly from the analytic
+solution:
 
-- `I_p_hat = -0.001393060238262845` using the qualified source quadrature;
 - `psi_axis_hat = 0` and `psi_boundary_hat = 0.00010281793155175745`;
 - `p_axis_hat = 1.2 * (psi_boundary-psi_axis) =
   0.00012338151786210893`.
 
-Grid refinement may produce a more accurate representation of the same physical
-constraints. It must not silently redefine these target values.
+The exact current target is not the legacy `100x100` cell sum. It is the
+continuum invariant
+
+\[
+\hat I_{p,0}=\iint_{\Omega_{analytic,0}}
+\left(-a_0\hat R-\frac{b_0}{\hat R}\right)d\hat R\,d\hat Z,
+\qquad a_0=1.2,\ b_0=-1.
+\]
+
+M5 freezes its numerical value only after two independently implemented paths
+(high-order area/ray quadrature and Green-theorem boundary moments) each converge
+under refinement and agree within `1e-6` relative. The legacy value
+`-0.001393060238262845` is retained as `legacy_grid_value_hat` for provenance,
+not used as the exact target. M2 already showed a `3.356e-4` relative difference
+between that grid value and an independent raw-contour current, so conflating
+them would prevent mesh-converged recovery of the analytic source.
+
+## Forward-matched state and exact free-boundary anchor
+
+The Stage 2 forward result is a qualified target-shape/PF-match solution, but its
+PF currents enforce a constant flux at finite matching points and have a
+nonzero dense LCFS error. It is not assumed to be an exact fixed point of the new
+free-boundary discretization.
+
+M5 first constructs `free_boundary_anchor` at the same PF currents, continuum
+`I_p` target, and axis-pressure target. It must compare this result with the
+immutable `forward_matched_anchor` after gauge alignment. Bridge gates are fixed
+before the solve:
+
+- axis and limiting-saddle displacement no larger than `2e-3 R_hat` each;
+- LCFS bidirectional maximum distance no larger than `3e-3 R_hat`;
+- LCFS area relative difference no larger than `1e-2`;
+- maximum core-field difference no larger than `1e-2` of the forward flux span;
+- relative changes in `a` and nonzero `b` no larger than `2e-2`.
+
+These are model-bridge qualification limits, not nonlinear convergence
+tolerances. Failure blocks M5 qualification and requires review; the solver may
+not tune away a residual or silently redefine the old baseline. Once accepted,
+only `free_boundary_anchor` is the exact model's zero-perturbation state. Both
+anchor IDs and their complete difference table remain in every derived result.
 
 ### Gauge
 
@@ -230,9 +286,19 @@ adaptive step control reduce the step on residual growth, critical-point loss,
 or topology-margin collapse. A rejected step leaves the last accepted state
 immutable. Exhausting the minimum step returns failure at a reported `s<1`.
 
-The supported first release is the branch-connected neighborhood demonstrated by
-M6; it is not “all possible PF currents.” Coil current bounds are explicit input
-validation and supported-domain evidence, not hidden clipping.
+Before M6, the public exact supported domain is empty: even the anchor is still a
+qualification artifact, and every nonzero M5 path is
+`experimental_unqualified`. M4 may report an internal frozen-source Taylor and
+topology trust radius, but that radius is not an exact-equilibrium range.
+
+M6 must emit `supported_current_domain.json` before product exposure. It names
+the accepted anchor/current vector, per-group absolute bounds, a normalized
+coupled trust-region metric, maximum validated coil-flux forcing relative to the
+anchor flux span, topology/geometry margins, sampled/refined paths, and solver/
+grid versions. A request must satisfy every bound. Outside requests return
+`outside_qualified_current_domain`; values are never clipped or extrapolated.
+The supported first release is therefore a measured branch-connected
+neighborhood, not “all possible PF currents.”
 
 ## Result and failure semantics
 
@@ -257,11 +323,22 @@ Terminal states are stable API values:
 `multiple_x_candidates`, `ambiguous_topology`, `topology_changed`,
 `limiter_contact`, `domain_contact`, `source_support_mismatch`,
 `current_constraint_failed`, `pressure_constraint_failed`,
-`profile_invalid`, and `conditioning_failure`.
+`profile_invalid`, `unsupported_flux_orientation`,
+`outside_qualified_current_domain`, and `conditioning_failure`.
 
 Only `converged` has `success=true`. Failed results carry attempted diagnostics
 and the immutable ID of the last accepted state, but never copy its field arrays
 into the failed result.
+
+## Exact GEQDSK permission
+
+M6 solver convergence alone does not permit export. It must separately set
+`exact_geqdsk_qualified=true` after revalidating SI scaling, integrated CURRENT
+and sign, pressure/F profiles, QPSI on interior surfaces and the existing
+last-interior exact-X policy, COCOS 3 and `2*pi`, boundary flux/orientation,
+non-square R-fastest PSIRZ, internal round-trip, and both maintained third-party
+read/write paths. Until that gate exists and passes, exact and preview results
+both have `geqdsk_export_allowed=false`.
 
 ## Explicitly separate future models
 

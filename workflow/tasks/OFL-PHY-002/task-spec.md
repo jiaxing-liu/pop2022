@@ -48,14 +48,16 @@ Out of scope:
 - A changed-coil superposition with frozen plasma current is never called an
   equilibrium and always carries `is_equilibrium=false` and
   `geqdsk_export_allowed=false`.
-- The exact default preserves signed total plasma current and pressure at the
-  magnetic axis, with zero boundary pressure and fixed boundary `F` reference.
-  The two constant Solov'ev derivatives are recomputed from these two global
-  constraints on every nonlinear iterate.
+- The exact default preserves the independently converged continuum signed
+  plasma current of the analytic anchor and its magnetic-axis pressure, with
+  zero boundary pressure and fixed boundary `F` reference. The legacy `100x100`
+  current is provenance only. The two constant Solov'ev derivatives are
+  recomputed from these two global constraints on every nonlinear iterate.
 - PF group currents are prescribed inputs, not shape-fit unknowns. Coil geometry,
   multipliers, current units, and signs remain explicit.
 - The exact solution is branch-local and reached by continuation from a qualified
-  equilibrium. A direct far jump has no success entitlement.
+  exact free-boundary anchor. The finite PF-matched forward state must first pass
+  explicit bridge gates; a direct far jump has no success entitlement.
 - The baseline has no limiter. It therefore requires a branch-connected limiting
   saddle; a limited equilibrium requires an explicit limiter input.
 - No closed axis-containing core, no limiting saddle, ambiguous branch topology,
@@ -63,6 +65,8 @@ Out of scope:
   gate returns a successful or stale result.
 - All public result objects include model identity, equilibrium truth flag,
   convergence state, topology state, provenance, and frozen-convention metadata.
+- Before M6, the public exact supported domain is empty. M6 must publish
+  machine-readable current bounds/trust region; no clipping is allowed.
 
 ## Physics/numerical contract
 
@@ -70,7 +74,7 @@ Out of scope:
   Grad–Shafranov equation for total flux, with prescribed filamentary PF flux,
   plasma source supported only on the axis-connected LCFS interior, and vacuum
   elsewhere.
-- Profile closure: `p_axis_hat` and signed `I_p_hat` are fixed. For
+- Profile closure: `p_axis_hat` and converged continuum signed `I_p_hat` are fixed. For
   `Delta_psi=psi_b-psi_a>0`, `a=p_axis/Delta_psi` and
   `b=(-I_p-a*M_R)/M_1_over_R`, where the moments integrate over the current
   plasma domain. These recover `J_phi=-aR-b/R`; orientation-general formulas use
@@ -86,7 +90,7 @@ Out of scope:
 - Free boundary: the outer-box plasma-flux Dirichlet value is computed from the
   verified free-space Green integral over the current iterate; analytic coil flux
   is added separately. A zero-box boundary is only a named manufactured test.
-- Success: nonlinear/PDE, free-boundary, `I_p`, `p_axis`, source-support,
+- Success: exact-anchor bridge, nonlinear/PDE, free-boundary, `I_p`, `p_axis`, source-support,
   critical-point, LCFS, topology, finite-value, and domain-margin gates all pass;
   result replacement is atomic.
 - Failure: a named terminal state is returned with the last attempted diagnostics
@@ -133,6 +137,8 @@ states defined here.
   export permissions.
 - [ ] Exact unknowns, `I_p`/`p_axis` closure, profiles, boundary condition,
   topology, continuation, and failure states are frozen with equations.
+- [ ] Continuum anchor invariants, exact-anchor bridge gates, supported-domain
+  policy, and exact GEQDSK requalification are explicit.
 - [ ] A discretized free-boundary architecture is accepted and the finite-basis
   surrogate is explicitly rejected as an exact model.
 - [ ] M4/M5/M6 implementation and validation boundaries are executable and cite

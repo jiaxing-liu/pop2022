@@ -35,6 +35,13 @@ support, and LCFS as nonlinear unknown state.
 The exact solver is restricted to the M6-qualified branch/current domain. It is
 not a general time-dependent plasma/circuit or conducting-wall model.
 
+The finite PF-matched forward result is an initialization/bridge oracle, not
+assumed to solve the new free-boundary equations exactly. M5 independently
+converges the analytic baseline current invariant, then constructs and gates a
+`free_boundary_anchor` at the frozen PF currents. Exact continuation starts only
+from that anchor. Before M6 the public exact current domain is empty; M6 must
+publish a machine-readable qualified domain.
+
 ## Rejected alternatives
 
 ### Add PF flux and re-contour the frozen source
@@ -76,6 +83,11 @@ and golden cases are qualified.
 - A preview cannot be serialized as a successful equilibrium or GEQDSK.
 - The exact model can change `a` and `b` while preserving its two declared global
   constraints; every output records both coefficients and profile validity.
+- Preview/exact model-form disagreement may be first order; only the preview's
+  internal geometric Taylor truncation is expected to be second order.
+- Exact GEQDSK remains disabled until M6 separately qualifies SI CURRENT,
+  profiles, Q/endpoint policy, COCOS/`2*pi`, PSIRZ, boundary, and third-party
+  round-trips for the new equilibrium.
 - Limited, beta-constrained, fixed-derivative, wall-coupled, or time-dependent
   cases require new model IDs.
 

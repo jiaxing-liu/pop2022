@@ -8,8 +8,10 @@ This is the executable numerical contract following
 1. M4 implements `frozen_source_preview`, local derivatives, uncertainty, and
    validity/topology margins only.
 2. M5a implements a fixed-boundary nonlinear GS solver and manufactured tests.
-3. M5b adds the free-space Green boundary and prescribed coil field.
-4. M5c adds moving plasma support, fixed-`I_p`/fixed-`p_axis` closure, and
+3. M5b independently converges the analytic-anchor current invariant, then adds
+   the free-space Green boundary and prescribed coil field.
+4. M5c builds and bridge-qualifies the exact free-boundary anchor, then adds
+   moving plasma support, fixed-`I_p`/fixed-`p_axis` closure, and
    continuation.
 5. M5d adds stationary-point/LCFS topology and atomic failure handling.
 6. M6 independently qualifies the complete exact solver and freezes its
@@ -50,6 +52,17 @@ values/condition, truncation estimates, nearest topology event, and a validity
 radius. If the Hessian or contour branch is ill-conditioned, return a warning or
 failure rather than an unbounded derivative.
 
+Two errors have different orders and must never be combined:
+
+- **preview linearization error** compares a first-order geometric prediction
+  with the nonlinear frozen-source superposition and is normally `O(||delta I||^2)`;
+- **model-form error** compares frozen-source and re-equilibrated states and is
+  generally `O(||delta I||)` because exact linearization includes plasma-source
+  and moving-boundary terms.
+
+The preview validity radius gates the first error and topology only. M6 measures
+the second; it does not require first-order equality with the exact solver.
+
 Preview acceptance targets:
 
 - zero-delta scalar and array equality at `rtol=0`, `atol=5e-14` in normalized
@@ -79,6 +92,14 @@ solver success requires finite output and relative discrete residual `<=1e-10`;
 failure/ill-conditioning has a named result.
 
 ## Free-space outer boundary (M5b)
+
+Before solving a free boundary, compute the signed continuum current invariant of
+the analytic baseline. Path A uses high-order area/ray quadrature of the analytic
+LCFS; path B uses Green-theorem boundary moments with independent curve
+construction/resampling. Both paths must change by at most `1e-6` relative under
+their final refinement and agree within `1e-6`. Freeze the resulting value and
+method hashes in an anchor-invariants artifact. The legacy `100x100` current is a
+comparison only.
 
 For each outer-box node `x_b`, compute
 
@@ -117,13 +138,36 @@ If Picard stalls, a Newton-Krylov or shape-derivative method is a separately
 tested solver option, motivated by the nonlinear free-boundary literature; it
 must not relax physical residual gates.
 
+Let `L=max(R_max-R_min,Z_max-Z_min)`, `S_h` be the discrete source, and
+`eps_psi=100*machine_epsilon*max(||psi_p||_inf,|psi_b-psi_a|,1)`. Define
+
+\[
+r_{PDE}=\frac{\|L_h\psi_p-S_h\|_{\infty,interior}}
+{\max(\|S_h\|_\infty,\|\psi_p\|_\infty/L^2,
+\epsilon_\psi/L^2)},
+\]
+
+and the physical free-boundary residual
+
+\[
+r_B=\frac{\|\psi_p|_{\partial D}-Q_{independent}[J_\phi]\|_\infty}
+{\max(|\psi_b-\psi_a|,\|\psi_p|_{\partial D}\|_\infty,\epsilon_\psi)}.
+\]
+
+`Q_independent` uses a separately implemented Green evaluation and independently
+refined source/cut-cell quadrature. Cache-versus-primary-direct agreement is
+reported separately as `boundary_cache_relative_error`; it cannot substitute for
+`r_B`. Record all residual numerators, denominators, eligible-node masks, and
+absolute norms.
+
 Default hard gates at an accepted mesh are:
 
 | Quantity | Definition | Failure threshold |
 |---|---|---:|
 | nonlinear update | `max(abs(delta psi_p))/abs(psi_b-psi_a)` | `1e-8` |
-| discrete PDE residual | scaled interior infinity norm | `1e-8` |
-| Green boundary residual | max direct/cached difference divided by flux span | `1e-8` |
+| discrete PDE residual | `r_PDE` above | `1e-8` |
+| physical Green boundary residual | `r_B` above | `1e-8` |
+| boundary cache check | cached versus primary direct, separately normalized | `1e-10` |
 | signed current | `abs(Ip-Ip_target)/max(abs(Ip_target),1e-14)` | `1e-8` |
 | axis pressure | relative to nonzero target | `1e-8` |
 | LCFS direct flux | max vertex error divided by flux span | `1e-6` |
@@ -136,8 +180,10 @@ Both absolute and relative scales are recorded for near-zero cases.
 
 ## Continuation and rollback
 
-- Start with a requested current-space step no larger than a configured fraction
-  of the supported M6 radius.
+- Before M6, nonzero M5 paths are `experimental_unqualified` and cannot enter a
+  public exact result. After M6, start with a requested current-space step no
+  larger than a configured fraction of the machine-readable supported-domain
+  radius and require every per-group/coupled/forcing bound.
 - Use a local response predictor and exact corrector.
 - Increase the next step only after comfortable convergence; halve it on a
   rejected solve or topology-margin warning.
@@ -172,14 +218,20 @@ no equilibrium field/LCFS payload and cannot be exported.
 
 Required tests include:
 
-- zero PF perturbation recovers the qualified baseline after grid-convergence
-  extrapolation and recovers `a=1.2`, `b=-1.0` within quadrature tolerance;
+- the converged continuum analytic-anchor current makes `a=1.2,b=-1.0`
+  self-consistent on the unchanged analytic domain, while the legacy grid target
+  demonstrably fails that invariant;
+- construct `free_boundary_anchor` at frozen PF currents; gate its field, axis,
+  saddle, LCFS, area, and `a,b` bridge differences to `forward_matched_anchor`;
+  zero exact perturbation then recovers the accepted free-boundary anchor, not an
+  assumed finite-matching fixed point;
 - manufactured fixed-boundary and vacuum solutions achieve expected order;
 - Green boundary and independent direct integration agree;
 - `I_p`, `p_axis`, source support, and profile identities hold independently;
 - implicit preview derivatives agree with central finite differences;
-- preview and exact responses agree to first order as perturbation tends to zero,
-  while their second-order divergence is documented;
+- preview geometric linearization shows the expected second-order truncation
+  against nonlinear frozen-source geometry; separately measure the generally
+  first-order frozen-source versus re-equilibrated model-form difference;
 - forward/up/down and refined paths reach the same branch within tolerance;
 - step, grid, box, mask, contour, and Green-epsilon convergence;
 - zero/one/multiple X, double-null, no-core, domain-contact, invalid-profile,
@@ -188,6 +240,23 @@ Required tests include:
 - explicitly convention-mapped FreeGS 0.8.2 benchmark with scalar/field/topology
   comparisons; TokaMaker or a published benchmark supplies another route where
   practical.
+
+Before setting `exact_geqdsk_qualified=true`, additionally regenerate and test:
+
+- SI length/flux/field/current conversions and integrated signed CURRENT;
+- PRES/PPRIME and FPOL/FFPRIM identities and positivity;
+- interior QPSI convergence, sign, axis limit, and the documented last-interior
+  exact-X endpoint policy—never a fabricated finite separatrix integral;
+- COCOS 3, `psi=Phi_p/(2*pi)`, no extra `2*pi`, and all current/F/q/B signs;
+- LCFS boundary flux/orientation, no fake limiter, `NW != NH`, and R-fastest
+  PSIRZ coordinates;
+- project round-trip plus actual FreeQDSK and eqdsk semantic read/write
+  round-trips. Any failure keeps exact export disabled.
+
+M6 also emits `supported_current_domain.json` with the exact anchor, per-group
+absolute bounds, coupled trust-region metric, coil-flux forcing bound, topology
+margins, tested paths, and version hashes. Before this artifact is accepted, the
+public exact supported domain is empty and no current is clipped.
 
 The external solver is a development/qualification dependency only. Cross-code
 comparisons state profile closure, boundary, coil, units, COCOS, and gauge before
