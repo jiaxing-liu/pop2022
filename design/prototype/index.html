@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-ready="false">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>OpenFusionLab — design evidence</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header">
+      <a class="wordmark" href="?page=home" aria-label="OpenFusionLab home">
+        <svg aria-hidden="true" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"></circle><path d="M8 23c7-12 17-12 24 0M11 28c6-7 12-7 18 0"></path></svg>
+        <span>OpenFusionLab</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="?page=home#model">Model</a>
+        <a href="?page=home#guide">Guide</a>
+        <a href="?page=home#formats">Formats</a>
+        <a class="nav-explorer" href="?page=explorer&state=preview">Open Explorer <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <div id="home-page" hidden>
+        <section class="hero section-shell">
+          <div class="hero-copy">
+            <p class="eyebrow">Scientific computing experiment 01</p>
+            <h1>Shape the field.<br><em>Keep the physics visible.</em></h1>
+            <p class="hero-deck">Explore Solov'ev equilibria, solve signed PF coil currents with one verified Python Kernel, and export traceable equilibrium data without hiding conventions or convergence.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="?page=explorer&state=preview">Explore the baseline</a>
+              <a class="text-link" href="#model">Read the model limits <span aria-hidden="true">↓</span></a>
+            </div>
+            <dl class="hero-facts" aria-label="Project facts">
+              <div><dt>Model</dt><dd>Solov'ev</dd></div>
+              <div><dt>Convention</dt><dd>COCOS 3</dd></div>
+              <div><dt>Compute</dt><dd>Local Python Kernel</dd></div>
+            </dl>
+          </div>
+          <div class="hero-visual" aria-label="Preview of an R-Z equilibrium plot">
+            <div class="visual-label"><span>R–Z field</span><span>normalized</span></div>
+            <svg class="hero-plot" viewBox="0 0 540 620" role="img" aria-labelledby="hero-plot-title hero-plot-desc">
+              <title id="hero-plot-title">Symmetric Solov'ev equilibrium geometry</title>
+              <desc id="hero-plot-desc">Nested flux contours around a magnetic axis, bounded by a yellow last closed flux surface with upper and lower X points and signed PF coils outside.</desc>
+              <defs><radialGradient id="fieldGlow"><stop class="field-glow-start" offset="0"/><stop class="field-glow-end" offset="1"/></radialGradient></defs>
+              <rect x="0" y="0" width="540" height="620" rx="18" fill="url(#fieldGlow)"></rect>
+              <g class="grid-lines"><path d="M70 62v488M170 62v488M270 62v488M370 62v488M470 62v488M70 110h400M70 210h400M70 310h400M70 410h400M70 510h400"></path></g>
+              <g class="flux-lines">
+                <ellipse cx="284" cy="306" rx="54" ry="72"></ellipse><ellipse cx="284" cy="306" rx="76" ry="105"></ellipse><ellipse cx="284" cy="306" rx="97" ry="141"></ellipse><ellipse cx="284" cy="306" rx="118" ry="174"></ellipse>
+              </g>
+              <path class="lcfs-line" d="M391 306C389 214 341 155 235 137C207 179 184 230 176 306C184 382 207 433 235 475C341 457 389 398 391 306Z"></path>
+              <path class="match-line" d="M371 306C368 229 329 181 244 165C218 200 201 246 196 306C201 366 218 412 244 447C329 431 368 383 371 306Z"></path>
+              <g class="axis-mark"><circle cx="284" cy="306" r="6"></circle><path d="M270 306h28M284 292v28"></path></g>
+              <g class="x-marks"><path d="M226 127l18 18m0-18l-18 18M226 466l18 18m0-18l-18 18"></path></g>
+              <g class="coils positive"><circle cx="92" cy="128" r="16"></circle><circle cx="92" cy="484" r="16"></circle><circle cx="454" cy="194" r="16"></circle><circle cx="454" cy="418" r="16"></circle></g>
+              <g class="coils negative"><circle cx="64" cy="214" r="16"></circle><circle cx="64" cy="398" r="16"></circle><circle cx="480" cy="306" r="16"></circle></g>
+              <text class="plot-axis-title" x="268" y="592">R / R₀</text><text class="plot-axis-title" transform="translate(24 340) rotate(-90)">Z / R₀</text>
+            </svg>
+            <div class="visual-caption"><span><i class="swatch swatch-lcfs"></i>LCFS</span><span><i class="swatch swatch-match"></i>match</span><span><i class="mark-axis">+</i>axis</span><span><i class="mark-x">×</i>X points</span></div>
+          </div>
+        </section>
+
+        <section class="trust-strip" aria-label="Qualification summary">
+          <p>One maintainable scientific Kernel</p><span aria-hidden="true">/</span><p>437 repository tests at service acceptance</p><span aria-hidden="true">/</span><p>GEQDSK independently readable</p><span aria-hidden="true">/</span><p>No hidden 2π</p>
+        </section>
+
+        <section id="model" class="editorial-section section-shell">
+          <div class="section-heading"><p class="eyebrow">01 / Model</p><h2>A bounded experiment,<br>not a black box.</h2></div>
+          <div class="section-body">
+            <p class="lead">The Explorer reconstructs a verified Solov'ev equilibrium, matches fixed PF coils on an interior surface, and reports the numerical evidence with the geometry.</p>
+            <div class="principle-grid">
+              <article><span>Ψ</span><h3>Flux is explicit</h3><p>ψ = Φ<sub>p</sub> / 2π. COCOS 3, field signs and array order travel with every result.</p></article>
+              <article><span>ΔI</span><h3>Preview is honest</h3><p>Fast frozen-source superposition is always marked “Not an equilibrium.” Exact work stays in Python.</p></article>
+              <article><span>ε</span><h3>Failure is data</h3><p>Residuals, rank, topology changes and domain limits remain visible. Non-convergence never becomes success.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section id="guide" class="workflow-section section-shell">
+          <div class="section-heading"><p class="eyebrow">02 / Workflow</p><h2>From target shape<br>to traceable file.</h2></div>
+          <ol class="workflow-list">
+            <li><span>1</span><div><h3>Choose a qualified case</h3><p>Start from a frozen reference with signed currents, axis and X-point provenance.</p></div></li>
+            <li><span>2</span><div><h3>Inspect a safe preview</h3><p>See coil-field response instantly while the source remains frozen and plainly labelled.</p></div></li>
+            <li><span>3</span><div><h3>Request exact equilibrium</h3><p>The local one-worker service re-equilibrates, validates and atomically publishes artifacts.</p></div></li>
+            <li><span>4</span><div><h3>Export with identity</h3><p>JSON, CSV, NPZ and GEQDSK bind to the same visible result and immutable manifest.</p></div></li>
+          </ol>
+        </section>
+
+        <section id="formats" class="formats-section section-shell">
+          <div class="section-heading"><p class="eyebrow">03 / Data</p><h2>Open formats,<br>reproducible context.</h2></div>
+          <div class="format-grid">
+            <article><code>.json</code><h3>Full case</h3><p>Inputs, conventions, versions, diagnostics and result identity.</p></article>
+            <article><code>.csv</code><h3>Human-readable tables</h3><p>Currents, coefficients, boundaries, matching points and grids.</p></article>
+            <article><code>.npz</code><h3>Dense arrays</h3><p>Non-square R-Z fields with explicit <code>(NZ, NR)</code> order.</p></article>
+            <article><code>g-file</code><h3>GEQDSK</h3><p>SI profiles, PSIRZ, QPSI, LCFS and frozen COCOS convention.</p></article>
+          </div>
+          <div class="limits-callout"><span class="limits-icon" aria-hidden="true">i</span><div><h3>Experimental scientific software</h3><p>This model is not a general free-boundary Grad–Shafranov solver. The interface publishes supported domains and known Q-profile limitations beside the data.</p></div><a href="?page=home#model">Review assumptions</a></div>
+        </section>
+      </div>
+
+      <div id="explorer-page" hidden>
+        <section class="explorer-top section-shell">
+          <div>
+            <p class="eyebrow">Equilibrium Explorer / beta</p>
+            <h1>Signed PF response</h1>
+          </div>
+          <div class="case-selector">
+            <label for="case-select">Reference case</label>
+            <select id="case-select"><option>Symmetric baseline</option><option>Asymmetric baseline</option><option>High elongation</option><option>Non-unit triangularity</option></select>
+          </div>
+        </section>
+
+        <section id="truth-banner" class="truth-banner section-shell" data-critical aria-live="polite">
+          <div class="truth-symbol" aria-hidden="true"><span id="truth-icon">◇</span></div>
+          <div class="truth-copy"><p id="status-eyebrow" class="status-eyebrow"></p><h2 id="status-title"></h2><p id="status-detail"></p></div>
+          <div class="truth-actions">
+            <span id="stale-badge" class="badge badge-stale" hidden>Stale for current inputs</span>
+            <button id="cancel-job" class="button button-quiet" type="button" hidden>Cancel job</button>
+            <button id="request-exact" class="button button-primary" type="button">Request exact solve</button>
+          </div>
+          <div id="progress-track" class="progress-track" hidden aria-label="Exact job progress"><span id="progress-bar"></span></div>
+        </section>
+
+        <div class="instrument-grid section-shell">
+          <aside class="control-rail" aria-labelledby="controls-title">
+            <div class="panel-heading"><div><p class="eyebrow">Inputs</p><h2 id="controls-title">PF coil currents</h2></div><button class="icon-button" type="button" aria-label="Reset all coil currents">↺</button></div>
+            <p class="rail-note">Signed normalized current <span class="mono">μ₀I / R₀B₀</span>. Exact values remain inside the qualified local domain.</p>
+            <div id="coil-list" class="coil-list"></div>
+            <details class="convention-disclosure">
+              <summary>Frozen conventions <span class="badge">COCOS 3</span></summary>
+              <dl><div><dt>Flux</dt><dd>ψ = Φ<sub>p</sub> / 2π</dd></div><div><dt>Grid</dt><dd>(NZ, NR)</dd></div><div><dt>Axes</dt><dd>R horizontal, Z vertical</dd></div></dl>
+            </details>
+          </aside>
+
+          <section class="plot-panel" aria-labelledby="plot-title">
+            <div class="panel-heading plot-heading"><div><p class="eyebrow">Geometry</p><h2 id="plot-title">Poloidal flux field</h2></div><div class="plot-tools" aria-label="Plot controls"><button class="icon-button" type="button" aria-label="Zoom in">+</button><button class="icon-button" type="button" aria-label="Zoom out">−</button><button class="icon-button" type="button" aria-label="Reset plot view">⌂</button></div></div>
+            <div class="plot-truth-row"><span id="plot-model-badge" class="badge badge-preview">Frozen-source preview</span><span>Equal R/Z physical aspect</span></div>
+            <div class="equilibrium-frame">
+              <svg class="equilibrium-plot" viewBox="0 0 620 620" role="img" aria-labelledby="equilibrium-title equilibrium-desc">
+                <title id="equilibrium-title">R-Z poloidal flux field for the selected case</title>
+                <desc id="equilibrium-desc">A normalized non-square field sampled as 131 Z rows by 129 R columns. Cyan nested flux contours surround the magnetic axis. A solid yellow LCFS and dashed coral matching surface pass near two labelled X points. Blue and red circles distinguish positive and negative PF coil currents.</desc>
+                <rect class="plot-bg" x="0" y="0" width="620" height="620" rx="12"></rect>
+                <g class="grid-lines"><path d="M78 54v490M194 54v490M310 54v490M426 54v490M542 54v490M78 54h464M78 176h464M78 299h464M78 421h464M78 544h464"></path></g>
+                <g class="tick-labels"><text x="68" y="568">0.82</text><text x="294" y="568">1.00</text><text x="525" y="568">1.18</text><text x="40" y="550">−0.18</text><text x="52" y="304">0</text><text x="44" y="60">0.18</text></g>
+                <g class="flux-lines"><ellipse cx="310" cy="299" rx="50" ry="63"></ellipse><ellipse cx="310" cy="299" rx="73" ry="91"></ellipse><ellipse cx="310" cy="299" rx="96" ry="120"></ellipse><ellipse cx="310" cy="299" rx="118" ry="150"></ellipse><ellipse cx="310" cy="299" rx="141" ry="182"></ellipse></g>
+                <path class="lcfs-line" d="M452 299C448 202 396 139 245 115C213 162 180 226 169 299C180 372 213 436 245 483C396 459 448 396 452 299Z"></path>
+                <path class="match-line" d="M424 299C421 219 379 168 254 145C226 185 201 240 195 299C201 358 226 413 254 453C379 430 421 379 424 299Z"></path>
+                <g class="axis-mark"><circle cx="310" cy="299" r="7"></circle><path d="M294 299h32M310 283v32"></path><text x="327" y="290">axis</text></g>
+                <g class="x-marks"><path d="M237 105l18 18m0-18l-18 18M237 474l18 18m0-18l-18 18"></path><text x="260" y="119">X1</text><text x="260" y="488">X2</text></g>
+                <g class="coils positive"><circle cx="111" cy="117" r="15"></circle><circle cx="111" cy="481" r="15"></circle><circle cx="523" cy="188" r="15"></circle><circle cx="523" cy="410" r="15"></circle></g>
+                <g class="coils negative"><circle cx="82" cy="204" r="15"></circle><circle cx="82" cy="394" r="15"></circle><circle cx="553" cy="299" r="15"></circle></g>
+                <g class="coil-labels"><text x="90" y="91">PF2 +</text><text x="490" y="163">PF3 +</text><text x="518" y="334">PF4 −</text></g>
+                <text class="plot-axis-title" x="292" y="606">R / R₀</text><text class="plot-axis-title" transform="translate(17 336) rotate(-90)">Z / R₀</text>
+                <g id="plot-failure-overlay" class="plot-failure-overlay" hidden><rect x="78" y="255" width="464" height="88" rx="10"></rect><text id="plot-failure-title" x="310" y="292"></text><text x="310" y="320">Prior geometry shown for reference only</text></g>
+              </svg>
+            </div>
+            <div class="plot-legend" aria-label="Plot legend"><span><i class="line line-flux"></i>flux ψ</span><span><i class="line line-lcfs"></i>LCFS</span><span><i class="line line-match"></i>matching surface</span><span><i class="mark-axis">+</i>magnetic axis</span><span><i class="mark-x">×</i>X point</span></div>
+            <details class="plot-summary"><summary>Accessible plot summary</summary><p>Magnetic axis R/R₀ <span data-value="axis-r" class="mono"></span>, Z/R₀ <span data-value="axis-z" class="mono"></span>. Two saddle X points share R/R₀ approximately 0.95058 at signed Z/R₀ approximately ±0.05904. The LCFS is counter-clockwise and encloses the axis.</p></details>
+          </section>
+
+          <aside class="diagnostic-rail" aria-labelledby="diagnostics-title">
+            <div class="panel-heading"><div><p class="eyebrow">Evidence</p><h2 id="diagnostics-title">Diagnostics</h2></div><span id="warning-count" class="badge">0 warnings</span></div>
+            <div class="metric-feature"><span>Maximum matching error</span><strong id="metric-residual" class="mono">1.532728695283516e−9</strong><small>normalized ψ</small></div>
+            <dl class="metric-list"><div><dt>Matrix rank</dt><dd id="metric-rank" class="mono"></dd></div><div><dt>Condition number</dt><dd id="metric-condition" class="mono"></dd></div><div><dt>Plasma current</dt><dd id="metric-current" class="mono"></dd></div><div><dt>Grid shape</dt><dd id="metric-grid" class="mono"></dd></div></dl>
+            <div class="geometry-card"><h3>Critical geometry</h3><dl><div><dt>Axis R / R₀</dt><dd data-value="axis-r" class="mono"></dd></div><div><dt>Axis Z / R₀</dt><dd data-value="axis-z" class="mono"></dd></div><div><dt>Elongation κ</dt><dd id="metric-kappa" class="mono"></dd></div><div><dt>Triangle δ<sub>u</sub> / δ<sub>l</sub></dt><dd id="metric-delta" class="mono"></dd></div></dl></div>
+            <details class="diagnostic-details"><summary>Versions and conventions</summary><dl><div><dt>Model</dt><dd id="model-name"></dd></div><div><dt>Kernel / service</dt><dd class="mono">1.0.0 / 1.0.0</dd></div><div><dt>Flux</dt><dd>ψ = Φ<sub>p</sub> / 2π</dd></div><div><dt>COCOS</dt><dd class="mono">3</dd></div></dl></details>
+          </aside>
+        </div>
+
+        <section class="result-band section-shell" data-critical>
+          <div class="result-identity"><p class="eyebrow">Result identity</p><h2 id="result-label">No exact result for current inputs</h2><p id="result-id" class="mono hash">e3eb11a4ca79…5a91d83</p><p id="result-time">Generated 16 Jul 2026 · 16:00 CST</p></div>
+          <div class="artifact-list" aria-labelledby="artifact-title"><div><p class="eyebrow">Local exports</p><h2 id="artifact-title">Artifacts</h2></div><button class="artifact-button" type="button" data-export><span><strong>Full case</strong><small>JSON · conventions + evidence</small></span><span aria-hidden="true">↓</span></button><button class="artifact-button" type="button" data-export><span><strong>Flux arrays</strong><small>NPZ · shape (131, 129)</small></span><span aria-hidden="true">↓</span></button><button class="artifact-button" type="button" data-export><span><strong>GEQDSK</strong><small>g-file · COCOS 3 · SI</small></span><span aria-hidden="true">↓</span></button></div>
+          <div id="export-note" class="export-note" role="note"><strong>Exact equilibrium required</strong><span>Preview and stale results cannot be exported as equilibrium data.</span></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer section-shell"><p>OpenFusionLab <span>／</span> Experimental scientific software</p><p>Model assumptions · Validation evidence · Source provenance</p></footer>
+  </body>
+</html>

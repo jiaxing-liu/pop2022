@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenFusionLab design token file",
+  "type": "object",
+  "required": ["meta", "color", "font", "space", "size", "radius", "border", "shadow", "motion", "z"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "meta": {"type": "object"}
+  },
+  "additionalProperties": {
+    "type": "object"
+  }
+}

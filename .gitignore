@@ -5,6 +5,10 @@
 /.dev.vars
 /.dev.vars.*
 /.wrangler/
+/design/node_modules/
+/design/.browsers/
+/design/test-results/
+/design/playwright-report/
 /.pytest_cache/
 /.coverage
 /htmlcov/

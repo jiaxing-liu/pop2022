@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "browser": "chromium-1228 / Chrome 149.0.7827.55",
+  "captures": [
+    {
+      "name": "home-desktop",
+      "query": "page=home",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 287317,
+      "sha256": "383d8b68b121f5d9a3f882eca910047110a28bb017c7fdf2eb930618578f231e"
+    },
+    {
+      "name": "home-tablet",
+      "query": "page=home",
+      "width": 1024,
+      "height": 1366,
+      "bytes": 245108,
+      "sha256": "5f22b103b35d7abbf22c2b360a4b20614bef9e737b33034633ec60719bb89b3c"
+    },
+    {
+      "name": "home-mobile",
+      "query": "page=home",
+      "width": 390,
+      "height": 844,
+      "bytes": 51498,
+      "sha256": "9510363715d8e2625654c4f3195b74ca0feaed6cbf8f39097ab3bd85f566f03d"
+    },
+    {
+      "name": "home-reflow-200",
+      "query": "page=home",
+      "width": 720,
+      "height": 900,
+      "bytes": 123699,
+      "sha256": "1c91501f2568c45ba27d6016641f91d55724df68476e54c128c474c7cca1aaa6"
+    },
+    {
+      "name": "explorer-preview-desktop",
+      "query": "page=explorer&state=preview",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 195456,
+      "sha256": "7c36c521880f2520ae85ec895c2d016613440fad16887cf7317e6eedb0a31270"
+    },
+    {
+      "name": "explorer-preview-tablet",
+      "query": "page=explorer&state=preview",
+      "width": 1024,
+      "height": 1366,
+      "bytes": 179831,
+      "sha256": "3cf9ca057f9da3067f4646f6b9c989f2d746fd110e8359b3d1bb762b308f8d70"
+    },
+    {
+      "name": "explorer-preview-mobile",
+      "query": "page=explorer&state=preview",
+      "width": 390,
+      "height": 844,
+      "bytes": 56841,
+      "sha256": "d24c2a8c4fe5647db20135f2f1fdcd720e667cc08bf35fa3695bca7663713463"
+    },
+    {
+      "name": "explorer-preview-reflow-200",
+      "query": "page=explorer&state=preview",
+      "width": 720,
+      "height": 900,
+      "bytes": 78779,
+      "sha256": "71f1aecf55c621d5a2f1b0549d1a6b836dc8364c160385dfa454b24f3856677a"
+    },
+    {
+      "name": "explorer-success-desktop",
+      "query": "page=explorer&state=success",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 193935,
+      "sha256": "22ca0671d7c1ecb618b4cc60a5a6d2a50269c00dda187380ec15683b2a14f213"
+    },
+    {
+      "name": "explorer-warning-desktop",
+      "query": "page=explorer&state=warning",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 194925,
+      "sha256": "1e51fd8e6f9fcca0e1a438ef95378a051646fd48262329a119c3768e3fa40054"
+    },
+    {
+      "name": "explorer-nonconverged-desktop",
+      "query": "page=explorer&state=nonconverged",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 191883,
+      "sha256": "7498b325b977d9826c9509d6c914b7dcd1a5af6e1df7a2fa0373d80d1a605442"
+    },
+    {
+      "name": "explorer-topology-desktop",
+      "query": "page=explorer&state=topology",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 193569,
+      "sha256": "ed6da0401d083f232be1c2d1c2944d1e57e2b3a7e715117ec556bbca4f606912"
+    },
+    {
+      "name": "explorer-offline-mobile",
+      "query": "page=explorer&state=offline",
+      "width": 390,
+      "height": 844,
+      "bytes": 56316,
+      "sha256": "3b4644e01ae2a1b283163a8aebf48cc50eb7f8d005ac2117dd11363215776cd4"
+    },
+    {
+      "name": "explorer-stale-mobile",
+      "query": "page=explorer&state=stale",
+      "width": 390,
+      "height": 844,
+      "bytes": 55608,
+      "sha256": "af6e9f56c197a925f1f0796c64d36606ca567a7dde9d90848e53faadbf1f093a"
+    },
+    {
+      "name": "explorer-version-tablet",
+      "query": "page=explorer&state=version",
+      "width": 1024,
+      "height": 1366,
+      "bytes": 182316,
+      "sha256": "c38849ab280575f184d3cc1f4cd3bcd8162787d09ac53a2230c1024c1d5d6f82"
+    },
+    {
+      "name": "explorer-integrity-desktop",
+      "query": "page=explorer&state=integrity",
+      "width": 1440,
+      "height": 1024,
+      "bytes": 188173,
+      "sha256": "c1e29d04d9d24aae69db81e6dbbbee34e6ebd2eb590dfb950d36fbae97a4b582"
+    }
+  ]
+}

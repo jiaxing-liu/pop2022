@@ -1,0 +1,21 @@
+{
+  "name": "openfusionlab-design-evidence",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Development-only deterministic product design and accessibility evidence.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "tokens": "node scripts/build-tokens.mjs",
+    "tokens:check": "node scripts/build-tokens.mjs --check",
+    "test": "PLAYWRIGHT_BROWSERS_PATH=.browsers playwright test",
+    "capture": "PLAYWRIGHT_BROWSERS_PATH=.browsers node scripts/capture.mjs",
+    "validate": "npm run tokens:check && PLAYWRIGHT_BROWSERS_PATH=.browsers playwright test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "5.2.8",
+    "@fontsource-variable/jetbrains-mono": "5.2.8",
+    "@playwright/test": "1.61.1",
+    "axe-core": "4.12.1"
+  }
+}
