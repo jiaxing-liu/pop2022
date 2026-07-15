@@ -140,3 +140,41 @@ equilibrium or export claims.
 FAIL. Five Major findings remain open.  M7 cannot be accepted and the
 single-kernel architecture milestone cannot begin until all five are fixed,
 regression-tested and re-reviewed from committed evidence.
+
+---
+
+## Detached repair re-review
+
+Re-review target: `973ddf02fa2df235ead6c48a311e3b968d25be45` in clean detached
+worktree `/tmp/openfusionlab-m7-rereview`.  The builder worktree was not used to
+edit or reinterpret the reviewed files.
+
+| Original attack | Re-review evidence | Result |
+|---|---|---|
+| M7-F001 forward-preview/missing-GEQDSK workload | Budget requires `free_boundary_exact_anchor`, exact-state ID/certificate, non-equilibrium flags, dependency versions, and successful exact GEQDSK build/write bound to the endpoint | resolved |
+| M7-F002 absent nonzero model-form comparison | All 12 nonzero endpoints store exact/preview values at identical currents and literal `model_form_difference=preview-exact`; each artifact has a nonzero maximum | resolved |
+| M7-F003 halved derivatives and forged success | Direct proportional tamper raises `full replay disagrees`; endpoint values independently reconstruct both matrices bit-for-bit; bogus status/non-hash metadata regression rejects construction | resolved |
+| M7-F004 unchanged content ID after current mutation | Current, LCFS, certificate and input mutations retaining the old ID raise content-identity failure; implementation hash covers every preview scientific input | resolved |
+| M7-F005 unbounded finite h/h2 success | Synthetic material inconsistency raises `failed_validation:response_consistency`; all frozen columns remain strictly below 0.05 | resolved |
+
+Detached targeted command result: `10 passed in 42.90 s`.  An additional
+read-only reconstruction script reports all three endpoint reconstructions,
+nonzero model-form evidence, proportional-tamper rejection and exact-preview /
+GEQDSK workload evidence as PASS.  The detached tracked tree remained clean.
+
+The repository's raw POP archive and canonical output directory are intentionally
+untracked and therefore absent from a detached Git worktree; a checksum command
+there correctly reports missing paths and is not used as integrity evidence.
+The same checksum manifest passed in the owner working directory before and
+after repair, and the canonical gfile remained
+`878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+
+External Codex-as-a-service review remained unavailable because sending private
+repository content to an external service was not explicitly authorized.  The
+accepted review mode is therefore the disclosed local detached, role-separated
+review; no external-review claim is made.
+
+## Repair re-review verdict
+
+PASS.  M7-F001 through M7-F005 are resolved.  No Critical/Major issue remains,
+and the task may proceed to complete-suite validation and acceptance.
