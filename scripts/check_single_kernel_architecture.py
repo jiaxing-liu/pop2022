@@ -68,6 +68,21 @@ def validate_documents(
             adr + local,
             "Redis/PostgreSQL are deliberately deferred",
         ),
+        "hard job isolation": (local, "disposable child process"),
+        "hard deadline": (local, "hard 15-minute deadline"),
+        "Tunnel origin network": (local, "`origin_net`"),
+        "worker network isolation": (local, "`network_mode: none`"),
+        "idempotent job submission": (local, "`Idempotency-Key`"),
+        "numeric queue bound": (local, "global queued limit: 4"),
+        "numeric owner bound": (local, "per-owner nonterminal exact-job limit: 2"),
+        "numeric attempt bound": (local, "maximum execution attempts: 2"),
+        "host-only session": (local, "`__Host-ofl_session`"),
+        "null-origin rejection": (local, "`Origin: null`"),
+        "non-root containers": (local, "fixed non-root UID/GID"),
+        "read-only root": (local, "read-only root filesystem"),
+        "capability drop": (local, "`cap_drop: ALL`"),
+        "privilege escalation guard": (local, "`no-new-privileges`"),
+        "secret recovery": (operations, "separate encrypted/offline operator channel"),
     }
     for name, (document, phrase) in required.items():
         if phrase not in document:
@@ -88,6 +103,20 @@ def validate_documents(
         match = re.search(rf"^{key}=(.*)$", env_example, flags=re.MULTILINE)
         if match is None or match.group(1).strip():
             errors.append(f"tracked secret example {key} must exist and remain empty")
+
+    secret_assignment = re.compile(
+        r"(?mi)^\s*(?:export\s+)?"
+        r"(CLOUDFLARE_API_TOKEN|CLOUDFLARE_TUNNEL_TOKEN|"
+        r"OPENFUSIONLAB_PROTECTED_PASSWORD|OPENFUSIONLAB_SESSION_SECRET)"
+        r"[\t ]*=[\t ]*([^\s#]+)"
+    )
+    supplied_text = "\n".join(documents.values()) + "\n" + env_example
+    for match in secret_assignment.finditer(supplied_text):
+        value = match.group(2).strip().strip("'\"")
+        if value:
+            errors.append(
+                f"non-empty protected secret assignment found for {match.group(1)}"
+            )
 
     ignored_lines = {
         line.strip()

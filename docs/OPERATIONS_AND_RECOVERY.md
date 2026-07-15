@@ -18,10 +18,11 @@ Startup order is based on readiness, not merely process creation:
 6. start/verify `cloudflared` route.
 
 Graceful shutdown stops admission, marks cancellation intent where requested,
-lets the worker finish the current atomic stage within a grace period, records
-interruption otherwise, closes SQLite connections and leaves no downloadable
-work directory.  `docker compose down` must not delete data; `down -v`, volume
-prune and data-root deletion are prohibited operational commands.
+lets the worker supervisor terminate/reap its disposable job child within the
+defined grace period, records interruption otherwise, closes SQLite connections
+and leaves no downloadable work directory.  `docker compose down` must not
+delete data; `down -v`, volume prune and data-root deletion are prohibited
+operational commands.
 
 ## Backup procedure
 
@@ -38,6 +39,14 @@ prune and data-root deletion are prohibited operational commands.
 
 Incomplete backups remain labelled incomplete and are not restore candidates.
 No automatic retention deletion is enabled in v1.
+
+Application/Tunnel secret files are deliberately excluded from data backups.
+Recovery provisions them through a separate encrypted/offline operator channel:
+the password verifier may be retained in the database, a new random session
+secret invalidates all prior sessions, and a new/revoked Tunnel connector
+credential is preferred during host migration.  Raw user passwords are never a
+backup artifact.  A restore cannot become externally ready until required
+secret files and their restrictive ownership/mode have been verified.
 
 ## Restore drill
 
@@ -77,7 +86,8 @@ new image may not write an older data root without a tested migration/backup.
 | campus power/network loss | Pages stays online; API offline; active lease becomes interrupted after expiry; no false success |
 | Tunnel loss | local API/worker may continue; UI reports unavailable; reconnect does not duplicate jobs |
 | API restart | sessions/jobs persist; preview is re-prepared before readiness |
-| worker crash | lease expires; partial work stays private; deterministic job may be requeued within attempt limit |
+| worker supervisor crash | lease expires; orphan child/process group is terminated; partial work stays private; deterministic job may be requeued within attempt limit |
+| job child timeout/hang | supervisor terminates then force-kills/reaps the process group; terminal named timeout; no automatic retry or publication |
 | SQLite busy | bounded retry with jitter, then named service failure; no infinite wait |
 | SQLite corruption | stop writes/admission; preserve files; restore last verified snapshot; never auto-create over it |
 | disk low/full | reject admission before low watermark; active output fails atomically; never overwrite old artifacts |
@@ -105,6 +115,7 @@ scientific arrays and environment dumps.
 
 - no verified restore drill;
 - no physically separate/off-host backup target;
+- no tested secret reprovision/rotation procedure after restore;
 - API exposed on a public host interface or bypassing Tunnel/auth;
 - unbounded queue/job/body/download/disk usage;
 - container image not pinned/reproducible;

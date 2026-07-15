@@ -88,6 +88,9 @@ before any external write.
 - Use Secure/HttpOnly/SameSite sessions, CSRF protection, strict accepted-origin
   CORS and rate limits.  If Cloudflare Access is added, validate its signed
   application token at the connector/origin as an additional gate.
+- The executable cookie/origin/CSRF/proxy contract is frozen in
+  `LOCAL_CONTAINER_ARCHITECTURE.md`; implementations may tighten it but may not
+  broaden origins, cookie scope or trusted proxy sources silently.
 
 ## Local data boundary
 

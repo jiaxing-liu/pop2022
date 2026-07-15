@@ -79,3 +79,51 @@ def test_architecture_mutations_are_rejected() -> None:
     assert not validate_documents(
         documents, budget=wrong_budget, env_example=env_example, gitignore=gitignore
     )["success"]
+
+    document_secret = copy.deepcopy(documents)
+    document_secret["local"] += (
+        "\nOPENFUSIONLAB_PROTECTED_PASSWORD=sentinel-not-real\n"
+    )
+    result = validate_documents(
+        document_secret,
+        budget=budget,
+        env_example=env_example,
+        gitignore=gitignore,
+    )
+    assert not result["success"]
+    assert any("non-empty protected secret" in error for error in result["errors"])
+
+
+def test_each_review_repair_is_a_required_architecture_invariant() -> None:
+    documents, budget, env_example, gitignore = _inputs()
+    mutations = {
+        "local": (
+            "disposable child process",
+            "hard 15-minute deadline",
+            "`origin_net`",
+            "`network_mode: none`",
+            "`Idempotency-Key`",
+            "global queued limit: 4",
+            "per-owner nonterminal exact-job limit: 2",
+            "maximum execution attempts: 2",
+            "`__Host-ofl_session`",
+            "`Origin: null`",
+            "fixed non-root UID/GID",
+            "read-only root filesystem",
+            "`cap_drop: ALL`",
+            "`no-new-privileges`",
+        ),
+        "operations": ("separate encrypted/offline operator channel",),
+    }
+    for document_name, phrases in mutations.items():
+        for phrase in phrases:
+            mutated = copy.deepcopy(documents)
+            assert phrase in mutated[document_name]
+            mutated[document_name] = mutated[document_name].replace(phrase, "")
+            result = validate_documents(
+                mutated,
+                budget=budget,
+                env_example=env_example,
+                gitignore=gitignore,
+            )
+            assert not result["success"], phrase
