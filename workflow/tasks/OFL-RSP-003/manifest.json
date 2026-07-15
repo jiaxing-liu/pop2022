@@ -5,7 +5,7 @@
     "title": "Frozen-source PF-current response preview",
     "kind": "numerics",
     "risk": "high",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "529bf059d514be117f5ab3821e7f63b4f78aebd2",
     "goal": "Implement and independently verify a fast frozen-source PF-current field/geometry response that cannot be mistaken for an equilibrium.",
@@ -122,7 +122,7 @@
       {
         "id": "OFL-RSP-003-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Vector trust gate does not enforce combined forcing/displacement bounds.",
         "evidence": "All seven deltas at r_k/sqrt(7) report trust norm one and within=true while actual forcing is 0.05266137 versus the 0.02 contract.",
         "required_action": "Gate and report ellipsoidal, actual forcing, and combined critical-displacement norms."
@@ -130,7 +130,7 @@
       {
         "id": "OFL-RSP-003-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "FD-only area and perimeter are silently assigned zero linear response.",
         "evidence": "nan_to_num holds both observables at baseline although FD rows predict nonzero changes.",
         "required_action": "Use a validated hybrid response matrix and forbid silent NaN replacement."
@@ -138,7 +138,7 @@
       {
         "id": "OFL-RSP-003-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Anchor content ID omits source LCFS and explicit configuration metadata.",
         "evidence": "A 0.02 curve-coordinate tamper is accepted with an unchanged anchor ID.",
         "required_action": "Hash curve, critical metadata, filaments, and current groups and add tamper regressions."
@@ -146,7 +146,7 @@
       {
         "id": "OFL-RSP-003-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "FD-only response convergence is not a success gate and the claimed path is not adaptive.",
         "evidence": "Richardson errors for area/perimeter are reported but excluded from the success predicate.",
         "required_action": "Adapt steps, gate all Richardson-scaled errors, and publish the maximum."
@@ -154,7 +154,7 @@
       {
         "id": "OFL-RSP-003-F005",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "A competing lower positive-span saddle is not rejected as a limiting-branch change.",
         "evidence": "The declared limiting index is used without comparing all refined saddle levels.",
         "required_action": "Reject a lower competing saddle and add a branch-order regression."
@@ -162,7 +162,7 @@
       {
         "id": "OFL-RSP-003-F006",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "Result bundle omits frozen COCOS/normalization/sign/2pi metadata.",
         "evidence": "Only axis order and truth flags are emitted.",
         "required_action": "Emit exact immutable convention metadata and test it."
@@ -170,7 +170,7 @@
       {
         "id": "OFL-RSP-003-F007",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "Public writer accepts a failed derivative validation with a successful result.",
         "evidence": "write_preview_outputs does not validate Jacobian success or identity.",
         "required_action": "Reject failed or mismatched Jacobians and add a contradiction regression."
@@ -178,7 +178,7 @@
       {
         "id": "OFL-RSP-003-F008",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "Invalid JSON constants and initialization failure prefixes are not robustly published.",
         "evidence": "NaN can enter through json.loads then break allow_nan=false; conditioning/domain errors become anchor_invalid.",
         "required_action": "Parse constants strictly and preserve stable failure prefixes."
@@ -186,8 +186,24 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "11e645b0426dda4c4e29d24cb4960f12cfe4896f",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/response -q",
+        "outcome": "passed",
+        "evidence": "22 passed in 38.50s, including dedicated F001-F008 regressions."
+      },
+      {
+        "command": "python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "289 passed in 97.06s across the complete repository suite."
+      },
+      {
+        "command": "detached focused F001-F008 assertion and response suite",
+        "outcome": "passed",
+        "evidence": "Fix worktree at 11e645b: 22 passed; all eight independent source assertions true."
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
