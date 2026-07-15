@@ -17,7 +17,8 @@ has not started.  No website or browser scientific implementation exists.
 - Adversarial evidence: `0eb442b`.
 - Repair: `41a7eb57b04453f7417df8ccf948cc03400d4149`.
 - Fix/re-review evidence: `6f0263c`.
-- Acceptance-preparation/final refs: recorded in the final M8 evidence commit.
+- Acceptance-tested ref: `042f3cb4e318d87ea37f0f51486af13593aa35b8`.
+- Final evidence ref: recorded by the final M8 commit/tag.
 
 ## Completed
 

@@ -7,7 +7,7 @@ PASS
 ## Accepted state
 
 - Branch: `codex/kernel-facade-contracts-m8`
-- Acceptance-tested ref: to be recorded by the acceptance-preparation commit
+- Acceptance-tested ref: `042f3cb4e318d87ea37f0f51486af13593aa35b8`
 - Base: `single-python-kernel-architecture-accepted` / `d303665`
 - Specification: `14c38d1`
 - Reviewed implementation: `50b34e83d44a658a48e76533fbb084b40ecd9dcc`

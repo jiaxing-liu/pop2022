@@ -5,7 +5,7 @@
     "title": "Transport-neutral Python Kernel facade and v1 product contracts",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "d3036652e899f5a4c696bdc76090d8b22bc3f9ac",
     "goal": "Expose the accepted forward, exact-state preview, qualified exact equilibrium and evidence-bound exact GEQDSK paths through one independently callable Python facade with strict versioned contracts, deterministic schemas and a mutation-tested golden corpus.",
@@ -242,8 +242,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "042f3cb4e318d87ea37f0f51486af13593aa35b8",
     "accepted_finding_ids": [],
     "limitations": []
   }
