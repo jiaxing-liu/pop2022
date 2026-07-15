@@ -33,6 +33,62 @@ DEFAULT_CASE = ROOT / "reference/inputs/symmetric_baseline.json"
 DEFAULT_DOMAIN = ROOT / "reference/expected_outputs/supported_current_domain.json"
 
 
+def validate_existing_replay(
+    *,
+    existing_bytes: bytes,
+    source_path: Path,
+    expected_document: dict,
+    derivative_h: np.ndarray,
+    derivative_h2: np.ndarray,
+) -> dict:
+    """Reject any prior response artifact not reproduced by a full replay."""
+
+    try:
+        existing = json.loads(
+            existing_bytes,
+            parse_constant=lambda token: (_ for _ in ()).throw(
+                ValueError(f"nonstandard JSON constant {token}")
+            ),
+        )
+        first = np.asarray(
+            existing.get("derivative_h_hat_per_current"), dtype=np.float64
+        )
+        second = np.asarray(
+            existing.get("derivative_h2_hat_per_current"), dtype=np.float64
+        )
+    except (json.JSONDecodeError, TypeError, ValueError) as error:
+        raise RuntimeError("existing response artifact is not valid replay input") from error
+    expected_ids = expected_document["endpoint_state_ids"]
+    previous_ids = existing.get("endpoint_state_ids")
+    first_match = first.shape == derivative_h.shape and np.array_equal(
+        first, derivative_h
+    )
+    second_match = second.shape == derivative_h2.shape and np.array_equal(
+        second, derivative_h2
+    )
+    identity_match = (
+        existing.get("domain_certificate_id")
+        == expected_document["domain_certificate_id"]
+        and existing.get("exact_anchor_id") == expected_document["exact_anchor_id"]
+        and existing.get("group_ids") == expected_document["group_ids"]
+        and previous_ids == expected_ids
+    )
+    validation = {
+        "source_path": str(source_path),
+        "source_sha256": hashlib.sha256(existing_bytes).hexdigest(),
+        "source_git_commit": existing.get("git_commit"),
+        "endpoint_states_recomputed": True,
+        "endpoint_state_ids_match": previous_ids == expected_ids,
+        "identity_match": identity_match,
+        "derivative_h_exact_match": first_match,
+        "derivative_h2_exact_match": second_match,
+        "success": bool(identity_match and first_match and second_match),
+    }
+    if not validation["success"]:
+        raise RuntimeError("full replay disagrees with existing response artifact")
+    return validation
+
+
 def _git_commit() -> str:
     result = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False
@@ -71,7 +127,6 @@ def run(
     existing_bytes = (
         verify_existing_path.read_bytes() if verify_existing_path is not None else None
     )
-    existing = json.loads(existing_bytes) if existing_bytes is not None else None
     started = time.perf_counter()
     engine = _engine(case_path, domain_path)
     table = engine.centered_response(groups, normalized_radius_h=radius)
@@ -227,36 +282,14 @@ def run(
         "warnings": list(table.warnings),
         "errors": list(table.errors),
     }
-    if existing is not None and existing_bytes is not None:
-        expected_ids = document["endpoint_state_ids"]
-        previous_ids = existing.get("endpoint_state_ids")
-        first = np.asarray(existing.get("derivative_h_hat_per_current"), dtype=np.float64)
-        second = np.asarray(existing.get("derivative_h2_hat_per_current"), dtype=np.float64)
-        first_match = first.shape == replay_derivative_h.shape and np.array_equal(
-            first, replay_derivative_h
+    if existing_bytes is not None and verify_existing_path is not None:
+        document["replay_validation"] = validate_existing_replay(
+            existing_bytes=existing_bytes,
+            source_path=verify_existing_path,
+            expected_document=document,
+            derivative_h=replay_derivative_h,
+            derivative_h2=replay_derivative_h2,
         )
-        second_match = second.shape == replay_derivative_h2.shape and np.array_equal(
-            second, replay_derivative_h2
-        )
-        identity_match = (
-            existing.get("domain_certificate_id") == document["domain_certificate_id"]
-            and existing.get("exact_anchor_id") == document["exact_anchor_id"]
-            and existing.get("group_ids") == document["group_ids"]
-            and previous_ids == expected_ids
-        )
-        document["replay_validation"] = {
-            "source_path": str(verify_existing_path),
-            "source_sha256": hashlib.sha256(existing_bytes).hexdigest(),
-            "source_git_commit": existing.get("git_commit"),
-            "endpoint_states_recomputed": True,
-            "endpoint_state_ids_match": previous_ids == expected_ids,
-            "identity_match": identity_match,
-            "derivative_h_exact_match": first_match,
-            "derivative_h2_exact_match": second_match,
-            "success": bool(identity_match and first_match and second_match),
-        }
-        if not document["replay_validation"]["success"]:
-            raise RuntimeError("full replay disagrees with existing response artifact")
     return document
 
 
