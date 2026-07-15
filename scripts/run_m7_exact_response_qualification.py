@@ -21,9 +21,12 @@ if str(ROOT) not in sys.path:
 
 from solver.free_boundary.invariants import compute_anchor_current
 from solver.free_boundary.nonlinear import FreeBoundarySolver
-from solver.free_boundary.qualified_response import QualifiedResponseEngine, exact_observables
+from solver.free_boundary.qualified_response import QualifiedResponseEngine
 from solver.reference.forward_solver import solve_forward_equilibrium
 from solver.reference.io import load_case
+from solver.response.exact_anchor import exact_preview_anchor
+from solver.response.preview import FrozenSourcePreviewEngine
+from solver.response.qualified_comparison import compare_exact_and_preview
 
 
 DEFAULT_CASE = ROOT / "reference/inputs/symmetric_baseline.json"
@@ -63,10 +66,99 @@ def run(
     domain_path: Path,
     groups: tuple[str, ...],
     radius: float,
+    verify_existing_path: Path | None = None,
 ) -> dict:
+    existing_bytes = (
+        verify_existing_path.read_bytes() if verify_existing_path is not None else None
+    )
+    existing = json.loads(existing_bytes) if existing_bytes is not None else None
     started = time.perf_counter()
     engine = _engine(case_path, domain_path)
     table = engine.centered_response(groups, normalized_radius_h=radius)
+    if not table.success:
+        return {
+            "format_version": table.format_version,
+            "milestone": "M7",
+            "model": table.model,
+            "qualification_status": table.qualification_status,
+            "git_commit": _git_commit(),
+            "domain_certificate_id": table.domain_certificate_id,
+            "exact_anchor_id": table.exact_anchor_id,
+            "group_ids": list(table.group_ids),
+            "elapsed_time_s": time.perf_counter() - started,
+            "success": False,
+            "status": table.status,
+            "warnings": list(table.warnings),
+            "errors": list(table.errors),
+        }
+
+    preview_anchor = exact_preview_anchor(engine.solver, engine.anchor, domain_path)
+    preview_engine = FrozenSourcePreviewEngine(preview_anchor)
+    endpoint_comparisons: dict[str, dict[str, dict]] = {}
+    labels = (
+        ("plus_h", radius, 1.0),
+        ("minus_h", radius, -1.0),
+        ("plus_h2", 0.5 * radius, 1.0),
+        ("minus_h2", 0.5 * radius, -1.0),
+    )
+    replay_derivative_h = np.empty_like(table.derivative_h_hat_per_current)
+    replay_derivative_h2 = np.empty_like(table.derivative_h2_hat_per_current)
+    all_model_form_differences: list[float] = []
+    for column, group in enumerate(groups):
+        group_index = engine.group_ids.index(group)
+        records: dict[str, dict] = {}
+        for label, endpoint_radius, sign in labels:
+            delta = np.zeros(len(engine.group_ids), dtype=np.float64)
+            delta[group_index] = (
+                sign
+                * endpoint_radius
+                * engine.domain.per_group_scale_hat[group_index]
+            )
+            exact = engine.solve(delta)
+            preview = preview_engine.evaluate(delta)
+            comparison = compare_exact_and_preview(exact, preview)
+            all_model_form_differences.extend(
+                abs(value) for value in comparison.model_form_difference.values()
+            )
+            records[label] = {
+                "normalized_radius": endpoint_radius,
+                "direction": int(sign),
+                "delta_currents_hat": comparison.delta_currents_hat.tolist(),
+                "currents_hat": comparison.currents_hat.tolist(),
+                "exact_state_id": comparison.exact_state_id,
+                "exact_observables": dict(comparison.exact_observables),
+                "preview_observables": dict(comparison.preview_observables),
+                "model_form_difference": dict(comparison.model_form_difference),
+                "comparison_kind": comparison.comparison_kind,
+                "comparison_status": comparison.status,
+                "preview_truth": {
+                    "model": comparison.preview_model,
+                    "is_equilibrium": comparison.preview_is_equilibrium,
+                    "geqdsk_export_allowed": comparison.preview_geqdsk_export_allowed,
+                },
+            }
+        endpoint_comparisons[group] = records
+        names = table.observable_names
+        plus_h = np.asarray(
+            [records["plus_h"]["exact_observables"][name] for name in names]
+        )
+        minus_h = np.asarray(
+            [records["minus_h"]["exact_observables"][name] for name in names]
+        )
+        plus_h2 = np.asarray(
+            [records["plus_h2"]["exact_observables"][name] for name in names]
+        )
+        minus_h2 = np.asarray(
+            [records["minus_h2"]["exact_observables"][name] for name in names]
+        )
+        step_h = radius * engine.domain.per_group_scale_hat[group_index]
+        replay_derivative_h[:, column] = (plus_h - minus_h) / (2.0 * step_h)
+        replay_derivative_h2[:, column] = (plus_h2 - minus_h2) / step_h
+    if not np.array_equal(replay_derivative_h, table.derivative_h_hat_per_current):
+        raise RuntimeError("endpoint replay does not reproduce h derivative")
+    if not np.array_equal(replay_derivative_h2, table.derivative_h2_hat_per_current):
+        raise RuntimeError("endpoint replay does not reproduce h/2 derivative")
+
     document = {
         "format_version": table.format_version,
         "milestone": "M7",
@@ -75,6 +167,7 @@ def run(
         "git_commit": _git_commit(),
         "domain_certificate_id": table.domain_certificate_id,
         "exact_anchor_id": table.exact_anchor_id,
+        "exact_preview_anchor_id": preview_anchor.anchor_id,
         "group_ids": list(table.group_ids),
         "observable_names": list(table.observable_names),
         "normalized_radius_h": table.normalized_radius_h,
@@ -118,64 +211,53 @@ def run(
         "endpoint_state_ids": {
             name: list(values) for name, values in table.endpoint_state_ids.items()
         },
+        "endpoint_comparisons": endpoint_comparisons,
+        "maximum_absolute_model_form_difference": float(
+            max(all_model_form_differences, default=0.0)
+        ),
+        "endpoint_replay": {
+            "endpoint_states_recomputed": True,
+            "derivative_h_reconstructed_from_endpoint_observables": True,
+            "derivative_h2_reconstructed_from_endpoint_observables": True,
+            "preview_and_exact_used_identical_currents": True,
+        },
         "elapsed_time_s": time.perf_counter() - started,
         "success": table.success,
         "status": table.status,
         "warnings": list(table.warnings),
         "errors": list(table.errors),
     }
+    if existing is not None and existing_bytes is not None:
+        expected_ids = document["endpoint_state_ids"]
+        previous_ids = existing.get("endpoint_state_ids")
+        first = np.asarray(existing.get("derivative_h_hat_per_current"), dtype=np.float64)
+        second = np.asarray(existing.get("derivative_h2_hat_per_current"), dtype=np.float64)
+        first_match = first.shape == replay_derivative_h.shape and np.array_equal(
+            first, replay_derivative_h
+        )
+        second_match = second.shape == replay_derivative_h2.shape and np.array_equal(
+            second, replay_derivative_h2
+        )
+        identity_match = (
+            existing.get("domain_certificate_id") == document["domain_certificate_id"]
+            and existing.get("exact_anchor_id") == document["exact_anchor_id"]
+            and existing.get("group_ids") == document["group_ids"]
+            and previous_ids == expected_ids
+        )
+        document["replay_validation"] = {
+            "source_path": str(verify_existing_path),
+            "source_sha256": hashlib.sha256(existing_bytes).hexdigest(),
+            "source_git_commit": existing.get("git_commit"),
+            "endpoint_states_recomputed": True,
+            "endpoint_state_ids_match": previous_ids == expected_ids,
+            "identity_match": identity_match,
+            "derivative_h_exact_match": first_match,
+            "derivative_h2_exact_match": second_match,
+            "success": bool(identity_match and first_match and second_match),
+        }
+        if not document["replay_validation"]["success"]:
+            raise RuntimeError("full replay disagrees with existing response artifact")
     return document
-
-
-def reclassify_existing(
-    *, case_path: Path, domain_path: Path, existing_path: Path
-) -> dict:
-    """Recompute only the dimensionally corrected h/h2 diagnostic.
-
-    Exact derivatives and endpoint IDs remain byte-for-byte values from the
-    already completed four-endpoint run; their provenance is recorded rather
-    than silently rerunning or replacing scientific states.
-    """
-
-    existing_bytes = existing_path.read_bytes()
-    existing = json.loads(existing_bytes)
-    engine = _engine(case_path, domain_path)
-    groups = tuple(existing.get("group_ids", ()))
-    names = tuple(existing.get("observable_names", ()))
-    if (
-        existing.get("success") is not True
-        or existing.get("exact_anchor_id") != engine.anchor.state_id
-        or existing.get("domain_certificate_id") != engine.domain.certificate_id
-        or names != tuple(exact_observables(engine.anchor))
-    ):
-        raise ValueError("existing response artifact identity is invalid")
-    first = np.asarray(existing["derivative_h_hat_per_current"], dtype=np.float64)
-    second = np.asarray(existing["derivative_h2_hat_per_current"], dtype=np.float64)
-    absolute, scaled, significant, fraction = engine.classify_response_consistency(
-        groups,
-        normalized_radius_h=float(existing["normalized_radius_h"]),
-        derivative_h=first,
-        derivative_h2=second,
-    )
-    existing["h_h2_absolute_difference"] = absolute.tolist()
-    existing["h_h2_scaled_difference"] = scaled.tolist()
-    existing["significant_response_mask"] = significant.tolist()
-    existing["response_effect_significance_fraction"] = fraction
-    existing["maximum_h_h2_scaled_difference"] = float(np.max(scaled))
-    existing["maximum_significant_h_h2_relative_difference"] = float(
-        np.max(scaled[significant], initial=0.0)
-    )
-    existing["maximum_insignificant_effect_floor_fraction"] = float(
-        np.max(scaled[~significant], initial=0.0)
-    )
-    existing["diagnostic_reclassification"] = {
-        "method": "relative_for_significant_response_absolute_effect_floor_for_symmetry_zero",
-        "source_path": str(existing_path),
-        "source_sha256": hashlib.sha256(existing_bytes).hexdigest(),
-        "endpoint_states_recomputed": False,
-        "git_commit": _git_commit(),
-    }
-    return existing
 
 
 def _write(path: Path, document: dict) -> None:
@@ -192,23 +274,21 @@ def main() -> int:
     parser.add_argument("--groups", nargs="+")
     parser.add_argument("--radius", type=float, default=0.01)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--reclassify-existing", type=Path)
+    parser.add_argument(
+        "--verify-existing",
+        type=Path,
+        help="fully recompute endpoints and require exact agreement with this prior artifact",
+    )
     args = parser.parse_args()
-    if args.reclassify_existing is not None:
-        document = reclassify_existing(
-            case_path=args.case,
-            domain_path=args.domain,
-            existing_path=args.reclassify_existing,
-        )
-    else:
-        if not args.groups:
-            parser.error("--groups is required unless --reclassify-existing is used")
-        document = run(
-            case_path=args.case,
-            domain_path=args.domain,
-            groups=tuple(args.groups),
-            radius=args.radius,
-        )
+    if not args.groups:
+        parser.error("--groups is required")
+    document = run(
+        case_path=args.case,
+        domain_path=args.domain,
+        groups=tuple(args.groups),
+        radius=args.radius,
+        verify_existing_path=args.verify_existing,
+    )
     _write(args.output, document)
     print(
         json.dumps(
@@ -217,7 +297,9 @@ def main() -> int:
                 "status": document["status"],
                 "groups": document["group_ids"],
                 "elapsed_time_s": document["elapsed_time_s"],
-                "maximum_h_h2_scaled_difference": document["maximum_h_h2_scaled_difference"],
+                "maximum_h_h2_scaled_difference": document.get(
+                    "maximum_h_h2_scaled_difference"
+                ),
             },
             indent=2,
         )

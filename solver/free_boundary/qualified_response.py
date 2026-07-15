@@ -25,6 +25,13 @@ FloatArray = NDArray[np.float64]
 FORMAT_VERSION = "1.0.0"
 QUALIFICATION_STATUS = "qualified_local_v1"
 RESPONSE_EFFECT_SIGNIFICANCE_FRACTION = 1.0e-10
+MAX_H_H2_SCALED_DIFFERENCE = 5.0e-2
+
+
+def _valid_sha256(value: str) -> bool:
+    return len(value) == 64 and all(
+        character in "0123456789abcdef" for character in value
+    )
 
 
 def exact_observables(state: FreeBoundaryState) -> Mapping[str, float]:
@@ -149,6 +156,8 @@ class ExactResponseTable:
                 self.format_version != FORMAT_VERSION
                 or self.model != MODEL_ID
                 or self.qualification_status != QUALIFICATION_STATUS
+                or not _valid_sha256(self.domain_certificate_id)
+                or not _valid_sha256(self.exact_anchor_id)
                 or not self.group_ids
                 or len(set(self.group_ids)) != len(self.group_ids)
                 or not self.observable_names
@@ -159,6 +168,7 @@ class ExactResponseTable:
                 or self.normalized_radius_h2 != 0.5 * self.normalized_radius_h
                 or self.response_effect_significance_fraction
                 != RESPONSE_EFFECT_SIGNIFICANCE_FRACTION
+                or self.status != "qualified_exact_response"
             ):
                 raise ValueError("successful exact response metadata is inconsistent")
             if any(value is None for value in matrices) or self.errors:
@@ -170,6 +180,24 @@ class ExactResponseTable:
                 for value in matrices
             ):
                 raise ValueError("exact response table matrix shape/finiteness failure")
+            assert self.h_h2_absolute_difference is not None
+            assert self.h_h2_scaled_difference is not None
+            assert self.derivative_h_hat_per_current is not None
+            assert self.derivative_h2_hat_per_current is not None
+            if (
+                np.any(self.h_h2_absolute_difference < 0.0)
+                or np.any(self.h_h2_scaled_difference < 0.0)
+                or not np.array_equal(
+                    self.h_h2_absolute_difference,
+                    np.abs(
+                        self.derivative_h_hat_per_current
+                        - self.derivative_h2_hat_per_current
+                    ),
+                )
+                or float(np.max(self.h_h2_scaled_difference))
+                >= MAX_H_H2_SCALED_DIFFERENCE
+            ):
+                raise ValueError("exact response derived matrices are inconsistent")
             if (
                 self.significant_response_mask is None
                 or self.significant_response_mask.shape != shape
@@ -180,7 +208,9 @@ class ExactResponseTable:
             if set(self.endpoint_state_ids) != set(self.group_ids):
                 raise ValueError("exact response endpoint IDs are incomplete")
             if any(
-                len(values) != 4 or len(set(values)) != 4
+                len(values) != 4
+                or len(set(values)) != 4
+                or any(not _valid_sha256(value) for value in values)
                 for values in self.endpoint_state_ids.values()
             ):
                 raise ValueError("exact response endpoint IDs are not four distinct states")
@@ -188,6 +218,8 @@ class ExactResponseTable:
             any(value is not None for value in matrices)
             or self.significant_response_mask is not None
             or self.endpoint_state_ids
+            or self.status == "qualified_exact_response"
+            or not self.errors
         ):
             raise ValueError("failed exact response table carries stale numerical payload")
 
@@ -456,6 +488,13 @@ class QualifiedResponseEngine:
         relative = absolute / np.maximum(np.abs(second), np.finfo(float).tiny)
         insignificant = absolute * step_by_column / floor
         scaled = np.where(significant, relative, insignificant)
+        maximum = float(np.max(scaled, initial=0.0))
+        if maximum >= MAX_H_H2_SCALED_DIFFERENCE:
+            raise ValueError(
+                "failed_validation:response_consistency: maximum scaled h/h2 "
+                f"difference {maximum:.17g} is not below "
+                f"{MAX_H_H2_SCALED_DIFFERENCE:.17g}"
+            )
         return readonly(absolute), readonly(scaled), readonly(significant, dtype=bool), significance_fraction
 
     def _response_failure(

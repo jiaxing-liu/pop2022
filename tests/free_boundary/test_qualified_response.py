@@ -4,7 +4,9 @@ import numpy as np
 import pytest
 
 from solver.free_boundary.qualified_response import (
+    MAX_H_H2_SCALED_DIFFERENCE,
     RESPONSE_EFFECT_SIGNIFICANCE_FRACTION,
+    ExactResponseTable,
     QualifiedResponseEngine,
     exact_observables,
 )
@@ -95,7 +97,7 @@ def test_response_consistency_uses_effect_units_and_enforces_symmetry_zero(
     )
     axis_r = names.index("axis_R_hat")
     axis_z = names.index("axis_Z_hat")
-    first[axis_r, 0] = 2.0 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    first[axis_r, 0] = 1.54 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
     second[axis_r, 0] = 1.5 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
     first[axis_z, 0] = 0.25 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
     second[axis_z, 0] = 0.20 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
@@ -121,3 +123,59 @@ def test_response_consistency_uses_effect_units_and_enforces_symmetry_zero(
             derivative_h=first,
             derivative_h2=second,
         )
+
+    first[axis_z, 0] = 0.0
+    first[axis_r, 0] = 2.0 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    second[axis_r, 0] = 1.0 * RESPONSE_EFFECT_SIGNIFICANCE_FRACTION / step
+    with pytest.raises(ValueError, match="response_consistency"):
+        engine.classify_response_consistency(
+            (group,),
+            normalized_radius_h=0.01,
+            derivative_h=first,
+            derivative_h2=second,
+        )
+
+
+def test_exact_response_table_rejects_forged_success_metadata(
+    free_boundary_solver,
+    exact_free_boundary_anchor,
+) -> None:
+    engine = QualifiedResponseEngine(
+        free_boundary_solver, exact_free_boundary_anchor, DOMAIN
+    )
+    names = tuple(exact_observables(engine.anchor))
+    shape = (len(names), 1)
+    matrices = []
+    for _ in range(4):
+        value = np.zeros(shape, dtype=np.float64)
+        value.setflags(write=False)
+        matrices.append(value)
+    mask = np.zeros(shape, dtype=bool)
+    mask.setflags(write=False)
+    with pytest.raises(ValueError, match="metadata"):
+        ExactResponseTable(
+            format_version="1.0.0",
+            model=engine.anchor.model,
+            qualification_status="qualified_local_v1",
+            domain_certificate_id=engine.domain.certificate_id,
+            exact_anchor_id=engine.anchor.state_id,
+            group_ids=(engine.group_ids[0],),
+            observable_names=names,
+            normalized_radius_h=0.01,
+            normalized_radius_h2=0.005,
+            derivative_h_hat_per_current=matrices[0],
+            derivative_h2_hat_per_current=matrices[1],
+            h_h2_absolute_difference=matrices[2],
+            h_h2_scaled_difference=matrices[3],
+            significant_response_mask=mask,
+            response_effect_significance_fraction=RESPONSE_EFFECT_SIGNIFICANCE_FRACTION,
+            endpoint_state_ids={
+                engine.group_ids[0]: ("a" * 64, "b" * 64, "c" * 64, "d" * 64)
+            },
+            success=True,
+            status="bogus-success",
+            warnings=(),
+            errors=(),
+        )
+
+    assert MAX_H_H2_SCALED_DIFFERENCE == 0.05
