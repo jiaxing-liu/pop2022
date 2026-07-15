@@ -5,7 +5,7 @@
     "title": "Qualified PF-current response product contract and workload gate",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "m6-local-domain-geqdsk-accepted",
     "goal": "Expose truthful exact and preview response contracts, independently validate local response, and measure workload before a browser deployment decision.",
@@ -90,7 +90,61 @@
       }
     ]
   },
-  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "review": {
+    "mode": "detached",
+    "reviewer": "Codex role-separated detached worktree review",
+    "reviewed_ref": "f6f6d4a4e2e294ac3f0a1f101ce438b324a84547",
+    "adversarial_checks": [
+      "exact-state versus forward preview workload identity and missing GEQDSK timing",
+      "nonzero identical-current preview/exact model-form comparison search",
+      "tampered derivative reclassification and forged successful table mutation",
+      "exact preview anchor current/content-ID mutation",
+      "finite but unbounded h/h2 discrepancy success path",
+      "original checksum and canonical gfile integrity"
+    ],
+    "findings": [
+      {
+        "id": "M7-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Workload evidence measures the forward preview and omits exact GEQDSK and dependency versions.",
+        "evidence": "benchmark_m7_compute_budget.py uses anchor_from_forward and has no exact GEQDSK build/write measurement.",
+        "required_action": "Measure the exact-state preview and evidence-bound exact GEQDSK, regenerate the budget, and add identity/version regressions."
+      },
+      {
+        "id": "M7-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "The required nonzero preview/exact model_form_difference is absent.",
+        "evidence": "Repository search finds no implementation or artifact field; only zero-delta preview is tested.",
+        "required_action": "Evaluate preview and exact observables at identical response endpoints and persist their named difference."
+      },
+      {
+        "id": "M7-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "Self-consistent but tampered response arrays can retain qualified success and provenance.",
+        "evidence": "Halved derivative matrices passed reclassify_existing; a bogus-certificate/status ExactResponseTable constructed successfully.",
+        "required_action": "Remove trust-only reclassification, persist endpoint observables, validate relationships and perform full replay."
+      },
+      {
+        "id": "M7-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "Exact preview anchor ID omits baseline currents and other scientific arrays.",
+        "evidence": "Replacing baseline currents by 1e-6 preserved the anchor ID and passed construction.",
+        "required_action": "Hash and validate every preview scientific input and add content mutation regressions."
+      },
+      {
+        "id": "M7-F005",
+        "severity": "major",
+        "status": "open",
+        "summary": "Finite but arbitrarily inconsistent h/h2 derivatives can report qualified success.",
+        "evidence": "centered_response returns success after classification with no production consistency ceiling.",
+        "required_action": "Freeze and enforce a consistency ceiling and validate all derived matrices with failure regressions."
+      }
+    ]
+  },
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }
