@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-ARCH-001",
+    "title": "Single Python kernel and local container deployment architecture",
+    "kind": "infrastructure",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "f99c744",
+    "goal": "Freeze one independently callable Python scientific Kernel and a portable local-container service behind Cloudflare Pages and an outbound Tunnel, then replace the obsolete browser-scientific-kernel plan.",
+    "context": [
+      "M7 measured a 0.097-second prepared preview, 110.408-second exact continuation, 5.714-second GEQDSK build and 345.5-MiB process peak on the available campus desktop.",
+      "The owner selected a single maintainable scientific Kernel, Cloudflare static delivery and DNS, and locally persisted containerized compute/data.",
+      "The accepted M6/M7 scientific domain, COCOS 3, signs, normalization, 2*pi and truth labels remain frozen."
+    ],
+    "scope_in": [
+      "ADR, service/container/data/backup/security architecture, revised milestones 34-45 and machine-checked single-Kernel invariants.",
+      "An explicit implementation, adversarial review, repair and acceptance attack matrix for every remaining product boundary."
+    ],
+    "scope_out": [
+      "API, worker, queue, database, Docker image, Compose stack, frontend, visual design, Cloudflare external state and any second scientific implementation.",
+      "Any wider current domain, free-boundary closure change or frozen physical convention change."
+    ],
+    "constraints": [
+      "The Kernel must run without HTTP, Docker, Cloudflare or a browser and may not import outward adapters.",
+      "Production compute has no public host port; Cloudflare Tunnel is outbound-only and is not itself authentication.",
+      "Persistent state stays outside container layers and Git; same-host SQLite WAL is local-filesystem-only and has a verified backup/restore path.",
+      "Secrets are never read for this documentation milestone, printed, committed, logged or embedded in browser assets.",
+      "Preview, exact equilibrium and failure/stale states remain non-overlapping and cannot fall back into one another."
+    ],
+    "done_when": [
+      "Architecture, operations, deployment policy and the requested-task crosswalk agree on exactly one Python scientific Kernel and one local-service topology.",
+      "Tasks 1 through 45 map exactly once and no browser scientific-port milestone remains.",
+      "Capacity, queue, auth/CORS, backup/restore, disk-full, cancellation, outage and migration behavior are explicit and machine checked.",
+      "A detached adversarial review leaves zero open critical or major findings without implementing the successor Kernel facade."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforce specification, detached review, repair and acceptance evidence for this high-risk architecture milestone."
+      },
+      {
+        "name": "Cloudflare, Docker and SQLite official documentation",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Primary sources define outbound Tunnel behavior, Pages custom domains, Compose readiness, durable storage, WAL and online backup constraints."
+      },
+      {
+        "name": "Figma/Opendesign/imagegen",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "This milestone freezes backend architecture and workflow; product visual design is explicitly M10 scope."
+      },
+      {
+        "name": "Redis/PostgreSQL",
+        "kind": "dependency",
+        "decision": "skipped",
+        "reason": "One same-host worker does not justify extra services; migration triggers are documented if measured contention or multi-host operation appears."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-ARCH-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-ARCH-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-ARCH-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-ARCH-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-ARCH-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
