@@ -5,7 +5,7 @@
     "title": "PF-current response and free-boundary physics specification",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "7e27ad88e799da11c468d26d6c173aeacec97ca8",
     "goal": "Freeze distinct preview and self-consistent free-boundary meanings for prescribed PF-current changes before implementing either model.",
@@ -204,8 +204,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "f602770237833771725a8d4c98f4bb6aa4d844ca",
     "accepted_finding_ids": [],
     "limitations": []
   }

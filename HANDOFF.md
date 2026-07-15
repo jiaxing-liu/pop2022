@@ -12,7 +12,7 @@ authorization through M15.
 - Current M3 branch: `codex/pf-response-spec-m3`.
 - M3 implementation: `8782474e6fa9e5231371a319333348bda6bc2e6b`.
 - M3 complete fix: `2c459b2b1657469956bcade93edf40fc379105b9`.
-- M3 accepted content ref: `<M3_ACCEPTED_REF>`.
+- M3 accepted content ref: `f602770237833771725a8d4c98f4bb6aa4d844ca`.
 - Forward oracle tag: `forward-oracle-scientifically-qualified`.
 - Frozen Stage 2.5/external tags remain unchanged.
 

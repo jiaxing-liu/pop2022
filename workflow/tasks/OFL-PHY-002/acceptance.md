@@ -8,7 +8,7 @@ prequalification state, not a successful solver claim.
 
 ## Accepted reference
 
-`<M3_ACCEPTED_REF>`
+`f602770237833771725a8d4c98f4bb6aa4d844ca`
 
 ## Acceptance evidence
 
