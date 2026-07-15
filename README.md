@@ -13,9 +13,12 @@ target Solov'ev shape
 ```
 
 It runs without Mathematica or MATLAB. The current tree does **not** yet contain a
-web application, TypeScript/WebAssembly, a PF-current-perturbation inverse
-problem, or a general free-boundary Grad-Shafranov solver. Those are sequenced as
-future, separately reviewed milestones rather than implied current features.
+web application, TypeScript/WebAssembly, a changed-PF-current solver, or a
+free-boundary Grad-Shafranov implementation. M3 has now accepted the governing
+specification: frozen-source response is a non-equilibrium preview, while the
+exact path will preserve converged continuum `I_p` and axis pressure in a
+discretized free-boundary solve. These remain future, separately reviewed
+implementations rather than implied current features.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -258,6 +261,18 @@ independent tests, frozen outputs, and discrepancy record.
 The complete milestone report is
 [STAGE_1_2_2_5_REPORT.md](docs/STAGE_1_2_2_5_REPORT.md), and the live transfer
 state is [HANDOFF.md](HANDOFF.md).
+
+The accepted changed-current physics and numerical contracts are:
+
+- [PF_CURRENT_RESPONSE_MODEL.md](docs/PF_CURRENT_RESPONSE_MODEL.md)
+- [INVERSE_EQUILIBRIUM_NUMERICAL_SPEC.md](docs/INVERSE_EQUILIBRIUM_NUMERICAL_SPEC.md)
+- [ADR-001-PF-RESPONSE-MODEL.md](docs/ADR-001-PF-RESPONSE-MODEL.md)
+- [M3_BENCHMARK_PLAN.md](docs/M3_BENCHMARK_PLAN.md)
+
+M4 is next and implements only `frozen_source_preview`; it must remain
+`is_equilibrium=false` and non-exportable. The public exact current domain is
+empty until M5 constructs a bridge-qualified free-boundary anchor and M6 freezes
+a machine-readable supported domain plus exact-GEQDSK qualification.
 
 The external format/COCOS review and M2 standalone scientific qualification are
 complete. The latter passed detached build review, repair, and detached re-review

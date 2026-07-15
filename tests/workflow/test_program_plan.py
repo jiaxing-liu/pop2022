@@ -52,4 +52,6 @@ def test_preview_and_exact_response_are_not_conflated() -> None:
     assert "model=frozen_source_preview" in plan
     assert "is_equilibrium=false" in plan
     assert "model=re_equilibrated" in plan
-    assert re.search(r"M4 preview versus M5\s+exact-response", plan)
+    assert "bridge-qualified exact free-boundary anchor" in plan
+    assert "generally first-order" in plan
+    assert "model-form difference to M5" in plan

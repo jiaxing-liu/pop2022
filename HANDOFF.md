@@ -2,39 +2,46 @@
 
 ## Current milestone
 
-M2 independent scientific qualification is complete after detached review,
-Major-finding repair, and detached re-review. M3 PF-current response physics
-specification is the active successor; continuous authorization carries through
-M15 unless a true physical or external-account blocker is found.
+M3 PF-current response physics specification is complete after detached review,
+repair of six Major and one Minor finding, and detached focused re-review. M4
+`frozen_source_preview` is the active successor under the owner's continuous
+authorization through M15.
 
 ## Branch and accepted refs
 
-- M2 branch: `codex/scientific-qualification-m2`.
-- M2 implementation: `f5708a4d67fb03b671c3106f2a55db3527ff086d`.
-- Complete M2 fix:
-  `f4a9f20defe61c0fa6b397d0caca21053287df37`.
-- M2 detached re-review: pass with exact-X q limitation.
-- Existing tags: `stage-2.5-review-candidate`,
-  `stage-2.5-external-validation-pass`, and `workflow-bootstrap-pass`.
+- Current M3 branch: `codex/pf-response-spec-m3`.
+- M3 implementation: `8782474e6fa9e5231371a319333348bda6bc2e6b`.
+- M3 complete fix: `2c459b2b1657469956bcade93edf40fc379105b9`.
+- M3 accepted content ref: `<M3_ACCEPTED_REF>`.
+- Forward oracle tag: `forward-oracle-scientifically-qualified`.
+- Frozen Stage 2.5/external tags remain unchanged.
 
 ## Completed
 
-- Stage 1/2/2.5 and two-reader external GEQDSK/COCOS validation remain frozen.
-- Delivery workflow, evidence gates, and adversarial review protocol are active.
-- M2 independently qualifies equations, four-case geometry, Green/current/PF
-  response, all convergence scans, SI/COCOS/GEQDSK, and q.
-- `docs/PROGRAM_EXECUTION_PLAN.md` maps tasks 1–45 through M3–M15.
-- Cloudflare and secret handling are preview-first, reversible, and tested.
-- Frozen-source preview and exact re-equilibrated response are distinct models.
+- Stage 1/2/2.5, external GEQDSK/COCOS validation, delivery workflow, and M2
+  independent scientific qualification remain frozen.
+- M3 separates `frozen_source_preview` (`is_equilibrium=false`, no GEQDSK) from
+  `solovev_free_boundary_fixed_ip_paxis`.
+- Exact closure preserves analytic-axis pressure and an independently converged
+  continuum analytic-anchor plasma current; the legacy `100x100` current is only
+  provenance.
+- M5 must construct and bridge-qualify `free_boundary_anchor`; the old finite PF
+  matching result is not assumed to be an exact fixed point.
+- Preview Taylor truncation and exact model-form error are separate; the latter
+  is generally first order.
+- The public exact current domain is empty until M6 emits
+  `supported_current_domain.json`; no clipping is allowed.
+- Physical PDE/Green boundary residuals, topology/failure states, current scale,
+  positive-span branch, and exact GEQDSK requalification are frozen.
 
 ## Tests
 
 ```text
-MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
-254 passed in 58.98 s
+python -m pytest tests/workflow/test_m3_physics_spec.py -q
+13 passed in 0.04 s
 
-python -m pytest tests/qualification/test_independent_science.py -q
-26 passed in 4.64 s
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
+267 passed in 56.85 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
@@ -43,34 +50,38 @@ exit status 0
 Canonical g-file SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
-## Adversarial review
+## M3 adversarial findings
 
-- M2 F001 major, resolved: every critical report field controls the verdict.
-- M2 F002 major, resolved: four-case geometry and exact PF target are audited.
-- M2 F003 major, resolved: convergence and far-field Green attacks are present.
-- M2 F004 major, resolved: report is relocated-worktree deterministic and all
-  consumed sources/artifacts are hash-gated.
-- M2 F005 minor, resolved: finite/Q-sign mutation evidence is accurate.
+- F001 Major resolved: continuum `Ip`, not legacy grid current.
+- F002 Major resolved: no false preview/exact first-order equality.
+- F003 Major resolved: explicit forward-to-exact anchor bridge.
+- F004 Major resolved: empty pre-M6 public exact domain and machine range artifact.
+- F005 Major resolved: separate exact GEQDSK/CURRENT/Q/COCOS/PSIRZ gate.
+- F006 Major resolved: reproducible PDE and physical Green-boundary residuals.
+- F007 Minor resolved: PF current normalization and v1 span orientation.
 
-## Scientific and GEQDSK status
+## Known limitations
 
-- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, R-fastest PSIRZ, and the
-  single-`2*pi` convention are unchanged.
-- Exact-separatrix Q is independently confirmed singular; the documented
-  last-interior hold remains a GEQDSK representation limitation.
-- FreeQDSK 0.5.2 and eqdsk 0.8.0 compatibility evidence remains valid.
+- Exact-X Q remains a last-strictly-interior hold; it is not evaluated at the
+  singular separatrix.
+- M3 contains no changed-current implementation. The continuum current target is
+  intentionally unresolved until M5's two independent convergent paths pass.
+- No public exact PF-current range or exact changed-current GEQDSK exists before
+  M6 qualification.
 
 ## Do not change
 
 - Original POP code/data, frozen expected outputs, and canonical g-file.
-- Frozen COCOS/sign/normalization/`2*pi` conventions without an accepted
-  migration task.
-- The Python scientific solver as oracle for later portable implementations.
-- Secret literals, workflow findings, or failed results merely to pass a gate.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, or `2*pi` without an
+  accepted migration.
+- Preview/equilibrium truth labels, the exact anchor bridge, or no-clipping rule.
+- Secret values or failed/stale results to satisfy a gate.
 
 ## Next action
 
-Accept and tag M2, fast-forward it to `main`, then create the M3 specification
-branch. Freeze the preview/re-equilibrated equations, constraints, topology and
-failure semantics before implementing any changed-current solver. Website and
-deployment work remain sequenced after the scientific/browser milestones.
+Create M4 on a dedicated branch. Implement only PF group vacuum-flux
+superposition, tracked critical points/contours, implicit shape derivatives,
+central-difference oracle, topology/conditioning margins, and atomic failure
+objects. Every result remains `model=frozen_source_preview`,
+`is_equilibrium=false`, and `geqdsk_export_allowed=false`. Do not begin M5 until
+M4 passes its own adversarial review.

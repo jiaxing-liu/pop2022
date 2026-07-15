@@ -58,8 +58,8 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 26 | FROZEN | M2 detached scientific qualification passed with the exact-X q limitation retained |
 | 27 | FROZEN | five adversarial findings fixed with regressions and detached re-review |
 | 28 | FROZEN | qualified forward-oracle fix `f4a9f20d` and acceptance tag |
-| 29 | ACTIVE_NEXT | M3 physics specification after M2 |
-| 30 | PLANNED | M4 local response/preview after M3 |
+| 29 | FROZEN | M3 fixed-Ip/fixed-paxis free-boundary specification, exact anchor, range, failure, and export gates accepted |
+| 30 | ACTIVE_NEXT | M4 frozen-source local response/preview |
 | 31 | PLANNED | M5 nonlinear equilibrium continuation |
 | 32 | PLANNED | M5 topology/failure state machine |
 | 33 | PLANNED | M6 nonlinear solver qualification |
@@ -110,6 +110,10 @@ value.
 
 Maps to 29. Risk: critical. This is a specification milestone, not UI coding.
 
+State: complete after detached review, six Major and one Minor repair, and
+detached focused re-review. The accepted exact model is
+`solovev_free_boundary_fixed_ip_paxis`; M4 preview remains non-equilibrium.
+
 Define two separately named modes:
 
 1. **Preview / frozen-source response** — change PF flux while holding the
@@ -142,6 +146,8 @@ Maps to 30. Risk: high.
 - report validity radius, conditioning, truncation error, and topology-distance
   warnings;
 - guarantee zero perturbation returns the frozen baseline;
+- distinguish second-order preview geometric Taylor error from the generally
+  first-order model-form difference to the exact equilibrium;
 - package a fast preview API that cannot be serialized or displayed as an exact
   equilibrium;
 - if M3 finds even this preview physically misleading for the supported product,
@@ -151,7 +157,9 @@ Maps to 30. Risk: high.
 
 Maps to 31–32. Risk: critical.
 
-Implement accepted M3 equations with continuation from a qualified equilibrium:
+Implement accepted M3 equations by first converging analytic anchor invariants,
+constructing a bridge-qualified exact free-boundary anchor at frozen PF currents,
+then continuing from that exact anchor:
 
 - predictor/corrector steps and adaptive current step size;
 - nonlinear residual/Jacobian diagnostics and rollback;
@@ -174,14 +182,17 @@ extraction sub-milestones, each with its own gate.
 
 Maps to 33. Risk: critical; detached independent review required.
 
-Validate zero perturbation, forward/inverse closure, the M4 preview versus M5
-exact-response overlap and divergence radius, linear/nonlinear overlap, path
+Validate analytic-invariant convergence, the forward-to-exact anchor bridge,
+exact-anchor zero perturbation, forward/inverse closure, the M4 preview's
+internal Taylor error and its separately measured generally first-order
+model-form difference to M5, linear/nonlinear overlap, path
 refinement, up/down current hysteresis checks, mesh/step convergence, topology-
 event reproducibility, and multiple baseline cases. Compare against an
 independent maintained equilibrium solver or provenanced published benchmark.
 
-Exit: freeze supported domain and golden responses; unsupported regions fail
-explicitly.
+Exit: freeze `supported_current_domain.json`, golden responses, and the separate
+exact-GEQDSK SI/CURRENT/profile/Q/COCOS/PSIRZ/third-party gate; unsupported
+regions fail explicitly and are never clipped.
 
 ### M7 — stable product and browser contract
 

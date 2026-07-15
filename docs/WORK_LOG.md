@@ -333,3 +333,30 @@ command records otherwise.
   `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 - Decision is `PASS_WITH_LIMITATIONS` only for same-context review of this
   medium-risk plan. M2 is active and requires detached/fresh scientific review.
+
+## 2026-07-15 - M3 PF-current response physics specification
+
+- Created `codex/pf-response-spec-m3` from the scientifically qualified M2
+  acceptance ref and completed `OFL-PHY-002` without editing the forward solver.
+- Selected two non-overlapping models: `frozen_source_preview` is always a
+  non-equilibrium/non-exportable diagnostic; the exact model is a structured-grid
+  free-space Grad–Shafranov solve preserving signed continuum `I_p` and
+  magnetic-axis pressure.
+- Selected a sparse elliptic solve with independently checked Green outer
+  boundary, damped Picard plus separately tested fallback, adaptive continuation,
+  branch topology tracking, and atomic failure results. A finite analytic basis
+  is not accepted as the exact model.
+- Detached review of implementation `8782474e6fa9e5231371a319333348bda6bc2e6b`
+  found six Major and one Minor issue: discrete/continuum current conflict, false
+  preview/exact response order, unproven exact anchor, absent range policy,
+  incomplete exact-GEQDSK gate, ambiguous residuals, and implicit PF scale/span.
+- Fix `2c459b2b1657469956bcade93edf40fc379105b9` resolves all findings. It requires
+  two independent continuum-current paths, a bridge-qualified exact anchor,
+  separate Taylor/model-form errors, empty public exact domain before M6,
+  `supported_current_domain.json`, physical residual formulas, and full
+  CURRENT/profile/Q/COCOS/PSIRZ/two-reader export requalification.
+- Detached focused re-review passed all seven finding assertions and 13 M3
+  regressions. The complete repository reports `267 passed in 56.85 s`; original
+  checksums and canonical g-file hash remain unchanged.
+- No M4 response solver, M5 free-boundary implementation, browser, design,
+  TypeScript/WASM, or deployment work was included in M3.

@@ -60,8 +60,8 @@ unit, topology, ordering, or `2*pi` conflict.
 
 ### M3 — PF-current response physics specification
 
-State: active next; M2 is scientifically qualified and this specification is the
-only implementation milestone now authorized.
+State: complete after detached review and repair of six Major plus one Minor
+finding.
 
 Freeze what “change PF current and observe the new LCFS” means before coding.
 These are different products and must never share a label:
@@ -75,71 +75,62 @@ These are different products and must never share a label:
    plasma-boundary and circuit constraints. This is the physically general route
    and substantially larger than a contour update.
 
-The milestone produces a governing-equation specification, well-posed inputs,
-existence/failure criteria, conserved quantities, independent benchmarks, and an
-architecture decision. It does not disguise option 1 as option 3.
+The accepted decision keeps option 1 as `frozen_source_preview` with
+`is_equilibrium=false`. The exact model is a discretized free-boundary solve that
+preserves an independently converged continuum `I_p` and axis pressure, first
+constructs a bridge-qualified exact anchor, and exposes no public exact current
+domain until M6.
 
-### M4 — reference response/free-boundary engine
+### M4 — local frozen-source response
 
-State: planned; blocked on an accepted M3 decision.
+State: active next.
 
-Implement the selected model in Python first. Preserve the Stage 2 forward solver
-as an oracle. Require dimensional and nondimensional tests, manufactured
-solutions, current/flux sign tests, topology event handling, continuation and
-failure diagnostics, mesh and solver convergence, and benchmark comparison with
-an independent equilibrium code or published dataset.
+Implement PF group field superposition, critical-point/shape derivatives,
+central-difference verification, topology/conditioning margins, and a fast API.
+It remains non-equilibrium and cannot export GEQDSK. Its second-order geometric
+Taylor error is separate from the generally first-order model-form difference to
+M5.
 
-If the accepted scope is a full free-boundary solver, split M4 into separately
-accepted sub-milestones: circuit/field model, fixed-boundary nonlinear solve,
-free-boundary iteration, topology extraction, and qualification.
+### M5 — exact free-boundary anchor and nonlinear continuation
 
-### M5 — portable numerical-core decision and implementation
+State: planned; blocked on M4 acceptance.
 
-State: planned; blocked on stable Python APIs and golden cases.
+Implement fixed-boundary manufactured solves, continuum anchor-current
+convergence, Green free-space boundary, exact-anchor bridge, moving source,
+fixed-`I_p`/fixed-`p_axis` closure, continuation, topology, and atomic failures.
+All nonzero M5 paths remain experimental until M6.
 
-Benchmark pure TypeScript, Rust/WebAssembly, and a Python-in-browser option
-against bundle size, startup latency, numerical reproducibility, elliptic-integral
-support, threading, maintainability, and deployment constraints. Record the
-choice in an ADR. Port only frozen interfaces and compare every golden result to
-the Python oracle on rectangular grids and adverse cases.
+### M6 — nonlinear and exact-GEQDSK qualification
 
-### M6 — product and visual design system
+State: planned; blocked on M5 acceptance.
 
-State: planned; may conduct non-code discovery after M3 inputs/outputs stabilize.
+Run detached scientific review, grid/box/path/topology/mutation tests, actual
+FreeGS comparison, supported-domain freeze, and a separate exact GEQDSK
+SI/CURRENT/profile/Q/COCOS/PSIRZ/two-reader gate.
 
-Define user journeys, information hierarchy, design principles, tokens,
-components, chart grammar, responsive layouts, motion policy, empty/loading/error
-states, and accessibility behavior. Use the installed Figma library/design skills
-with `figma-use`; evaluate any additional design plugin, including a tool named
-Opendesign, only after its exact package, provenance, permissions, and availability
-are verified.
+### M7–M9 — stable product contract, browser architecture, portable core
 
-Exit criteria include approved desktop/tablet/mobile compositions, component
-variants, keyboard flows, WCAG 2.2 AA annotations, representative scientific data,
-and an adversarial aesthetic/accessibility review.
+State: planned; blocked on M6.
 
-### M7 — browser explorer
+Freeze schemas/goldens, benchmark TypeScript/Rust-WASM/Python-in-browser, and port
+the accepted numerical modes into Web Workers with Python parity.
 
-State: planned; blocked on M5 and M6.
+### M10–M13 — design system, site/explorer, local data, browser qualification
 
-Implement a local-first browser application around the portable core. Initial
-scope covers inputs, solve controls, R-Z visualization, axis/X/LCFS/matching/PF
-overlays, diagnostics, download bundles, GEQDSK export, and explicit model status.
-No server, account system, database, or cloud deployment is implied without a new
-decision.
+State: planned; blocked on stable scientific/product contracts.
 
-Require component, property, integration, end-to-end, accessibility, visual
-regression, performance, and Python-oracle parity tests. Never hide a failed or
-non-converged solve behind a plausible plot.
+Create the visual system and responsive main site/Explorer, result states,
+local import/export/IndexedDB, then qualify scientific parity, WCAG 2.2 AA,
+cross-browser behavior, visuals, and performance.
 
-### M8 — integrated qualification and release candidate
+### M14–M15 — Cloudflare deployment and independent release acceptance
 
-State: planned; blocked on M7.
+State: planned; blocked on M13.
 
-Run a fresh-context physics review, code/security review, UX/accessibility review,
-cross-browser test matrix, deterministic-build check, provenance/license audit,
-and reproducibility exercise from a clean environment. Release only with zero
-open critical/major findings and explicit limitations.
+Deploy preview-first with tested rollback and secret hygiene, then configure the
+approved `openfusionlab.com` hostname/HTTPS/cache/analytics. Release only after
+fresh scientific, security, UX/accessibility, deterministic-build, provenance,
+and clean-environment review with zero open Critical/Major findings.
 
 ## Dependency chain
 
@@ -147,16 +138,22 @@ open critical/major findings and explicit limitations.
 frozen Stage 1/2/2.5 + external validation
                     |
                     v
-M1 workflow -> M2 scientific qualification -> M3 response definition -> M4 reference engine
-                                                        |                    |
-                                                        v                    v
-                                                   M6 design system      M5 portable core
-                                                        \                    /
-                                                         v                  v
-                                                           M7 browser
-                                                               |
-                                                               v
-                                                        M8 qualification
+M1 workflow -> M2 qualification -> M3 response definition -> M4 preview
+                                                             |
+                                                             v
+                                                       M5 exact solver
+                                                             |
+                                                             v
+                                                        M6 qualification
+                                                             |
+                                                             v
+                                               M7-M9 contract/portable core
+                                                             |
+                                                             v
+                                                 M10-M13 design/browser QA
+                                                             |
+                                                             v
+                                                   M14-M15 deploy/release
 ```
 
 ## Scope-control rule

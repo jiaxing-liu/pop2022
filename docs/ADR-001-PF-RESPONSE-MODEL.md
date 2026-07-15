@@ -1,6 +1,6 @@
 # ADR-001: PF-current response requires a discretized free-boundary exact model
 
-- Status: proposed by M3; accepted only after adversarial M3 review
+- Status: accepted after detached M3 adversarial review and F001–F007 repair
 - Date: 2026-07-15
 - Decision owners: OpenFusionLab scientific workflow
 
