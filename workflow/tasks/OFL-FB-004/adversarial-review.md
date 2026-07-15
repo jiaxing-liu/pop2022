@@ -48,7 +48,7 @@ browser and deployment work must remain absent.
 
 ### M5-F001 — major — the signed-current gate does not test the current carried by the discrete PDE source
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `solver/free_boundary/nonlinear.py:276` constructs the actual nodal
   RHS, while lines 605–607 report current from the independently stored cell
   weights used algebraically to solve `b`. The latter is guaranteed to equal the
@@ -67,7 +67,7 @@ browser and deployment work must remain absent.
 
 ### M5-F002 — major — the physical Green-boundary oracle shares the production kernel
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `solver/free_boundary/green_boundary.py:9`, 62 and 110 use the same
   imported `ring_green_hat` for cache and “direct” evaluation; the final physical
   check at `nonlinear.py:594` calls that same route. A 25% kernel mutation left
@@ -84,7 +84,7 @@ browser and deployment work must remain absent.
 
 ### M5-F003 — major — the reported path refinement does not halve the maximum step
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `continuation.py:153-158` always regrows toward the solver-wide
   `maximum_path_step`; the qualification runner passes only an initial step.
   Frozen “refined” attempts reach `0.125`, the same maximum as the coarse path.
@@ -98,7 +98,7 @@ browser and deployment work must remain absent.
 
 ### M5-F004 — critical — content, anchor and continuation success invariants are forgeable
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `_state_id` at `nonlinear.py:37-55` omits grid coordinates, profile
   targets, source arrays and truth metadata. `FreeBoundaryState.__post_init__`
   and `ContinuationResult.__post_init__` do not revalidate decomposition,
@@ -118,7 +118,7 @@ browser and deployment work must remain absent.
 
 ### M5-F005 — major — output permits unbridged success and cannot publish some failures
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `output.py:226-316` accepts a successful anchor with `bridge=None`
   and the public writer does not require invariant/bridge success or matching
   IDs. Conversely an invalid continuation contains NaNs and strict JSON writing
@@ -135,7 +135,7 @@ browser and deployment work must remain absent.
 
 ### M5-F006 — major — physical closure values are hidden defaults rather than explicit request inputs
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `FreeBoundarySolver.__init__` supplies numeric defaults at
   `nonlinear.py:71-73`; the CLI never parses them, and
   `reference/inputs/free_boundary_anchor.json` omits them despite
@@ -152,7 +152,7 @@ browser and deployment work must remain absent.
 
 ### M5-F007 — major — the LCFS box-margin gate is wrong on anisotropic grids
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `topology.py:124-131` takes the minimum physical distance and divides
   it by the smaller of `dR,dZ`. Correct cell margin is the minimum of each radial
   distance divided by `dR` and each vertical distance divided by `dZ`.
@@ -167,7 +167,7 @@ browser and deployment work must remain absent.
 
 ### M5-F008 — major — the required failure/topology mutation matrix is not executable
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: the tests cover manufactured success, a NaN solve, mocked rejection,
   underflow, output overwrite and one slow positive path. They do not exercise
   domain contact, invalid profile, support/current gate mutation, no/multiple
@@ -183,7 +183,7 @@ browser and deployment work must remain absent.
 
 ### M5-F009 — minor — symmetry projection is enabled from total-field cancellation alone
 
-- Status: open.
+- Status: resolved at `a98141d`; see focused re-review below.
 - Evidence: `nonlinear.py:135-146` checks only the baseline total flux, while
   `FREE_BOUNDARY_METHOD.md` says the frozen source and coil field are
   independently verified. Opposing asymmetric components could cancel at the
@@ -213,3 +213,25 @@ browser and deployment work must remain absent.
 accepted, merged, tagged or used to activate M6 until all blocking findings are
 fixed with executable regressions and a detached focused re-review confirms the
 original attacks no longer succeed.
+
+## Focused re-review after repair
+
+- Reviewed ref: `a98141d`, detached at
+  `/tmp/openfusionlab-m5-rereview-a98141d` with no source edits or cache writes.
+- Full non-slow M5 suite: `35 passed, 1 deselected in 47.83 s`.
+- F001: actual nodal PDE current equals the target to machine precision; the
+  independent boundary-moment route differs by only `5.10459e-9` relative.
+- F002: the original 1.25 production-kernel mutation preserves cache/direct
+  agreement but is detected as a `0.25` error by the Carlson oracle.
+- F003: both frozen refined paths contain 16 attempts and have maximum step
+  exactly `0.0625`.
+- F004–F009: every original construction, identity, output, profile, anisotropic
+  margin, named failure and symmetry attack is now an executable rejecting
+  regression in `test_adversarial_regressions.py`.
+- Canonical residuals are `6.85547e-9` nonlinear, `9.31397e-10` PDE,
+  `1.53273e-9` independent Green and `4.77397e-16` cache/direct.
+- Detached worktree status after review: clean.
+
+**FOCUSED RE-REVIEW VERDICT: PASS.** All nine findings are resolved and no new
+Critical/Major finding was found. This supersedes the blocking consequence of
+the historical initial FAIL without erasing its evidence.
