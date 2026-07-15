@@ -209,7 +209,7 @@
         "evidence": "36 passed in 165.76 s, including the slow positive continuation and frozen qualification report."
       },
       {
-        "command": "python -m pytest tests/free_boundary/test_output_and_cli.py tests/free_boundary/test_qualification_report.py tests/free_boundary/test_adversarial_regressions.py -q",
+        "command": "python -m pytest tests/free_boundary/test_free_boundary_output_and_cli.py tests/free_boundary/test_qualification_report.py tests/free_boundary/test_adversarial_regressions.py -q",
         "outcome": "passed",
         "evidence": "20 passed in 43.28 s across the complete first-review repair matrix and output truth gates."
       },
