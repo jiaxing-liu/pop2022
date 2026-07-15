@@ -2,25 +2,32 @@
 
 ## Decision
 
-Pending detached repair re-review and final test evidence.
+**PASS.**  M7's qualified PF-current response product contract and workload
+gate satisfy their frozen local-domain scope with zero open Critical/Major
+finding.
 
 ## Accepted reference
 
-Pending.
+`db0cef80ad277f25f56edac85fb073677f9c4136`.
 
 ## Acceptance evidence
 
-- All five Major findings from the implementation review must be resolved and
-  their original attacks repeated from a detached read-only worktree.
-- PF1/PF2/PF4 artifacts must contain four recomputed exact endpoints, four
+- Five initial Major findings were reproduced, repaired, and independently
+  repeated from detached ref `973ddf0`; repair re-review passed.
+- PF1/PF2/PF4 each contain four recomputed exact endpoints, four
   identical-current preview comparisons, independently reconstructible h/h2
-  derivatives, and successful full-replay evidence.
-- The compute budget must measure the exact-state preview and exact GEQDSK
-  build/write, record dependencies, and preserve non-equilibrium preview truth
-  flags.
-- Targeted, M7 aggregate, and complete repository suites must pass.
-- Original checksum sources and the canonical Stage-2.5 gfile must remain
-  byte-frozen.
+  derivatives, and exact successful replay against the previous artifact.
+- Worst scaled h/h2 difference is `0.0443137163`, strictly below `0.05`.
+- Maximum absolute preview-minus-exact model-form differences are `7.13e-6`,
+  `1.44e-5`, and `2.18e-5` for PF1/PF2/PF4 respectively.
+- Exact-state preview takes `0.097 s` after `0.144 s` preparation; one exact
+  endpoint continuation takes `110.408 s`; exact GEQDSK build/write add
+  `5.714 s` and `0.031 s`; process peak RSS is `345.5 MiB`.
+- Targeted repair suite: `10 passed in 41.93 s`; detached replay:
+  `10 passed in 42.90 s`; complete repository: `356 passed, 1 documented
+  FreeGS environment skip in 567.69 s`.
+- Original checksum manifest passed and the canonical Stage-2.5 gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
 ## Frozen M7 decisions
 

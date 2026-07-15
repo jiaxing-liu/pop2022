@@ -18,8 +18,11 @@ topology, but is explicitly not a new equilibrium. M5 now contains the separate
 self-consistent fixed-`I_p`/fixed-`p_axis` free-boundary reference solver and
 local nonlinear current continuation. M6 qualifies a deliberately bounded
 radius-0.02 current domain, including exact changed-current GEQDSK export with
-report- and third-party-evidence binding. The current tree still has no web
-application or TypeScript/WebAssembly.
+report- and third-party-evidence binding. M7 adds the fully replayed qualified
+PF-current response contract, exact-state frozen-source comparison and measured
+workload gate. The owner selected one server-side Python scientific kernel; the
+current tree still has no web application and will not duplicate the kernel in
+TypeScript/WebAssembly for the first release.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -355,6 +358,9 @@ The external format/COCOS review and M2 standalone scientific qualification are
 complete. The latter passed detached build review, repair, and detached re-review
 with the exact-X q endpoint retained as an explicit limitation. Its evidence is
 summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
-M7 now specifies and validates local response versus nonlinear continuation;
-portable core, design, browser, TypeScript, and WebAssembly follow only after
-that physical gate.
+M7 is accepted after detached adversarial review and full endpoint replay.  Its
+reference workload is about 0.097 s for a prepared exact-state preview, 110.4 s
+for one exact nonzero continuation and 5.7 s for exact GEQDSK construction at a
+345.5 MiB process peak.  The next task updates the old portable-browser plan for
+one Python Kernel behind a containerized local API/worker and Cloudflare Tunnel;
+design and browser work begin only after that architecture record is accepted.

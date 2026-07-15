@@ -104,7 +104,7 @@ All nonzero M5 paths remain experimental until M6.
 
 ### M6 — nonlinear and exact-GEQDSK qualification
 
-State: active next after M5 acceptance.
+State: accepted and frozen at `m6-local-domain-geqdsk-accepted`.
 
 Run detached scientific review, grid/box/path/topology/mutation tests, actual
 FreeGS comparison, supported-domain freeze, and a separate exact GEQDSK
@@ -112,10 +112,14 @@ SI/CURRENT/profile/Q/COCOS/PSIRZ/two-reader gate.
 
 ### M7–M9 — stable product contract, browser architecture, portable core
 
-State: planned; blocked on M6.
+State: M7 accepted at `db0cef8`; M8 architecture-plan repair is active next.
 
-Freeze schemas/goldens, benchmark TypeScript/Rust-WASM/Python-in-browser, and port
-the accepted numerical modes into Web Workers with Python parity.
+M7 freezes the qualified exact/preview response contract, fully replayed local
+response evidence and measured workload.  The owner selected one Python
+scientific kernel on the local containerized server, so the prior
+TypeScript/Rust-WASM/Python-in-browser comparison and Web Worker scientific port
+are obsolete.  M8 must replace M8/M9 and downstream parity/deployment wording
+with a single-kernel API/worker/container plan before any product code begins.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 

@@ -2,111 +2,124 @@
 
 ## Current milestone
 
-M6 local nonlinear-current-domain and exact changed-current GEQDSK qualification
-is accepted after detached adversarial review, repair and re-review.  The active
-successor is M7: specified local PF-current response followed by nonlinear
-continuation, under the same implementation → adversarial review → repair gate.
+M7 qualified PF-current response product contract and workload gate is accepted
+after detached adversarial review, five-Major repair, full endpoint replay and
+detached re-review.  The next active milestone is a documentation/architecture
+task that replaces the obsolete browser-kernel plan with the owner-approved
+single Python scientific kernel and local container deployment.
 
 ## Branch and refs
 
-- Current branch: `codex/nonlinear-qualification-m6`.
-- M5 initial implementation: `84899bce81b83f969558c0ce6aad1c69a7e1ecd1`.
-- M5 product repair: `9889904484f76b15addac942eeecc09caefaf3e0`.
-- M5 accepted content: `d27e92a242374ef4b9aceed014990586dc6f9de1`.
+- Current branch: `codex/m7-qualified-response`.
+- M6 accepted base tag: `m6-local-domain-geqdsk-accepted` (`fa67def`).
+- M7 reviewed implementation: `f6f6d4a4e2e294ac3f0a1f101ce438b324a84547`.
+- M7 repair evidence: `6bb723d7f3a533f14e4f94e4ae9299ee4d3a3c9b`.
+- M7 acceptance-tested ref: `db0cef80ad277f25f56edac85fb073677f9c4136`.
 - Exact anchor ID: `e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83`.
-- M6 passed report SHA-256: `9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2`.
-- M6 local-only certificate: `6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8`.
-- M6 exact-export certificate: `de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`.
-- M3 tag: `pf-response-model-specified`.
-- Forward oracle tag: `forward-oracle-scientifically-qualified`.
-- Frozen Stage 2.5/external tags and canonical artifacts remain unchanged.
+- Qualified-domain certificate: `de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`.
 
 ## Completed
 
-- Stage 1/2/2.5, external GEQDSK/COCOS validation, workflow, M2 independent
-  qualification, and M3 response-model specification remain frozen.
-- `solver.free_boundary` constructs the content-addressed exact fixed-`Ip`/
-  fixed-`p_axis` anchor and continues prescribed PF group currents with exact
-  completion, rollback and named topology/numerical failures.
-- The non-square sparse `Delta*` solve uses a conservative nodal source,
-  free-space Green boundary, independent Carlson physical oracle, cut-cell
-  moments and independent boundary-current moment.
-- Whole-grid axis/saddle search, Hessian classification, limiting-saddle branch,
-  axis-connected LCFS rays, LCFS/support/profile/anisotropic-domain gates and
-  bridge checks are mandatory for success.
-- Atomic JSON/CSV/NPZ/PNG output binds solver/Git/request/content provenance and
-  cannot publish success without matching invariant and bridge evidence.
-- The five predeclared positive/negative/combined/refined/return paths all pass;
-  refined paths truly cap every attempt at `1/16`.
-- M6 adds a no-clipping radius-0.02 current ellipsoid, 18 endpoint paths,
-  worst-path checks, bicubic grid/box scans, stable failure mutations, FreeGS
-  comparison and exact changed-current GEQDSK validation.
-- FreeQDSK 0.5.2 and eqdsk 0.8.0 read/write the actual nonzero endpoint,
-  identify the frozen convention as COCOS 3, and preserve R-fastest PSIRZ.
-- Production exact GEQDSK export requires byte-hash-bound M6 and two-reader
-  evidence; F010's former boolean-only authorization bypass is regression-tested.
+- Stage 1/2/2.5, third-party GEQDSK/COCOS validation, independent forward
+  qualification and M3–M6 response/free-boundary work remain frozen.
+- Exact requests are certificate-bound, no-clipping members of the M6
+  radius-0.02 current ellipsoid and return no stale equilibrium on failure.
+- `QualifiedResponseEngine` publishes strict exact results and selected centered
+  h/h2 response columns with rank/topology/domain truth inherited from M6.
+- The exact-state frozen-source preview anchor content ID binds all scientific
+  arrays, currents, topology, coil configuration and domain provenance.
+- Preview/exact endpoint comparisons use identical currents and explicitly store
+  `model_form_difference = preview - exact`; preview is always non-equilibrium
+  and GEQDSK-forbidden.
+- PF1/PF2/PF4 response artifacts were fully recomputed and replayed.  Stored
+  endpoint observables independently reconstruct both derivative matrices.
+- Finite but inconsistent h/h2 results fail; the strict maximum scaled ceiling
+  is 0.05 and the observed worst value is 0.0443137163.
+- The workload gate now measures exact-state preview, exact continuation and
+  evidence-bound exact GEQDSK with pinned Python/dependency versions.
 
 ## Tests
 
 ```text
-python -m pytest tests/free_boundary -q
-36 passed in 165.76 s
+M7 targeted repair suite
+10 passed in 41.93 s
 
-python -m pytest -q
-325 passed in 262.08 s
+Detached repair re-review
+10 passed in 42.90 s
+
+Complete repository
+356 passed, 1 skipped in 567.69 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
 ```
 
-Canonical g-file SHA-256 remains
+The single skip is the documented FreeGS 0.8.2 Python-3.12/NumPy-1.26
+compatibility environment; accepted M6 FreeGS evidence remains frozen.
+Canonical gfile SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
-## M5 adversarial findings
+## Reproduced response evidence
 
-- F001/F002 resolved: actual nodal current and independent Carlson/boundary-
-  moment truths replace algebraic/shared-oracle checks.
-- F003 resolved: refined and recovery paths enforce a true per-run `1/16` cap.
-- F004 Critical resolved: complete physical content, lineage, bridge and exact
-  completion identities cannot be forged.
-- F005/F006 resolved: success evidence and strict failure serialization are
-  mandatory; physical profiles are explicit inputs.
-- F007–F009 resolved: anisotropic margin, named failure mutation matrix and
-  component-wise symmetry enforcement match the specification.
+| Group | Maximum scaled h/h2 difference | Maximum absolute model-form difference | Artifact SHA-256 |
+|---|---:|---:|---|
+| PF1 | 0.0443137163 | 7.133e-6 | `b9e2a54f55533aa8c959a28698ac3f009c9f1cdbdab7453c4309d5de72223a17` |
+| PF2 | 0.0179382941 | 1.437e-5 | `bd563122fc845251440d7505465286ff364eb49c0ca733e53202190207ac2ad6` |
+| PF4 | 0.00178831844 | 2.177e-5 | `2371e31dd114ba56258996e42deee3368b540352d52e73c78442574eb12add24` |
+
+## Compute and deployment decision
+
+- Reference grid: 129 by 131; peak process RSS 345.5 MiB.
+- Prepared exact-state frozen-source preview: 0.097 s.
+- Certified nonzero exact continuation: 110.408 s.
+- Exact GEQDSK build/write: 5.714 s / 0.031 s.
+- Owner decision: Cloudflare static site, DNS/HTTPS and outbound Tunnel; one
+  Python scientific kernel on the campus desktop; containerized API, one exact
+  worker and local persistent metadata/artifact storage; thin browser client.
+- No scientific TypeScript/WebAssembly duplicate for the first release.
+
+## M7 adversarial findings
+
+- M7-F001 resolved: workload uses the exact-state preview and times exact
+  GEQDSK with dependencies.
+- M7-F002 resolved: all nonzero endpoint model-form comparisons are present.
+- M7-F003 resolved: trust-only reclassification was removed; forged/tampered
+  response evidence fails full replay.
+- M7-F004 resolved: exact preview content identity binds every scientific input.
+- M7-F005 resolved: the 5% h/h2 ceiling is enforced by production code.
 
 ## Known limitations
 
-- Exact-X GEQDSK Q remains a last-strictly-interior hold.
-- M4 remains deliberately non-equilibrium; M5 is an equilibrium but remains
-  `experimental_unqualified` outside its exact anchor/small evidence paths.
-- M6 is qualified only for its frozen 129 by 131 configuration/radius-0.02 domain
-  and tested grid envelope.  The 257 by 261 solve remains unsupported.
-- Asymmetric/non-unit-triangularity bridge cases remain explicitly unsupported;
-  they must not be selected or advertised as equilibrated branches.
+- Exact-X GEQDSK Q remains the documented last-strictly-interior hold.
+- Exact changed-current results are qualified only on the symmetric 129 by 131
+  M6 branch inside the radius-0.02 ellipsoid; no clipping or extrapolation.
+- The 257 by 261 plateau and asymmetric/non-unit-triangularity bridge cases are
+  not qualified and must not be advertised as supported.
+- Frozen-source preview is a fast model, not a Grad-Shafranov re-equilibrium.
 
 ## Do not change
 
-- Original POP code/data, frozen expected outputs, and canonical g-file.
-- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, or `2*pi` without an
-  accepted migration.
-- Preview/equilibrium truth labels, exact-anchor bridge, or no-clipping rule.
-- Secret values or failed/stale results to satisfy a gate.
+- Original POP code/data, checksum manifest, accepted reference outputs and
+  canonical gfile.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction or
+  `2*pi` convention without a separately accepted migration.
+- Preview/equilibrium truth labels, evidence-bound GEQDSK authorization,
+  no-clipping domain or failure-without-stale-result behavior.
+- Secret values: `.env` may be read through safe dotenv parsing only and must
+  never be printed, committed, copied into browser code or placed in commands.
 
 ## Next action
 
-Start M7 from the accepted M6 certificate.  First freeze a mathematical
-specification for local response and continuation topology/failure semantics;
-then implement independent finite-difference and nonlinear continuation checks.
-Do not expand the current domain, change COCOS/sign/2π, or enter browser work
-until the M7 adversarial review is accepted.
+Create and accept a dedicated architecture/roadmap task before product code:
 
-## Pre-browser workload gate
+1. retire M8/M9 TypeScript/Rust-WASM/Python-in-browser scientific-port work;
+2. freeze one independently usable Python Kernel facade and versioned API;
+3. specify Docker Compose API/worker/SQLite-or-equivalent metadata/filesystem
+   artifacts/backup/migration and Cloudflare Tunnel topology;
+4. keep exact work asynchronous and one-concurrent-job by default;
+5. then run the standard specification → implementation → detached adversarial
+   review → repair → acceptance cycle for API, design system, site/explorer,
+   import/export/history, deployment and final release.
 
-M7 has frozen a transport-neutral response specification and measured the
-accepted 129 by 131 scientific workload in
-`docs/COMPUTE_BUDGET.md` / `reference/expected_outputs/m7_compute_budget.json`.
-Native reference timings are 71 ms per prepared frozen-source preview, 8.05 s
-for an exact anchor, and 106.51 s for one certified nonzero exact continuation,
-with process peak RSS 344 MiB.  Before M8 browser-core work, obtain owner choice
-between hybrid (recommended: static UI/local preview + server exact jobs),
-server exact, or explicitly preview-only static release.
+Do not start a second numerical kernel, unrestricted free-boundary model, or
+website implementation until that architecture task is accepted.

@@ -5,7 +5,7 @@
     "title": "Qualified PF-current response product contract and workload gate",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "m6-local-domain-geqdsk-accepted",
     "goal": "Expose truthful exact and preview response contracts, independently validate local response, and measure workload before a browser deployment decision.",
@@ -165,5 +165,10 @@
       }
     ]
   },
-  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+  "acceptance": {
+    "decision": "pass",
+    "accepted_ref": "db0cef80ad277f25f56edac85fb073677f9c4136",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
 }
