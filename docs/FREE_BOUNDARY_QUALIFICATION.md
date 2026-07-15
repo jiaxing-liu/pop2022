@@ -1,0 +1,86 @@
+# M6 free-boundary qualification record
+
+## Scope and frozen starting point
+
+M6 qualifies the local prescribed-PF-current response of
+`solovev_free_boundary_fixed_ip_paxis`.  It does not alter the M5 cold-start
+anchor, physical closure, COCOS 3 convention, signed-current convention, or the
+Stage-2.5 GEQDSK file.  The canonical cold-start anchor remains
+`e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83` on the
+frozen 129 by 131 non-square mesh.
+
+The candidate domain is the radius-0.02 ellipsoid in the accepted M4
+per-current-group coordinates.  It is enforced before every solve and at every
+continuation step; no value is clipped.  It remains a candidate until every
+predeclared mesh/box/physical/export gate is satisfied.
+
+## Evidence obtained so far
+
+`reference/expected_outputs/free_boundary_m6_qualification_initial_fail.json`
+preserves the first complete qualification run.  It records all 18 axis and
+coupled endpoint paths, the worst-direction refined/repeat/return/waypoint/cross
+checks, failure mutations, parameter scans, and supplied-case attempts.
+
+- All 18 canonical endpoint paths passed, as did all five deterministic path
+  checks for the worst endpoint.
+- Outside-domain, non-finite-current, and negative-`F^2` requests failed with
+  stable failure states and no equilibrium arrays.
+- The high-elongation supplied case passed its exact-anchor bridge.  The supplied
+  up/down-asymmetric and non-unit-triangularity cases did not pass the canonical
+  symmetric-branch bridge; they are reported as unsupported validation cases,
+  not silently selected as physical solutions.
+- FreeGS 0.8.2 was executed in its isolated Python 3.12/NumPy 1.26 environment
+  against the canonical anchor and a nonzero endpoint.  Its independent Green,
+  topology and common-core comparisons passed their predeclared external gates.
+
+## Open numerical finding — blocking exact-export qualification
+
+The original box scans used non-nested grids, so linear interpolation phase
+error contaminated their field comparison.  The scan runner now uses two
+larger boxes that preserve production `dR` and `dZ` and include every production
+node exactly.  The initial failure evidence is retained rather than overwritten.
+
+A distinct high-resolution finding remains.  A 193 by 196 solve converges using
+the recovered validation-candidate path, but its gauge-aligned core total-field
+difference from the frozen 129 by 131 state is about `3.26e-3` of the flux span,
+above the predeclared `2.0e-3` threshold.  Geometry and source coefficients pass
+their stricter comparisons.  A 257 by 261 solve has not met the immutable
+`1e-8` nonlinear residual gate in 700 iterations; observed minima are around
+`1.5e-8`.  Increasing damping can change the tracked topology, and increasing
+ray/cut-cell resolution alone has not removed the plateau.
+
+This is a **Major numerical-convergence finding**.  The threshold has not been
+widened, no physical convention has been changed, and changed-current GEQDSK
+remains blocked.  M6 cannot be accepted, and browser/public-current work must
+not start, until the discretisation/iteration issue has a physically and
+numerically validated repair or a separately reviewed baseline change.
+
+## Current implementation repair
+
+When a full fixed-point validation candidate crosses a transient cut-cell or
+boundary-cache gate, the nonlinear solver now resumes from the prior state plus
+the declared maximum damping times the residual.  It no longer seeds a two-state
+cycle from a rejected full map.  Cold M5 anchor reproduction remains unchanged;
+a mesh warm start is deliberately assigned its own content ID because the
+floating-point state is different.
+
+Focused regression command:
+
+```text
+/home/cloud/software/openfusionlab/equilibrium/.venv/bin/python -m pytest -q \
+  tests/free_boundary/test_exact_anchor.py tests/free_boundary/test_supported_domain.py
+```
+
+Result after the repair: `14 passed`.
+
+## Next evidence required
+
+1. Finish a converged nested-grid sequence and show the fixed production state
+   meets the predeclared field threshold without relabelling the M5 anchor.
+2. Rerun the complete M6 matrix in the default numerical environment so the
+   canonical cold-anchor content ID is reproducible.
+3. Generate the machine-readable domain certificate only if every gate passes.
+4. Run exact-state GEQDSK SI/profile/CURRENT/Q/COCOS/PSIRZ and third-party
+   validation only for a genuinely qualified state.
+5. Conduct detached adversarial review, repair any findings, and record a
+   truthful acceptance decision.
