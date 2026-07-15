@@ -31,7 +31,8 @@ A `forward_matched_anchor` contains:
   flux arrays;
 - complete filament/group definitions and ordered signed baseline currents;
 - reported axis/X seeds, limiting index, and LCFS source curve;
-- a SHA-256 over the actual metadata, current vector, coordinates, and arrays.
+- a SHA-256 over the input identity, explicit filament/group/critical metadata,
+  current vector, coordinates, fields, and complete source LCFS point array.
 
 Loading fails on the wrong model, failed source result, group/order mismatch,
 nonfinite data, shape/order error, or nonzero decomposition error beyond
@@ -60,9 +61,11 @@ For each state:
 3. associate tracked points by classification and continuation distance; report
    assignment margins and reject ambiguity/class changes;
 4. set boundary flux from the declared limiting tracked saddle;
-5. trace the first physical ray root from the tracked axis at that flux, inserting
+5. reject the state if any refined saddle has a positive axis-relative flux span
+   below the declared limiting level (a limiting-branch/topology change);
+6. trace the first physical ray root from the tracked axis at that flux, inserting
    every equal-flux required saddle exactly;
-6. check flux residual, closure, orientation, axis containment, domain margin,
+7. check flux residual, closure, orientation, axis containment, domain margin,
    and positive span.
 
 The curve is a frozen-source separatrix proxy, not a self-consistent LCFS.
@@ -79,18 +82,23 @@ At a stationary point `x*`, group `k` has implicit derivative
 =-[\nabla^2\hat\psi(x^*)]^{-1}\nabla G_k(x^*).
 \]
 
-Axis-height midplane roots include the axis vertical motion. Top/bottom extrema
-solve the coupled equations `psi_R=0` and `psi=psi_X`; their derivatives use the
-corresponding 2x2 implicit Jacobian. Major/minor radius, elongation, and
-triangularity follow by the chain rule. Area and perimeter are intentionally
-finite-difference-only.
+Axis-height midplane roots include the axis vertical motion. Ordinary top/bottom
+extrema solve the coupled equations `psi_R=0` and `psi=psi_X`; their derivatives
+use the corresponding 2x2 implicit Jacobian. When an extremum coincides with an
+X point, that system is singular and the already tracked saddle derivative is
+used instead. Major/minor radius, elongation, and triangularity follow by the
+chain rule. Area and perimeter are intentionally finite-difference-only.
 
 For each group, central differences evaluate the complete nonlinear preview at a
 current step that induces `1e-5` of the anchor flux span, then at half that step.
 The half-step derivative is the finite-difference oracle and one third of the
-two estimates' difference is the Richardson truncation estimate. Analytic versus
-finite-difference comparison uses both an absolute scale and relative error and
-is gated only when the topology/classification remains unchanged.
+two estimates' difference is the Richardson truncation estimate. A failed
+topology or Richardson gate halves the step up to the configured refinement
+limit. Every row, including finite-difference-only area and perimeter, must pass
+the convergence gate. Analytic versus finite-difference comparison uses both an
+absolute scale and relative error and is gated only when topology/classification
+remains unchanged. Linear prediction uses analytic rows plus the converged
+finite-difference-only rows; missing derivatives are never replaced with zero.
 
 This checks preview geometry's local Taylor expansion. The future exact-model
 difference may be first order and is not evaluated or claimed here.
@@ -103,14 +111,17 @@ For group `k`, form a conservative radius from the smaller of:
 2. a current whose implicit critical displacement is `0.25` of the minimum
    anchor critical-to-critical or critical-to-domain distance.
 
-For delta vector `d`,
+The per-group radii define an ellipsoidal component for delta vector `d`,
 
 \[
 \tau=\sqrt{\sum_k(d_k/r_k)^2}.
 \]
 
-`tau<=1` permits linear shape prediction. Outside it, a successfully recomputed
-nonlinear frozen-source field may still be returned with
+The final normalized trust value is the maximum of this ellipsoidal norm, the
+actual combined maximum coil-flux forcing divided by `0.02` of the span, and the
+combined implicit critical displacement divided by its allowed margin. Only
+when all three components are at most one is linear shape prediction permitted.
+Outside it, a successfully recomputed nonlinear frozen-source field may still be returned with
 `within_linear_trust_region=false`; the Jacobian prediction is suppressed and a
 warning is mandatory. No value is clipped.
 
@@ -118,7 +129,7 @@ warning is mandatory. No value is clipped.
 
 Stable failures include `invalid_input`, `anchor_invalid`, `nonfinite_response`,
 `critical_root_failed`, `critical_class_changed`,
-`ambiguous_critical_assignment`, `no_closed_core`, `no_separatrix_proxy`,
+`ambiguous_critical_assignment`, `limiting_branch_changed`, `no_closed_core`, `no_separatrix_proxy`,
 `unsupported_flux_orientation`, `domain_contact`, and
 `conditioning_failure`.
 
@@ -126,3 +137,6 @@ Only success objects carry field arrays and a boundary. A failure contains the
 attempted inputs/diagnostics and anchor ID, never old arrays. Output writes into a
 temporary directory and atomically replaces only a directory carrying the M4
 marker. GEQDSK export rejects the model before attempting reproduction.
+Every result also repeats COCOS 3, `psi=Phi_p/(2*pi)`, Bp relations, signed
+current/length/flux normalization, `(Z,R)` axis order, and the no-extra-`2*pi`
+rule so a later portable consumer cannot silently reinterpret the arrays.

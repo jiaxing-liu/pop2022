@@ -113,6 +113,12 @@ class FrozenSourceAnchor:
             self.psi_coils_hat,
             self.psi_total_hat,
             self.baseline_currents_hat,
+            self.filaments,
+            self.current_groups,
+            self.axis_seed_hat,
+            self.x_point_seeds_hat,
+            self.limiting_x_point_index,
+            self.source_lcfs_points_hat,
         )
         if self.anchor_id != expected_id:
             raise ValueError("anchor content SHA-256 does not match anchor_id")
@@ -126,15 +132,45 @@ def _anchor_id(
     coils: FloatArray,
     total: FloatArray,
     currents: FloatArray,
+    filaments: tuple[Filament, ...],
+    current_groups: tuple[CurrentGroup, ...],
+    axis_seed_hat: tuple[float, float],
+    x_point_seeds_hat: tuple[tuple[float, float], ...],
+    limiting_x_point_index: int,
+    source_lcfs_points_hat: FloatArray,
 ) -> str:
+    metadata = {
+        "filaments": [
+            {"id": item.id, "R_hat": item.R_hat, "Z_hat": item.Z_hat}
+            for item in filaments
+        ],
+        "current_groups": [
+            {
+                "id": group.id,
+                "members": [
+                    {
+                        "filament_id": member.filament_id,
+                        "multiplier": member.multiplier,
+                    }
+                    for member in group.members
+                ],
+            }
+            for group in current_groups
+        ],
+        "axis_seed_hat": list(axis_seed_hat),
+        "x_point_seeds_hat": [list(point) for point in x_point_seeds_hat],
+        "limiting_x_point_index": limiting_x_point_index,
+    }
     return _hash_parts(
         input_sha256.encode("ascii"),
+        json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8"),
         np.ascontiguousarray(R_hat, dtype="<f8").tobytes(),
         np.ascontiguousarray(Z_hat, dtype="<f8").tobytes(),
         np.ascontiguousarray(plasma, dtype="<f8").tobytes(),
         np.ascontiguousarray(coils, dtype="<f8").tobytes(),
         np.ascontiguousarray(total, dtype="<f8").tobytes(),
         np.ascontiguousarray(currents, dtype="<f8").tobytes(),
+        np.ascontiguousarray(source_lcfs_points_hat, dtype="<f8").tobytes(),
     )
 
 
@@ -152,7 +188,19 @@ def anchor_from_forward(result: ForwardEquilibrium) -> FrozenSourceAnchor:
         format_version="1.0.0",
         anchor_kind="forward_matched_anchor",
         anchor_id=_anchor_id(
-            result.case.input_sha256, R_hat, Z_hat, plasma, coils, total, currents
+            result.case.input_sha256,
+            R_hat,
+            Z_hat,
+            plasma,
+            coils,
+            total,
+            currents,
+            result.case.filaments,
+            result.case.current_groups,
+            tuple(map(float, result.case.problem.magnetic_axis)),
+            tuple(tuple(map(float, point)) for point in result.case.problem.x_points),
+            result.case.problem.limiting_x_point_index,
+            _readonly(result.lcfs.exact_curve.points_hat),
         ),
         case_id=result.case.case_id,
         input_sha256=result.case.input_sha256,
@@ -229,7 +277,22 @@ def load_anchor(directory: str | Path) -> FrozenSourceAnchor:
     limiting = [index for index, item in enumerate(x_data) if item.get("limiting")]
     if len(limiting) != 1:
         raise ValueError("preview anchor requires exactly one declared limiting X-point index")
-    anchor_id = _anchor_id(case.input_sha256, R_hat, Z_hat, plasma, coils, total, currents)
+    source_lcfs = _load_lcfs(lcfs_path)
+    anchor_id = _anchor_id(
+        case.input_sha256,
+        R_hat,
+        Z_hat,
+        plasma,
+        coils,
+        total,
+        currents,
+        case.filaments,
+        case.current_groups,
+        axis_seed,
+        x_seeds,
+        limiting[0],
+        source_lcfs,
+    )
     return FrozenSourceAnchor(
         format_version="1.0.0",
         anchor_kind="forward_matched_anchor",
@@ -247,7 +310,7 @@ def load_anchor(directory: str | Path) -> FrozenSourceAnchor:
         axis_seed_hat=axis_seed,
         x_point_seeds_hat=x_seeds,
         limiting_x_point_index=limiting[0],
-        source_lcfs_points_hat=_load_lcfs(lcfs_path),
+        source_lcfs_points_hat=source_lcfs,
         provenance_paths=tuple(
             str(path.relative_to(root)) for path in (result_path, input_path, grid_path, lcfs_path)
         ),

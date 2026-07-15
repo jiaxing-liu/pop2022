@@ -20,6 +20,22 @@ from solver.response.model import FrozenSourcePreview, ResponseJacobian
 OUTPUT_MARKER = ".openfusionlab-preview-output.json"
 
 
+def _conventions_mapping() -> dict[str, Any]:
+    return {
+        "coordinate_system": "right-handed cylindrical (R,phi,Z)",
+        "cocos": 3,
+        "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+        "psi_units": "dimensionless poloidal flux per radian",
+        "B_R_relation": "B_R=-(1/R)*dpsi/dZ",
+        "B_Z_relation": "B_Z=+(1/R)*dpsi/dR",
+        "current_normalization": "I_hat=mu0*I/(B_ref*R_ref)",
+        "length_normalization": "R_hat=R/R_ref; Z_hat=Z/R_ref",
+        "flux_normalization": "psi_hat=psi/(R_ref^2*B_ref)",
+        "extra_2pi_factor": False,
+        "si_scale_present": False,
+    }
+
+
 def _finite(value: float) -> float | None:
     converted = float(value)
     return converted if np.isfinite(converted) else None
@@ -59,6 +75,7 @@ def result_mapping(
             "Frozen plasma/source preview only; this document is not a "
             "Grad-Shafranov equilibrium."
         ),
+        "conventions": _conventions_mapping(),
         "anchor": {
             "id": result.anchor_id,
             "kind": result.anchor_kind,
@@ -155,6 +172,9 @@ def result_mapping(
                 "per_group_trust_radii_hat": (
                     diagnostics.per_group_trust_radii_hat.tolist()
                 ),
+                "ellipsoidal_trust_norm": diagnostics.ellipsoidal_trust_norm,
+                "forcing_trust_norm": diagnostics.forcing_trust_norm,
+                "displacement_trust_norm": diagnostics.displacement_trust_norm,
                 "normalized_trust_norm": diagnostics.normalized_trust_norm,
                 "within_linear_trust_region": bool(
                     diagnostics.within_linear_trust_region
@@ -181,6 +201,9 @@ def result_mapping(
                 ),
                 "maximum_analytic_scaled_difference": (
                     jacobian.maximum_analytic_scaled_difference
+                ),
+                "maximum_finite_difference_scaled_error": (
+                    jacobian.maximum_finite_difference_scaled_error
                 ),
                 "warnings": list(jacobian.warnings),
                 "errors": list(jacobian.errors),
@@ -293,6 +316,15 @@ def write_preview_outputs(
 ) -> Path:
     """Write a complete success or diagnostics-only failure atomically."""
 
+    if jacobian is not None:
+        if not result.success or not jacobian.success:
+            raise ValueError("refusing to write a failed Jacobian as a successful preview")
+        if (
+            jacobian.model != result.model
+            or jacobian.anchor_id != result.anchor_id
+            or jacobian.group_ids != result.group_ids
+        ):
+            raise ValueError("response Jacobian identity does not match preview result")
     output = Path(output_directory).resolve()
     temporary = _prepare_destination(output, overwrite=overwrite)
     generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -402,6 +434,7 @@ def write_preview_error(
                 "Frozen plasma/source preview only; this failed request is not "
                 "a Grad-Shafranov equilibrium."
             ),
+            "conventions": _conventions_mapping(),
             "anchor": None,
             "current_groups": [],
             "success": False,

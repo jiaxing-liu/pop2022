@@ -28,6 +28,7 @@ class PreviewSettings:
     hessian_condition_failure: float = 1.0e10
     minimum_domain_margin_cells: float = 2.0
     finite_difference_flux_fraction: float = 1.0e-5
+    finite_difference_max_refinements: int = 4
     implicit_fd_relative_tolerance: float = 5.0e-3
     implicit_fd_absolute_tolerance: float = 1.0e-5
     trust_flux_fraction: float = 2.0e-2
@@ -37,6 +38,8 @@ class PreviewSettings:
     def __post_init__(self) -> None:
         if self.ray_count < 16 or self.ray_bracket_samples < 16:
             raise ValueError("ray_count and ray_bracket_samples must be at least 16")
+        if self.finite_difference_max_refinements < 1:
+            raise ValueError("finite_difference_max_refinements must be positive")
         positive = (
             self.root_flux_tolerance_hat,
             self.critical_gradient_tolerance_hat,
@@ -138,6 +141,9 @@ class PreviewDiagnostics:
     minimum_assignment_margin_ratio: float
     coil_flux_forcing_ratio: float
     per_group_trust_radii_hat: FloatArray
+    ellipsoidal_trust_norm: float
+    forcing_trust_norm: float
+    displacement_trust_norm: float
     normalized_trust_norm: float
     within_linear_trust_region: bool
     interpolation_heldout_maximum_error_hat: float
@@ -214,6 +220,7 @@ class ResponseJacobian:
     per_group_trust_radii_hat: FloatArray
     maximum_analytic_absolute_difference: float
     maximum_analytic_scaled_difference: float
+    maximum_finite_difference_scaled_error: float
     success: bool
     status: str
     warnings: tuple[str, ...]

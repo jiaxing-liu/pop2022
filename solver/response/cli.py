@@ -28,9 +28,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _load_request(path: Path) -> dict:
+    def reject_constant(value: str):
+        raise ValueError(f"nonstandard JSON constant is forbidden: {value}")
+
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        document = json.loads(
+            path.read_text(encoding="utf-8"), parse_constant=reject_constant
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as error:
         raise ValueError(f"cannot read preview request: {error}") from error
     if not isinstance(document, dict):
         raise ValueError("preview request must be a JSON object")
@@ -69,6 +74,24 @@ def main(argv: list[str] | None = None) -> int:
                     jacobian.errors,
                 )
     except Exception as error:
+        prefix = str(error).split(":", 1)[0]
+        stable_prefixes = {
+            "invalid_input",
+            "anchor_invalid",
+            "nonfinite_response",
+            "critical_root_failed",
+            "critical_class_changed",
+            "ambiguous_critical_assignment",
+            "limiting_branch_changed",
+            "no_closed_core",
+            "no_separatrix_proxy",
+            "unsupported_flux_orientation",
+            "domain_contact",
+            "conditioning_failure",
+            "failed_validation",
+        }
+        if prefix in stable_prefixes:
+            failure_status = prefix
         output = write_preview_error(
             error,
             arguments.output,

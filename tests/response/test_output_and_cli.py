@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,19 @@ def test_output_bundle_is_reloadable_atomic_and_removes_old_success_payload(
     assert document["is_equilibrium"] is False
     assert document["geqdsk_export_allowed"] is False
     assert document["axis_order"] == ["Z", "R"]
+    assert document["conventions"] == {
+        "B_R_relation": "B_R=-(1/R)*dpsi/dZ",
+        "B_Z_relation": "B_Z=+(1/R)*dpsi/dR",
+        "cocos": 3,
+        "coordinate_system": "right-handed cylindrical (R,phi,Z)",
+        "current_normalization": "I_hat=mu0*I/(B_ref*R_ref)",
+        "extra_2pi_factor": False,
+        "flux_normalization": "psi_hat=psi/(R_ref^2*B_ref)",
+        "length_normalization": "R_hat=R/R_ref; Z_hat=Z/R_ref",
+        "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+        "psi_units": "dimensionless poloidal flux per radian",
+        "si_scale_present": False,
+    }
     assert (output / "preview_grid.npz").is_file()
     with np.load(output / "preview_grid.npz", allow_pickle=False) as grid:
         assert grid["psi_preview_hat"].shape == (
@@ -51,6 +65,22 @@ def test_marker_protects_unrelated_directory(tmp_path, symmetric_engine):
             symmetric_engine.anchor_preview, None, output, overwrite=True
         )
     assert (output / "keep.txt").read_text() == "user data"
+
+
+def test_writer_rejects_failed_or_mismatched_jacobian(tmp_path, symmetric_engine):
+    result = symmetric_engine.anchor_preview
+    jacobian = symmetric_engine.response_jacobian()
+    failed = replace(
+        jacobian,
+        success=False,
+        status="failed_validation",
+        errors=("adversarial derivative failure",),
+    )
+    with pytest.raises(ValueError, match="failed Jacobian"):
+        write_preview_outputs(result, failed, tmp_path / "failed-jacobian")
+    mismatched = replace(jacobian, anchor_id="different-anchor")
+    with pytest.raises(ValueError, match="identity"):
+        write_preview_outputs(result, mismatched, tmp_path / "mismatched-jacobian")
 
 
 def test_cli_and_explicit_geqdsk_rejection(tmp_path, symmetric_anchor, monkeypatch):
@@ -133,3 +163,40 @@ def test_cli_publishes_machine_readable_anchor_failure(
         output / "request.json",
         output / OUTPUT_MARKER,
     }
+
+
+def test_cli_strictly_rejects_nan_json_and_preserves_named_domain_failure(
+    tmp_path, symmetric_anchor, monkeypatch
+):
+    nan_request = tmp_path / "nan.json"
+    nan_request.write_text(
+        '{"format_version":"1.0.0","model":"frozen_source_preview",'
+        '"anchor_directory":"ignored","delta_currents_hat":{"PF1_pair":NaN}}'
+    )
+    nan_output = tmp_path / "nan-output"
+    assert preview_cli.main(
+        ["--request", str(nan_request), "--output", str(nan_output)]
+    ) == 2
+    nan_document = json.loads((nan_output / "result.json").read_text())
+    assert nan_document["status"] == "invalid_input"
+    assert "nonstandard JSON constant" in nan_document["errors"][0]
+    assert not (nan_output / "request.json").exists()
+
+    request = {
+        "format_version": "1.0.0",
+        "model": "frozen_source_preview",
+        "anchor_directory": "ignored",
+        "delta_currents_hat": {
+            group.id: 0.0 for group in symmetric_anchor.current_groups
+        },
+        "settings": {"minimum_domain_margin_cells": 100.0},
+    }
+    request_path = tmp_path / "domain.json"
+    request_path.write_text(json.dumps(request))
+    monkeypatch.setattr(preview_cli, "load_anchor", lambda _: symmetric_anchor)
+    domain_output = tmp_path / "domain-output"
+    assert preview_cli.main(
+        ["--request", str(request_path), "--output", str(domain_output)]
+    ) == 2
+    domain_document = json.loads((domain_output / "result.json").read_text())
+    assert domain_document["status"] == "domain_contact"

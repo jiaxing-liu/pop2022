@@ -285,6 +285,7 @@ def _boundary_geometry(
     field: _SplineField,
     axis: PreviewCriticalPoint,
     x_points: tuple[PreviewCriticalPoint, ...],
+    all_candidates: tuple[PreviewCriticalPoint, ...],
     limiting_index: int,
     settings: PreviewSettings,
 ) -> PreviewBoundaryGeometry:
@@ -293,6 +294,15 @@ def _boundary_geometry(
     if not np.isfinite(span) or span <= 0.0:
         raise ValueError("unsupported_flux_orientation")
     equality_tolerance = max(1.0e-12, 1.0e-7 * abs(span))
+    for candidate in all_candidates:
+        if candidate.classification != "saddle":
+            continue
+        candidate_span = candidate.psi_hat - axis.psi_hat
+        if equality_tolerance < candidate_span < span - equality_tolerance:
+            raise ValueError(
+                "limiting_branch_changed:lower_competing_saddle:"
+                f"{candidate.id}"
+            )
     required = tuple(
         (point.R_hat, point.Z_hat)
         for point in x_points
@@ -447,9 +457,11 @@ class FrozenSourcePreviewEngine:
             self._analytic_mask,
             self._implicit_matrix,
         ) = self._implicit_response(self._anchor_state)
-        self.per_group_trust_radii_hat = self._trust_radii(
-            self._anchor_state, self._implicit_matrix
-        )
+        (
+            self.per_group_trust_radii_hat,
+            self._minimum_critical_margin_hat,
+        ) = self._trust_radii(self._anchor_state, self._implicit_matrix)
+        self._jacobian_cache: ResponseJacobian | None = None
 
     @property
     def group_ids(self) -> tuple[str, ...]:
@@ -554,6 +566,7 @@ class FrozenSourcePreviewEngine:
             field,
             axis,
             x_points,
+            all_candidates,
             self.anchor.limiting_x_point_index,
             self.settings,
         )
@@ -633,9 +646,10 @@ class FrozenSourcePreviewEngine:
             return self._failed(delta, status, message)
         span = abs(self._anchor_state.boundary.flux_span_hat)
         forcing = float(np.max(np.abs(state.delta_grid_hat)) / span)
-        trust_norm = float(
-            np.sqrt(np.sum((delta / self.per_group_trust_radii_hat) ** 2))
+        ellipsoidal_norm, forcing_norm, displacement_norm = self._trust_components(
+            delta, state.delta_grid_hat
         )
+        trust_norm = max(ellipsoidal_norm, forcing_norm, displacement_norm)
         within = trust_norm <= 1.0
         warnings = list(state.warnings)
         if not within:
@@ -671,6 +685,9 @@ class FrozenSourcePreviewEngine:
             minimum_assignment_margin_ratio=assignment_margin,
             coil_flux_forcing_ratio=forcing,
             per_group_trust_radii_hat=_readonly(self.per_group_trust_radii_hat),
+            ellipsoidal_trust_norm=ellipsoidal_norm,
+            forcing_trust_norm=forcing_norm,
+            displacement_trust_norm=displacement_norm,
             normalized_trust_norm=trust_norm,
             within_linear_trust_region=within,
             interpolation_heldout_maximum_error_hat=(
@@ -829,7 +846,17 @@ class FrozenSourcePreviewEngine:
             matrix[index["flux_span_hat"], column] = G_x - G_axis
         return names, analytic, _readonly(matrix)
 
-    def _trust_radii(self, state: _GeometryState, implicit: FloatArray) -> FloatArray:
+    def _critical_position_row_pairs(self) -> tuple[tuple[int, int], ...]:
+        index = {name: row for row, name in enumerate(self.observable_names)}
+        prefixes = ("axis", *(f"x{value}" for value in range(len(self.anchor.x_point_seeds_hat))))
+        return tuple(
+            (index[f"{prefix}_R_hat"], index[f"{prefix}_Z_hat"])
+            for prefix in prefixes
+        )
+
+    def _trust_radii(
+        self, state: _GeometryState, implicit: FloatArray
+    ) -> tuple[FloatArray, float]:
         span = abs(state.boundary.flux_span_hat)
         points = np.array(
             [
@@ -853,12 +880,7 @@ class FrozenSourcePreviewEngine:
                 ]
             )
         minimum_distance = min(value for value in distances if value > 0.0)
-        position_rows = [
-            row
-            for row, name in enumerate(self.observable_names)
-            if name.endswith("_R_hat") or name.endswith("_Z_hat")
-            if name.startswith("axis_") or name.startswith("x")
-        ]
+        position_pairs = self._critical_position_row_pairs()
         radii = np.empty(len(self.group_ids), dtype=np.float64)
         for column in range(len(self.group_ids)):
             maximum_response = float(
@@ -866,7 +888,8 @@ class FrozenSourcePreviewEngine:
             )
             flux_radius = self.settings.trust_flux_fraction * span / maximum_response
             maximum_displacement = max(
-                abs(float(implicit[row, column])) for row in position_rows
+                float(np.hypot(implicit[row_R, column], implicit[row_Z, column]))
+                for row_R, row_Z in position_pairs
             )
             displacement_radius = (
                 self.settings.trust_displacement_fraction
@@ -878,11 +901,39 @@ class FrozenSourcePreviewEngine:
             radii[column] = min(flux_radius, displacement_radius)
         if not np.all(np.isfinite(radii)) or np.any(radii <= 0.0):
             raise ValueError("conditioning_failure:trust_radius")
-        return _readonly(radii)
+        return _readonly(radii), float(minimum_distance)
+
+    def _trust_components(
+        self, delta: FloatArray, delta_grid_hat: FloatArray | None = None
+    ) -> tuple[float, float, float]:
+        ellipsoidal = float(
+            np.sqrt(np.sum((delta / self.per_group_trust_radii_hat) ** 2))
+        )
+        if delta_grid_hat is None:
+            delta_grid_hat = np.tensordot(
+                self.group_response_grid_hat, delta, axes=(2, 0)
+            )
+        span = abs(self._anchor_state.boundary.flux_span_hat)
+        forcing = float(
+            np.max(np.abs(delta_grid_hat))
+            / (self.settings.trust_flux_fraction * span)
+        )
+        displacement = 0.0
+        for row_R, row_Z in self._critical_position_row_pairs():
+            change_R = float(self._implicit_matrix[row_R] @ delta)
+            change_Z = float(self._implicit_matrix[row_Z] @ delta)
+            displacement = max(displacement, float(np.hypot(change_R, change_Z)))
+        displacement /= (
+            self.settings.trust_displacement_fraction
+            * self._minimum_critical_margin_hat
+        )
+        return ellipsoidal, forcing, displacement
 
     def response_jacobian(self) -> ResponseJacobian:
+        if self._jacobian_cache is not None:
+            return self._jacobian_cache
         span = abs(self._anchor_state.boundary.flux_span_hat)
-        steps = np.array(
+        initial_steps = np.array(
             [
                 self.settings.finite_difference_flux_fraction
                 * span
@@ -891,33 +942,59 @@ class FrozenSourcePreviewEngine:
             ],
             dtype=np.float64,
         )
-        finite = np.empty_like(self._implicit_matrix)
-        errors = np.empty_like(self._implicit_matrix)
+        steps = np.array(initial_steps, copy=True)
+        finite = np.full_like(self._implicit_matrix, np.nan)
+        errors = np.full_like(self._implicit_matrix, np.nan)
         fatal: list[str] = []
-        for column, step in enumerate(steps):
-            direction = np.zeros(len(self.group_ids), dtype=np.float64)
-            direction[column] = step
-            plus = self.evaluate(direction)
-            minus = self.evaluate(-direction)
-            direction[column] = 0.5 * step
-            plus_half = self.evaluate(direction)
-            minus_half = self.evaluate(-direction)
-            states = (plus, minus, plus_half, minus_half)
-            if not all(state.success for state in states):
-                fatal.append(f"finite-difference topology failed for {self.group_ids[column]}")
-                finite[:, column] = np.nan
-                errors[:, column] = np.nan
-                continue
-            full = (
-                np.array([plus.observables[name] for name in self.observable_names])
-                - np.array([minus.observables[name] for name in self.observable_names])
-            ) / (2.0 * step)
-            half = (
-                np.array([plus_half.observables[name] for name in self.observable_names])
-                - np.array([minus_half.observables[name] for name in self.observable_names])
-            ) / step
-            finite[:, column] = half
-            errors[:, column] = np.abs(half - full) / 3.0
+        for column, initial_step in enumerate(initial_steps):
+            step = float(initial_step)
+            accepted = False
+            for _ in range(self.settings.finite_difference_max_refinements):
+                direction = np.zeros(len(self.group_ids), dtype=np.float64)
+                direction[column] = step
+                plus = self.evaluate(direction)
+                minus = self.evaluate(-direction)
+                direction[column] = 0.5 * step
+                plus_half = self.evaluate(direction)
+                minus_half = self.evaluate(-direction)
+                states = (plus, minus, plus_half, minus_half)
+                if not all(state.success for state in states):
+                    step *= 0.5
+                    continue
+                full = (
+                    np.array(
+                        [plus.observables[name] for name in self.observable_names]
+                    )
+                    - np.array(
+                        [minus.observables[name] for name in self.observable_names]
+                    )
+                ) / (2.0 * step)
+                half = (
+                    np.array(
+                        [plus_half.observables[name] for name in self.observable_names]
+                    )
+                    - np.array(
+                        [minus_half.observables[name] for name in self.observable_names]
+                    )
+                ) / step
+                richardson = np.abs(half - full) / 3.0
+                finite_allowed = self.settings.implicit_fd_absolute_tolerance + (
+                    self.settings.implicit_fd_relative_tolerance * np.abs(half)
+                )
+                if np.all(np.isfinite(half)) and float(
+                    np.max(richardson / finite_allowed)
+                ) <= 1.0:
+                    finite[:, column] = half
+                    errors[:, column] = richardson
+                    steps[column] = step
+                    accepted = True
+                    break
+                step *= 0.5
+            if not accepted:
+                fatal.append(
+                    "finite-difference convergence/topology failed for "
+                    f"{self.group_ids[column]}"
+                )
         mask = np.broadcast_to(self._analytic_mask[:, None], finite.shape)
         difference = np.abs(self._implicit_matrix - finite)
         allowed = self.settings.implicit_fd_absolute_tolerance + (
@@ -926,14 +1003,31 @@ class FrozenSourcePreviewEngine:
         )
         analytic_difference = difference[mask]
         analytic_scaled = (difference / allowed)[mask]
-        maximum_absolute = float(np.nanmax(analytic_difference))
-        maximum_scaled = float(np.nanmax(analytic_scaled))
+        maximum_absolute = (
+            float(np.nanmax(analytic_difference))
+            if np.any(np.isfinite(analytic_difference))
+            else float("inf")
+        )
+        maximum_scaled = (
+            float(np.nanmax(analytic_scaled))
+            if np.any(np.isfinite(analytic_scaled))
+            else float("inf")
+        )
+        finite_allowed = self.settings.implicit_fd_absolute_tolerance + (
+            self.settings.implicit_fd_relative_tolerance * np.abs(finite)
+        )
+        finite_scaled = errors / finite_allowed
+        maximum_finite_scaled = (
+            float(np.nanmax(finite_scaled))
+            if np.any(np.isfinite(finite_scaled))
+            else float("inf")
+        )
         if maximum_scaled > 1.0:
             fatal.append(
                 f"implicit/finite-difference response disagreement scaled={maximum_scaled:.6g}"
             )
         success = bool(not fatal and np.all(np.isfinite(finite)))
-        return ResponseJacobian(
+        jacobian = ResponseJacobian(
             model=MODEL_ID,
             is_equilibrium=False,
             geqdsk_export_allowed=False,
@@ -948,23 +1042,32 @@ class FrozenSourcePreviewEngine:
             per_group_trust_radii_hat=_readonly(self.per_group_trust_radii_hat),
             maximum_analytic_absolute_difference=maximum_absolute,
             maximum_analytic_scaled_difference=maximum_scaled,
+            maximum_finite_difference_scaled_error=maximum_finite_scaled,
             success=success,
             status="success" if success else "failed_validation",
             warnings=(),
             errors=tuple(fatal),
         )
+        self._jacobian_cache = jacobian
+        return jacobian
 
     def linear_observable_prediction(
         self, delta_currents_hat: ArrayLike | Mapping[str, float]
     ) -> Mapping[str, float] | None:
         delta = self._coerce_delta(delta_currents_hat)
-        trust_norm = float(
-            np.sqrt(np.sum((delta / self.per_group_trust_radii_hat) ** 2))
-        )
+        trust_norm = max(self._trust_components(delta))
         if trust_norm > 1.0:
             return None
+        jacobian = self.response_jacobian()
+        if not jacobian.success:
+            return None
+        hybrid = np.where(
+            jacobian.analytic_mask[:, None],
+            jacobian.implicit_hat_per_current,
+            jacobian.finite_difference_hat_per_current,
+        )
         base = np.array(
             [self._anchor_state.observables[name] for name in self.observable_names]
         )
-        values = base + np.nan_to_num(self._implicit_matrix, nan=0.0) @ delta
+        values = base + hybrid @ delta
         return {name: float(value) for name, value in zip(self.observable_names, values)}

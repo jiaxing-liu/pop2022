@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 from solver.reference.coil_response import unit_response_matrix
-from solver.response.anchor import FrozenSourceAnchor
 
 
 def test_anchor_is_content_addressed_read_only_and_rectangular(symmetric_anchor):
@@ -36,6 +35,20 @@ def test_anchor_is_content_addressed_read_only_and_rectangular(symmetric_anchor)
     mutable = symmetric_anchor.R_hat.copy()
     with pytest.raises(ValueError, match="immutable"):
         replace(symmetric_anchor, R_hat=mutable)
+    tampered_curve = symmetric_anchor.source_lcfs_points_hat.copy()
+    tampered_curve[10, 0] += 0.02
+    tampered_curve.setflags(write=False)
+    with pytest.raises(ValueError, match="content SHA-256"):
+        replace(symmetric_anchor, source_lcfs_points_hat=tampered_curve)
+    changed_filaments = (
+        replace(
+            symmetric_anchor.filaments[0],
+            R_hat=symmetric_anchor.filaments[0].R_hat + 0.01,
+        ),
+        *symmetric_anchor.filaments[1:],
+    )
+    with pytest.raises(ValueError, match="content SHA-256"):
+        replace(symmetric_anchor, filaments=changed_filaments)
 
 
 def test_zero_delta_is_array_identical_and_truth_flags_are_immutable(symmetric_engine):
