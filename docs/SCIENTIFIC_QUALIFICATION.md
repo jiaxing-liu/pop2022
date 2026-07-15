@@ -128,8 +128,10 @@ The first detached review findings and fixes are:
   legacy-system target checks, and independent re-solves;
 - **F-003:** independently recomputed all convergence summaries and added Green
   symmetry, regularization, far-field, and finite-output attacks;
-- **F-004:** made source paths lexical and worktree-independent, gated every
-  consumed frozen artifact hash, and added byte-for-byte regeneration testing;
+- **F-004:** made source paths lexical and worktree-independent, gated the
+  canonical/derived artifacts plus all 32 raw/format files actually consumed by
+  the audit against the original checksum manifest, and added byte-for-byte
+  regeneration testing;
 - **F-005:** replaced the tautological mutation label with an explicit finite
   success guard linked to the production regression and tested both F and flux-
   orientation Q signs.

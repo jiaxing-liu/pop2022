@@ -45,6 +45,9 @@ derivative errors, four-case geometry, exact PF target, Green far-field and
 regularization, COCOS/sign/profile fields, Q-to-gfile agreement, and the
 configured/serialized endpoint method. A byte-for-byte report-regeneration test
 must also pass when raw sources are reached through relocated worktree symlinks.
+Every ignored raw file actually consumed by the report must be resolved through
+`reference/original_checksums.sha256` and participate in the final verdict; a
+separate shell checksum run remains defense in depth.
 
 ## Analytic equation and basis
 

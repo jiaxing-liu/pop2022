@@ -102,6 +102,26 @@ FROZEN_ARTIFACT_HASHES = {
         "16076a6376b59e523500d4e5447be22e39a75e3882decb86379bd7b7c2a3073d"
     ),
 }
+CONSUMED_RAW_PATHS = (
+    "JXLIU_POP_2022.pdf",
+    *(path for paths in RAW_GEOMETRY.values() for path in paths),
+    *(
+        f"{directory}/{filename}"
+        for directory in LEGACY_CASES
+        for filename in ("A.dat", "B.dat", "current_coil.txt")
+    ),
+    *(
+        f"{directory}/{filename}"
+        for directory in COIL_VARIANTS
+        for filename in ("B.dat", "current_coil.txt")
+    ),
+    (
+        "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil-qrsolve/"
+        "build/LCFS.dat"
+    ),
+    "up-down-symm-Rx0.95-Zx0.06/build/lcfserr-eta.txt",
+)
+FORMAT_PDF_SHA256 = "c3460b423e5a5c3808212ab963269d3bb92ebc93178b0a87697a87d5acc4f6cd"
 
 
 def _sha256(path: Path) -> str:
@@ -133,6 +153,42 @@ def _artifact_integrity_report() -> dict[str, Any]:
             }
         )
     return {"artifacts": rows, "all_match": all(row["matches"] for row in rows)}
+
+
+def _raw_source_integrity_report() -> dict[str, Any]:
+    manifest_path = ROOT / "reference/original_checksums.sha256"
+    expected: dict[str, str] = {}
+    for line in manifest_path.read_text(encoding="utf-8").splitlines():
+        digest, relative_path = line.split("  ", 1)
+        expected[relative_path] = digest
+    rows = []
+    for relative_path in CONSUMED_RAW_PATHS:
+        if relative_path not in expected:
+            raise ValueError(f"consumed raw path is absent from checksum manifest: {relative_path}")
+        actual = _sha256(ROOT / relative_path)
+        rows.append(
+            {
+                "path": relative_path,
+                "expected_sha256": expected[relative_path],
+                "actual_sha256": actual,
+                "matches": actual == expected[relative_path],
+            }
+        )
+    format_actual = _sha256(ROOT.parent / "g_eqdsk_format.pdf")
+    rows.append(
+        {
+            "path": "../g_eqdsk_format.pdf",
+            "expected_sha256": FORMAT_PDF_SHA256,
+            "actual_sha256": format_actual,
+            "matches": format_actual == FORMAT_PDF_SHA256,
+        }
+    )
+    return {
+        "checksum_manifest": "reference/original_checksums.sha256",
+        "consumed_path_count": len(rows),
+        "artifacts": rows,
+        "all_match": all(row["matches"] for row in rows),
+    }
 
 
 def _case_flux_levels(case: Any) -> tuple[float, float, float]:
@@ -839,6 +895,7 @@ def build_report() -> dict[str, Any]:
             ],
         },
         "frozen_artifact_integrity": _artifact_integrity_report(),
+        "raw_source_integrity": _raw_source_integrity_report(),
         "rendered_source_audit": {
             "paper": {
                 "path": "JXLIU_POP_2022.pdf",
@@ -910,6 +967,9 @@ def compute_summary(report: dict[str, Any]) -> dict[str, bool]:
     summary = {
         "frozen_artifacts_match": bool(
             report["frozen_artifact_integrity"]["all_match"]
+        ),
+        "consumed_raw_sources_match": bool(
+            report["raw_source_integrity"]["all_match"]
         ),
         "all_homogeneous_operators_zero": all(
             value == "0"

@@ -118,6 +118,10 @@ def test_every_critical_report_field_controls_final_verdict(report: dict) -> Non
             lambda value: value["frozen_artifact_integrity"].update(all_match=False),
         ),
         (
+            "consumed_raw_sources_match",
+            lambda value: value["raw_source_integrity"].update(all_match=False),
+        ),
+        (
             "all_case_derivative_checks_pass",
             lambda value: value["analytic_model"]["cases"][0].update(
                 maximum_operator_absolute_difference=1.0
@@ -299,6 +303,8 @@ def test_geqdsk_conventions_and_rectangular_order_are_falsifiable(
     assert gfile["pprime_maximum_relative_difference"] < 6.0e-10
     assert gfile["ffprim_maximum_relative_difference"] < 6.0e-10
     assert report["frozen_artifact_integrity"]["all_match"] is True
+    assert report["raw_source_integrity"]["all_match"] is True
+    assert report["raw_source_integrity"]["consumed_path_count"] == 32
 
 
 def test_q_has_axis_and_coarea_checks_but_never_claims_exact_x(report: dict) -> None:

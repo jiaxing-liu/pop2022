@@ -43,6 +43,10 @@ Source display paths are derived lexically and no longer follow worktree symlink
 to absolute paths. The canonical g-file and three tracked evidence artifacts
 have expected/actual SHA-256 gates. A regression relocates a source through a
 symlink, and another regenerates the complete report and requires byte identity.
+After a first re-review audit noted that this did not yet cover ignored raw
+inputs, the fix was extended: all 32 paper, format, A/B/current, contour, polar,
+and eta files actually read by the report are now resolved against
+`reference/original_checksums.sha256` and control the final verdict.
 
 ### F-005 — overstated mutation evidence
 

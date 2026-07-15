@@ -1369,6 +1369,205 @@
     "strictly_increasing_toward_x": true
   },
   "qualification_id": "OFL-SCI-001",
+  "raw_source_integrity": {
+    "all_match": true,
+    "artifacts": [
+      {
+        "actual_sha256": "ceb36e524881313e23e481af98427edcc11da65633936a8f944cb04d827e2506",
+        "expected_sha256": "ceb36e524881313e23e481af98427edcc11da65633936a8f944cb04d827e2506",
+        "matches": true,
+        "path": "JXLIU_POP_2022.pdf"
+      },
+      {
+        "actual_sha256": "23e966abce81f064afe1a70346a9b99a97401563dd2668a1bcc14953d96fbcfb",
+        "expected_sha256": "23e966abce81f064afe1a70346a9b99a97401563dd2668a1bcc14953d96fbcfb",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.06/build/Ana-LCFS.txt"
+      },
+      {
+        "actual_sha256": "e65dbf2ebe93b5bc8630a734ee6f9bb6415966727902ce9683203eaff011e422",
+        "expected_sha256": "e65dbf2ebe93b5bc8630a734ee6f9bb6415966727902ce9683203eaff011e422",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.06/build/match-LCFS.txt"
+      },
+      {
+        "actual_sha256": "6faa3e3b36fc4a9d7d0b884ee0544f6a08e21c9f9f3f1e8080977202f39c0fe4",
+        "expected_sha256": "6faa3e3b36fc4a9d7d0b884ee0544f6a08e21c9f9f3f1e8080977202f39c0fe4",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.08/script/Ana-LCFS.txt"
+      },
+      {
+        "actual_sha256": "e83acea349b1ffd89e67230475244b5b65339b311dd8e54cebf88d4e42a73729",
+        "expected_sha256": "e83acea349b1ffd89e67230475244b5b65339b311dd8e54cebf88d4e42a73729",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.08/build/match-LCFS.txt"
+      },
+      {
+        "actual_sha256": "8b1928ee13e72526ddb636842b5a711547e6df48f77d75027d84147c1c2d4127",
+        "expected_sha256": "8b1928ee13e72526ddb636842b5a711547e6df48f77d75027d84147c1c2d4127",
+        "matches": true,
+        "path": "up-down-asymm-reply-ZhipengChen/build/Ana-LCFS.txt"
+      },
+      {
+        "actual_sha256": "b8b7ab2eaf27a936dc5ce22fa10959a0974fa0eaabf4cdc0dc19abf220617cb1",
+        "expected_sha256": "b8b7ab2eaf27a936dc5ce22fa10959a0974fa0eaabf4cdc0dc19abf220617cb1",
+        "matches": true,
+        "path": "up-down-asymm-reply-ZhipengChen/build/match-LCFS.txt"
+      },
+      {
+        "actual_sha256": "2c125e4a4ee7c10f59ab6da35ff5f2393ed8b9cb4da1ca6fd40a233b0cdd9726",
+        "expected_sha256": "2c125e4a4ee7c10f59ab6da35ff5f2393ed8b9cb4da1ca6fd40a233b0cdd9726",
+        "matches": true,
+        "path": "6terms-triangularity-not-1/build/Ana-LCFS.txt"
+      },
+      {
+        "actual_sha256": "999c9ddc5fbb24a6c248a565140468440fed451cdf47946d8b5147f5dca39196",
+        "expected_sha256": "999c9ddc5fbb24a6c248a565140468440fed451cdf47946d8b5147f5dca39196",
+        "matches": true,
+        "path": "6terms-triangularity-not-1/build/match-LCFS.txt"
+      },
+      {
+        "actual_sha256": "3a3f08d563ea13b23a6c2b6da613f608574714d6c44cefb0131a9067f658f559",
+        "expected_sha256": "3a3f08d563ea13b23a6c2b6da613f608574714d6c44cefb0131a9067f658f559",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.06/build/A.dat"
+      },
+      {
+        "actual_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "expected_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.06/build/B.dat"
+      },
+      {
+        "actual_sha256": "100312bc7080dba0e22a0766fe64cc781da05336aa398ba1c587a6d84670de6b",
+        "expected_sha256": "100312bc7080dba0e22a0766fe64cc781da05336aa398ba1c587a6d84670de6b",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.06/build/current_coil.txt"
+      },
+      {
+        "actual_sha256": "b1e011b752ef75dbb661cb0eb2f3fd796ec75b1209cc08dd4f55faa48bc07856",
+        "expected_sha256": "b1e011b752ef75dbb661cb0eb2f3fd796ec75b1209cc08dd4f55faa48bc07856",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.08/build/A.dat"
+      },
+      {
+        "actual_sha256": "c6fcb50184fe4c8a5120ebb698a1e38ae9c0d6bb9a6183c412337f46e3b78273",
+        "expected_sha256": "c6fcb50184fe4c8a5120ebb698a1e38ae9c0d6bb9a6183c412337f46e3b78273",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.08/build/B.dat"
+      },
+      {
+        "actual_sha256": "124c8282924fb5bca40fbb13ab9b8e39beff963b9c24ce0f7d246238d7f71e4c",
+        "expected_sha256": "124c8282924fb5bca40fbb13ab9b8e39beff963b9c24ce0f7d246238d7f71e4c",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.08/build/current_coil.txt"
+      },
+      {
+        "actual_sha256": "758c220efd88765e88c2ee315a5daf9733c62ebda0586b663a83d57849d5e72e",
+        "expected_sha256": "758c220efd88765e88c2ee315a5daf9733c62ebda0586b663a83d57849d5e72e",
+        "matches": true,
+        "path": "up-down-asymm-reply-ZhipengChen/build/A.dat"
+      },
+      {
+        "actual_sha256": "4fa39ec8dadf03093393a57a7129ddad9f3df180a0bc9b2fae6c24108d230ae1",
+        "expected_sha256": "4fa39ec8dadf03093393a57a7129ddad9f3df180a0bc9b2fae6c24108d230ae1",
+        "matches": true,
+        "path": "up-down-asymm-reply-ZhipengChen/build/B.dat"
+      },
+      {
+        "actual_sha256": "6b515827c9556b7a991b5d5f1f7cb113efebfd540a3cf642e3f15b057587a9fc",
+        "expected_sha256": "6b515827c9556b7a991b5d5f1f7cb113efebfd540a3cf642e3f15b057587a9fc",
+        "matches": true,
+        "path": "up-down-asymm-reply-ZhipengChen/build/current_coil.txt"
+      },
+      {
+        "actual_sha256": "3acbfb340eeca703d378f43d6bdb4f9f73041fb2c43a196782a46c578d0a5f19",
+        "expected_sha256": "3acbfb340eeca703d378f43d6bdb4f9f73041fb2c43a196782a46c578d0a5f19",
+        "matches": true,
+        "path": "6terms-triangularity-not-1/build/A.dat"
+      },
+      {
+        "actual_sha256": "93e58e01dc68b29c7254549db6ba76da7bf48626d130fc0ea5a12940f49d9052",
+        "expected_sha256": "93e58e01dc68b29c7254549db6ba76da7bf48626d130fc0ea5a12940f49d9052",
+        "matches": true,
+        "path": "6terms-triangularity-not-1/build/B.dat"
+      },
+      {
+        "actual_sha256": "23dbc08e3f5035d77a59daac2080b06f4bb11af16df9cdc85da5ef8f7caea7e7",
+        "expected_sha256": "23dbc08e3f5035d77a59daac2080b06f4bb11af16df9cdc85da5ef8f7caea7e7",
+        "matches": true,
+        "path": "6terms-triangularity-not-1/build/current_coil.txt"
+      },
+      {
+        "actual_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "expected_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer2/B.dat"
+      },
+      {
+        "actual_sha256": "7046a92bb045888dbfd490e27a916d8d23f4972508714da1994239f3f267709f",
+        "expected_sha256": "7046a92bb045888dbfd490e27a916d8d23f4972508714da1994239f3f267709f",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer2/current_coil.txt"
+      },
+      {
+        "actual_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "expected_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer4/B.dat"
+      },
+      {
+        "actual_sha256": "1666f5660c636248f204e09d0ea901840423d191ec93047fd55ed1e6527cad8a",
+        "expected_sha256": "1666f5660c636248f204e09d0ea901840423d191ec93047fd55ed1e6527cad8a",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer4/current_coil.txt"
+      },
+      {
+        "actual_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "expected_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer5/B.dat"
+      },
+      {
+        "actual_sha256": "4ac21038a82a50e9ffb3a6f1af24b83ed15546131a1ff151f1bda22f99461110",
+        "expected_sha256": "4ac21038a82a50e9ffb3a6f1af24b83ed15546131a1ff151f1bda22f99461110",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer5/current_coil.txt"
+      },
+      {
+        "actual_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "expected_sha256": "4a27f16f961fffe6228b26080a6060d66d85ecc8f76e9100a5c22514f004b8ee",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer6/B.dat"
+      },
+      {
+        "actual_sha256": "50d7d2735e3045436001ac398b3e34aafa9946b02338928ce77a6378f6edc341",
+        "expected_sha256": "50d7d2735e3045436001ac398b3e34aafa9946b02338928ce77a6378f6edc341",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer6/current_coil.txt"
+      },
+      {
+        "actual_sha256": "d1991bea7481590dfde06facc53f6f65f5a52247c27f0d6370f6960b3e8ab479",
+        "expected_sha256": "d1991bea7481590dfde06facc53f6f65f5a52247c27f0d6370f6960b3e8ab479",
+        "matches": true,
+        "path": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil-qrsolve/build/LCFS.dat"
+      },
+      {
+        "actual_sha256": "9a07cb20dc162852f65939bdebee59876ff0ee59092948202698e4b47aa37ffc",
+        "expected_sha256": "9a07cb20dc162852f65939bdebee59876ff0ee59092948202698e4b47aa37ffc",
+        "matches": true,
+        "path": "up-down-symm-Rx0.95-Zx0.06/build/lcfserr-eta.txt"
+      },
+      {
+        "actual_sha256": "c3460b423e5a5c3808212ab963269d3bb92ebc93178b0a87697a87d5acc4f6cd",
+        "expected_sha256": "c3460b423e5a5c3808212ab963269d3bb92ebc93178b0a87697a87d5acc4f6cd",
+        "matches": true,
+        "path": "../g_eqdsk_format.pdf"
+      }
+    ],
+    "checksum_manifest": "reference/original_checksums.sha256",
+    "consumed_path_count": 32
+  },
   "rendered_source_audit": {
     "geqdsk_format": {
       "confirmed": [
@@ -1426,6 +1625,7 @@
     "all_mutations_detected": true,
     "cocos_and_signs_pass": true,
     "coil_variants_pass": true,
+    "consumed_raw_sources_match": true,
     "convergence_pass": true,
     "current_direct_path_pass": true,
     "eta_trend_pass": true,
