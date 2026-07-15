@@ -5,7 +5,7 @@
     "title": "Exact free-boundary anchor and nonlinear continuation",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "d2a486b97fcb62aa3bffed53f6334f01d6c506bb",
     "goal": "Construct and bridge-qualify the exact fixed-Ip/fixed-paxis free-boundary anchor, then implement experimental prescribed-PF-current continuation with truthful topology/failure semantics.",
@@ -94,8 +94,24 @@
     "acceptance": "workflow/tasks/OFL-FB-004/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "8733000908752ee916245efc4901822f282ce472",
+    "tests": [
+      {
+        "command": "python -m pytest tests/free_boundary -m 'not slow' -q",
+        "outcome": "passed",
+        "evidence": "20 passed, 1 deselected in 46.35 s"
+      },
+      {
+        "command": "python scripts/run_free_boundary_qualification.py",
+        "outcome": "passed",
+        "evidence": "Five predeclared paths succeeded in 410.625 s; report SHA-256 f6e2861e6d88a387017b10cea7bc3d4a78890aa5fc88bdd81581e25d58503494"
+      },
+      {
+        "command": "canonical exact-anchor CLI/output generation",
+        "outcome": "passed",
+        "evidence": "Bridge passed; result SHA-256 e92e0ce3e6b4631ef4c13c673e8f6a606a855a80fd60029c11e76ddc99a0d190"
+      }
+    ]
   },
   "review": {
     "mode": "",
