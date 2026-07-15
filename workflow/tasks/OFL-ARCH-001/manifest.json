@@ -5,7 +5,7 @@
     "title": "Single Python kernel and local container deployment architecture",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "f99c744",
     "goal": "Freeze one independently callable Python scientific Kernel and a portable local-container service behind Cloudflare Pages and an outbound Tunnel, then replace the obsolete browser-scientific-kernel plan.",
@@ -189,8 +189,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "a71f000ac22a42dc21d49f49566a6afacf7a696f",
     "accepted_finding_ids": [],
     "limitations": []
   }
