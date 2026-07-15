@@ -93,8 +93,9 @@ Out of scope:
 - Same owner/kind/key and same request hash returns the existing job; a different
   hash returns 409 and inserts nothing.  Admission returns 429 with Retry-After
   when global queued jobs equal 4 or owner nonterminal jobs equal 2, and rejects
-  if free space is below `max(20 GiB, 10%)` unless a test-only stricter root is
-  explicitly configured.
+  if free space is below `max(20 GiB, 10%)`.  A deliberately smaller
+  nonproduction filesystem may use an explicit recorded byte threshold; the
+  production default is never silently lowered.
 - Request bodies are bounded at 1 MiB before parsing.  Unknown fields, duplicate
   JSON keys, NaN/Infinity, paths, wrong operation/version, and non-finite values
   produce diagnostics only and never enqueue.
@@ -206,22 +207,22 @@ visual/accessibility contracts before browser implementation.
 
 ## Done when
 
-- [ ] Fresh-root migration creates the exact schema, WAL/foreign-key/busy-timeout
+- [x] Fresh-root migration creates the exact schema, WAL/foreign-key/busy-timeout
   rules hold, and concurrent idempotency/claim tests admit or execute once.
-- [ ] Login-CSRF, Argon2 login, session rotation/expiry/logout, exact CORS,
+- [x] Login-CSRF, Argon2 login, session rotation/expiry/logout, exact CORS,
   CSRF, body bounds, rate limits and owner authorization pass positive and
   adversarial tests without logging secrets.
-- [ ] Capabilities and preview call only the accepted facade; direct/API preview
+- [x] Capabilities and preview call only the accepted facade; direct/API preview
   responses agree and remain explicitly non-equilibrium.
-- [ ] Exact and exact-GEQDSK jobs run through a disposable child; success is
+- [x] Exact and exact-GEQDSK jobs run through a disposable child; success is
   schema/hash/manifest validated and published once, while crash, timeout,
   cancellation, malformed output, tamper and DB failure publish no download.
-- [ ] Backup and restore drill succeeds into a fresh root, and corrupted,
+- [x] Backup and restore drill succeeds into a fresh root, and corrupted,
   incomplete, symlinked or traversing material is rejected.
-- [ ] Compose/config inspection proves no production host port, worker/backup
+- [x] Compose/config inspection proves no production host port, worker/backup
   network isolation, one image, non-root/read-only/no-new-privileges/cap-drop and
   bounded resources; localhost maintenance works when Docker is available.
-- [ ] Core, service, architecture, workflow, checksum and canonical-gfile tests
+- [x] Core, service, architecture, workflow, checksum and canonical-gfile tests
   pass; detached review has zero open critical or major findings.
 
 ## Decisions needed

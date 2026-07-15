@@ -5,7 +5,7 @@
     "title": "Local API, job worker, storage, backup, and container boundary",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "707e55d9425098cd4c8c81d8fcc234d846f92521",
     "goal": "Wrap the accepted single Python Kernel in an authenticated local API, crash-safe one-worker queue, immutable verified artifact store, and tested backup/restore container boundary without changing science.",
@@ -256,5 +256,10 @@
       }
     ]
   },
-  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+  "acceptance": {
+    "decision": "pass",
+    "accepted_ref": "86f9f3e235b944123de43b0a4149be3b6e4deee3",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
 }

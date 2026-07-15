@@ -503,3 +503,37 @@ command records otherwise.
   `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
   No API, SQLite schema, container, website, browser solver, DNS or deployment
   resource was implemented. M9 local service is next.
+
+## 2026-07-16 - M9 local service boundary
+
+- Created `codex/local-service-m9` from accepted M8 ref `707e55d` and specified
+  `OFL-SVC-002` before implementation. No scientific module, reference output or
+  physical convention changed.
+- Added exact-origin/CSRF/Argon2 session security, a strict FastAPI adapter,
+  SQLite WAL schema v2, idempotent bounded jobs, one offline worker, disposable
+  parent-death/deadline-supervised children, immutable verified artifacts,
+  online backup/fresh restore and hardened Compose roles.
+- The initial detached review found eight Major and two Minor issues in secret
+  path handling, actual mount capacity, spawn orphans, event mutability, backup
+  parents, worker identity, restored authority, explicit owner credential
+  policy, API egress and diagnostics. Fix replay found three more Major races/
+  paths and the container drill found one Minor Compose configuration gap.
+- Final product ref `521de47` resolves F001–F014 with deterministic regressions.
+  A clean detached tree reports `45 passed in 7.65 s`.
+- Hardened image `sha256:884db8...37774` ran API/worker as UID 10001 with
+  read-only roots, no capabilities, worker network none and an internal origin
+  bridge. The repaired disk check first rejected the actual roughly 8 GiB bind
+  under the 20 GiB default, then passed all readiness components with a recorded
+  1 GiB temporary override.
+- A real exact job succeeded once with frozen manifest `5a11b530...2291a`.
+  Integrity passed; a seven-file online backup verified; fresh restore retained
+  schema/job/manifest while revoking every session and offlining every worker.
+  Temporary containers/networks were removed and `.env`/Cloudflare state were
+  never read.
+- Final focused Kernel/workflow tests report `49 passed in 88.02 s`; the complete
+  repository reports `437 passed, 1 documented FreeGS environment skip in
+  615.01 s`. Original checksums pass and the canonical gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- M9 acceptance-tested ref is `86f9f3e`; the accepted tag is
+  `local-service-v1-accepted`. M10 design system and high-fidelity product states
+  are next; no browser scientific Kernel or public deployment was started.

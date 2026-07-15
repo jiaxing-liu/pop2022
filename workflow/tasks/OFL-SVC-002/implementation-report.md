@@ -10,6 +10,10 @@ and fresh-root restore, plus a least-privilege one-image Compose deployment.
 No scientific equation, convention, tolerance, qualified current domain,
 reference result or canonical gfile was edited.
 
+The original implementation was subsequently hardened by detached review.  The
+accepted repair and final evidence are in `fix-report.md` and `acceptance.md`;
+the historical implementation measurements below are retained where useful.
+
 ## Traceability
 
 | Requirement/done condition | Code/artifact | Test/evidence |
@@ -29,6 +33,9 @@ reference result or canonical gfile was edited.
 - Base ref: `707e55d9425098cd4c8c81d8fcc234d846f92521`
 - Specification: `89187aa76f7045694a6f6bb7ed380d188ea8f517`
 - Implementation: `eb3e2cb83498b2bac4096f7165a4984443e05f00`
+- Initial adversarial review: `8c82db9f4ba3953087a35b235b2d1258623df547`.
+- Final product repair: `521de478e4e5f6bbf1eca91a109a55d042571c65`.
+- Repair/container evidence: `86f9f3e235b944123de43b0a4149be3b6e4deee3`.
 
 ## Runtime and dependency identity
 
@@ -37,8 +44,10 @@ reference result or canonical gfile was edited.
 - NumPy 2.5.1, SciPy 1.18.0, SymPy 1.14.0, Matplotlib 3.11.0.
 - FastAPI 0.139.0, Starlette 0.52.1, Uvicorn 0.51.0,
   argon2-cffi 25.1.0 and jsonschema 4.26.0.
-- Final implementation image:
+- Initial implementation image:
   `sha256:fa664382d41a0a16d905f6a910f8f1cb7fe469384d304fd00ee56a08f3d03f8b`.
+- Final hardened image:
+  `sha256:884db8abdf8bc2ef141d101b21a4b8a61081dcabaabce7e6a6619d01d0037774`.
 - Qualified numerical runtime fixes `OPENBLAS_NUM_THREADS=12`, matching the
   accepted 12-logical-CPU host; OMP/MKL/NumExpr stay at one.
 
@@ -46,8 +55,9 @@ reference result or canonical gfile was edited.
 
 | Command | Result |
 |---|---|
-| `python -m pytest tests/service -q` | 29 passed in 6.24 s |
-| `python -m pytest tests/kernel tests/workflow/test_single_kernel_architecture.py tests/workflow/test_workflow_gate.py -q` | 49 passed in 88.53 s |
+| `python -m pytest tests/service -q` | 45 passed in 7.51 s; detached final replay 45 passed in 7.65 s |
+| `python -m pytest tests/kernel tests/workflow/test_single_kernel_architecture.py tests/workflow/test_workflow_gate.py -q` | 49 passed in 88.02 s |
+| `python -m pytest -q` | 437 passed, 1 documented skip in 615.01 s |
 | `python -m compileall -q service` | passed |
 | `python scripts/check_single_kernel_architecture.py` | passed; one Python Kernel, concurrency 1 |
 | `python scripts/workflow_gate.py validate ... --gate spec` | passed |
@@ -66,7 +76,8 @@ credential or existing service data was read.
 - Worker actual Docker network mode was `none`; API was reachable only through
   the localhost maintenance override.
 - Final liveness returned service 1.0.0.  Readiness returned all six components
-  true: schema, database, Kernel, prepared preview, worker and storage.
+  true: schema v2, database, Kernel, prepared preview, exact-version worker and
+  actual-artifact-mount storage.
 - A real zero-delta `exact` job succeeded on attempt 1 through the disposable
   child.  Result SHA was
   `a9ba54e7ccdaa57649cfbc03c60ddff6e76cee02f70e799bb8c286fa7ecfb72b`;
@@ -76,8 +87,10 @@ credential or existing service data was read.
   live WAL database and real completed bundle; independent verification checked
   7 files.
 - Restore into a new root passed migrations, SQLite integrity, artifact hashes,
-  job state and the same manifest identity.  Temporary containers/networks were
-  removed after the drill; `/tmp` evidence roots were retained.
+  job state and the same manifest identity.  It also revoked the live test
+  session and marked every restored worker offline with no current job.
+  Temporary containers/networks were removed after the drill; `/tmp` evidence
+  roots were retained.
 
 ## Implementation-time falsification and repair
 

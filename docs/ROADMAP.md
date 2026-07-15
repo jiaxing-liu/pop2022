@@ -112,8 +112,9 @@ SI/CURRENT/profile/Q/COCOS/PSIRZ/two-reader gate.
 
 ### M7–M9 — qualified response, single Kernel contract and local service
 
-State: M7, `OFL-ARCH-001` and M8 `OFL-KERNEL-001` are accepted.  M9 local
-service is next and has not started.
+State: accepted through M9. `OFL-SVC-002` passed detached adversarial repair,
+real container exact/backup/restore validation and the complete repository gate;
+the accepted tag is `local-service-v1-accepted`.
 
 M7 freezes the qualified exact/preview response contract, fully replayed local
 response evidence and measured workload.  ADR-002 freezes one independently
@@ -127,7 +128,9 @@ SQLite metadata and content-addressed local artifacts.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 
-State: planned; blocked on accepted M9 service contracts and implementation.
+State: M10 design specification/prototyping is next and unblocked. M11–M13
+implementation remains gated on accepted M10 visual, accessibility and product-
+state contracts.
 
 Create the visual system and responsive main site/Explorer, API job/result
 states, import/export/IndexedDB, then qualify Kernel-to-API-to-browser transport
