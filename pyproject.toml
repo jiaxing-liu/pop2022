@@ -22,6 +22,9 @@ external-geqdsk = [
   "freeqdsk==0.5.2",
   "eqdsk==0.8.0",
 ]
+external-equilibrium = [
+  "FreeGS==0.8.2",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -33,4 +36,5 @@ addopts = "-ra --strict-markers"
 markers = [
   "slow: convergence or full-grid tests",
   "external_geqdsk: tests requiring the pinned third-party GEQDSK readers/writers",
+  "external_freegs: tests requiring the pinned independent FreeGS solver",
 ]

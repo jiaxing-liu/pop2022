@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from solver.free_boundary.domain import candidate_domain, domain_from_mapping
+
+
+def test_candidate_domain_is_an_exact_nonclipping_ellipsoid(
+    exact_free_boundary_anchor,
+):
+    scales = np.linspace(0.1, 0.7, len(exact_free_boundary_anchor.currents_hat))
+    domain = candidate_domain(exact_free_boundary_anchor, scales)
+    assert domain.contains(exact_free_boundary_anchor.currents_hat)
+    endpoint = np.array(exact_free_boundary_anchor.currents_hat, copy=True)
+    endpoint[2] += 0.02 * scales[2]
+    assert domain.contains(endpoint)
+    domain.require(endpoint)
+    outside = np.array(endpoint, copy=True)
+    outside[2] += 1.0e-10 * scales[2]
+    untouched = np.array(outside, copy=True)
+    assert not domain.contains(outside)
+    with pytest.raises(ValueError, match="outside_qualified_current_domain"):
+        domain.require(outside)
+    assert np.array_equal(outside, untouched)
+
+
+def test_domain_identity_and_state_binding_reject_mutations(
+    exact_free_boundary_anchor,
+):
+    scales = np.ones(len(exact_free_boundary_anchor.currents_hat))
+    domain = candidate_domain(exact_free_boundary_anchor, scales)
+    round_trip = domain_from_mapping(domain.to_mapping())
+    assert round_trip.certificate_id == domain.certificate_id
+    domain.require_state(exact_free_boundary_anchor)
+    with pytest.raises(ValueError, match="certificate content"):
+        replace(domain, normalized_radius=0.01)
+    foreign_domain = replace(domain, exact_anchor_id="0" * 64, certificate_id="")
+    with pytest.raises(ValueError, match="state identity"):
+        foreign_domain.require_state(exact_free_boundary_anchor)
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda value: value | {"clipping_allowed": True},
+        lambda value: value | {"hidden": 1},
+        lambda value: value | {"normalized_radius": 0.0200001},
+        lambda value: value | {"per_group_scale_hat": [1.0] * 6, "certificate_id": ""},
+    ],
+)
+def test_domain_schema_rejects_expansion_clipping_and_unknowns(
+    exact_free_boundary_anchor, mutation
+):
+    domain = candidate_domain(
+        exact_free_boundary_anchor,
+        np.linspace(0.1, 0.7, len(exact_free_boundary_anchor.currents_hat)),
+    )
+    with pytest.raises(ValueError):
+        domain_from_mapping(mutation(domain.to_mapping()))
