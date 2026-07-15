@@ -63,7 +63,7 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 31 | FROZEN | M5 nonlinear equilibrium continuation, exact-anchor bridge and path refinement |
 | 32 | FROZEN | M5 topology/failure state machine, atomic truth output and adversarial repair |
 | 33 | FROZEN | M6 qualified local nonlinear/current/GEQDSK domain plus M7 exact-response replay |
-| 34 | ACTIVE_NEXT | OFL-ARCH-001 then M8 versioned Python-Kernel/API contract and golden corpus |
+| 34 | ACTIVE_NEXT | OFL-ARCH-001 accepted; M8 versioned Python-Kernel/API contract and golden corpus is next |
 | 35 | PLANNED | M8 single-Kernel facade/API boundary; browser scientific-port choice is retired |
 | 36 | PLANNED | M9 containerized API, exact worker, SQLite queue and artifact service using the same Kernel |
 | 37 | PLANNED | M10 design system and M11 main site implementation |
@@ -213,13 +213,17 @@ implementation.
 
 Maps to the architecture prerequisite for 34–44. Risk: high.
 
-State: `OFL-ARCH-001` active next.
+State: accepted at `single-python-kernel-architecture-accepted`; M8 is active
+next.
 
 Accept ADR-002, same-host container/service/storage/backup architecture and this
 revised plan.  Freeze Cloudflare Pages plus outbound Tunnel, a thin client, one
 API preview cache, one asynchronous exact worker, SQLite WAL metadata/queue,
-content-addressed local artifacts and tested backup/migration.  No API or UI
-code begins before detached architecture review passes.
+content-addressed local artifacts and tested backup/migration.  Detached review
+found six Major operational/security gaps; all are resolved by hard job-process
+deadlines, explicit network membership, idempotency/numeric admission bounds,
+exact cross-origin session rules, least-privilege containers and secret-literal
+mutation tests.
 
 ### M8 — stable Python Kernel facade and product contracts
 

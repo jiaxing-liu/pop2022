@@ -1,6 +1,6 @@
 # ADR-002: one Python scientific kernel with a thin web client
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-07-16
 - Decision owner: OpenFusionLab owner
 - Evidence: accepted M7 workload and `OFL-ARCH-001`

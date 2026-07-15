@@ -2,124 +2,111 @@
 
 ## Current milestone
 
-M7 qualified PF-current response product contract and workload gate is accepted
-after detached adversarial review, five-Major repair, full endpoint replay and
-detached re-review.  The next active milestone is a documentation/architecture
-task that replaces the obsolete browser-kernel plan with the owner-approved
-single Python scientific kernel and local container deployment.
+The single-Python-Kernel and local-container architecture gate
+`OFL-ARCH-001` is acceptance-tested after detached adversarial review and repair
+of six Major findings.  M8—the independently callable Kernel facade, versioned
+schemas and golden corpus—is next.  No API, container or web implementation has
+started.
 
 ## Branch and refs
 
-- Current branch: `codex/m7-qualified-response`.
-- M6 accepted base tag: `m6-local-domain-geqdsk-accepted` (`fa67def`).
-- M7 reviewed implementation: `f6f6d4a4e2e294ac3f0a1f101ce438b324a84547`.
-- M7 repair evidence: `6bb723d7f3a533f14e4f94e4ae9299ee4d3a3c9b`.
-- M7 acceptance-tested ref: `db0cef80ad277f25f56edac85fb073677f9c4136`.
-- Exact anchor ID: `e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83`.
-- Qualified-domain certificate: `de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`.
+- Current branch: `codex/single-python-kernel-architecture`.
+- Accepted predecessor: `m7-qualified-response-accepted` (`f99c744`).
+- Architecture specification: `65576d787350ebd1541f4d1045298f9db183b9b2`.
+- Reviewed implementation: `6ff197250aec5b62f19bba2ab65e918d8b2340f6`.
+- Architecture repair: `497b8419e460df9b1d58df3dc77e13069a48e757`.
+- Review/fix evidence: `ac13be1` / `87933af`.
 
 ## Completed
 
-- Stage 1/2/2.5, third-party GEQDSK/COCOS validation, independent forward
-  qualification and M3–M6 response/free-boundary work remain frozen.
-- Exact requests are certificate-bound, no-clipping members of the M6
-  radius-0.02 current ellipsoid and return no stale equilibrium on failure.
-- `QualifiedResponseEngine` publishes strict exact results and selected centered
-  h/h2 response columns with rank/topology/domain truth inherited from M6.
-- The exact-state frozen-source preview anchor content ID binds all scientific
-  arrays, currents, topology, coil configuration and domain provenance.
-- Preview/exact endpoint comparisons use identical currents and explicitly store
-  `model_form_difference = preview - exact`; preview is always non-equilibrium
-  and GEQDSK-forbidden.
-- PF1/PF2/PF4 response artifacts were fully recomputed and replayed.  Stored
-  endpoint observables independently reconstruct both derivative matrices.
-- Finite but inconsistent h/h2 results fail; the strict maximum scaled ceiling
-  is 0.05 and the observed worst value is 0.0443137163.
-- The workload gate now measures exact-state preview, exact continuation and
-  evidence-bound exact GEQDSK with pinned Python/dependency versions.
+- Accepted exactly one scientific source of truth: an ordinary importable
+  Python Kernel with inward-only dependencies.  The browser contains no
+  Solov'ev, Green, continuation, topology, profile, Q or GEQDSK implementation.
+- Selected Cloudflare Pages for public static content and an outbound Tunnel at
+  `api.openfusionlab.com`; the origin has no public host port.
+- Selected a local portable service: one API preview cache, one exact-worker
+  supervisor, a disposable hard-deadline job child, same-host SQLite WAL and
+  immutable content-addressed files outside container writable layers.
+- Froze required `Idempotency-Key`, request hash conflicts, queue depth 4,
+  per-owner nonterminal limit 2, maximum attempts 2 and one exact execution.
+- Froze host-only Secure session cookie, exact credentialed origins, login and
+  session CSRF, forwarded-header handling, Argon2id verifier boundary and
+  protected initial compute beta.
+- Froze non-root/read-only/capability-dropped containers, per-service mounts and
+  secrets, online backup, checksum manifests, fresh-root restore and migration.
+- Replaced the old browser scientific-port plan across tasks 34–45 and added a
+  milestone-specific Kernel/service/design/browser/deployment attack matrix.
 
 ## Tests
 
 ```text
-M7 targeted repair suite
-10 passed in 41.93 s
+Architecture checker
+PASS: 45 tasks exactly once; one Python Kernel; one exact worker
 
-Detached repair re-review
-10 passed in 42.90 s
+Focused workflow/architecture suite
+16 passed in 0.78 s
+
+Detached F001-F006 repair replay
+PASS: all six original attacks no longer reproduce
 
 Complete repository
-356 passed, 1 skipped in 567.69 s
+359 passed, 1 skipped in 580.14 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
 ```
 
 The single skip is the documented FreeGS 0.8.2 Python-3.12/NumPy-1.26
-compatibility environment; accepted M6 FreeGS evidence remains frozen.
-Canonical gfile SHA-256 remains
+compatibility environment.  Canonical gfile SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 
-## Reproduced response evidence
+## Architecture review findings
 
-| Group | Maximum scaled h/h2 difference | Maximum absolute model-form difference | Artifact SHA-256 |
-|---|---:|---:|---|
-| PF1 | 0.0443137163 | 7.133e-6 | `b9e2a54f55533aa8c959a28698ac3f009c9f1cdbdab7453c4309d5de72223a17` |
-| PF2 | 0.0179382941 | 1.437e-5 | `bd563122fc845251440d7505465286ff364eb49c0ca733e53202190207ac2ad6` |
-| PF4 | 0.00178831844 | 2.177e-5 | `2371e31dd114ba56258996e42deee3368b540352d52e73c78442574eb12add24` |
+- F001 resolved: exact jobs are supervised disposable processes with monotonic
+  deadline, terminate/kill/reap and no partial publication.
+- F002 resolved: only API/cloudflared join unexposed `origin_net`; worker and
+  backup have no network.
+- F003 resolved: idempotency, conflict and initial queue/owner/attempt limits are
+  executable requirements.
+- F004 resolved: cookie/CORS/CSRF/proxy behavior is implementation-exact.
+- F005 resolved: container privilege, mount and secret access is least-privilege.
+- F006 resolved: sentinel secret assignments anywhere in supplied architecture
+  text fail the checker.
 
-## Compute and deployment decision
-
-- Reference grid: 129 by 131; peak process RSS 345.5 MiB.
-- Prepared exact-state frozen-source preview: 0.097 s.
-- Certified nonzero exact continuation: 110.408 s.
-- Exact GEQDSK build/write: 5.714 s / 0.031 s.
-- Owner decision: Cloudflare static site, DNS/HTTPS and outbound Tunnel; one
-  Python scientific kernel on the campus desktop; containerized API, one exact
-  worker and local persistent metadata/artifact storage; thin browser client.
-- No scientific TypeScript/WebAssembly duplicate for the first release.
-
-## M7 adversarial findings
-
-- M7-F001 resolved: workload uses the exact-state preview and times exact
-  GEQDSK with dependencies.
-- M7-F002 resolved: all nonzero endpoint model-form comparisons are present.
-- M7-F003 resolved: trust-only reclassification was removed; forged/tampered
-  response evidence fails full replay.
-- M7-F004 resolved: exact preview content identity binds every scientific input.
-- M7-F005 resolved: the 5% h/h2 ceiling is enforced by production code.
-
-## Known limitations
+## Known limitations and release blockers
 
 - Exact-X GEQDSK Q remains the documented last-strictly-interior hold.
-- Exact changed-current results are qualified only on the symmetric 129 by 131
-  M6 branch inside the radius-0.02 ellipsoid; no clipping or extrapolation.
-- The 257 by 261 plateau and asymmetric/non-unit-triangularity bridge cases are
-  not qualified and must not be advertised as supported.
-- Frozen-source preview is a fast model, not a Grad-Shafranov re-equilibrium.
+- Exact changed-current results remain limited to the symmetric 129 by 131 M6
+  branch inside the radius-0.02 ellipsoid.
+- The current desktop/Tunnel is a single availability domain; Pages must display
+  compute offline truthfully when it is unavailable.
+- Production requires a configured physically separate/off-host backup target,
+  an executed restore/secret-rotation drill and accepted M9 service tests.
+- Architecture acceptance is not evidence that the API, database, containers,
+  UI or Cloudflare resources already exist.
 
 ## Do not change
 
-- Original POP code/data, checksum manifest, accepted reference outputs and
+- Original POP sources/data, checksum manifest, accepted reference outputs and
   canonical gfile.
-- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction or
-  `2*pi` convention without a separately accepted migration.
-- Preview/equilibrium truth labels, evidence-bound GEQDSK authorization,
-  no-clipping domain or failure-without-stale-result behavior.
-- Secret values: `.env` may be read through safe dotenv parsing only and must
-  never be printed, committed, copied into browser code or placed in commands.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction,
+  `2*pi`, qualified domain, preview/equilibrium labels or failure semantics.
+- The single Python scientific-Kernel decision without a new reviewed ADR.
+- Secret values: never print, commit, log, embed in browser assets or include in
+  downloaded cases.
 
 ## Next action
 
-Create and accept a dedicated architecture/roadmap task before product code:
+Start M8 as a new task/branch from the accepted architecture ref:
 
-1. retire M8/M9 TypeScript/Rust-WASM/Python-in-browser scientific-port work;
-2. freeze one independently usable Python Kernel facade and versioned API;
-3. specify Docker Compose API/worker/SQLite-or-equivalent metadata/filesystem
-   artifacts/backup/migration and Cloudflare Tunnel topology;
-4. keep exact work asynchronous and one-concurrent-job by default;
-5. then run the standard specification → implementation → detached adversarial
-   review → repair → acceptance cycle for API, design system, site/explorer,
-   import/export/history, deployment and final release.
+1. specify the transport-neutral Kernel facade and stable versioning rules;
+2. map existing forward, preview, exact and GEQDSK paths without changing their
+   science;
+3. define canonical schemas, generated JSON Schema/transport-only TypeScript
+   types and migrations;
+4. add rectangular success goldens and named failure/version fixtures;
+5. prove Kernel import/CLI runs without FastAPI, SQLite, Docker, Cloudflare or
+   Node;
+6. perform detached contract/provenance/stale-success review and repair.
 
-Do not start a second numerical kernel, unrestricted free-boundary model, or
-website implementation until that architecture task is accepted.
+Do not start M9 API/containers or M10 visual design inside M8.

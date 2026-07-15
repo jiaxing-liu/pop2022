@@ -20,8 +20,10 @@ local nonlinear current continuation. M6 qualifies a deliberately bounded
 radius-0.02 current domain, including exact changed-current GEQDSK export with
 report- and third-party-evidence binding. M7 adds the fully replayed qualified
 PF-current response contract, exact-state frozen-source comparison and measured
-workload gate. The owner selected one server-side Python scientific kernel; the
-current tree still has no web application and will not duplicate the kernel in
+workload gate. Accepted ADR-002 selects one independently callable server-side
+Python scientific Kernel, a local containerized API/worker/data service,
+Cloudflare Pages plus outbound Tunnel, and a thin browser. The current tree
+still has no web application and will not duplicate the Kernel in
 TypeScript/WebAssembly for the first release.
 
 The normalized forward solver is validated for four POP cases. An additional
@@ -64,6 +66,16 @@ unresolved critical/major findings cannot pass. See:
 - [UI_DESIGN_AND_VALIDATION.md](docs/UI_DESIGN_AND_VALIDATION.md)
 - [TOOL_AND_SKILL_POLICY.md](docs/TOOL_AND_SKILL_POLICY.md)
 - [DEPLOYMENT_AND_SECRETS.md](docs/DEPLOYMENT_AND_SECRETS.md)
+- [ADR-002-SINGLE-PYTHON-KERNEL.md](docs/ADR-002-SINGLE-PYTHON-KERNEL.md)
+- [LOCAL_CONTAINER_ARCHITECTURE.md](docs/LOCAL_CONTAINER_ARCHITECTURE.md)
+- [OPERATIONS_AND_RECOVERY.md](docs/OPERATIONS_AND_RECOVERY.md)
+
+The remaining sequence is: versioned transport-neutral Kernel facade and
+goldens, local API/job/storage containers, product design, thin Explorer,
+server-generated exports and local browser history, browser/visual/security
+qualification, then Cloudflare deployment and independent release acceptance.
+Every milestone repeats implementation, detached adversarial review, repair and
+acceptance; the next milestone is the Kernel facade, not the website.
 
 ## Environment
 

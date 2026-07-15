@@ -112,8 +112,8 @@ SI/CURRENT/profile/Q/COCOS/PSIRZ/two-reader gate.
 
 ### M7–M9 — qualified response, single Kernel contract and local service
 
-State: M7 accepted at `m7-qualified-response-accepted`; `OFL-ARCH-001` is active
-next, followed by M8 Kernel facade/contracts and M9 local service.
+State: M7 and `OFL-ARCH-001` are accepted; M8 Kernel facade/contracts is active
+next, followed by M9 local service.
 
 M7 freezes the qualified exact/preview response contract, fully replayed local
 response evidence and measured workload.  ADR-002 freezes one independently

@@ -442,3 +442,32 @@ command records otherwise.
   canonical Stage-2.5 gfile hash remains `878f3331...76c78b5`.
 - Accepted M5 content is `d27e92a`. M5 remains exact-GEQDSK-forbidden and has no
   public current range until M6; browser/design/deployment work has not started.
+
+## 2026-07-16 - single Python Kernel and local-container architecture
+
+- Created `codex/single-python-kernel-architecture` from accepted M7 ref
+  `f99c744` and completed high-risk task `OFL-ARCH-001` without changing solver
+  code, physics, reference outputs or Cloudflare external state.
+- Accepted ADR-002: exactly one transport-independent Python scientific Kernel;
+  Pages/Tunnel thin client; same-image API and one exact-worker supervisor;
+  same-host SQLite WAL metadata and content-addressed local artifacts.
+- Froze the measured operating split: prepared preview is synchronous; exact
+  continuation and exact GEQDSK are queued.  One exact job runs at a time with a
+  hard child-process deadline, numeric admission bounds and idempotent submit.
+- Froze no-public-port Tunnel networking, exact cross-origin session/CORS/CSRF
+  rules, least-privilege per-service containers, online SQLite/artifact backup,
+  fresh-root restore, secret reprovision and host migration.
+- Rewrote requested tasks 34–45 so the first release contains no second
+  TypeScript/WASM/Pyodide scientific implementation.  Generated browser types
+  will be transport-only; scientific artifacts remain server-generated.
+- Detached review of `6ff1972` found six Major gaps in deadline enforcement,
+  networks, idempotency/capacity, session security, container privilege and
+  secret mutation coverage.  Fix `497b841` resolves all six and detached replay
+  passes every original attack.
+- Architecture/workflow tests report 16 passed in 0.78 s.  The complete
+  repository reports 359 passed, 1 documented FreeGS environment skip in
+  580.14 s.  Source checksums pass and the canonical gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- No Kernel facade, API, Compose stack, database, UI, DNS, Tunnel or deployment
+  resource was implemented in this architecture milestone.  M8 Kernel facade
+  and versioned product contracts is next.
