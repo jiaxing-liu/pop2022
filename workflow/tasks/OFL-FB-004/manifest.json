@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-FB-004",
+    "title": "Exact free-boundary anchor and nonlinear continuation",
+    "kind": "free_boundary",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "d2a486b97fcb62aa3bffed53f6334f01d6c506bb",
+    "goal": "Construct and bridge-qualify the exact fixed-Ip/fixed-paxis free-boundary anchor, then implement experimental prescribed-PF-current continuation with truthful topology/failure semantics.",
+    "context": [
+      "M3 froze the exact model and M4 qualified only the separate frozen-source preview.",
+      "The finite PF-matched forward result is an immutable bridge target, not an assumed exact fixed point.",
+      "Public exact current support and exact GEQDSK remain disabled until M6."
+    ],
+    "scope_in": [
+      "Manufactured sparse elliptic solve, independent continuum invariants, free-space Green boundary, moving-support nonlinear closure, exact-anchor bridge, continuation/topology, atomic outputs and CLI."
+    ],
+    "scope_out": [
+      "M6 external qualification/range/GEQDSK, arbitrary profiles/limited/wall/circuit physics, portable/browser/UI/deployment, or frozen-oracle changes."
+    ],
+    "constraints": [
+      "COCOS 3, psi=Phi_p/(2*pi), signed Ihat, Jphi=-aR-b/R, positive span and (NZ,NR) are immutable.",
+      "Preserve independently converged continuum Ip and analytic-axis pressure; no legacy grid-current target or hidden clipping.",
+      "Every M5 success remains experimental_unqualified and GEQDSK-forbidden; failures contain no stale arrays."
+    ],
+    "done_when": [
+      "Manufactured order, two-path invariant, Green boundary/cache, nonlinear residual, exact-anchor bridge, zero/small path, topology/failure, atomic output, full baseline and detached review gates all pass.",
+      "No public supported current range, exact changed-current GEQDSK, browser or deployment claim is introduced."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "Static branch-local Solov'ev derivatives are determined by fixed signed continuum Ip and fixed axis pressure with zero boundary pressure.",
+      "The plasma is the axis-connected diverted core bounded by the first physical limiting saddle; v1 supports only the qualified positive-span branch."
+    ],
+    "normalization": [
+      "R=Rref*Rhat, Z=Rref*Zhat, psi=Rref^2*Bref*psihat and Ihat=mu0*I/(Bref*Rref).",
+      "All M5 calculations remain dimensionless; no hidden SI scale enters the solver."
+    ],
+    "sign_conventions": [
+      "COCOS 3: psi=R*Aphi=Phi_p/(2*pi), BR=-psi_Z/R, BZ=psi_R/R, with no extra 2*pi.",
+      "-p'=a, -F*F'=b, Jphi=-aR-b/R; canonical Ip is negative and axis-to-boundary span positive."
+    ],
+    "independent_validation": [
+      "Sparse production Delta-star stencil versus analytic manufactured solutions and independent interior residual/order measurement.",
+      "Polar area/Gauss continuum current versus Green-theorem boundary moments.",
+      "Cached boundary-node Green response versus direct chunked held-out integration and refined source quadrature.",
+      "Exact-anchor/continuation geometry versus direct flux, rays, bridge, path-refinement and rollback checks."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforce critical-risk spec, detached review, regression repair and acceptance evidence."
+      },
+      {
+        "name": "NumPy/SciPy/SymPy/Matplotlib",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Existing project-local sparse algebra, roots, interpolation, quadrature and deterministic plotting."
+      },
+      {
+        "name": "FreeGS 0.8.2",
+        "kind": "dependency",
+        "decision": "skipped",
+        "reason": "Independent external execution is an M6 qualification gate, not an M5 implementation dependency."
+      },
+      {
+        "name": "Jupyter/UI/Figma/Opendesign/imagegen",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "M5 produces deterministic numerical modules and has no notebook or UI/design artifact."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-FB-004/task-spec.md",
+    "implementation": "workflow/tasks/OFL-FB-004/implementation-report.md",
+    "review": "workflow/tasks/OFL-FB-004/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-FB-004/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-FB-004/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
