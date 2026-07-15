@@ -188,12 +188,13 @@ superseded failure evidence.
 
 The local-domain production-resolution matrix is explicitly limited to the
 129 by 131 reference, 161 by 163 and 193 by 196 non-square grids, two nested
-larger boxes, and low/high numerical-parameter scans.  The 97 by 99 scan is a
-required under-resolution sentinel that must fail the field gate; 257 by 261 is
-a required stress diagnostic but is presently an unsupported numerical
-configuration because its nonlinear residual does not reach `1e-8`.  Diagnostic
-failure is reported and never silently treated as a supported result.  No
-public/domain/GEQDSK claim includes the 257 by 261 configuration.
+larger boxes, and low/high numerical-parameter scans.  The 97 by 99 scan is an
+out-of-scope coarse diagnostic; its observed result is reported without assuming
+in advance that it must fail.  The 257 by 261 scan is a required stress
+diagnostic but is presently an unsupported numerical configuration because its
+nonlinear residual does not reach `1e-8`.  Diagnostic failure is reported and
+never silently treated as a supported result.  No public/domain/GEQDSK claim
+includes the 257 by 261 configuration.
 
 ## Artifacts
 

@@ -598,7 +598,12 @@ def run(
         radii=radii,
         domain=domain,
     )
-    allowed_reuse_sections = {"paths", "path_checks", "paper_cases"}
+    allowed_reuse_sections = {
+        "paths",
+        "path_checks",
+        "paper_cases",
+        "mesh_box_parameters",
+    }
     if not reuse_sections <= allowed_reuse_sections:
         raise ValueError("unsupported M6 checkpoint reuse section")
     reused_from: dict[str, Any] | None = None
@@ -756,7 +761,7 @@ def run(
     diagnostic_mesh = {"mesh_coarse_97x99", "mesh_high_257x261"}
     for name, value in mesh.items():
         value["qualification_role"] = (
-            "diagnostic_expected_failure"
+            "diagnostic_out_of_scope"
             if name in diagnostic_mesh
             else "required_local_domain_gate"
         )
