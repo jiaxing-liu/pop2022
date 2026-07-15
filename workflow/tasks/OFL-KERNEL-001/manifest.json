@@ -5,7 +5,7 @@
     "title": "Transport-neutral Python Kernel facade and v1 product contracts",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "d3036652e899f5a4c696bdc76090d8b22bc3f9ac",
     "goal": "Expose the accepted forward, exact-state preview, qualified exact equilibrium and evidence-bound exact GEQDSK paths through one independently callable Python facade with strict versioned contracts, deterministic schemas and a mutation-tested golden corpus.",
@@ -109,8 +109,24 @@
     "acceptance": "workflow/tasks/OFL-KERNEL-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "50b34e83d44a658a48e76533fbb084b40ecd9dcc",
+    "tests": [
+      {
+        "command": "python scripts/generate_kernel_contracts.py --check && python scripts/generate_kernel_goldens.py --check",
+        "outcome": "passed",
+        "evidence": "Generated JSON Schema, transport-only TypeScript and real scientific success/failure goldens are byte exact."
+      },
+      {
+        "command": "python -m pytest tests/kernel -q",
+        "outcome": "passed",
+        "evidence": "26 passed in 80.82 s, including direct/facade science, rectangular arrays, failures, artifacts, CLI and realistic golden mutations."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Original sources verified and canonical gfile remained 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "review": {
     "mode": "",
