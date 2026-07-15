@@ -432,47 +432,203 @@
       "condition_number": 65311033.01610193,
       "current_count": 7,
       "directory": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer2",
+      "expected_target_hat": 0.00010281782873392998,
+      "independently_solved_target_relative_error": 2.504671287709837e-12,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 2.0542930637829082e-11,
       "relative_constant_flux_error": 1.5907927109864556e-07,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": null,
-      "target_hat": 0.00010281710072989291
+      "stored_matrix_target_relative_error": null,
+      "target_absolute_error_hat": 7.280040370722957e-10,
+      "target_hat": 0.00010281710072989291,
+      "target_relative_error": 7.080516268752325e-06
     },
     {
       "condition_number": 2957977.677899277,
       "current_count": 7,
       "directory": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer4",
+      "expected_target_hat": 0.00010281782873392998,
+      "independently_solved_target_relative_error": 6.050121676975135e-13,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 1.3234671198585415e-12,
       "relative_constant_flux_error": 1.0248595415224039e-08,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": null,
-      "target_hat": 0.00010281780586438834
+      "stored_matrix_target_relative_error": null,
+      "target_absolute_error_hat": 2.286954164183643e-11,
+      "target_hat": 0.00010281780586438834,
+      "target_relative_error": 2.224275600244385e-07
     },
     {
       "condition_number": 2689159.936450724,
       "current_count": 7,
       "directory": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer5",
+      "expected_target_hat": 0.00010281782873392998,
+      "independently_solved_target_relative_error": 2.5755855679323344e-13,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 7.196051141577196e-12,
       "relative_constant_flux_error": 5.5724404203686185e-08,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": null,
-      "target_hat": 0.00010281782294252734
+      "stored_matrix_target_relative_error": null,
+      "target_absolute_error_hat": 5.7914026357777995e-12,
+      "target_hat": 0.00010281782294252734,
+      "target_relative_error": 5.632677635474104e-08
     },
     {
       "condition_number": 789780.923374239,
       "current_count": 7,
       "directory": "reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer6",
+      "expected_target_hat": 0.00010281782873392998,
+      "independently_solved_target_relative_error": 1.663453933843708e-13,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 3.7255384690323794e-11,
       "relative_constant_flux_error": 2.8849629809501464e-07,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": null,
-      "target_hat": 0.0001028178033839003
+      "stored_matrix_target_relative_error": null,
+      "target_absolute_error_hat": 2.5350029679029572e-11,
+      "target_hat": 0.0001028178033839003,
+      "target_relative_error": 2.465526129189562e-07
     }
   ],
+  "convergence": {
+    "all_pass": true,
+    "maximum_stored_metric_absolute_difference": 0.0,
+    "series": {
+      "canonical_curve_points": {
+        "comparison_values": [
+          512
+        ],
+        "criteria": {
+          "matching_area_absolute": 1e-10,
+          "pf_current_l2_relative": 1e-10
+        },
+        "criteria_pass": {
+          "matching_area_absolute": true,
+          "pf_current_l2_relative": true
+        },
+        "independently_recomputed_change": {
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_relative": 0.0
+        },
+        "pass": true,
+        "reference_value": 720,
+        "rows_finite_full_rank_and_successful": true,
+        "stored_metric_absolute_difference": {
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_relative": 0.0
+        },
+        "stored_observed_change": {
+          "matching_area_absolute": 0.0,
+          "pf_current_l2_relative": 0.0
+        }
+      },
+      "eta": {
+        "comparison_values": [
+          1e-05
+        ],
+        "criteria": {
+          "pf_current_l2_relative": 0.005
+        },
+        "criteria_pass": {
+          "pf_current_l2_relative": true
+        },
+        "independently_recomputed_change": {
+          "pf_current_l2_relative": 0.0010167959397838825
+        },
+        "pass": true,
+        "reference_value": 1e-06,
+        "rows_finite_full_rank_and_successful": true,
+        "stored_metric_absolute_difference": {
+          "pf_current_l2_relative": 0.0
+        },
+        "stored_observed_change": {
+          "pf_current_l2_relative": 0.0010167959397838825
+        }
+      },
+      "green_epsilon_hat2": {
+        "comparison_values": [
+          0.0,
+          1e-14,
+          1e-12,
+          1e-10,
+          1e-08
+        ],
+        "criteria": {
+          "pf_current_l2_relative": 0.001
+        },
+        "criteria_pass": {
+          "pf_current_l2_relative": true
+        },
+        "independently_recomputed_change": {
+          "pf_current_l2_relative": 0.00040240421629182845
+        },
+        "pass": true,
+        "reference_value": 1e-12,
+        "rows_finite_full_rank_and_successful": true,
+        "stored_metric_absolute_difference": {
+          "pf_current_l2_relative": 0.0
+        },
+        "stored_observed_change": {
+          "pf_current_l2_relative": 0.00040240421629182845
+        }
+      },
+      "integration_grid": {
+        "comparison_values": [
+          "100x100"
+        ],
+        "criteria": {
+          "pf_current_l2_relative": 0.05,
+          "plasma_current_relative": 0.0005
+        },
+        "criteria_pass": {
+          "pf_current_l2_relative": true,
+          "plasma_current_relative": true
+        },
+        "independently_recomputed_change": {
+          "pf_current_l2_relative": 0.031945783873505565,
+          "plasma_current_relative": 0.00010654427540352883
+        },
+        "pass": true,
+        "reference_value": "200x200",
+        "rows_finite_full_rank_and_successful": true,
+        "stored_metric_absolute_difference": {
+          "pf_current_l2_relative": 0.0,
+          "plasma_current_relative": 0.0
+        },
+        "stored_observed_change": {
+          "pf_current_l2_relative": 0.031945783873505565,
+          "plasma_current_relative": 0.00010654427540352883
+        }
+      },
+      "matching_point_count": {
+        "comparison_values": [
+          100
+        ],
+        "criteria": {
+          "pf_current_l2_relative": 0.01
+        },
+        "criteria_pass": {
+          "pf_current_l2_relative": true
+        },
+        "independently_recomputed_change": {
+          "pf_current_l2_relative": 0.007579490256863133
+        },
+        "pass": true,
+        "reference_value": 200,
+        "rows_finite_full_rank_and_successful": true,
+        "stored_metric_absolute_difference": {
+          "pf_current_l2_relative": 0.0
+        },
+        "stored_observed_change": {
+          "pf_current_l2_relative": 0.007579490256863133
+        }
+      }
+    },
+    "source_path": "reference/expected_outputs/symmetric_baseline_convergence.json"
+  },
   "eta_evidence": {
     "grid_800": [
       {
@@ -505,7 +661,222 @@
     "small_eta_plateau_relative_change": 0.000293380829226439
   },
   "format_version": "1.0.0",
+  "frozen_artifact_integrity": {
+    "all_match": true,
+    "artifacts": [
+      {
+        "actual_sha256": "878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5",
+        "expected_sha256": "878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5",
+        "matches": true,
+        "path": "output/symmetric_baseline/gfile"
+      },
+      {
+        "actual_sha256": "6d6757ce658f49f1cf555cd9964600dd5a47a15604f43d2461d964c659794988",
+        "expected_sha256": "6d6757ce658f49f1cf555cd9964600dd5a47a15604f43d2461d964c659794988",
+        "matches": true,
+        "path": "reference/expected_outputs/external_geqdsk_validation.json"
+      },
+      {
+        "actual_sha256": "6bfca10c27b7ce29c7acddf2d14bc19de962e7c31f0c30894ad22627de2966ee",
+        "expected_sha256": "6bfca10c27b7ce29c7acddf2d14bc19de962e7c31f0c30894ad22627de2966ee",
+        "matches": true,
+        "path": "reference/expected_outputs/symmetric_baseline_convergence.json"
+      },
+      {
+        "actual_sha256": "16076a6376b59e523500d4e5447be22e39a75e3882decb86379bd7b7c2a3073d",
+        "expected_sha256": "16076a6376b59e523500d4e5447be22e39a75e3882decb86379bd7b7c2a3073d",
+        "matches": true,
+        "path": "reference/expected_outputs/symmetric_baseline_geqdsk_summary.json"
+      }
+    ]
+  },
   "frozen_base_ref": "9cdf38a306e84f6e243fb6b679d77f345c710136",
+  "geometry": [
+    {
+      "case_id": "symmetric_baseline",
+      "eta": 1e-06,
+      "independent_ray_surface": {
+        "closure_gap_hat": 0.0004057119848312427,
+        "closure_gap_in_median_segment_lengths": 0.9938512457573128,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 1.0760706561918632e-17,
+        "maximum_flux_error_relative_to_span": 1.0465787824658513e-13,
+        "mean_flux_error_relative_to_span": 1.9914434641169064e-14,
+        "normalized_flux_fraction": 0.9,
+        "orientation": "counter_clockwise",
+        "point_count": 720,
+        "signed_area_hat2": 0.006783814569115478,
+        "target_level_hat": 9.253613839667712e-05
+      },
+      "raw_analytic_lcfs": {
+        "closure_gap_hat": 0.0010003919231981074,
+        "closure_gap_in_median_segment_lengths": 1.0003919231981064,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 2.929665446002594e-08,
+        "maximum_flux_error_relative_to_span": 0.00028493720908257723,
+        "mean_flux_error_relative_to_span": 5.800889494461471e-05,
+        "orientation": "clockwise",
+        "point_count": 435,
+        "signed_area_hat2": -0.007901641542000085,
+        "target_level_hat": 0.00010281793155186153
+      },
+      "raw_analytic_path": "up-down-symm-Rx0.95-Zx0.06/build/Ana-LCFS.txt",
+      "raw_matching_path": "up-down-symm-Rx0.95-Zx0.06/build/match-LCFS.txt",
+      "raw_matching_surface": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 2.9193836528475453e-08,
+        "maximum_flux_error_relative_to_span": 0.00028393720908259044,
+        "mean_flux_error_relative_to_span": 5.805879473480123e-05,
+        "orientation": "clockwise",
+        "point_count": 435,
+        "signed_area_hat2": -0.007901632331999866,
+        "target_level_hat": 0.00010281782873392998
+      }
+    },
+    {
+      "case_id": "symmetric_high_elongation",
+      "eta": 1e-06,
+      "independent_ray_surface": {
+        "closure_gap_hat": 0.000369017938689915,
+        "closure_gap_in_median_segment_lengths": 0.8253652307366004,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 2.7416762436727193e-17,
+        "maximum_flux_error_relative_to_span": 2.0676140209616796e-13,
+        "mean_flux_error_relative_to_span": 4.189482043050093e-14,
+        "normalized_flux_fraction": 0.9,
+        "orientation": "counter_clockwise",
+        "point_count": 720,
+        "signed_area_hat2": 0.008963131884965512,
+        "target_level_hat": 0.00011934087282683727
+      },
+      "raw_analytic_lcfs": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 2.1988784872778444e-08,
+        "maximum_flux_error_relative_to_span": 0.00016582672739638758,
+        "mean_flux_error_relative_to_span": 4.3222884502776937e-05,
+        "orientation": "clockwise",
+        "point_count": 507,
+        "signed_area_hat2": -0.010480748324999638,
+        "target_level_hat": 0.00013260096980759542
+      },
+      "raw_analytic_path": "up-down-symm-Rx0.95-Zx0.08/script/Ana-LCFS.txt",
+      "raw_matching_path": "up-down-symm-Rx0.95-Zx0.08/build/match-LCFS.txt",
+      "raw_matching_surface": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 2.1856183902969027e-08,
+        "maximum_flux_error_relative_to_span": 0.00016482672739637374,
+        "mean_flux_error_relative_to_span": 4.349093190726141e-05,
+        "orientation": "clockwise",
+        "point_count": 507,
+        "signed_area_hat2": -0.010480728123999642,
+        "target_level_hat": 0.0001326008372066256
+      }
+    },
+    {
+      "case_id": "asymmetric_baseline",
+      "eta": 1e-06,
+      "independent_ray_surface": {
+        "closure_gap_hat": 0.00037127196486369724,
+        "closure_gap_in_median_segment_lengths": 1.0008853281010528,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 2.142654543374478e-17,
+        "maximum_flux_error_relative_to_span": 2.3404421444262164e-13,
+        "mean_flux_error_relative_to_span": 3.597551863964727e-14,
+        "normalized_flux_fraction": 0.9,
+        "orientation": "counter_clockwise",
+        "point_count": 720,
+        "signed_area_hat2": 0.005865835729191316,
+        "target_level_hat": 8.239422169140625e-05
+      },
+      "raw_analytic_lcfs": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 3.1225950176266837e-09,
+        "maximum_flux_error_relative_to_span": 3.410840539753557e-05,
+        "mean_flux_error_relative_to_span": 9.188544736773487e-06,
+        "orientation": "clockwise",
+        "point_count": 1973,
+        "signed_area_hat2": -0.006725894320500324,
+        "target_level_hat": 9.154913521267072e-05
+      },
+      "raw_analytic_path": "up-down-asymm-reply-ZhipengChen/build/Ana-LCFS.txt",
+      "raw_matching_path": "up-down-asymm-reply-ZhipengChen/build/match-LCFS.txt",
+      "raw_matching_surface": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 3.0310458824106285e-09,
+        "maximum_flux_error_relative_to_span": 3.3108405397498315e-05,
+        "mean_flux_error_relative_to_span": 9.194514299399897e-06,
+        "orientation": "clockwise",
+        "point_count": 1973,
+        "signed_area_hat2": -0.0067258804375002375,
+        "target_level_hat": 9.15490436635355e-05
+      }
+    },
+    {
+      "case_id": "nonunit_triangularity",
+      "eta": 1e-06,
+      "independent_ray_surface": {
+        "closure_gap_hat": 0.00040800651049727497,
+        "closure_gap_in_median_segment_lengths": 1.0300637286689571,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 1.1812775692517097e-14,
+        "maximum_flux_error_relative_to_span": 1.3465656464577712e-10,
+        "mean_flux_error_relative_to_span": 2.7395353152225822e-11,
+        "normalized_flux_fraction": 0.9,
+        "orientation": "counter_clockwise",
+        "point_count": 720,
+        "signed_area_hat2": 0.005597701247879546,
+        "target_level_hat": 7.895269087958568e-05
+      },
+      "raw_analytic_lcfs": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 3.633269862746147e-08,
+        "maximum_flux_error_relative_to_span": 0.00041416484227186826,
+        "mean_flux_error_relative_to_span": 0.00010793981322818111,
+        "orientation": "clockwise",
+        "point_count": 437,
+        "signed_area_hat2": -0.006419866338000007,
+        "target_level_hat": 8.772521208832984e-05
+      },
+      "raw_analytic_path": "6terms-triangularity-not-1/build/Ana-LCFS.txt",
+      "raw_matching_path": "6terms-triangularity-not-1/build/match-LCFS.txt",
+      "raw_matching_surface": {
+        "closure_gap_hat": 0.0,
+        "closure_gap_in_median_segment_lengths": 0.0,
+        "contains_axis": true,
+        "finite": true,
+        "maximum_flux_error_hat": 3.6244973415370716e-08,
+        "maximum_flux_error_relative_to_span": 0.00041316484227183056,
+        "mean_flux_error_relative_to_span": 0.00010736873947836063,
+        "orientation": "clockwise",
+        "point_count": 437,
+        "signed_area_hat2": -0.006419858129999946,
+        "target_level_hat": 8.772512436311775e-05
+      }
+    }
+  ],
   "geqdsk": {
     "asymmetric_coordinate_samples": [
       {
@@ -626,11 +997,46 @@
     "z_fast_mutation_detected_at_all_samples": true
   },
   "green_function": {
+    "current_linearity": {
+      "absolute_difference": 0.0,
+      "direct_scaled": -0.5354120119559104,
+      "factor": -3.7,
+      "separate_multiplication": -0.5354120119559104
+    },
+    "far_field": {
+      "coordinates_hat": [
+        1.1,
+        1000.0,
+        0.8,
+        0.0
+      ],
+      "direct_angular": 1.9359946276100924e-10,
+      "relative_difference": 2.6562462505384776e-12,
+      "small_m_series": 1.9359946276152348e-10
+    },
     "maximum_relative_difference": 1.342647143493646e-15,
     "paper_equations": [
       8,
       9
     ],
+    "regularization": {
+      "all_finite": true,
+      "epsilon_hat2": [
+        0.0,
+        1e-12,
+        1e-10,
+        1e-08,
+        1e-06
+      ],
+      "monotonically_decreasing": true,
+      "values": [
+        0.5663548270259163,
+        0.5663548269389622,
+        0.5663548183305048,
+        0.5663539574895051,
+        0.5662679207702266
+      ]
+    },
     "samples": [
       {
         "direct_angular": 0.14470594917727306,
@@ -689,7 +1095,11 @@
         ]
       }
     ],
-    "scipy_argument": "m_equals_k_squared"
+    "scipy_argument": "m_equals_k_squared",
+    "symmetry": {
+      "field_source_exchange_relative_difference": 0.0,
+      "z_difference_reflection_relative_difference": 0.0
+    }
   },
   "independence": {
     "methods": [
@@ -708,45 +1118,65 @@
       "condition_number": 1717450682.0371482,
       "current_count": 7,
       "directory": "up-down-symm-Rx0.95-Zx0.06/build",
+      "expected_target_hat": 0.00010281782873392998,
+      "independently_solved_target_relative_error": 6.391274725435855e-11,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 2.9147647214410304e-09,
       "relative_constant_flux_error": 2.2571202497127547e-05,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": 3.877623648089227e-08,
-      "target_hat": 0.00010277583787507739
+      "stored_matrix_target_relative_error": 2.935930287769254e-11,
+      "target_absolute_error_hat": 4.1990858852590605e-08,
+      "target_hat": 0.00010277583787507739,
+      "target_relative_error": 0.00040840015179081316
     },
     {
       "condition_number": 448032223.8977895,
       "current_count": 7,
       "directory": "up-down-symm-Rx0.95-Zx0.08/build",
+      "expected_target_hat": 0.0001326008372066256,
+      "independently_solved_target_relative_error": 6.566406897060267e-11,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 2.252231984787613e-09,
       "relative_constant_flux_error": 1.0646985259413532e-05,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": 3.8990916167066636e-08,
-      "target_hat": 0.00013257055495438696
+      "stored_matrix_target_relative_error": 2.4406635106557047e-11,
+      "target_absolute_error_hat": 3.028225223865571e-08,
+      "target_hat": 0.00013257055495438696,
+      "target_relative_error": 0.00022837127271843152
     },
     {
       "condition_number": 26779083193.86261,
       "current_count": 14,
       "directory": "up-down-asymm-reply-ZhipengChen/build",
+      "expected_target_hat": 9.15490436635355e-05,
+      "independently_solved_target_relative_error": 1.4935233253010043e-09,
       "matrix_rank": 14,
       "maximum_constant_flux_error_hat": 2.620964174683614e-08,
       "relative_constant_flux_error": 0.0001791480138646125,
       "row_count": 14,
       "stored_matrix_maximum_relative_difference": 3.905158474619327e-08,
-      "target_hat": 9.148412786316509e-05
+      "stored_matrix_target_relative_error": 4.1999256487061894e-10,
+      "target_absolute_error_hat": 6.491580037041146e-08,
+      "target_hat": 9.148412786316509e-05,
+      "target_relative_error": 0.0007090815245783484
     },
     {
       "condition_number": 4097392072.125989,
       "current_count": 7,
       "directory": "6terms-triangularity-not-1/build",
+      "expected_target_hat": 8.772512436311775e-05,
+      "independently_solved_target_relative_error": 1.1538316417847055e-09,
       "matrix_rank": 7,
       "maximum_constant_flux_error_hat": 2.0143144124906698e-08,
       "relative_constant_flux_error": 0.000218203304975832,
       "row_count": 7,
       "stored_matrix_maximum_relative_difference": 3.9048200303981005e-08,
-      "target_hat": 8.810145763730114e-05
+      "stored_matrix_target_relative_error": 2.6265637886904434e-10,
+      "target_absolute_error_hat": 3.763332741833948e-07,
+      "target_hat": 8.810145763730114e-05,
+      "target_relative_error": 0.004289910109402505
     }
   ],
   "mutations": {
@@ -760,9 +1190,11 @@
       "correct_level_shift": 0.37,
       "detected": true
     },
-    "nonfinite_success": {
+    "nonfinite_success_guard": {
       "detected": true,
-      "nan_is_finite": false
+      "production_regression": "tests/qualification/test_independent_science.py::test_rank_loss_and_nonfinite_rhs_cannot_report_success",
+      "standalone_finite_candidate_success": true,
+      "standalone_nan_candidate_success": false
     },
     "psirz_z_fast": {
       "detected": true
@@ -792,13 +1224,14 @@
   },
   "plasma_current": {
     "current_scale_a": 4329014.4526711255,
-    "independent_current_a": -6029.578861516215,
-    "integral_R_dA_hat3": 0.007820788216749024,
-    "integral_inverse_R_dA_hat": 0.007992116400313635,
-    "plasma_current_hat": -0.0013928294597851925,
+    "independent_boundary_path": "up-down-symm-Rx0.95-Zx0.06/build/Ana-LCFS.txt",
+    "independent_current_a": -6028.5546388493785,
+    "integral_R_dA_hat3": 0.007819172184035928,
+    "integral_inverse_R_dA_hat": 0.007990413755940668,
+    "plasma_current_hat": -0.0013925928649024463,
     "production_nested_midpoint_current_hat": -0.001393060238262845,
-    "relative_quadrature_difference": 0.00016569040526188565,
-    "signed_area_hat2": 0.007903299208245139
+    "relative_quadrature_difference": 0.0003356137835959806,
+    "signed_area_hat2": 0.007901641542000088
   },
   "polar_lcfs_error": {
     "maximum_absolute_relative_error": 0.0023591770544698935,
@@ -859,9 +1292,12 @@
     "axis_hessian_q": 10.129329002311689,
     "axis_relative_difference": 2.2821734961699234e-10,
     "boundary_policy": "hold_last_valid_strictly_interior",
+    "boundary_policy_verified": true,
+    "configured_boundary_method": "hold_last_valid",
     "definition": "q=dPhi_t/dPhi_p with Phi_p=2*pi*psi",
     "exact_x_integrated": false,
     "gfile_axis_q": 10.129329,
+    "held_endpoint_matches_last_direct": true,
     "interior_cross_checks": [
       {
         "arclength_coarea_relative_difference": 1.6761936894858784e-05,
@@ -900,6 +1336,7 @@
         "q_weighted_area_derivative": 15.350345126960587
       }
     ],
+    "last_direct_profile_index": 63,
     "maximum_arclength_coarea_relative_difference": 1.721267537253197e-05,
     "maximum_arclength_gfile_relative_difference": 0.0003625090280363038,
     "separatrix_approach": [
@@ -928,6 +1365,7 @@
         "q_interior": 26.501943475701676
       }
     ],
+    "serialized_boundary_method": "hold_last_valid",
     "strictly_increasing_toward_x": true
   },
   "qualification_id": "OFL-SCI-001",
@@ -982,16 +1420,31 @@
   "summary": {
     "all_case_constraints_full_rank": true,
     "all_case_constraints_small_residual": true,
+    "all_case_derivative_checks_pass": true,
+    "all_critical_points_classified": true,
     "all_homogeneous_operators_zero": true,
     "all_mutations_detected": true,
+    "cocos_and_signs_pass": true,
     "coil_variants_pass": true,
+    "convergence_pass": true,
     "current_direct_path_pass": true,
+    "eta_trend_pass": true,
+    "frozen_artifacts_match": true,
+    "geometry_pass": true,
     "green_direct_path_pass": true,
+    "green_far_field_pass": true,
+    "green_regularization_pass": true,
+    "green_symmetry_pass": true,
     "legacy_matching_pass": true,
+    "polar_error_formula_pass": true,
+    "profiles_pass": true,
     "psirz_order_pass": true,
+    "q_axis_and_serialized_profile_pass": true,
+    "q_boundary_policy_pass": true,
     "q_exact_x_not_claimed": true,
     "q_independent_paths_pass": true,
     "qualification_pass": true,
-    "single_two_pi_pass": true
+    "single_two_pi_pass": true,
+    "triangularity_middle_roots_pass": true
   }
 }

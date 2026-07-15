@@ -29,9 +29,11 @@ from qualification.independent_physics import (
     TWO_PI,
     Z_SYMBOL,
     angular_response_matrix,
+    audit_convergence_report,
     audit_legacy_matching,
     case_functions,
     critical_point_diagnostics,
+    curve_flux_audit,
     eta_evidence,
     gs_operator,
     line_integral,
@@ -45,6 +47,7 @@ from qualification.independent_physics import (
     q_from_weighted_area_derivative,
     ring_green_angular,
     ring_green_elliptic,
+    ring_green_small_m_series,
     si_scales,
     solve_case,
     trace_surface_by_rays,
@@ -67,6 +70,38 @@ COIL_VARIANTS = tuple(
     f"reply-data/up-down-symm-Rx0.95-Zx0.06-closer-coil/build-closer{suffix}"
     for suffix in (2, 4, 5, 6)
 )
+RAW_GEOMETRY = {
+    "symmetric_baseline": (
+        "up-down-symm-Rx0.95-Zx0.06/build/Ana-LCFS.txt",
+        "up-down-symm-Rx0.95-Zx0.06/build/match-LCFS.txt",
+    ),
+    "symmetric_high_elongation": (
+        "up-down-symm-Rx0.95-Zx0.08/script/Ana-LCFS.txt",
+        "up-down-symm-Rx0.95-Zx0.08/build/match-LCFS.txt",
+    ),
+    "asymmetric_baseline": (
+        "up-down-asymm-reply-ZhipengChen/build/Ana-LCFS.txt",
+        "up-down-asymm-reply-ZhipengChen/build/match-LCFS.txt",
+    ),
+    "nonunit_triangularity": (
+        "6terms-triangularity-not-1/build/Ana-LCFS.txt",
+        "6terms-triangularity-not-1/build/match-LCFS.txt",
+    ),
+}
+FROZEN_ARTIFACT_HASHES = {
+    "output/symmetric_baseline/gfile": (
+        "878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+    ),
+    "reference/expected_outputs/external_geqdsk_validation.json": (
+        "6d6757ce658f49f1cf555cd9964600dd5a47a15604f43d2461d964c659794988"
+    ),
+    "reference/expected_outputs/symmetric_baseline_convergence.json": (
+        "6bfca10c27b7ce29c7acddf2d14bc19de962e7c31f0c30894ad22627de2966ee"
+    ),
+    "reference/expected_outputs/symmetric_baseline_geqdsk_summary.json": (
+        "16076a6376b59e523500d4e5447be22e39a75e3882decb86379bd7b7c2a3073d"
+    ),
+}
 
 
 def _sha256(path: Path) -> str:
@@ -83,6 +118,92 @@ def _json_default(value: Any) -> Any:
     if isinstance(value, np.ndarray):
         return value.tolist()
     raise TypeError(f"cannot serialize {type(value).__name__}")
+
+
+def _artifact_integrity_report() -> dict[str, Any]:
+    rows = []
+    for relative_path, expected in FROZEN_ARTIFACT_HASHES.items():
+        actual = _sha256(ROOT / relative_path)
+        rows.append(
+            {
+                "path": relative_path,
+                "expected_sha256": expected,
+                "actual_sha256": actual,
+                "matches": actual == expected,
+            }
+        )
+    return {"artifacts": rows, "all_match": all(row["matches"] for row in rows)}
+
+
+def _case_flux_levels(case: Any) -> tuple[float, float, float]:
+    flux, _, _ = case_functions(case)
+    psi_axis = float(flux(*case.magnetic_axis))
+    psi_boundary = float(flux(*case.x_points[case.limiting_x_point_index]))
+    return psi_axis, psi_boundary, psi_boundary - psi_axis
+
+
+def _matching_target(case: Any, eta: float = 1.0e-6) -> tuple[float, float]:
+    psi_axis, psi_boundary, span = _case_flux_levels(case)
+    return psi_axis + (1.0 - eta) * span, span
+
+
+def _geometry_report(case: Any, case_path: str) -> dict[str, Any]:
+    mapping = load_json(ROOT / case_path)
+    geometry = mapping["geometry"]
+    contour_grid = geometry["contour_grid"]
+    domain = (
+        float(contour_grid["R_min_hat"]),
+        float(contour_grid["R_max_hat"]),
+        float(contour_grid["Z_min_hat"]),
+        float(contour_grid["Z_max_hat"]),
+    )
+    eta = float(geometry["matching_eta"])
+    flux, _, _ = case_functions(case)
+    psi_axis, psi_boundary, span = _case_flux_levels(case)
+    analytic_path, matching_path = RAW_GEOMETRY[case.case_id]
+    analytic_points = np.loadtxt(ROOT / analytic_path)
+    matching_points = np.loadtxt(ROOT / matching_path)
+    matching_level = psi_axis + (1.0 - eta) * span
+    independent_fraction = 0.90
+    independent_level = psi_axis + independent_fraction * span
+    independent_points = trace_surface_by_rays(
+        flux,
+        axis=case.magnetic_axis,
+        level=independent_level,
+        domain=domain,
+        ray_count=720,
+        bracket_samples=320,
+    )
+    return {
+        "case_id": case.case_id,
+        "eta": eta,
+        "raw_analytic_path": analytic_path,
+        "raw_matching_path": matching_path,
+        "raw_analytic_lcfs": curve_flux_audit(
+            analytic_points,
+            flux=flux,
+            target_level=psi_boundary,
+            flux_span=span,
+            axis=case.magnetic_axis,
+        ),
+        "raw_matching_surface": curve_flux_audit(
+            matching_points,
+            flux=flux,
+            target_level=matching_level,
+            flux_span=span,
+            axis=case.magnetic_axis,
+        ),
+        "independent_ray_surface": {
+            "normalized_flux_fraction": independent_fraction,
+            **curve_flux_audit(
+                independent_points,
+                flux=flux,
+                target_level=independent_level,
+                flux_span=span,
+                axis=case.magnetic_axis,
+            ),
+        },
+    }
 
 
 def _case_report(relative_path: str) -> tuple[Any, dict[str, Any]]:
@@ -204,28 +325,84 @@ def _green_report() -> dict[str, Any]:
                 / max(abs(angular), np.finfo(float).tiny),
             }
         )
+    symmetry_coordinates = (1.10, 0.20, 0.80, -0.10)
+    forward = ring_green_angular(*symmetry_coordinates)
+    exchanged = ring_green_angular(
+        symmetry_coordinates[2],
+        symmetry_coordinates[3],
+        symmetry_coordinates[0],
+        symmetry_coordinates[1],
+    )
+    reflected = ring_green_angular(1.10, -0.20, 0.80, 0.10)
+    regularization_values = [
+        ring_green_angular(
+            1.01,
+            0.003,
+            0.98,
+            0.0,
+            epsilon_hat2=epsilon,
+        )
+        for epsilon in (0.0, 1.0e-12, 1.0e-10, 1.0e-8, 1.0e-6)
+    ]
+    far_coordinates = (1.10, 1000.0, 0.80, 0.0)
+    far_angular = ring_green_angular(*far_coordinates)
+    far_series = ring_green_small_m_series(*far_coordinates)
     return {
         "paper_equations": [8, 9],
         "scipy_argument": "m_equals_k_squared",
         "samples": rows,
         "maximum_relative_difference": max(row["relative_difference"] for row in rows),
+        "symmetry": {
+            "field_source_exchange_relative_difference": abs(forward - exchanged)
+            / abs(forward),
+            "z_difference_reflection_relative_difference": abs(forward - reflected)
+            / abs(forward),
+        },
+        "regularization": {
+            "epsilon_hat2": [0.0, 1.0e-12, 1.0e-10, 1.0e-8, 1.0e-6],
+            "values": regularization_values,
+            "all_finite": bool(np.all(np.isfinite(regularization_values))),
+            "monotonically_decreasing": all(
+                right < left
+                for left, right in zip(
+                    regularization_values[:-1],
+                    regularization_values[1:],
+                    strict=True,
+                )
+            ),
+        },
+        "far_field": {
+            "coordinates_hat": list(far_coordinates),
+            "direct_angular": far_angular,
+            "small_m_series": far_series,
+            "relative_difference": abs(far_angular - far_series) / abs(far_series),
+        },
+        "current_linearity": {
+            "factor": -3.7,
+            "direct_scaled": -3.7 * forward,
+            "separate_multiplication": forward * -3.7,
+            "absolute_difference": abs(-3.7 * forward - forward * -3.7),
+        },
     }
 
 
 def _baseline_current_report(case: Any) -> dict[str, Any]:
-    table = np.genfromtxt(
-        ROOT / "output/symmetric_baseline/lcfs.csv",
-        delimiter=",",
-        names=True,
-        dtype=None,
-        encoding="utf-8",
-    )
-    points = np.column_stack((table["R_hat"], table["Z_hat"]))
+    raw_path = RAW_GEOMETRY[case.case_id][0]
+    points = np.loadtxt(ROOT / raw_path)
+    if line_integral(points, lambda r: r) < 0.0:
+        points = points[::-1]
     independent = polygon_geometry_and_current(
         points, a_hat=case.a_hat, b_hat=case.b_hat
     )
-    result = load_json(ROOT / "output/symmetric_baseline/result.json")
-    production_hat = float(result["plasma"]["plasma_current_hat"])
+    convergence = load_json(
+        ROOT / "reference/expected_outputs/symmetric_baseline_convergence.json"
+    )
+    production_row = next(
+        row
+        for row in convergence["integration_grid"]["rows"]
+        if row["value"] == "100x100"
+    )
+    production_hat = float(production_row["plasma_current_hat"])
     config = load_json(ROOT / "reference/inputs/geqdsk_physical_scale.json")
     scales = si_scales(
         float(config["reference_major_radius_m"]),
@@ -234,6 +411,7 @@ def _baseline_current_report(case: Any) -> dict[str, Any]:
     independent_a = independent["plasma_current_hat"] * scales["current_a"]
     return {
         **independent,
+        "independent_boundary_path": raw_path,
         "production_nested_midpoint_current_hat": production_hat,
         "relative_quadrature_difference": abs(
             independent["plasma_current_hat"] - production_hat
@@ -264,6 +442,9 @@ def _q_report(case: Any, gfile: Any) -> dict[str, Any]:
     psi_boundary = float(flux(*case.x_points[case.limiting_x_point_index]))
     orientation = int(np.sign(psi_boundary - psi_axis))
     config = load_json(ROOT / "reference/inputs/geqdsk_physical_scale.json")
+    geqdsk_summary = load_json(
+        ROOT / "reference/expected_outputs/symmetric_baseline_geqdsk_summary.json"
+    )
     domain = (0.9, 1.1, -0.1, 0.1)
     fractions = (0.25, 0.5, 0.75, 0.9)
     rows = []
@@ -343,6 +524,23 @@ def _q_report(case: Any, gfile: Any) -> dict[str, Any]:
                 ),
             }
         )
+    configured_boundary_method = str(config["q_profile"]["boundary_extrapolation"])
+    serialized_boundary_method = str(geqdsk_summary["q_boundary_method"])
+    last_direct_index = int(geqdsk_summary["q_last_direct_profile_index"])
+    held_endpoint_matches = bool(
+        0 <= last_direct_index < len(gfile.qpsi) - 1
+        and np.isclose(
+            gfile.qpsi[-1],
+            gfile.qpsi[last_direct_index],
+            rtol=6.0e-10,
+            atol=1.0e-12,
+        )
+    )
+    boundary_policy_verified = bool(
+        configured_boundary_method == "hold_last_valid"
+        and serialized_boundary_method == configured_boundary_method
+        and held_endpoint_matches
+    )
     return {
         "definition": "q=dPhi_t/dPhi_p with Phi_p=2*pi*psi",
         "axis_hessian_q": float(q_axis),
@@ -361,6 +559,11 @@ def _q_report(case: Any, gfile: Any) -> dict[str, Any]:
             for left, right in zip(approach[:-1], approach[1:], strict=True)
         ),
         "boundary_policy": "hold_last_valid_strictly_interior",
+        "configured_boundary_method": configured_boundary_method,
+        "serialized_boundary_method": serialized_boundary_method,
+        "last_direct_profile_index": last_direct_index,
+        "held_endpoint_matches_last_direct": held_endpoint_matches,
+        "boundary_policy_verified": boundary_policy_verified,
         "exact_x_integrated": False,
     }
 
@@ -552,9 +755,21 @@ def _mutations(case: Any, gfile: Any, legacy_matrix: np.ndarray) -> dict[str, An
                 and physical_contains
             ),
         },
-        "nonfinite_success": {
-            "nan_is_finite": bool(np.isfinite(np.nan)),
-            "detected": not bool(np.isfinite(np.nan)),
+        "nonfinite_success_guard": {
+            "standalone_finite_candidate_success": bool(
+                np.all(np.isfinite(np.array([1.0, 2.0, 3.0])))
+            ),
+            "standalone_nan_candidate_success": bool(
+                np.all(np.isfinite(np.array([1.0, np.nan, 3.0])))
+            ),
+            "production_regression": (
+                "tests/qualification/test_independent_science.py::"
+                "test_rank_loss_and_nonfinite_rhs_cannot_report_success"
+            ),
+            "detected": bool(
+                np.all(np.isfinite(np.array([1.0, 2.0, 3.0])))
+                and not np.all(np.isfinite(np.array([1.0, np.nan, 3.0])))
+            ),
         },
         "psirz_z_fast": {
             "detected": bool(
@@ -576,8 +791,34 @@ def build_report() -> dict[str, Any]:
         case_objects[case.case_id] = case
     baseline = case_objects["symmetric_baseline"]
     gfile, gfile_report = _gfile_report(baseline)
-    legacy = [asdict(audit_legacy_matching(ROOT / path)) for path in LEGACY_CASES]
-    variants = [asdict(audit_legacy_matching(ROOT / path)) for path in COIL_VARIANTS]
+    geometry = [
+        _geometry_report(case_objects[report["case_id"]], path)
+        for path, report in zip(CASE_PATHS, cases, strict=True)
+    ]
+    legacy = []
+    for path, case_path in zip(LEGACY_CASES, CASE_PATHS, strict=True):
+        case = case_objects[load_json(ROOT / case_path)["case_id"]]
+        expected_target, span = _matching_target(case)
+        legacy.append(
+            asdict(
+                audit_legacy_matching(
+                    ROOT / path,
+                    expected_target_hat=expected_target,
+                    flux_span_hat=span,
+                )
+            )
+        )
+    baseline_target, baseline_span = _matching_target(baseline)
+    variants = [
+        asdict(
+            audit_legacy_matching(
+                ROOT / path,
+                expected_target_hat=baseline_target,
+                flux_span_hat=baseline_span,
+            )
+        )
+        for path in COIL_VARIANTS
+    ]
     legacy_matrix = angular_response_matrix(ROOT / LEGACY_CASES[0])
     paper = ROOT / "JXLIU_POP_2022.pdf"
     format_pdf = ROOT.parent / "g_eqdsk_format.pdf"
@@ -597,6 +838,7 @@ def build_report() -> dict[str, Any]:
                 "independent fixed-width GEQDSK parser",
             ],
         },
+        "frozen_artifact_integrity": _artifact_integrity_report(),
         "rendered_source_audit": {
             "paper": {
                 "path": "JXLIU_POP_2022.pdf",
@@ -630,6 +872,7 @@ def build_report() -> dict[str, Any]:
             },
             "cases": cases,
         },
+        "geometry": geometry,
         "green_function": _green_report(),
         "plasma_current": _baseline_current_report(baseline),
         "legacy_matching": legacy,
@@ -642,11 +885,32 @@ def build_report() -> dict[str, Any]:
             ROOT
             / "up-down-symm-Rx0.95-Zx0.06/build/lcfserr-eta.txt"
         ),
+        "convergence": audit_convergence_report(
+            ROOT
+            / "reference/expected_outputs/symmetric_baseline_convergence.json"
+        ),
         "geqdsk": gfile_report,
         "q_profile": _q_report(baseline, gfile),
         "mutations": _mutations(baseline, gfile, legacy_matrix),
     }
-    report["summary"] = {
+    report["summary"] = compute_summary(report)
+    return report
+
+
+def compute_summary(report: dict[str, Any]) -> dict[str, bool]:
+    """Derive the final verdict solely from explicit, mutation-testable gates."""
+
+    cases = report["analytic_model"]["cases"]
+    geometry = report["geometry"]
+    legacy = report["legacy_matching"]
+    variants = report["coil_position_variants"]
+    gfile_report = report["geqdsk"]
+    q_report = report["q_profile"]
+    green_report = report["green_function"]
+    summary = {
+        "frozen_artifacts_match": bool(
+            report["frozen_artifact_integrity"]["all_match"]
+        ),
         "all_homogeneous_operators_zero": all(
             value == "0"
             for value in report["analytic_model"]["homogeneous_operator_residuals"].values()
@@ -658,31 +922,128 @@ def build_report() -> dict[str, Any]:
         "all_case_constraints_small_residual": all(
             row["maximum_constraint_residual_hat"] < 1.0e-8 for row in cases
         ),
-        "green_direct_path_pass": report["green_function"]["maximum_relative_difference"] < 2.0e-11,
+        "all_case_derivative_checks_pass": all(
+            row["maximum_first_derivative_absolute_difference"] < 2.0e-7
+            and row["maximum_operator_absolute_difference"] < 2.0e-7
+            for row in cases
+        ),
+        "all_critical_points_classified": all(
+            case["critical_points"][0]["classification"] == "minimum"
+            and case["critical_points"][0]["gradient_norm"] < 1.0e-10
+            and all(
+                point["classification"] == "saddle"
+                and point["gradient_norm"] < 1.0e-10
+                for point in case["critical_points"][1:]
+            )
+            for case in cases
+        ),
+        "geometry_pass": all(
+            row["raw_analytic_lcfs"]["contains_axis"]
+            and row["raw_matching_surface"]["contains_axis"]
+            and row["independent_ray_surface"]["contains_axis"]
+            and row["raw_analytic_lcfs"][
+                "maximum_flux_error_relative_to_span"
+            ]
+            < 5.0e-4
+            and row["raw_matching_surface"][
+                "maximum_flux_error_relative_to_span"
+            ]
+            < 5.0e-4
+            and row["independent_ray_surface"][
+                "maximum_flux_error_relative_to_span"
+            ]
+            < 1.0e-9
+            and row["raw_analytic_lcfs"][
+                "closure_gap_in_median_segment_lengths"
+            ]
+            < 1.5
+            and row["raw_matching_surface"][
+                "closure_gap_in_median_segment_lengths"
+            ]
+            < 1.5
+            and row["independent_ray_surface"]["orientation"]
+            == "counter_clockwise"
+            for row in geometry
+        ),
+        "triangularity_middle_roots_pass": (
+            len(cases[-1]["midplane_roots_hat"]) == 4
+            and abs(cases[-1]["midplane_roots_hat"][1] - 0.95) < 1.0e-10
+            and abs(cases[-1]["midplane_roots_hat"][2] - 1.05) < 1.0e-10
+        ),
+        "green_direct_path_pass": green_report["maximum_relative_difference"]
+        < 2.0e-11,
+        "green_symmetry_pass": all(
+            value < 2.0e-12 for value in green_report["symmetry"].values()
+        ),
+        "green_regularization_pass": bool(
+            green_report["regularization"]["all_finite"]
+            and green_report["regularization"]["monotonically_decreasing"]
+        ),
+        "green_far_field_pass": green_report["far_field"]["relative_difference"]
+        < 2.0e-10,
         "current_direct_path_pass": report["plasma_current"]["relative_quadrature_difference"] < 5.0e-4,
         "legacy_matching_pass": all(
             row["matrix_rank"] == row["current_count"]
             and row["relative_constant_flux_error"] < 5.0e-4
+            and row["target_relative_error"] < 5.0e-3
+            and row["stored_matrix_target_relative_error"] < 1.0e-7
+            and row["independently_solved_target_relative_error"] < 1.0e-7
             for row in legacy
         ),
         "coil_variants_pass": all(
             row["matrix_rank"] == row["current_count"]
             and row["relative_constant_flux_error"] < 1.0e-6
+            and row["target_relative_error"] < 1.0e-5
+            and row["independently_solved_target_relative_error"] < 1.0e-7
             for row in variants
+        ),
+        "convergence_pass": bool(report["convergence"]["all_pass"]),
+        "polar_error_formula_pass": (
+            report["polar_lcfs_error"]["stored_formula_maximum_difference"]
+            == 0.0
+            and report["polar_lcfs_error"]["maximum_absolute_relative_error"]
+            < 3.0e-3
+        ),
+        "eta_trend_pass": (
+            report["eta_evidence"]["large_to_small_error_ratio"] > 100.0
+            and report["eta_evidence"]["small_eta_plateau_relative_change"]
+            < 0.01
         ),
         "psirz_order_pass": gfile_report["z_fast_mutation_detected_at_all_samples"],
         "single_two_pi_pass": gfile_report["sibry_relative_difference"] < 6.0e-10,
-        "q_independent_paths_pass": report["q_profile"]["maximum_arclength_coarea_relative_difference"] < 2.0e-4,
-        "q_exact_x_not_claimed": not report["q_profile"]["exact_x_integrated"],
+        "cocos_and_signs_pass": bool(
+            gfile_report["cocos"] == 3
+            and gfile_report["cocos_evidence"]["identified"] == 3
+            and all(gfile_report["sign_combination"].values())
+        ),
+        "profiles_pass": (
+            gfile_report["pprime_maximum_relative_difference"] < 6.0e-10
+            and gfile_report["ffprim_maximum_relative_difference"] < 6.0e-10
+        ),
+        "q_axis_and_serialized_profile_pass": (
+            q_report["axis_relative_difference"] < 6.0e-10
+            and q_report["maximum_arclength_gfile_relative_difference"]
+            < 5.0e-4
+        ),
+        "q_independent_paths_pass": q_report[
+            "maximum_arclength_coarea_relative_difference"
+        ]
+        < 2.0e-4,
+        "q_boundary_policy_pass": bool(q_report["boundary_policy_verified"]),
+        "q_exact_x_not_claimed": bool(
+            not q_report["exact_x_integrated"]
+            and q_report["strictly_increasing_toward_x"]
+            and q_report["separatrix_approach"][-1]["q_interior"] > 25.0
+        ),
         "all_mutations_detected": all(
             mutation["detected"] for mutation in report["mutations"].values()
         ),
         "qualification_pass": False,
     }
-    report["summary"]["qualification_pass"] = all(
-        value for key, value in report["summary"].items() if key != "qualification_pass"
+    summary["qualification_pass"] = all(
+        value for key, value in summary.items() if key != "qualification_pass"
     )
-    return report
+    return summary
 
 
 def main() -> int:

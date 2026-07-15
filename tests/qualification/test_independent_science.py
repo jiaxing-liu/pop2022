@@ -1,19 +1,25 @@
 from __future__ import annotations
 
 import ast
+import copy
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 import pytest
 
 from qualification.independent_physics import (
+    _lexical_repository_path,
+    audit_convergence_report,
     case_functions,
     midplane_roots,
     point_in_polygon,
     ring_green_angular,
     solve_case,
 )
+from scripts.run_scientific_qualification import compute_summary
 from solver.geqdsk.q_profile import axis_q_from_hessian
 from solver.reference.coefficient_solver import solve_coefficients_numpy
 from solver.reference.green_function import ring_green_hat
@@ -83,6 +89,13 @@ def test_direct_angular_green_path_matches_production(
     assert production == pytest.approx(direct, rel=2.0e-11, abs=2.0e-14)
 
 
+def test_direct_angular_far_field_attacks_production_small_m_branch() -> None:
+    coordinates = (1.10, 1000.0, 0.80, 0.0)
+    direct = ring_green_angular(*coordinates)
+    production = float(ring_green_hat(*coordinates))
+    assert production == pytest.approx(direct, rel=2.0e-10, abs=1.0e-22)
+
+
 def test_report_qualifies_all_independent_paths_and_mutations(report: dict) -> None:
     assert report["summary"]["qualification_pass"] is True
     assert report["summary"]["all_mutations_detected"] is True
@@ -98,15 +111,81 @@ def test_report_qualifies_all_independent_paths_and_mutations(report: dict) -> N
         assert case["maximum_operator_absolute_difference"] < 2.0e-7
 
 
+def test_every_critical_report_field_controls_final_verdict(report: dict) -> None:
+    mutations = (
+        (
+            "frozen_artifacts_match",
+            lambda value: value["frozen_artifact_integrity"].update(all_match=False),
+        ),
+        (
+            "all_case_derivative_checks_pass",
+            lambda value: value["analytic_model"]["cases"][0].update(
+                maximum_operator_absolute_difference=1.0
+            ),
+        ),
+        (
+            "all_critical_points_classified",
+            lambda value: value["analytic_model"]["cases"][0]["critical_points"][
+                1
+            ].update(classification="minimum"),
+        ),
+        (
+            "geometry_pass",
+            lambda value: value["geometry"][0]["raw_analytic_lcfs"].update(
+                contains_axis=False
+            ),
+        ),
+        (
+            "legacy_matching_pass",
+            lambda value: value["legacy_matching"][0].update(
+                independently_solved_target_relative_error=1.0
+            ),
+        ),
+        (
+            "convergence_pass",
+            lambda value: value["convergence"].update(all_pass=False),
+        ),
+        (
+            "cocos_and_signs_pass",
+            lambda value: value["geqdsk"].update(cocos=11),
+        ),
+        (
+            "profiles_pass",
+            lambda value: value["geqdsk"].update(
+                pprime_maximum_relative_difference=1.0
+            ),
+        ),
+        (
+            "q_axis_and_serialized_profile_pass",
+            lambda value: value["q_profile"].update(
+                maximum_arclength_gfile_relative_difference=1.0
+            ),
+        ),
+        (
+            "q_boundary_policy_pass",
+            lambda value: value["q_profile"].update(
+                boundary_policy_verified=False
+            ),
+        ),
+    )
+    assert compute_summary(copy.deepcopy(report))["qualification_pass"] is True
+    for gate, mutate in mutations:
+        candidate = copy.deepcopy(report)
+        mutate(candidate)
+        summary = compute_summary(candidate)
+        assert summary[gate] is False, gate
+        assert summary["qualification_pass"] is False, gate
+
+
 def test_plasma_current_boundary_integral_is_independent_and_converged(
     report: dict,
 ) -> None:
     current = report["plasma_current"]
     assert current["signed_area_hat2"] == pytest.approx(
-        0.00790329920824508, rel=2.0e-13
+        0.007901641542000088, rel=2.0e-13
     )
     assert current["plasma_current_hat"] == pytest.approx(
-        -0.00139282945978519, rel=2.0e-12
+        -0.0013925928649024463, rel=2.0e-12
     )
     assert current["relative_quadrature_difference"] < 5.0e-4
     assert current["independent_current_a"] < 0.0
@@ -117,11 +196,16 @@ def test_legacy_and_coil_position_evidence_is_numerical(report: dict) -> None:
         assert row["matrix_rank"] == row["current_count"]
         assert row["relative_constant_flux_error"] < 5.0e-4
         assert row["stored_matrix_maximum_relative_difference"] < 5.0e-8
+        assert row["target_relative_error"] < 5.0e-3
+        assert row["stored_matrix_target_relative_error"] < 1.0e-7
+        assert row["independently_solved_target_relative_error"] < 1.0e-7
     assert len(report["coil_position_variants"]) == 4
     conditions = []
     for row in report["coil_position_variants"]:
         assert row["matrix_rank"] == row["current_count"]
         assert row["relative_constant_flux_error"] < 1.0e-6
+        assert row["target_relative_error"] < 1.0e-5
+        assert row["independently_solved_target_relative_error"] < 1.0e-7
         conditions.append(row["condition_number"])
     assert max(conditions) / min(conditions) > 50.0
 
@@ -140,6 +224,43 @@ def test_raw_polar_error_and_eta_trend_are_reconstructed(report: dict) -> None:
     eta = report["eta_evidence"]
     assert eta["large_to_small_error_ratio"] > 100.0
     assert eta["small_eta_plateau_relative_change"] < 0.01
+
+
+def test_four_case_raw_and_ray_geometry_is_explicitly_gated(report: dict) -> None:
+    assert len(report["geometry"]) == 4
+    for row in report["geometry"]:
+        assert row["raw_analytic_lcfs"]["contains_axis"] is True
+        assert row["raw_matching_surface"]["contains_axis"] is True
+        assert row["independent_ray_surface"]["contains_axis"] is True
+        assert (
+            row["raw_analytic_lcfs"]["maximum_flux_error_relative_to_span"]
+            < 5.0e-4
+        )
+        assert (
+            row["raw_matching_surface"]["maximum_flux_error_relative_to_span"]
+            < 5.0e-4
+        )
+        assert (
+            row["independent_ray_surface"]["maximum_flux_error_relative_to_span"]
+            < 1.0e-9
+        )
+
+
+def test_convergence_metrics_are_recomputed_from_raw_rows(report: dict) -> None:
+    convergence = report["convergence"]
+    assert convergence["all_pass"] is True
+    assert set(convergence["series"]) == {
+        "integration_grid",
+        "eta",
+        "matching_point_count",
+        "canonical_curve_points",
+        "green_epsilon_hat2",
+    }
+    assert convergence["maximum_stored_metric_absolute_difference"] < 1.0e-14
+    direct = audit_convergence_report(
+        ROOT / "reference/expected_outputs/symmetric_baseline_convergence.json"
+    )
+    assert direct == convergence
 
 
 def test_triangularity_level_has_extra_roots_but_targets_middle_pair() -> None:
@@ -177,6 +298,7 @@ def test_geqdsk_conventions_and_rectangular_order_are_falsifiable(
     assert all(gfile["sign_combination"].values())
     assert gfile["pprime_maximum_relative_difference"] < 6.0e-10
     assert gfile["ffprim_maximum_relative_difference"] < 6.0e-10
+    assert report["frozen_artifact_integrity"]["all_match"] is True
 
 
 def test_q_has_axis_and_coarea_checks_but_never_claims_exact_x(report: dict) -> None:
@@ -187,6 +309,11 @@ def test_q_has_axis_and_coarea_checks_but_never_claims_exact_x(report: dict) -> 
     assert q["strictly_increasing_toward_x"] is True
     assert q["separatrix_approach"][-1]["q_interior"] > 25.0
     assert q["boundary_policy"] == "hold_last_valid_strictly_interior"
+    assert q["configured_boundary_method"] == "hold_last_valid"
+    assert q["serialized_boundary_method"] == "hold_last_valid"
+    assert q["last_direct_profile_index"] == 63
+    assert q["held_endpoint_matches_last_direct"] is True
+    assert q["boundary_policy_verified"] is True
     assert q["exact_x_integrated"] is False
 
 
@@ -207,7 +334,16 @@ def test_axis_q_sign_formula_reverses_with_f_or_flux_orientation() -> None:
         psi_ZZ_hat=0.02,
         flux_orientation=1,
     )
+    negative_orientation = axis_q_from_hessian(
+        axis_R_hat=1.0,
+        f_axis_hat=1.1,
+        psi_RR_hat=-0.01,
+        psi_RZ_hat=0.0,
+        psi_ZZ_hat=-0.02,
+        flux_orientation=-1,
+    )
     assert positive == -negative_f
+    assert positive == -negative_orientation
 
 
 def test_matching_level_is_gauge_invariant_and_axis_zero_shortcut_is_not() -> None:
@@ -237,3 +373,30 @@ def test_rank_loss_and_nonfinite_rhs_cannot_report_success() -> None:
     assert nonfinite.success is False
     assert nonfinite.status == "failed_numerics"
     assert any("NaN/Inf" in message for message in nonfinite.errors)
+
+
+def test_lexical_source_path_survives_a_relocated_symlink(tmp_path: Path) -> None:
+    repository = tmp_path / "worktree"
+    repository.mkdir()
+    source = tmp_path / "outside-source"
+    source.mkdir()
+    linked = repository / "raw-case"
+    linked.symlink_to(source, target_is_directory=True)
+    assert _lexical_repository_path(linked, root=repository) == "raw-case"
+
+
+def test_report_regeneration_is_byte_deterministic(tmp_path: Path) -> None:
+    output = tmp_path / "qualification.json"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/run_scientific_qualification.py"),
+            "--output",
+            str(output),
+        ],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert output.read_bytes() == REPORT_PATH.read_bytes()

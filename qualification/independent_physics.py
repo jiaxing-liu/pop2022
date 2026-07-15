@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-import re
 from typing import Any, Callable, Mapping
 
 import numpy as np
@@ -370,6 +369,30 @@ def ring_green_angular(
     return float(field_r * source_r * integral / (4.0 * np.pi))
 
 
+def ring_green_small_m_series(
+    field_r: float,
+    field_z: float,
+    source_r: float,
+    source_z: float,
+    *,
+    epsilon_hat2: float = 0.0,
+) -> float:
+    """Small-m expansion independently derived from the paper elliptic form."""
+
+    denominator = (
+        (field_r + source_r) ** 2
+        + (field_z - source_z) ** 2
+        + epsilon_hat2
+    )
+    m = 4.0 * field_r * source_r / denominator
+    return float(
+        np.sqrt(field_r * source_r)
+        * m**1.5
+        / 32.0
+        * (1.0 + 0.75 * m + 75.0 * m**2 / 128.0)
+    )
+
+
 def line_integral(
     points: FloatArray, q_function: Callable[[FloatArray], FloatArray], *, order: int = 12
 ) -> float:
@@ -410,6 +433,49 @@ def point_in_polygon(point: tuple[float, float], points: FloatArray) -> bool:
                 inside = not inside
         previous = current
     return inside
+
+
+def curve_flux_audit(
+    points: FloatArray,
+    *,
+    flux: Callable[..., Any],
+    target_level: float,
+    flux_span: float,
+    axis: tuple[float, float],
+) -> dict[str, Any]:
+    """Scalar topology/level evidence for an ordered raw or traced curve."""
+
+    vertices = np.asarray(points, dtype=np.float64)
+    if vertices.ndim != 2 or vertices.shape[1] != 2 or len(vertices) < 3:
+        raise ValueError("curve must contain at least three R-Z points")
+    if not np.all(np.isfinite(vertices)):
+        raise ValueError("curve contains NaN or Inf")
+    segments = np.linalg.norm(np.diff(vertices, axis=0), axis=1)
+    positive_segments = segments[segments > 0.0]
+    if not len(positive_segments):
+        raise ValueError("curve has no finite-length segments")
+    gap = float(np.linalg.norm(vertices[0] - vertices[-1]))
+    signed_area = float(line_integral(vertices, lambda r: r))
+    values = np.asarray(flux(vertices[:, 0], vertices[:, 1]), dtype=float)
+    scale = max(abs(flux_span), np.finfo(float).tiny)
+    return {
+        "point_count": int(len(vertices)),
+        "finite": True,
+        "closure_gap_hat": gap,
+        "closure_gap_in_median_segment_lengths": gap
+        / float(np.median(positive_segments)),
+        "signed_area_hat2": signed_area,
+        "orientation": "counter_clockwise" if signed_area > 0.0 else "clockwise",
+        "contains_axis": point_in_polygon(axis, vertices),
+        "target_level_hat": float(target_level),
+        "maximum_flux_error_hat": float(np.max(np.abs(values - target_level))),
+        "maximum_flux_error_relative_to_span": float(
+            np.max(np.abs(values - target_level)) / scale
+        ),
+        "mean_flux_error_relative_to_span": float(
+            np.mean(np.abs(values - target_level)) / scale
+        ),
+    }
 
 
 def polygon_geometry_and_current(
@@ -571,6 +637,11 @@ class LegacyMatchingDiagnostics:
     matrix_rank: int
     condition_number: float
     target_hat: float
+    expected_target_hat: float | None
+    target_absolute_error_hat: float | None
+    target_relative_error: float | None
+    independently_solved_target_relative_error: float | None
+    stored_matrix_target_relative_error: float | None
     maximum_constant_flux_error_hat: float
     relative_constant_flux_error: float
     stored_matrix_maximum_relative_difference: float | None
@@ -600,7 +671,21 @@ def angular_response_matrix(directory: str | Path) -> FloatArray:
     return matrix
 
 
-def audit_legacy_matching(directory: str | Path) -> LegacyMatchingDiagnostics:
+def _lexical_repository_path(path: Path, *, root: Path = ROOT) -> str:
+    """Keep report paths relative even when a worktree uses source symlinks."""
+
+    try:
+        return str(path.absolute().relative_to(root.absolute()))
+    except ValueError:
+        return str(path.absolute())
+
+
+def audit_legacy_matching(
+    directory: str | Path,
+    *,
+    expected_target_hat: float | None = None,
+    flux_span_hat: float | None = None,
+) -> LegacyMatchingDiagnostics:
     path = Path(directory)
     match = np.loadtxt(path / "B.dat")
     _, _, currents = _legacy_current_data(path)
@@ -609,26 +694,51 @@ def audit_legacy_matching(directory: str | Path) -> LegacyMatchingDiagnostics:
     target = float(np.mean(total))
     maximum = float(np.max(np.abs(total - target)))
     scale = max(abs(target), float(np.ptp(match[:, 2])), np.finfo(float).tiny)
+    target_absolute_error: float | None = None
+    target_relative_error: float | None = None
+    independently_solved_error: float | None = None
+    if expected_target_hat is not None:
+        if flux_span_hat is None or not np.isfinite(flux_span_hat) or flux_span_hat == 0.0:
+            raise ValueError("a finite nonzero flux_span_hat is required with a target")
+        target_absolute_error = abs(target - expected_target_hat)
+        target_relative_error = target_absolute_error / abs(flux_span_hat)
+        solved_currents = np.linalg.lstsq(
+            matrix,
+            expected_target_hat - match[:, 2],
+            rcond=None,
+        )[0]
+        solved_total = match[:, 2] + matrix @ solved_currents
+        independently_solved_error = float(
+            np.max(np.abs(solved_total - expected_target_hat)) / abs(flux_span_hat)
+        )
     singular = np.linalg.svd(matrix, compute_uv=False)
     tolerance = max(matrix.shape) * np.finfo(float).eps * singular[0]
     stored_difference: float | None = None
+    stored_target_relative_error: float | None = None
     if (path / "A.dat").is_file():
         stored = np.loadtxt(path / "A.dat")
         stored_difference = float(
             np.max(np.abs(matrix - stored))
             / max(float(np.max(np.abs(matrix))), np.finfo(float).tiny)
         )
-    try:
-        display_path = str(path.resolve().relative_to(ROOT))
-    except ValueError:
-        display_path = str(path)
+        if expected_target_hat is not None and flux_span_hat is not None:
+            stored_total = match[:, 2] + stored @ currents
+            stored_target_relative_error = float(
+                np.max(np.abs(stored_total - expected_target_hat))
+                / abs(flux_span_hat)
+            )
     return LegacyMatchingDiagnostics(
-        directory=display_path,
+        directory=_lexical_repository_path(path),
         row_count=int(matrix.shape[0]),
         current_count=int(matrix.shape[1]),
         matrix_rank=int(np.count_nonzero(singular > tolerance)),
         condition_number=float(singular[0] / singular[-1]),
         target_hat=target,
+        expected_target_hat=expected_target_hat,
+        target_absolute_error_hat=target_absolute_error,
+        target_relative_error=target_relative_error,
+        independently_solved_target_relative_error=independently_solved_error,
+        stored_matrix_target_relative_error=stored_target_relative_error,
         maximum_constant_flux_error_hat=maximum,
         relative_constant_flux_error=maximum / scale,
         stored_matrix_maximum_relative_difference=stored_difference,
@@ -650,9 +760,6 @@ class MinimalGFile:
     limitr: int
     boundary: FloatArray
     limiter: FloatArray
-
-
-FLOAT_PATTERN = re.compile(r"[+-]?\d*\.?\d+(?:[EeDd][+-]?\d+)?")
 
 
 def parse_gfile_minimal(path: str | Path) -> MinimalGFile:
@@ -765,4 +872,82 @@ def eta_evidence(path: str | Path) -> dict[str, Any]:
             / max(abs(grid_800[0, 2]), np.finfo(float).tiny)
         ),
         "large_to_small_error_ratio": float(grid_800[-1, 2] / grid_800[0, 2]),
+    }
+
+
+def audit_convergence_report(path: str | Path) -> dict[str, Any]:
+    """Recompute declared convergence metrics without production helpers."""
+
+    source = load_json(path)
+    metric_functions: dict[str, Callable[[Mapping[str, Any], Mapping[str, Any]], float]] = {
+        "pf_current_l2_relative": lambda row, reference: float(
+            np.linalg.norm(
+                np.asarray(row["pf_currents_hat"], dtype=float)
+                - np.asarray(reference["pf_currents_hat"], dtype=float)
+            )
+            / np.linalg.norm(np.asarray(reference["pf_currents_hat"], dtype=float))
+        ),
+        "plasma_current_relative": lambda row, reference: float(
+            abs(float(row["plasma_current_hat"]) - float(reference["plasma_current_hat"]))
+            / abs(float(reference["plasma_current_hat"]))
+        ),
+        "matching_area_absolute": lambda row, reference: float(
+            abs(float(row["matching_area_hat2"]) - float(reference["matching_area_hat2"]))
+        ),
+    }
+    series_output: dict[str, Any] = {}
+    all_pass = bool(source.get("success"))
+    maximum_stored_difference = 0.0
+    for name in source["scan_order"]:
+        series = source[name]
+        rows = series["rows"]
+        reference = next(
+            row for row in rows if row["value"] == series["reference_value"]
+        )
+        comparison_rows = [
+            next(row for row in rows if row["value"] == value)
+            for value in series["comparison_values"]
+        ]
+        recomputed: dict[str, float] = {}
+        stored_differences: dict[str, float] = {}
+        criteria_pass: dict[str, bool] = {}
+        for metric, threshold in series["convergence_criteria"].items():
+            function = metric_functions[metric]
+            value = max(function(row, reference) for row in comparison_rows)
+            recomputed[metric] = value
+            stored = float(series["observed_change"][metric])
+            stored_differences[metric] = abs(value - stored)
+            criteria_pass[metric] = value <= float(threshold)
+            maximum_stored_difference = max(
+                maximum_stored_difference, stored_differences[metric]
+            )
+        rows_finite_and_successful = all(
+            bool(row["success"])
+            and int(row["matrix_rank"]) == len(row["pf_currents_hat"])
+            and np.all(np.isfinite(np.asarray(row["pf_currents_hat"], dtype=float)))
+            and np.isfinite(float(row["plasma_current_hat"]))
+            for row in rows
+        )
+        series_pass = (
+            rows_finite_and_successful
+            and all(criteria_pass.values())
+            and max(stored_differences.values(), default=0.0) < 1.0e-14
+        )
+        all_pass = all_pass and series_pass
+        series_output[name] = {
+            "reference_value": series["reference_value"],
+            "comparison_values": series["comparison_values"],
+            "criteria": series["convergence_criteria"],
+            "stored_observed_change": series["observed_change"],
+            "independently_recomputed_change": recomputed,
+            "stored_metric_absolute_difference": stored_differences,
+            "criteria_pass": criteria_pass,
+            "rows_finite_full_rank_and_successful": rows_finite_and_successful,
+            "pass": series_pass,
+        }
+    return {
+        "source_path": _lexical_repository_path(Path(path)),
+        "series": series_output,
+        "maximum_stored_metric_absolute_difference": maximum_stored_difference,
+        "all_pass": all_pass,
     }

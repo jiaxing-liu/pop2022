@@ -197,3 +197,8 @@ Direct interior integrations at fractions 0.90 through 0.999 increase from
 limit is singular. The frozen endpoint policy is therefore retained as
 `hold_last_valid_strictly_interior`; M2 does not reinterpret the held number as
 the mathematical separatrix q.
+
+The qualification does not trust that policy label as prose: it reads
+`boundary_extrapolation=hold_last_valid` from the physical configuration, reads
+the same method and `q_last_direct_profile_index=63` from the frozen GEQDSK
+summary, and verifies that serialized `QPSI[-1]` equals `QPSI[63]` for `NW=65`.

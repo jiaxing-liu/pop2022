@@ -38,6 +38,14 @@ must pass. Mutations cover sign, high-order power, `k`/`m`, gauge, rank,
 topology, nonfinite success, and R/Z serialization. A critical-risk detached
 review of the immutable implementation commit is mandatory.
 
+The qualification report must recompute, rather than trust, the stored
+source-grid, eta, matching-count, curve-count, and epsilon convergence metrics.
+Its overall verdict must depend on artifact hashes, critical-point classes,
+derivative errors, four-case geometry, exact PF target, Green far-field and
+regularization, COCOS/sign/profile fields, Q-to-gfile agreement, and the
+configured/serialized endpoint method. A byte-for-byte report-regeneration test
+must also pass when raw sources are reached through relocated worktree symlinks.
+
 ## Analytic equation and basis
 
 ### Symbolic operator tests

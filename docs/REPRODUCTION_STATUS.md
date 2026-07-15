@@ -33,14 +33,19 @@ constraints, circular-loop response, boundary-moment current, surface roots,
 SI/GEQDSK semantics, and q checks without importing the production solver. Its
 machine-readable report qualifies all four cases and four supplied closer-coil
 variants. The direct angular Green integral agrees with the elliptic expression
-to `1.35e-15` relative; archived PF matrices agree within `3.91e-8` relative;
-the independent boundary current and source-grid current differ by `1.66e-4`.
+to `1.35e-15` relative and with its small-m series to `2.66e-12` in the far
+field; archived PF matrices agree within `3.91e-8` relative; the raw-contour
+boundary current and source-grid current differ by `3.36e-4`.
 
 The triangularity boundary level has four midplane roots. The constrained
 `0.95/1.05` middle pair encloses the magnetic axis; the wider outer pair is not
 the target LCFS. This is now a topology regression rather than an implicit
 contour-library choice. See `SCIENTIFIC_QUALIFICATION.md` for all tolerances and
 the exact-X q conclusion.
+
+The audit also independently recomputes every stored source-grid, eta,
+matching-count, curve-count, and Green-epsilon convergence metric. All five
+series retain finite full-rank rows and meet their frozen criteria.
 
 ## Coefficient and topology reproduction
 
