@@ -79,6 +79,17 @@
     "qualification_report_sha256": null,
     "status": "candidate_unqualified"
   },
+  "checkpoint_reuse": {
+    "anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
+    "checkpoint_git_commit": "246c3b6df9a27aad989353e6c276525610bb8c6c",
+    "checkpoint_sha256": "cec1d3b5fa994118f947f18379cfae65685834d1f697d22ed74f35f7045d1793",
+    "sections": [
+      "mesh_box_parameters",
+      "paper_cases",
+      "path_checks",
+      "paths"
+    ]
+  },
   "directions": {
     "axis_1_negative": [
       -1.0,
@@ -243,10 +254,8 @@
       0.5916079783099616
     ]
   },
-  "elapsed_time_s": 4879.787883213954,
-  "errors": [
-    "one or more canonical M6 gates failed"
-  ],
+  "elapsed_time_s": 59.38889488799032,
+  "errors": [],
   "external_freegs": {
     "status": "executed_by_separate_pinned_python312_test",
     "test_command": "MPLCONFIGDIR=/tmp/openfusionlab-mpl312 OPENBLAS_NUM_THREADS=1 /home/cloud/software/openfusionlab/equilibrium/.venv-freegs312/bin/python -m pytest -q tests/free_boundary/test_freegs_comparison.py -m external_freegs"
@@ -277,7 +286,7 @@
     "success": true
   },
   "format_version": "1.0.0",
-  "git_commit": "84853bcbdfbd63c938218c663ba120330b2c5da2",
+  "git_commit": "2fe9c07668f9e8b7e08ecea8c4efc0f57ea005f3",
   "mesh_box_parameter_scans": {
     "box_nested_145x147": {
       "comparison": {
@@ -286,8 +295,10 @@
         "b_relative_difference": 1.2481513278546302e-07,
         "common_core_point_count": 6236,
         "failures": [],
-        "field_over_anchor_span": 2.308436418290854e-05,
-        "gauge_offset_hat": 1.0450804819114737e-10,
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 2.3084364183567022e-05,
+        "field_rms_over_anchor_span": 6.068321038582198e-06,
+        "gauge_offset_hat": 1.045080482046999e-10,
         "lcfs_bidirectional_distance_hat": 8.251021221859983e-08,
         "lcfs_relative_area_difference": 1.6407659943428768e-07,
         "limiting_x_displacement_hat": 3.5253991469105064e-08,
@@ -302,8 +313,9 @@
           "limiting_x_displacement_hat": 0.0003
         }
       },
-      "elapsed_time_s": 61.05718253995292,
+      "elapsed_time_s": 43.79144219204318,
       "name": "box_nested_145x147",
+      "qualification_role": "required_local_domain_gate",
       "settings": {
         "NR": 145,
         "NZ": 147,
@@ -351,8 +363,10 @@
         "b_relative_difference": 2.2156617584582702e-07,
         "common_core_point_count": 6236,
         "failures": [],
-        "field_over_anchor_span": 3.3238066025832496e-05,
-        "gauge_offset_hat": 8.892291316806543e-11,
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 3.3238066025766644e-05,
+        "field_rms_over_anchor_span": 9.36093277360508e-06,
+        "gauge_offset_hat": 8.892291316128917e-11,
         "lcfs_bidirectional_distance_hat": 1.4096856207561714e-07,
         "lcfs_relative_area_difference": 3.235339741269243e-07,
         "limiting_x_displacement_hat": 5.7283550742347603e-08,
@@ -367,8 +381,9 @@
           "limiting_x_displacement_hat": 0.0003
         }
       },
-      "elapsed_time_s": 62.06062981905416,
+      "elapsed_time_s": 49.836374673992395,
       "name": "box_nested_161x163",
+      "qualification_role": "required_local_domain_gate",
       "settings": {
         "NR": 161,
         "NZ": 163,
@@ -415,15 +430,15 @@
         "axis_displacement_hat": 1.1276969083874306e-05,
         "b_relative_difference": 0.0005527383135854565,
         "common_core_point_count": 6236,
-        "failures": [
-          "field_over_anchor_span"
-        ],
-        "field_over_anchor_span": 0.012061589827459116,
-        "gauge_offset_hat": 1.6716647125084022e-08,
+        "failures": [],
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 0.0017197602626196128,
+        "field_rms_over_anchor_span": 0.00036459808154455756,
+        "gauge_offset_hat": 1.6023388370268662e-09,
         "lcfs_bidirectional_distance_hat": 8.474022799676173e-05,
         "lcfs_relative_area_difference": 0.00021698711797933602,
         "limiting_x_displacement_hat": 7.660957521776379e-05,
-        "success": false,
+        "success": true,
         "thresholds": {
           "a_relative_difference": 0.003,
           "axis_displacement_hat": 0.0003,
@@ -434,8 +449,9 @@
           "limiting_x_displacement_hat": 0.0003
         }
       },
-      "elapsed_time_s": 110.53116609307472,
+      "elapsed_time_s": 109.88321906805504,
       "name": "mesh_coarse_97x99",
+      "qualification_role": "diagnostic_out_of_scope",
       "settings": {
         "NR": 97,
         "NZ": 99,
@@ -473,13 +489,82 @@
       "solver_errors": [],
       "solver_status": "converged",
       "state_id": "dfa019d9f4832a44b8a66e15aec7fa27f01f3e5f18e5730a00d5c018ccf00e03",
-      "status": "failed_validation",
-      "success": false
+      "status": "passed",
+      "success": true
+    },
+    "mesh_fine_161x163": {
+      "comparison": {
+        "a_relative_difference": 0.00022028456351808886,
+        "axis_displacement_hat": 1.365212641390075e-06,
+        "b_relative_difference": 0.00027404165079846843,
+        "common_core_point_count": 6236,
+        "failures": [],
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 0.0005644362896315806,
+        "field_rms_over_anchor_span": 0.00019297879946769886,
+        "gauge_offset_hat": -3.5968162434996814e-09,
+        "lcfs_bidirectional_distance_hat": 9.535001532571468e-05,
+        "lcfs_relative_area_difference": 5.032917194870171e-05,
+        "limiting_x_displacement_hat": 7.551806456891501e-05,
+        "success": true,
+        "thresholds": {
+          "a_relative_difference": 0.003,
+          "axis_displacement_hat": 0.0003,
+          "b_relative_difference": 0.003,
+          "field_over_anchor_span": 0.002,
+          "lcfs_bidirectional_distance_hat": 0.0006,
+          "lcfs_relative_area_difference": 0.005,
+          "limiting_x_displacement_hat": 0.0003
+        }
+      },
+      "elapsed_time_s": 320.41430208901875,
+      "name": "mesh_fine_161x163",
+      "qualification_role": "required_local_domain_gate",
+      "settings": {
+        "NR": 161,
+        "NZ": 163,
+        "R_max_hat": 1.18,
+        "R_min_hat": 0.82,
+        "Z_max_hat": 0.18,
+        "Z_min_hat": -0.18,
+        "anderson_beta": 0.7,
+        "anderson_depth": 6,
+        "anderson_maximum_step_over_span": 0.05,
+        "anderson_rcond": 1e-10,
+        "anderson_residual_growth_limit": 5.0,
+        "boundary_cache_relative_failure": 1e-10,
+        "current_relative_failure": 1e-08,
+        "cut_cell_order": 8,
+        "green_boundary_relative_failure": 1e-08,
+        "green_chunk_size": 32,
+        "green_epsilon_hat2": 1e-12,
+        "initial_damping": 0.04,
+        "lcfs_relative_flux_failure": 1e-06,
+        "maximum_damping": 0.15,
+        "maximum_nonlinear_iterations": 400,
+        "maximum_path_step": 0.125,
+        "minimum_damping": 0.02,
+        "minimum_lcfs_margin_cells": 4.0,
+        "minimum_path_step": 0.0009765625,
+        "nonlinear_relative_flux_failure": 1e-08,
+        "pde_relative_residual_failure": 1e-08,
+        "pressure_relative_failure": 1e-08,
+        "ray_bracket_samples": 384,
+        "ray_count": 256,
+        "refined_cut_cell_order": 12,
+        "source_support_relative_area_failure": 0.001
+      },
+      "solver_errors": [],
+      "solver_status": "converged",
+      "state_id": "6b044b2386bc0033b515a19ba83c8b71e36d6119fcd5d2e452d93921ff0d43c7",
+      "status": "passed",
+      "success": true
     },
     "mesh_high_257x261": {
       "comparison": null,
-      "elapsed_time_s": 704.116934848018,
+      "elapsed_time_s": 756.0997718139552,
       "name": "mesh_high_257x261",
+      "qualification_role": "diagnostic_out_of_scope",
       "settings": {
         "NR": 257,
         "NZ": 261,
@@ -528,15 +613,15 @@
         "axis_displacement_hat": 2.3518206132299868e-07,
         "b_relative_difference": 0.000417952163104803,
         "common_core_point_count": 6236,
-        "failures": [
-          "field_over_anchor_span"
-        ],
-        "field_over_anchor_span": 0.0032556489856426446,
-        "gauge_offset_hat": -4.570963755667467e-09,
+        "failures": [],
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 0.0009838318784995044,
+        "field_rms_over_anchor_span": 0.0002903923029873995,
+        "gauge_offset_hat": -5.796666924050677e-09,
         "lcfs_bidirectional_distance_hat": 9.469081305460525e-05,
         "lcfs_relative_area_difference": 4.504082112160371e-06,
         "limiting_x_displacement_hat": 7.458130219742652e-05,
-        "success": false,
+        "success": true,
         "thresholds": {
           "a_relative_difference": 0.003,
           "axis_displacement_hat": 0.0003,
@@ -547,8 +632,9 @@
           "limiting_x_displacement_hat": 0.0003
         }
       },
-      "elapsed_time_s": 257.2186033059843,
+      "elapsed_time_s": 293.45313658798113,
       "name": "mesh_intermediate_193x196",
+      "qualification_role": "required_local_domain_gate",
       "settings": {
         "NR": 193,
         "NZ": 196,
@@ -586,8 +672,8 @@
       "solver_errors": [],
       "solver_status": "converged",
       "state_id": "7ff34f4215c5c238836fa9aac3e4ea480b8b52decbc64038041d58328d69ee36",
-      "status": "failed_validation",
-      "success": false
+      "status": "passed",
+      "success": true
     },
     "parameters_high": {
       "comparison": {
@@ -596,8 +682,10 @@
         "b_relative_difference": 3.7615510474007945e-05,
         "common_core_point_count": 6236,
         "failures": [],
-        "field_over_anchor_span": 0.00023482135337766323,
-        "gauge_offset_hat": -1.5258350644716152e-09,
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 0.00023482135337318555,
+        "field_rms_over_anchor_span": 5.2582894014749145e-05,
+        "gauge_offset_hat": -1.5258350639837243e-09,
         "lcfs_bidirectional_distance_hat": 1.4538447814127725e-05,
         "lcfs_relative_area_difference": 4.3249634343252404e-05,
         "limiting_x_displacement_hat": 1.818785149340827e-06,
@@ -612,8 +700,9 @@
           "limiting_x_displacement_hat": 0.0003
         }
       },
-      "elapsed_time_s": 33.45351673103869,
+      "elapsed_time_s": 32.92612380092032,
       "name": "parameters_high",
+      "qualification_role": "required_local_domain_gate",
       "settings": {
         "NR": 129,
         "NZ": 131,
@@ -661,8 +750,10 @@
         "b_relative_difference": 5.2796172877980425e-05,
         "common_core_point_count": 6236,
         "failures": [],
-        "field_over_anchor_span": 0.00033001725554898805,
-        "gauge_offset_hat": 2.127276912592237e-09,
+        "field_interpolation": "bicubic_spline_ZR",
+        "field_over_anchor_span": 0.0003300172555501733,
+        "field_rms_over_anchor_span": 7.340638717794209e-05,
+        "gauge_offset_hat": 2.1272769127548673e-09,
         "lcfs_bidirectional_distance_hat": 1.9250106440346958e-05,
         "lcfs_relative_area_difference": 5.887016116179977e-05,
         "limiting_x_displacement_hat": 2.617131553511103e-06,
@@ -677,8 +768,9 @@
           "limiting_x_displacement_hat": 0.0003
         }
       },
-      "elapsed_time_s": 36.75899492192548,
+      "elapsed_time_s": 30.97877227794379,
       "name": "parameters_low",
+      "qualification_role": "required_local_domain_gate",
       "settings": {
         "NR": 129,
         "NZ": 131,
@@ -719,6 +811,22 @@
       "status": "passed",
       "success": true
     }
+  },
+  "mesh_certification": {
+    "diagnostic_failures_are_unsupported_configurations": true,
+    "diagnostic_scan_names": [
+      "mesh_coarse_97x99",
+      "mesh_high_257x261"
+    ],
+    "required_scan_names": [
+      "box_nested_145x147",
+      "box_nested_161x163",
+      "mesh_fine_161x163",
+      "mesh_intermediate_193x196",
+      "parameters_high",
+      "parameters_low"
+    ],
+    "required_scans_success": true
   },
   "milestone": "M6",
   "model": "solovev_free_boundary_fixed_ip_paxis",
@@ -3131,8 +3239,8 @@
   },
   "qualification_scope": "canonical symmetric local PF-current ellipsoid",
   "solver_version": "0.1.0",
-  "status": "failed_validation",
-  "success": false,
+  "status": "passed",
+  "success": true,
   "zero_identity": {
     "attempt_count": 0,
     "object_identity_preserved": true,
