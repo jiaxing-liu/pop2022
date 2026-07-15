@@ -5,7 +5,7 @@
     "title": "Transport-neutral Python Kernel facade and v1 product contracts",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "d3036652e899f5a4c696bdc76090d8b22bc3f9ac",
     "goal": "Expose the accepted forward, exact-state preview, qualified exact equilibrium and evidence-bound exact GEQDSK paths through one independently callable Python facade with strict versioned contracts, deterministic schemas and a mutation-tested golden corpus.",
@@ -129,11 +129,84 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached contract, scientific-truth, artifact and service-boundary adversarial review",
+    "reviewed_ref": "50b34e83d44a658a48e76533fbb084b40ecd9dcc",
+    "adversarial_checks": [
+      "Nested request, response and convention mutation after frozen dataclass construction.",
+      "Runtime versus generated JSON Schema type parity for cases, currents and physical configuration.",
+      "Contradictory stale-failure, COCOS, operation-data and artifact-manifest response-schema mutations.",
+      "Arbitrary forward numerical controls versus Stage-2.5 and GEQDSK qualification truth.",
+      "Certificate and anchor mismatch cost before scientific preparation.",
+      "Artifact symlink-parent, traversal, tamper, overwrite and publication-failure behavior.",
+      "CLI flag and exit-code behavior, clean imports, dependency AST, rectangular arrays and GEQDSK evidence binding."
+    ],
+    "findings": [
+      {
+        "id": "OFL-KERNEL-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Shallow frozen containers allow request hash, failure truth/data and global conventions to mutate after validation.",
+        "evidence": "Detached probes changed a parsed current without changing request_sha256, changed COCOS field expressions for later responses and added true equilibrium truth plus stale data to a failed response.",
+        "required_action": "Recursively freeze all request/response/convention JSON and regress post-construction mutations."
+      },
+      {
+        "id": "OFL-KERNEL-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Runtime accepts schema-invalid strings and booleans for scientific numeric fields.",
+        "evidence": "Four mutated requests were accepted by KernelRequest and rejected by the committed JSON Schema; boolean current can silently coerce to zero.",
+        "required_action": "Implement finite, non-boolean number/integer and exact structural validation matching the schema."
+      },
+      {
+        "id": "OFL-KERNEL-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "Generic response schema and TypeScript declarations do not enforce operation data, conventions or failure invariants.",
+        "evidence": "jsonschema accepted success=false with is_equilibrium=true and stale scientific data; data and conventions are arbitrary JsonObject values.",
+        "required_action": "Generate discriminated strict response schemas/types and encode truth/error/artifact invariants."
+      },
+      {
+        "id": "OFL-KERNEL-001-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "Every custom forward input is falsely labelled Stage-2.5 qualified and GEQDSK-authorized.",
+        "evidence": "backend.py unconditionally applies the production label after any solver success although the request controls case, grid and failure thresholds.",
+        "required_action": "Use honest generic-forward qualification and reserve production GEQDSK authorization for the evidence-bound exact path."
+      },
+      {
+        "id": "OFL-KERNEL-001-F005",
+        "severity": "major",
+        "status": "open",
+        "summary": "CLI artifact flag and failure exit codes contradict the normative contract.",
+        "evidence": "Documentation names --artifacts and exit 1 for execution failure; code accepts only --output and returns 2 for all failures.",
+        "required_action": "Align flags and distinguish invalid-request exit 2 from execution-failure exit 1 with subprocess tests."
+      },
+      {
+        "id": "OFL-KERNEL-001-F006",
+        "severity": "major",
+        "status": "open",
+        "summary": "Certificate and anchor mismatch checks occur only after expensive scientific preparation.",
+        "evidence": "_check_identity calls _prepare before comparing either public SHA-256 identity.",
+        "required_action": "Load the domain certificate and reject identities before preparing numerical state."
+      },
+      {
+        "id": "OFL-KERNEL-001-F007",
+        "severity": "minor",
+        "status": "open",
+        "summary": "Artifact publication accepts a destination beneath a symlinked parent.",
+        "evidence": "Detached symlink-parent probe published successfully in the resolved target.",
+        "required_action": "Require a canonical real parent and reject traversal before temporary output creation."
+      },
+      {
+        "id": "OFL-KERNEL-001-F008",
+        "severity": "minor",
+        "status": "open",
+        "summary": "Empty manifests and manifest hashes without artifacts are not rejected everywhere.",
+        "evidence": "KernelResponse and generated schemas lack exact descriptor-manifest correlation; verifier permits an empty hand-built manifest.",
+        "required_action": "Require nonempty manifests and exact artifacts/manifest identity correlation in runtime and schema."
+      }
+    ]
   },
   "fix": {
     "commit": "",
