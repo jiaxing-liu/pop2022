@@ -118,17 +118,54 @@ class SupportedCurrentDomain:
     def norm(self, currents_hat: ArrayLike) -> float:
         return float(np.linalg.norm(self.normalized_coordinates(currents_hat)))
 
+    def membership_roundoff_bound(self, currents_hat: ArrayLike) -> float:
+        """Forward-error allowance for subtracting large absolute currents.
+
+        The qualified perturbations are roughly ``1e-7`` while some absolute
+        group currents are ``1e2``.  A domain boundary reconstructed as
+        ``I0 + rho*scale`` therefore cannot satisfy an epsilon-only comparison
+        in normalized coordinates.  This bound covers floating subtraction and
+        input rounding; it does not alter the mathematical radius.
+        """
+
+        currents = np.asarray(currents_hat, dtype=np.float64)
+        if currents.shape != self.baseline_currents_hat.shape or not np.all(
+            np.isfinite(currents)
+        ):
+            raise ValueError("requested current vector has invalid shape or values")
+        coordinate_bounds = (
+            8.0
+            * np.finfo(float).eps
+            * np.maximum.reduce(
+                (
+                    np.ones_like(currents),
+                    np.abs(currents),
+                    np.abs(self.baseline_currents_hat),
+                )
+            )
+            / self.per_group_scale_hat
+        )
+        return float(np.linalg.norm(coordinate_bounds))
+
     def contains(self, currents_hat: ArrayLike, *, tolerance: float = 256.0 * np.finfo(float).eps) -> bool:
         if not np.isfinite(tolerance) or tolerance < 0.0:
             raise ValueError("domain membership tolerance must be finite and nonnegative")
-        return self.norm(currents_hat) <= self.normalized_radius * (1.0 + tolerance)
+        limit = (
+            self.normalized_radius * (1.0 + tolerance)
+            + self.membership_roundoff_bound(currents_hat)
+        )
+        return self.norm(currents_hat) <= limit
 
     def require(self, currents_hat: ArrayLike) -> None:
         value = self.norm(currents_hat)
-        if value > self.normalized_radius * (1.0 + 256.0 * np.finfo(float).eps):
+        roundoff = self.membership_roundoff_bound(currents_hat)
+        if value > self.normalized_radius * (
+            1.0 + 256.0 * np.finfo(float).eps
+        ) + roundoff:
             raise ValueError(
                 "outside_qualified_current_domain: normalized current norm "
-                f"{value:.17g} exceeds {self.normalized_radius:.17g}"
+                f"{value:.17g} exceeds {self.normalized_radius:.17g} "
+                f"plus representation bound {roundoff:.17g}"
             )
 
     def require_state(self, state: FreeBoundaryState) -> None:
