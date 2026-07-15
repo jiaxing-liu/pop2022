@@ -5,7 +5,7 @@
     "title": "Single Python kernel and local container deployment architecture",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "f99c744",
     "goal": "Freeze one independently callable Python scientific Kernel and a portable local-container service behind Cloudflare Pages and an outbound Tunnel, then replace the obsolete browser-scientific-kernel plan.",
@@ -86,8 +86,24 @@
     "acceptance": "workflow/tasks/OFL-ARCH-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "6ff197250aec5b62f19bba2ab65e918d8b2340f6",
+    "tests": [
+      {
+        "command": "python scripts/check_single_kernel_architecture.py",
+        "outcome": "passed",
+        "evidence": "45 tasks exactly once; one Python scientific Kernel; one exact worker; no architecture errors."
+      },
+      {
+        "command": "python -m pytest tests/workflow/test_single_kernel_architecture.py tests/workflow/test_workflow_gate.py -q",
+        "outcome": "passed",
+        "evidence": "15 passed in 0.74 s, including mutations for duplicate tasks, browser Kernel, public port, stale fallback, secret value and workload-decision drift."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Original sources verified; canonical g-file remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "review": {
     "mode": "",
