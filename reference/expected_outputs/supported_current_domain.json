@@ -1,0 +1,43 @@
+{
+  "baseline_currents_hat": [
+    -10.133096153790298,
+    43.30068604711604,
+    53.520906488657374,
+    -150.24734453660434,
+    77.75424996258845,
+    -0.9071873127598877,
+    -0.2660826551044764
+  ],
+  "case_id": "symmetric_baseline",
+  "certificate_id": "6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8",
+  "clipping_allowed": false,
+  "definition": "sum(((I-I0)/per_group_scale)^2) <= normalized_radius^2",
+  "exact_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
+  "exact_geqdsk_qualified": false,
+  "format_version": "1.0.0",
+  "forward_anchor_id": "a71e98e7031e3735a02a9ef1680c81047ee53029474a00127f9589ebee49c911",
+  "group_ids": [
+    "PF1_pair",
+    "PF2_pair",
+    "PF3_pair",
+    "PF4_pair",
+    "PF5_pair",
+    "PF6_pair",
+    "PF7_pair"
+  ],
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "normalized_radius": 0.02,
+  "per_group_scale_hat": [
+    1.2654844084722727e-05,
+    1.3465096504902828e-05,
+    1.0280614521309442e-05,
+    8.643203382297091e-06,
+    7.769513992045699e-06,
+    4.5418330414157434e-06,
+    4.030544193387121e-06
+  ],
+  "production_ready": false,
+  "qualification_commit": "2fe9c07668f9e8b7e08ecea8c4efc0f57ea005f3",
+  "qualification_report_sha256": "9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2",
+  "status": "qualified_local_v1"
+}

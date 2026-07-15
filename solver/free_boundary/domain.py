@@ -30,6 +30,14 @@ def _valid_sha(value: str) -> bool:
     return len(value) == 64 and all(character in "0123456789abcdef" for character in value)
 
 
+def _valid_commit(value: str) -> bool:
+    """Accept full SHA-1 and SHA-256 Git object identifiers."""
+
+    return len(value) in {40, 64} and all(
+        character in "0123456789abcdef" for character in value
+    )
+
+
 @dataclass(frozen=True)
 class SupportedCurrentDomain:
     """Closed ellipsoid in accepted M4 per-group-radius coordinates."""
@@ -79,7 +87,7 @@ class SupportedCurrentDomain:
         else:
             if not _valid_sha(self.qualification_report_sha256 or ""):
                 raise ValueError("qualified domain requires a report SHA-256")
-            if not _valid_sha(self.qualification_commit or ""):
+            if not _valid_commit(self.qualification_commit or ""):
                 raise ValueError("qualified domain requires a full commit identifier")
             if self.production_ready != self.exact_geqdsk_qualified:
                 raise ValueError("production readiness and exact GEQDSK permission must agree")

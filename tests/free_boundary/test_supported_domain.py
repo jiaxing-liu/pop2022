@@ -59,6 +59,27 @@ def test_domain_identity_and_state_binding_reject_mutations(
         foreign_domain.require_state(exact_free_boundary_anchor)
 
 
+def test_qualified_domain_accepts_a_full_sha1_or_sha256_commit_identifier(
+    exact_free_boundary_anchor,
+):
+    candidate = candidate_domain(
+        exact_free_boundary_anchor,
+        np.ones(len(exact_free_boundary_anchor.currents_hat)),
+    )
+    sha1 = replace(
+        candidate,
+        status="qualified_local_v1",
+        qualification_report_sha256="a" * 64,
+        qualification_commit="b" * 40,
+        certificate_id="",
+    )
+    assert sha1.qualification_commit == "b" * 40
+    sha256 = replace(sha1, qualification_commit="c" * 64, certificate_id="")
+    assert sha256.qualification_commit == "c" * 64
+    with pytest.raises(ValueError, match="full commit"):
+        replace(sha1, qualification_commit="d" * 39, certificate_id="")
+
+
 @pytest.mark.parametrize(
     "mutation",
     [
