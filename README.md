@@ -12,13 +12,13 @@ target Solov'ev shape
 -> physical profiles, CURRENT, QPSI, and GEQDSK
 ```
 
-It runs without Mathematica or MATLAB. M4 now also contains a changed-PF-current
+It runs without Mathematica or MATLAB. M4 also contains a changed-PF-current
 **frozen-source preview**: it superposes PF vacuum fields and tracks local
-topology, but is explicitly not a new equilibrium and cannot export GEQDSK. The
-current tree still does **not** contain a web application, TypeScript/WebAssembly,
-or the exact free-boundary Grad-Shafranov implementation. The exact future path
-will preserve converged continuum `I_p` and axis pressure in a discretized
-free-boundary solve.
+topology, but is explicitly not a new equilibrium. M5 now contains the separate
+self-consistent fixed-`I_p`/fixed-`p_axis` free-boundary reference solver and
+local nonlinear current continuation. M5 states are dimensionless equilibria but
+remain `experimental_unqualified` and GEQDSK-forbidden until M6. The current tree
+still has no web application or TypeScript/WebAssembly.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -156,6 +156,38 @@ and critical-displacement trust components. Outside the internal trust region a
 nonlinear frozen-source field may still be shown with a warning, but linear
 prediction is suppressed. Failures contain no old arrays. See
 [FROZEN_SOURCE_PREVIEW.md](docs/FROZEN_SOURCE_PREVIEW.md).
+
+## Run the experimental exact free-boundary anchor
+
+```bash
+python -m solver.free_boundary.cli \
+  --request reference/inputs/free_boundary_anchor.json \
+  --output output/free_boundary_anchor
+```
+
+The bundle contains raw plasma/coil/total `(NZ,NR)` fields, a separately named
+axis-zero presentation field, LCFS/critical/current/history CSVs, invariant and
+bridge evidence, and a PNG. Its pre-M6 contract is:
+
+```text
+model = solovev_free_boundary_fixed_ip_paxis
+is_equilibrium = true only after all residual/topology gates pass
+qualification_status = experimental_unqualified
+exact_geqdsk_qualified = false
+geqdsk_export_allowed = false
+```
+
+Reproduce the local path matrix with:
+
+```bash
+python scripts/run_free_boundary_qualification.py
+python -m pytest tests/free_boundary -q
+```
+
+See [FREE_BOUNDARY_METHOD.md](docs/FREE_BOUNDARY_METHOD.md) and
+[FREE_BOUNDARY_VALIDATION.md](docs/FREE_BOUNDARY_VALIDATION.md). M6 must still
+qualify the grid/box/current domain, compare an external equilibrium solver, and
+pass a separate SI/profile/Q/GEQDSK gate.
 
 ## Run convergence scans
 
@@ -306,14 +338,14 @@ The accepted changed-current physics and numerical contracts are:
 - [M3_BENCHMARK_PLAN.md](docs/M3_BENCHMARK_PLAN.md)
 
 M4 `frozen_source_preview` is implemented, adversarially repaired, and remains
-`is_equilibrium=false` and non-exportable. M5 is next: it must construct a
-bridge-qualified exact free-boundary anchor and nonlinear continuation. The
-public exact current domain remains empty until M6 freezes a machine-readable
-supported domain plus exact-GEQDSK qualification.
+`is_equilibrium=false`. M5's bridge-qualified exact anchor and local nonlinear
+continuation are implemented and numerically qualified; its detached adversarial
+review is the current gate. The public exact current domain remains empty until
+M6 freezes a machine-readable domain plus exact-GEQDSK qualification.
 
 The external format/COCOS review and M2 standalone scientific qualification are
 complete. The latter passed detached build review, repair, and detached re-review
 with the exact-X q endpoint retained as an explicit limitation. Its evidence is
 summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
-M5 exact free-boundary construction is the active next milestone. Portable core,
-design, browser, TypeScript, and WebAssembly have not yet started.
+M6 independent nonlinear/external/GEQDSK qualification follows M5 acceptance.
+Portable core, design, browser, TypeScript, and WebAssembly have not yet started.

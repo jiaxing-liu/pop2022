@@ -393,3 +393,27 @@ command records otherwise.
   `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 - No exact/free-boundary solve, supported physical current range, changed-current
   GEQDSK, browser, design, portable core, or deployment was started. M5 is next.
+
+## 2026-07-15 - M5 exact free-boundary implementation (pre-review)
+
+- Created `codex/free-boundary-continuation-m5` from accepted M4 ref `d2a486b`
+  and specified critical-risk task `OFL-FB-004` before product edits.
+- Added a non-square sparse `Delta*` solver with manufactured convergence,
+  two independent continuum-current paths, boundary-only Green caching, vertex-
+  split cut-cell moments, moving-support topology, fixed-`Ip`/fixed-`p_axis`
+  closure, and topology-gated Type-II Anderson iteration.
+- The exact anchor converges in 13 maps with nonlinear/PDE/independent-boundary
+  residuals `5.82e-9`/`9.52e-9`/`1.18e-9` and passes every frozen forward bridge
+  gate. Its state ID is `c8acce8e...ae57`.
+- Added secant-predicted continuation with 1/8 maximum steps, rollback/halving,
+  exact zero identity, named failures and no stale arrays. Positive, negative,
+  combined, refined and return paths all reached `s=1`; path-refinement and
+  return field differences are `9.77e-9` and `7.64e-9` of anchor span.
+- Added atomic truth-labelled JSON/CSV/NPZ/PNG output and CLI. Every M5 state is
+  still `experimental_unqualified`, `exact_geqdsk_qualified=false`, and
+  `geqdsk_export_allowed=false`; no public current domain is claimed.
+- Non-slow M5 tests report `19 passed, 1 deselected`; the full path matrix is
+  frozen in `reference/expected_outputs/free_boundary_m5_qualification.json`.
+- Detached adversarial review, repairs, full repository verification and M5
+  acceptance remain pending. M6, external solver comparison, exact changed-
+  current GEQDSK, portable/browser/design/deployment work have not started.

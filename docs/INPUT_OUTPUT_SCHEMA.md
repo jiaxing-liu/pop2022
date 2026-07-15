@@ -344,5 +344,19 @@ fail; they are never clipped. Stable terminal states are listed in
 - Output directories include solver/Git versions and generation time.
 - CSV/NPZ/JSON coordinates and fields are cross-checked against one another.
 - A failed run cannot leave a prior `success=true` result under the same output
-  path; write completion uses temporary files and atomic replacement within the
-  requested project output directory.
+path; write completion uses temporary files and atomic replacement within the
+requested project output directory.
+
+### Executable M5 bundle
+
+`reference/inputs/free_boundary_anchor.json` is the canonical executable request.
+`python -m solver.free_boundary.cli --request ... --output ...` atomically writes
+`result.json`, raw and presentation-gauge fields in `equilibrium_grid.npz`,
+LCFS/critical/current/iteration CSVs, a PNG, and invariant/bridge evidence. Raw
+arrays preserve `psi_plasma+psi_coils=psi_total`; the axis-zero presentation
+field is a separately named array.
+
+Successful M5 JSON declares `is_equilibrium=true` together with
+`qualification_status=experimental_unqualified`,
+`exact_geqdsk_qualified=false`, and `geqdsk_export_allowed=false`. A failed
+bundle has diagnostics/request/marker only, never stale field or LCFS data.

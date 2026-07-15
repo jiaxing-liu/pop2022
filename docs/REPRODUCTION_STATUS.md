@@ -107,5 +107,22 @@ in `docs/CONVERGENCE_REPORT.md`.
 
 Stage 2 implementation and verification are complete. Stage 2.5 SI/GEQDSK work
 is also complete for the canonical symmetric baseline; see
-`GEQDSK_VALIDATION.md`. No web, inverse-boundary, or free-boundary work has been
-started.
+`GEQDSK_VALIDATION.md`.
+
+## M5 constrained free-boundary reproduction
+
+The fixed-`Ip`/fixed-`p_axis` model constructs a self-consistent canonical
+anchor at the frozen PF currents. Its continuum current is
+`-0.0013928392334833437`; nonlinear/PDE/physical-boundary residuals are
+`5.82e-9`, `9.52e-9`, and `1.18e-9`. It passes every forward bridge gate and has
+state ID `c8acce8e...ae57`.
+
+Positive, negative, combined, refined and return paths all reach `s=1`.
+Coarse/refined endpoint field disagreement is `9.77e-9` of anchor span and
+return error is `7.64e-9`. Full evidence is in
+`reference/expected_outputs/free_boundary_m5_qualification.json` and
+`FREE_BOUNDARY_VALIDATION.md`.
+
+These M5 nonzero states remain experimental and GEQDSK-forbidden pending M6
+domain, external-solver, SI/profile/Q and file qualification. No web or portable
+browser solver has started at M5.
