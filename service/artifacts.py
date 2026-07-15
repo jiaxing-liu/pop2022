@@ -1,0 +1,255 @@
+"""Strict Kernel-response validation and content-addressed publication."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+from typing import Any, BinaryIO, Mapping, Protocol
+
+from jsonschema import Draft202012Validator
+
+from service.config import Settings
+from solver.kernel.artifacts import MANIFEST_NAME, verify_artifact_bundle
+from solver.kernel.contracts import canonical_json_bytes, loads_strict
+
+
+class ArtifactIntegrityError(ValueError):
+    pass
+
+
+class ArtifactDatabase(Protocol):
+    def completed_bundles(self) -> list[dict[str, Any]]: ...
+
+    def artifacts_for_bundle(self, manifest_sha256: str) -> list[dict[str, Any]]: ...
+
+
+def _real_directory(path: Path) -> Path:
+    if not path.is_dir() or path.is_symlink() or path.resolve() != path:
+        raise ArtifactIntegrityError(f"unsafe artifact directory: {path.name}")
+    return path
+
+
+def load_and_validate_response(
+    response_path: Path,
+    *,
+    settings: Settings,
+    expected_operation: str,
+    expected_request_sha256: str,
+) -> tuple[dict[str, Any], str]:
+    if (
+        not response_path.is_file()
+        or response_path.is_symlink()
+        or response_path.stat().st_size > settings.max_request_bytes * 64
+    ):
+        raise ArtifactIntegrityError("child response is missing, unsafe, or oversized")
+    response = loads_strict(response_path.read_bytes())
+    schema_path = (
+        settings.repository_root
+        / "reference/contracts/kernel/v1/kernel-response.schema.json"
+    )
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = sorted(
+        Draft202012Validator(schema).iter_errors(response), key=lambda item: list(item.path)
+    )
+    if errors:
+        raise ArtifactIntegrityError(f"child response schema mismatch: {errors[0].message}")
+    if (
+        response.get("operation") != expected_operation
+        or response.get("request_sha256") != expected_request_sha256
+    ):
+        raise ArtifactIntegrityError("child response request identity mismatch")
+    if not response.get("success"):
+        return dict(response), hashlib.sha256(canonical_json_bytes(response)).hexdigest()
+    truth = response.get("truth", {})
+    if not truth.get("is_equilibrium") or not truth.get("geqdsk_export_allowed"):
+        raise ArtifactIntegrityError("exact success lacks equilibrium/export truth")
+    if not response.get("artifact_manifest_sha256") or not response.get("artifacts"):
+        raise ArtifactIntegrityError("exact success lacks artifact identity")
+    if response.get("status") != "qualified_exact" or truth.get(
+        "qualification_status"
+    ) != "qualified_local_v1":
+        raise ArtifactIntegrityError("exact success lacks frozen qualification")
+    provenance = response.get("provenance", {})
+    data = response.get("data", {})
+    if provenance.get("state_id") != data.get("state_id"):
+        raise ArtifactIntegrityError("exact state identity is internally inconsistent")
+    if expected_operation == "exact_geqdsk" and not data.get("geqdsk", {}).get(
+        "production_ready"
+    ):
+        raise ArtifactIntegrityError("GEQDSK success is not production-ready")
+    return dict(response), hashlib.sha256(canonical_json_bytes(response)).hexdigest()
+
+
+def install_verified_bundle(
+    bundle: Path,
+    *,
+    response: Mapping[str, Any],
+    settings: Settings,
+    operation: str,
+    request_sha256: str,
+) -> tuple[str, list[dict[str, Any]]]:
+    root = _real_directory(bundle)
+    manifest_sha = str(response["artifact_manifest_sha256"])
+    descriptors = verify_artifact_bundle(
+        root,
+        expected_request_sha256=request_sha256,
+        expected_operation=operation,
+        expected_manifest_sha256=manifest_sha,
+    )
+    response_descriptors = list(response["artifacts"])
+    actual = [item.to_mapping() for item in descriptors]
+    if response_descriptors != actual:
+        raise ArtifactIntegrityError("response and bundle artifact descriptors differ")
+    if any(item.size_bytes > settings.max_artifact_bytes for item in descriptors):
+        raise ArtifactIntegrityError("artifact exceeds configured size ceiling")
+    storage_base = settings.artifact_root.resolve()
+    if storage_base != settings.artifact_root or storage_base.is_symlink():
+        raise ArtifactIntegrityError("artifact root is unsafe")
+    relative = PurePosixPath("sha256") / manifest_sha[:2] / manifest_sha
+    parent = storage_base / "sha256" / manifest_sha[:2]
+    parent.mkdir(parents=True, exist_ok=True, mode=0o750)
+    _real_directory(parent)
+    destination = storage_base / Path(relative)
+    if destination.exists() or destination.is_symlink():
+        verify_artifact_bundle(
+            destination,
+            expected_request_sha256=request_sha256,
+            expected_operation=operation,
+            expected_manifest_sha256=manifest_sha,
+        )
+        shutil.rmtree(root)
+    else:
+        os.replace(root, destination)
+        descriptor = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+        verify_artifact_bundle(
+            destination,
+            expected_request_sha256=request_sha256,
+            expected_operation=operation,
+            expected_manifest_sha256=manifest_sha,
+        )
+    return relative.as_posix(), actual
+
+
+def open_verified_download(
+    descriptor: Mapping[str, Any], *, settings: Settings
+) -> BinaryIO:
+    relative = PurePosixPath(str(descriptor["relative_path"]))
+    storage = PurePosixPath(str(descriptor["storage_relpath"]))
+    if relative.is_absolute() or storage.is_absolute() or ".." in (*relative.parts, *storage.parts):
+        raise ArtifactIntegrityError("stored artifact path is unsafe")
+    base = settings.artifact_root.resolve()
+    path = base / Path(storage) / Path(relative)
+    try:
+        path.resolve(strict=True).relative_to(base)
+    except (OSError, ValueError) as error:
+        raise ArtifactIntegrityError("stored artifact escapes artifact root") from error
+    if not path.is_file() or path.is_symlink():
+        raise ArtifactIntegrityError("stored artifact is missing or unsafe")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor_fd = os.open(path, flags)
+    except OSError as error:
+        raise ArtifactIntegrityError("stored artifact could not be opened safely") from error
+    handle = os.fdopen(descriptor_fd, "rb")
+    try:
+        size = os.fstat(descriptor_fd).st_size
+        if size != descriptor["size_bytes"]:
+            raise ArtifactIntegrityError("stored artifact size mismatch")
+        if size > settings.max_artifact_bytes:
+            raise ArtifactIntegrityError("stored artifact exceeds download ceiling")
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+        if digest.hexdigest() != descriptor["sha256"]:
+            raise ArtifactIntegrityError("stored artifact hash mismatch")
+        handle.seek(0)
+        return handle
+    except Exception:
+        handle.close()
+        raise
+
+
+def audit_artifact_store(
+    database: ArtifactDatabase, *, settings: Settings
+) -> dict[str, Any]:
+    """Verify every referenced bundle and report any unreferenced publication."""
+
+    root = _real_directory(settings.artifact_root)
+    referenced: dict[str, dict[str, Any]] = {
+        str(row["manifest_sha256"]): row for row in database.completed_bundles()
+    }
+    actual: set[str] = set()
+    errors: list[str] = []
+    sha_root = root / "sha256"
+    if sha_root.exists():
+        try:
+            _real_directory(sha_root)
+            for prefix in sha_root.iterdir():
+                if prefix.is_symlink() or not prefix.is_dir():
+                    errors.append("artifact hash root contains unsafe entry")
+                    continue
+                for bundle in prefix.iterdir():
+                    if bundle.is_symlink() or not bundle.is_dir():
+                        errors.append("artifact prefix contains unsafe entry")
+                        continue
+                    manifest_sha = bundle.name
+                    if (
+                        len(manifest_sha) != 64
+                        or any(c not in "0123456789abcdef" for c in manifest_sha)
+                        or prefix.name != manifest_sha[:2]
+                    ):
+                        errors.append("artifact bundle path is not content-addressed")
+                        continue
+                    actual.add(manifest_sha)
+        except ArtifactIntegrityError as error:
+            errors.append(str(error))
+
+    for manifest_sha, row in referenced.items():
+        expected_path = PurePosixPath("sha256") / manifest_sha[:2] / manifest_sha
+        if row["storage_relpath"] != expected_path.as_posix():
+            errors.append(f"bundle {manifest_sha} has a noncanonical storage path")
+            continue
+        try:
+            descriptors = verify_artifact_bundle(
+                root / Path(expected_path),
+                expected_request_sha256=row["request_sha256"],
+                expected_operation=row["operation"],
+                expected_manifest_sha256=manifest_sha,
+            )
+        except Exception:
+            errors.append(f"bundle {manifest_sha} failed content verification")
+            continue
+        stored = database.artifacts_for_bundle(manifest_sha)
+        verified = [
+            {
+                "relative_path": item.relative_path,
+                "media_type": item.media_type,
+                "size_bytes": item.size_bytes,
+                "sha256": item.sha256,
+            }
+            for item in descriptors
+        ]
+        if stored != verified:
+            errors.append(f"bundle {manifest_sha} database descriptors differ")
+
+    unreferenced = sorted(actual - set(referenced))
+    missing = sorted(set(referenced) - actual)
+    if unreferenced:
+        errors.append("unreferenced immutable artifact bundles exist")
+    if missing:
+        errors.append("referenced immutable artifact bundles are missing")
+    return {
+        "success": not errors,
+        "referenced_bundle_count": len(referenced),
+        "actual_bundle_count": len(actual),
+        "unreferenced_manifest_sha256": unreferenced,
+        "missing_manifest_sha256": missing,
+        "errors": errors,
+    }

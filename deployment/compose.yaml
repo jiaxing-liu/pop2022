@@ -1,0 +1,114 @@
+name: openfusionlab-equilibrium
+
+x-common-security: &common-security
+  image: ${OFL_SERVICE_IMAGE:-openfusionlab-equilibrium-service:1.0.0}
+  build:
+    context: ..
+    dockerfile: deployment/Dockerfile
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 256
+  init: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=256m,uid=10001,gid=10001,mode=1700
+  environment: &common-environment
+    OFL_REPOSITORY_ROOT: /opt/openfusionlab
+    OFL_DATA_ROOT: /var/lib/openfusionlab
+    PYTHONHASHSEED: "0"
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "12"
+    MKL_NUM_THREADS: "1"
+    NUMEXPR_NUM_THREADS: "1"
+
+services:
+  init-data:
+    <<: *common-security
+    profiles: [maintenance]
+    command: [init-data]
+    network_mode: none
+    restart: "no"
+    mem_limit: 512m
+    cpus: 0.5
+    volumes:
+      - type: bind
+        source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}
+        target: /var/lib/openfusionlab
+
+  api:
+    <<: *common-security
+    command: [run-api, --host, "0.0.0.0", --port, "8000"]
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      <<: *common-environment
+      OFL_ALLOWED_ORIGINS: ${OFL_ALLOWED_ORIGINS:?set OFL_ALLOWED_ORIGINS}
+      OFL_PROTECTED_USERNAME: ${OPENFUSIONLAB_PROTECTED_USERNAME:?set OPENFUSIONLAB_PROTECTED_USERNAME}
+      OFL_PASSWORD_VERIFIER_FILE: /run/openfusionlab/password.verifier
+      OFL_TOKEN_PEPPER_FILE: /run/openfusionlab/token.pepper
+    volumes:
+      - type: bind
+        source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}/db
+        target: /var/lib/openfusionlab/db
+      - type: bind
+        source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}/artifacts
+        target: /var/lib/openfusionlab/artifacts
+        read_only: true
+      - type: bind
+        source: ${OFL_SECRETS_ROOT_HOST:?set OFL_SECRETS_ROOT_HOST}/password.verifier
+        target: /run/openfusionlab/password.verifier
+        read_only: true
+      - type: bind
+        source: ${OFL_SECRETS_ROOT_HOST:?set OFL_SECRETS_ROOT_HOST}/token.pepper
+        target: /run/openfusionlab/token.pepper
+        read_only: true
+    networks: [origin_net]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2).read()"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 240s
+
+  worker:
+    <<: *common-security
+    command: [run-worker]
+    network_mode: none
+    restart: unless-stopped
+    mem_limit: 4g
+    cpus: 2.0
+    environment:
+      <<: *common-environment
+    volumes:
+      - type: bind
+        source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}
+        target: /var/lib/openfusionlab
+
+  backup:
+    <<: *common-security
+    profiles: [maintenance]
+    command: [backup, /backups/manual]
+    network_mode: none
+    restart: "no"
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      <<: *common-environment
+    volumes:
+      - type: bind
+        source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}/db
+        target: /var/lib/openfusionlab/db
+      - type: bind
+        source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}/artifacts
+        target: /var/lib/openfusionlab/artifacts
+        read_only: true
+      - type: bind
+        source: ${OFL_BACKUP_ROOT_HOST:?set OFL_BACKUP_ROOT_HOST}
+        target: /backups
+
+networks:
+  origin_net:
+    driver: bridge

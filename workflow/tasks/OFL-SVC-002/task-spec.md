@@ -141,6 +141,10 @@ Out of scope:
   every output and marks completion atomically.  Restore rejects absolute/parent
   paths, symlinks, duplicate destinations and hash mismatch, then replays schema
   validation in a fresh root.
+- The backup opens SQLite using URI `mode=ro`; its DB-directory bind is writable
+  only because online WAL readers require adjacent `-shm` locking.  Artifact
+  source mounts remain read-only, and backup receives no network, auth secrets,
+  work root or source-write API.
 - Secret provisioning utilities accept password through `getpass` or stdin and
   write only an Argon2id verifier with restrictive mode.  No supplied password,
   token, or verifier is committed or printed.

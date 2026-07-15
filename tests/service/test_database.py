@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import time
+
+import pytest
+import sqlite3
+
+import service.database as database_module
+
+from service.database import (
+    AdmissionLimited,
+    Database,
+    IdempotencyConflict,
+)
+from solver.kernel import KernelRequest
+from solver.kernel.contracts import canonical_json_bytes
+
+from _service_helpers import request_document
+
+
+def _submit(database: Database, owner: int, key: str, request: dict):
+    parsed = KernelRequest.from_mapping(request)
+    return database.submit_job(
+        owner_id=owner,
+        kind=parsed.operation,
+        idempotency_key=key,
+        request_sha256=hashlib.sha256(canonical_json_bytes(request)).hexdigest(),
+        kernel_request_sha256=parsed.request_sha256,
+        request=request,
+    )
+
+
+def test_fresh_schema_enforces_wal_foreign_keys_and_integrity(settings):
+    database = Database(settings)
+    database.migrate()
+    evidence = database.integrity()
+    assert evidence == {
+        "success": True,
+        "integrity": ["ok"],
+        "foreign_key_errors": [],
+        "job_state_errors": 0,
+        "journal_mode": "wal",
+        "schema_version": 1,
+    }
+
+
+def test_idempotent_admission_and_atomic_claim_under_concurrency(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "a" * 64)
+    request = request_document("exact-zero.request.json")
+    key = "same-key-1234567890"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        submissions = list(
+            pool.map(lambda _: _submit(Database(settings), owner, key, request), range(8))
+        )
+    assert sum(item.created for item in submissions) == 1
+    assert len({item.job["id"] for item in submissions}) == 1
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        claimed = list(pool.map(lambda index: Database(settings).claim_job(f"w{index}"), range(8)))
+    winners = [item for item in claimed if item is not None]
+    assert len(winners) == 1
+    assert winners[0]["attempt_count"] == 1
+    assert database.job_events(winners[0]["id"])[-1]["to_state"] == "running"
+
+
+def test_idempotency_conflict_and_owner_bound_insert_nothing(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "b" * 64)
+    request = request_document("exact-zero.request.json")
+    _submit(database, owner, "conflict-key-1234", request)
+    changed = dict(request)
+    changed["request_id"] = "different-id"
+    with pytest.raises(IdempotencyConflict):
+        _submit(database, owner, "conflict-key-1234", changed)
+    _submit(database, owner, "second-key-123456", request)
+    with pytest.raises(AdmissionLimited, match="owner"):
+        _submit(database, owner, "third-key-1234567", request)
+
+
+def test_cancel_and_expired_lease_recovery_are_explicit(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "c" * 64)
+    request = request_document("exact-zero.request.json")
+    queued = _submit(database, owner, "cancel-key-123456", request).job
+    cancelled = database.request_cancel(queued["id"], owner_id=owner)
+    assert cancelled["state"] == "cancelled"
+
+    active = _submit(database, owner, "recover-key-12345", request).job
+    claimed = database.claim_job("worker-a")
+    assert claimed["id"] == active["id"]
+    evidence = database.recover_expired_leases(now=time.time() + 10)
+    assert evidence["requeued"] == 1
+    assert database.get_job(active["id"])["state"] == "queued"
+
+
+def test_global_single_worker_claim_holds_with_multiple_queued_jobs(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "e" * 64)
+    request = request_document("exact-zero.request.json")
+    first = _submit(database, owner, "global-first-key-12", request).job
+    second = _submit(database, owner, "global-second-key-1", request).job
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        claims = list(pool.map(lambda index: Database(settings).claim_job(f"global-w{index}"), range(2)))
+    winners = [item for item in claims if item is not None]
+    assert len(winners) == 1
+    assert winners[0]["id"] in {first["id"], second["id"]}
+    remaining = {database.get_job(first["id"])["state"], database.get_job(second["id"])["state"]}
+    assert remaining == {"queued", "running"}
+
+
+def test_password_verifier_rotation_revokes_existing_sessions(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "f" * 64)
+    session_id = database.create_session(owner, "token-digest", "csrf-digest", now=time.time())
+    assert database.authenticate_session("token-digest", now=time.time()) is not None
+    assert database.upsert_owner("owner", "0" * 64) == owner
+    assert database.authenticate_session("token-digest", now=time.time()) is None
+
+
+def test_session_idle_and_absolute_expiry_are_fail_closed(settings):
+    database = Database(settings)
+    database.migrate()
+    owner = database.upsert_owner("owner", "1" * 64)
+    now = time.time()
+    database.create_session(owner, "expired-token", "csrf-digest", now=now)
+    assert (
+        database.authenticate_session(
+            "expired-token", now=now + settings.session_idle_seconds + 1
+        )
+        is None
+    )
+    connection = database.connect()
+    try:
+        revoked = connection.execute(
+            "SELECT revoked_at FROM sessions WHERE token_digest='expired-token'"
+        ).fetchone()[0]
+    finally:
+        connection.close()
+    assert revoked is not None
+
+
+def test_failed_fresh_migration_rolls_back_all_schema_objects(settings, monkeypatch):
+    database_path = settings.database_path
+    monkeypatch.setattr(
+        database_module,
+        "MIGRATION_1",
+        database_module.MIGRATION_1 + "\nTHIS IS NOT VALID SQL;\n",
+    )
+    with pytest.raises(sqlite3.DatabaseError):
+        Database(settings).migrate()
+    connection = sqlite3.connect(database_path)
+    try:
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+    finally:
+        connection.close()
+    assert tables == set()

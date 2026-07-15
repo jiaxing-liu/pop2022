@@ -1,0 +1,11 @@
+**
+!pyproject.toml
+!README.md
+!solver/
+!solver/**
+!service/
+!service/**
+!reference/
+!reference/**
+!deployment/
+!deployment/**

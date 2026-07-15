@@ -17,7 +17,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "jsonschema>=4.22"]
+test = ["pytest>=8", "jsonschema>=4.22", "httpx>=0.28,<1"]
+service = [
+  "argon2-cffi==25.1.0",
+  "fastapi==0.139.0",
+  "jsonschema>=4.26,<5",
+  "uvicorn==0.51.0",
+  "starlette==0.52.1",
+]
 external-geqdsk = [
   "freeqdsk==0.5.2",
   "eqdsk==0.8.0",
@@ -28,7 +35,7 @@ external-equilibrium = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["solver*"]
+include = ["solver*", "service*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

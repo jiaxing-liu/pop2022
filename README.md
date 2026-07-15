@@ -25,8 +25,10 @@ Python scientific Kernel, a local containerized API/worker/data service,
 Cloudflare Pages plus outbound Tunnel, and a thin browser. M8 now exposes that
 science through strict `solver.kernel` v1 requests/responses, generated schemas,
 transport-only TypeScript declarations, atomic artifact manifests and live
-goldens. The current tree still has no API or web application and will not
-duplicate the Kernel in TypeScript/WebAssembly for the first release.
+goldens. M9 adds a thin authenticated FastAPI adapter, durable one-worker SQLite
+queue, verified content-addressed artifacts, backup/restore tooling and a
+least-privilege local container boundary. There is still no web application and
+the first release will not duplicate the Kernel in TypeScript/WebAssembly.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -72,12 +74,13 @@ unresolved critical/major findings cannot pass. See:
 - [LOCAL_CONTAINER_ARCHITECTURE.md](docs/LOCAL_CONTAINER_ARCHITECTURE.md)
 - [OPERATIONS_AND_RECOVERY.md](docs/OPERATIONS_AND_RECOVERY.md)
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
+- [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
-The remaining sequence is: local API/job/storage containers, product design, thin Explorer,
+The remaining sequence after M9 acceptance is: product design, thin Explorer,
 server-generated exports and local browser history, browser/visual/security
 qualification, then Cloudflare deployment and independent release acceptance.
-Every milestone repeats implementation, detached adversarial review, repair and
-acceptance; the next milestone is the local service, not the website.
+Every milestone repeats specification, implementation, detached adversarial
+review, repair and acceptance.
 
 ## Run the transport-neutral Python Kernel
 
@@ -111,6 +114,33 @@ See [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md) for operation payloads,
 truth labels, COCOS/sign/normalization conventions, failure semantics, immutable
 Python values, JSON Schema/TypeScript output and artifact verification.
 
+## Run the local service boundary
+
+Install the service/test extras in the project environment:
+
+```bash
+.venv/bin/python -m pip install -e '.[test,service]'
+```
+
+The API delegates all science to `solver.kernel`; exact and exact-GEQDSK work
+runs in a disposable, deadline-supervised child. Production Compose exposes no
+host port and gives worker/backup no network. Protected files and persistent
+data must be outside the repository.
+
+```bash
+python -m service.cli provision-secrets \
+  --verifier /srv/openfusionlab/secrets/password.verifier \
+  --pepper /srv/openfusionlab/secrets/token.pepper
+python -m pytest tests/service -q
+docker build -f deployment/Dockerfile \
+  -t openfusionlab-equilibrium-service:1.0.0 .
+```
+
+See [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md) for endpoint/auth/CSRF
+contracts, queue state, storage layout, Compose use, integrity checks and an
+executable backup/restore drill. The service never reads `.env` implicitly and
+never accepts the raw password as a container environment variable.
+
 ## Environment
 
 Python 3.11 or newer is required. Use a project-local environment:
@@ -137,6 +167,9 @@ Third-party GEQDSK validation dependencies are optional and pinned separately:
 
 They are development/test dependencies only and are not imported by either
 runtime solver.
+
+FastAPI, Uvicorn and Argon2 are optional service dependencies and can be added
+with `.[service]`; the scientific Kernel remains independently importable.
 
 ## Original sources
 
@@ -407,6 +440,6 @@ summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
 M7 is accepted after detached adversarial review and full endpoint replay.  Its
 reference workload is about 0.097 s for a prepared exact-state preview, 110.4 s
 for one exact nonzero continuation and 5.7 s for exact GEQDSK construction at a
-345.5 MiB process peak.  The next task updates the old portable-browser plan for
-one Python Kernel behind a containerized local API/worker and Cloudflare Tunnel;
-design and browser work begin only after that architecture record is accepted.
+345.5 MiB process peak. M9 implements the selected one-Kernel local
+API/worker/SQLite/artifact/backup container boundary and is subject to the same
+detached attack, repair and acceptance gate before product design begins.

@@ -242,10 +242,12 @@ an authenticated cancel request commits the state change.
   write the worker work root or backup destination.
 - Worker mounts database/work/artifacts read/write and immutable Kernel/config
   data read-only.  It receives no login, session, Cloudflare or backup secret.
-- Backup mounts live database/artifacts read-only and one backup destination
-  read/write; it receives no application/Tunnel credential.  If SQLite read-only
-  access proves incompatible on the target host, a narrowly writable DB mount
-  is an explicit reviewed exception, not a default.
+- Backup mounts completed artifacts read-only and one backup destination
+  read/write; it receives no application/Tunnel credential.  M9 container
+  testing proved that online WAL `Connection.backup` fails on a read-only DB
+  bind because SQLite must access adjacent `-shm` locking state.  The reviewed
+  exception therefore mounts only the DB directory writable while the source
+  URI remains `mode=ro`; backup still has no network, secrets or work root.
 - `cloudflared` mounts only its connector credential read-only and has no data,
   Git, Docker-socket or application-secret mount.  Secret files are restrictive
   (`0400`/`0440`) and never baked into an image or placed in environment/command
