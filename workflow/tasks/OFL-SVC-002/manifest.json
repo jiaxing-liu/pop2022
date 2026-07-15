@@ -5,7 +5,7 @@
     "title": "Local API, job worker, storage, backup, and container boundary",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "707e55d9425098cd4c8c81d8fcc234d846f92521",
     "goal": "Wrap the accepted single Python Kernel in an authenticated local API, crash-safe one-worker queue, immutable verified artifact store, and tested backup/restore container boundary without changing science.",
@@ -77,7 +77,31 @@
     "fix": "workflow/tasks/OFL-SVC-002/fix-report.md",
     "acceptance": "workflow/tasks/OFL-SVC-002/acceptance.md"
   },
-  "implementation": {"commit": "", "tests": []},
+  "implementation": {
+    "commit": "eb3e2cb83498b2bac4096f7165a4984443e05f00",
+    "tests": [
+      {
+        "command": "python -m pytest tests/service -q",
+        "outcome": "passed",
+        "evidence": "29 passed in 6.24 s across auth, queue, child, publication, download, backup and Compose contracts."
+      },
+      {
+        "command": "python -m pytest tests/kernel tests/workflow/test_single_kernel_architecture.py tests/workflow/test_workflow_gate.py -q",
+        "outcome": "passed",
+        "evidence": "49 passed in 88.53 s; accepted Kernel and workflow boundaries remain intact."
+      },
+      {
+        "command": "hardened temporary Compose API/worker/exact/backup/restore drill",
+        "outcome": "passed",
+        "evidence": "All readiness components true; one real exact job published manifest 5a11b530...2291a; 7-file backup verified and restored into a fresh root."
+      },
+      {
+        "command": "python scripts/check_single_kernel_architecture.py && sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Exactly one Python Kernel, all original sources unchanged and canonical gfile remained 878f3331...76c78b5."
+      }
+    ]
+  },
   "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
