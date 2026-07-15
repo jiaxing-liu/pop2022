@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-RSP-003",
+    "title": "Frozen-source PF-current response preview",
+    "kind": "numerics",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "529bf059d514be117f5ab3821e7f63b4f78aebd2",
+    "goal": "Implement and independently verify a fast frozen-source PF-current field/geometry response that cannot be mistaken for an equilibrium.",
+    "context": [
+      "M3 accepted frozen_source_preview as a separate non-equilibrium model before the exact M5 free-boundary solver.",
+      "The scientifically qualified Stage 2 result supplies the immutable plasma source and forward-matched anchor.",
+      "M4 maps to task 30 and precedes exact anchor/nonlinear continuation."
+    ],
+    "scope_in": [
+      "Anchor validation, PF group field superposition, tracked critical/topology geometry, implicit and finite-difference response Jacobians, trust metrics, atomic outputs, CLI, and GEQDSK rejection."
+    ],
+    "scope_out": [
+      "Any plasma-source update, exact equilibrium/free-boundary solve, a qualified physical current range, exact GEQDSK, browser/design/deployment, or portable core."
+    ],
+    "constraints": [
+      "Every result is model=frozen_source_preview, is_equilibrium=false, and geqdsk_export_allowed=false.",
+      "Plasma/source-support arrays are immutable and only PF filament vacuum flux changes.",
+      "Use COCOS 3, psi=Phi_p/(2*pi), no extra 2*pi, signed normalized currents, and explicit (NZ,NR) arrays.",
+      "A failed request carries diagnostics only and never reuses old field/curve payloads or output markers."
+    ],
+    "done_when": [
+      "Zero and finite current deltas pass field, geometry, topology, derivative, trust, failure, atomic-output, and explicit GEQDSK rejection tests.",
+      "Implicit response agrees with adaptive central differences and group fields agree with direct Green values on rectangular asymmetric samples.",
+      "Detached adversarial review has no open critical or major findings and the full frozen baseline remains intact."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "The Stage 2 plasma current density and source support remain frozen; finite PF changes are exact vacuum-field superposition within this deliberately non-equilibrium model.",
+      "Tracked critical branches and the first physical ray-root separatrix proxy remain local to the qualified forward anchor; topology/classification changes fail or warn explicitly."
+    ],
+    "normalization": [
+      "R=R_ref*R_hat, Z=R_ref*Z_hat, psi=R_ref^2*B_ref*psi_hat, and Ihat=mu0*I/(B_ref*R_ref) for plasma and PF groups.",
+      "All M4 output remains dimensionless and carries no hidden SI scale."
+    ],
+    "sign_conventions": [
+      "COCOS 3, psi=R*Aphi=Phi_p/(2*pi), BR=-psi_Z/R, BZ=psi_R/R, and no extra 2*pi.",
+      "Signed current deltas multiply explicit signed group-member filament responses; the qualified positive axis-to-saddle flux orientation is required."
+    ],
+    "independent_validation": [
+      "Implicit-function critical/crossing/extrema derivatives from spline Hessians and group response gradients.",
+      "Adaptive central differences of the complete nonlinear frozen-source geometry at h and h/2 plus direct filament Green held-out values on NR!=NZ grids."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforce high-risk specification, detached review, fixes, and acceptance evidence."
+      },
+      {
+        "name": "NumPy/SciPy/Matplotlib",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Existing runtime stack supplies Green response, cubic interpolation, roots, linear algebra, ray geometry, and deterministic preview rendering."
+      },
+      {
+        "name": "Jupyter/Figma/Opendesign/imagegen",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "M4 is a deterministic numerical module/CLI task with no notebook or product-design artifact."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-RSP-003/task-spec.md",
+    "implementation": "workflow/tasks/OFL-RSP-003/implementation-report.md",
+    "review": "workflow/tasks/OFL-RSP-003/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-RSP-003/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-RSP-003/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}

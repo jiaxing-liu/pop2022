@@ -1,0 +1,28 @@
+{
+  "format_version": "1.0.0",
+  "model": "frozen_source_preview",
+  "anchor_directory": "output/symmetric_baseline",
+  "delta_currents_hat": {
+    "PF1_pair": 0.0,
+    "PF2_pair": 0.0,
+    "PF3_pair": 0.0,
+    "PF4_pair": 0.0,
+    "PF5_pair": 0.0,
+    "PF6_pair": 0.0,
+    "PF7_pair": 0.0
+  },
+  "settings": {
+    "ray_count": 180,
+    "ray_bracket_samples": 256,
+    "root_flux_tolerance_hat": 2e-10,
+    "critical_gradient_tolerance_hat": 1e-9,
+    "critical_assignment_ambiguity_ratio": 1.25,
+    "hessian_condition_warning": 1000000.0,
+    "hessian_condition_failure": 10000000000.0,
+    "minimum_domain_margin_cells": 2.0,
+    "finite_difference_flux_fraction": 1e-5,
+    "implicit_fd_relative_tolerance": 0.005,
+    "trust_flux_fraction": 0.02,
+    "trust_displacement_fraction": 0.25
+  }
+}
