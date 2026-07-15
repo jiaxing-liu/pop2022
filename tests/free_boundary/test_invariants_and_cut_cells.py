@@ -6,21 +6,10 @@ import pytest
 from solver.free_boundary.invariants import compute_anchor_current
 from solver.free_boundary.source_quadrature import build_cut_cell_quadrature
 from solver.reference.contour_geometry import Curve
-from solver.reference.forward_solver import solve_forward_equilibrium
-from solver.reference.io import load_case
 
 
-@pytest.fixture(scope="module")
-def forward_result():
-    result = solve_forward_equilibrium(
-        load_case("reference/inputs/symmetric_baseline.json")
-    )
-    assert result.success
-    return result
-
-
-def test_two_independent_continuum_current_paths_converge(forward_result):
-    invariant = compute_anchor_current(forward_result)
+def test_two_independent_continuum_current_paths_converge(free_boundary_forward):
+    invariant = compute_anchor_current(free_boundary_forward)
     assert invariant.success, invariant.errors
     assert invariant.resolved_value_hat < 0.0
     assert invariant.final_refinement_relative_change_a <= 1.0e-6
@@ -63,3 +52,19 @@ def test_cut_cell_refinement_is_smooth_for_subcell_boundary_motion():
     q2 = build_cut_cell_quadrature(R, Z, second)
     assert abs(q2.area_hat2 - q1.area_hat2) < 5.0e-7
     assert np.count_nonzero(q2.area_weights_hat2 - q1.area_weights_hat2) > 0
+
+
+def test_polygon_vertex_splitting_makes_gauss_orders_independently_consistent():
+    R = np.linspace(0.82, 1.18, 65)
+    Z = np.linspace(-0.18, 0.18, 67)
+    theta = np.linspace(0.0, 2.0 * np.pi, 257, endpoint=False)
+    points = np.column_stack([1.0 + 0.085 * np.cos(theta), 0.11 * np.sin(theta)])
+    production = build_cut_cell_quadrature(R, Z, points, order=4)
+    refined = build_cut_cell_quadrature(R, Z, points, order=10)
+    assert production.area_hat2 == pytest.approx(refined.area_hat2, rel=2.0e-13)
+    assert production.R_moment_hat3 == pytest.approx(
+        refined.R_moment_hat3, rel=2.0e-13
+    )
+    assert production.inverse_R_moment_hat == pytest.approx(
+        refined.inverse_R_moment_hat, rel=2.0e-13
+    )
