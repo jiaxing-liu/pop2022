@@ -305,6 +305,32 @@ metadata extension that would break standard readers. Experimental status is
 therefore carried in the sidecar, CLI output, deterministic case label where safe,
 and project documentation.
 
+## M3 PF-response input/output draft
+
+The reviewed numerical fixture is
+`reference/inputs/pf_response_model_v1.json`. It is deliberately marked
+`specification_fixture_not_yet_executable`; M7 will freeze the public browser
+schema only after M6 qualifies the solver.
+
+Every response request/result must declare exactly one model:
+
+| Model | Required constraints | Required truth/export fields |
+|---|---|---|
+| `frozen_source_preview` | qualified baseline ID, absolute/delta PF group currents, preview tolerances | `is_equilibrium=false`, `geqdsk_export_allowed=false`, frozen-source ID, validity radius |
+| `solovev_free_boundary_fixed_ip_paxis` | initial accepted equilibrium, signed `I_p_hat`, `p_axis_hat`, boundary pressure/F reference, PF currents, domain, continuation/topology/solver config | `is_equilibrium=true` only after convergence; export remains false until M6 qualification |
+
+Required exact-result diagnostics include model/schema/solver versions, input and
+last-accepted IDs, current-path progress, `a,b`, flux span, current moments,
+`I_p`/`p_axis` residuals, nonlinear/PDE/Green-boundary residuals, source-support
+error, axis and all stationary candidates, LCFS/topology state, domain margin,
+pressure/`F^2` validity, grid order, elapsed iterations/steps, warnings, failure
+state, `success`, and export permission.
+
+A failed result contains no equilibrium arrays/LCFS payload and references the
+last accepted result without copying it. Inputs outside configured current bounds
+fail; they are never clipped. Stable terminal states are listed in
+`PF_CURRENT_RESPONSE_MODEL.md`.
+
 ## Data integrity
 
 - Input JSON is copied byte-for-byte or canonicalized with its SHA-256 recorded.

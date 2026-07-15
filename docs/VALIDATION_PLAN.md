@@ -403,3 +403,31 @@ tests and reasons are reported explicitly.
 
 The final Stage 1/2/2.5 report lists exact commands, counts, skips, warnings,
 numerical errors, and any remaining blocker.
+
+## M4–M6 changed-current validation gate
+
+The exact validation matrix is in `M3_BENCHMARK_PLAN.md` and
+`INVERSE_EQUILIBRIUM_NUMERICAL_SPEC.md`. Before any changed-current result is
+called an equilibrium:
+
+1. prove manufactured fixed-boundary stencil sign/order and second-order mesh
+   convergence on `NR != NZ`;
+2. compare cached free-space boundary values with independent direct Green
+   quadrature and vary box size/Green epsilon;
+3. recover the qualified baseline at zero perturbation, including signed current,
+   axis pressure, `a,b`, axis/X/LCFS, and component flux after gauge alignment;
+4. compare implicit local response with adaptive central finite differences and
+   show the expected step-halving trend;
+5. verify preview/exact first-order overlap and explicitly demonstrate that a
+   finite preview is not self-consistent;
+6. test nonlinear/PDE/boundary/current/pressure/support/profile/topology residuals,
+   atomic result replacement, and every named failure mutation;
+7. refine grid, box, continuation step, mask, contour, and path direction; run
+   up/down and alternative partitionings of the same current path;
+8. execute a convention-mapped FreeGS 0.8.2 comparison, plus TokaMaker or a
+   provenanced published benchmark where practical;
+9. perform a detached critical-risk adversarial review and freeze only the
+   current/topology domain with zero open Critical/Major findings.
+
+Preview results remain `is_equilibrium=false` even when all preview tests pass.
+Exact GEQDSK export stays disabled until M6 acceptance.

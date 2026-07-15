@@ -18,3 +18,11 @@ triangularity case are resolved by the explicit `R_inner/R_outer` constraints
 and axis-containing topology. M3 must nevertheless specify its changed-current
 physical model before implementation; that future model choice is not inferred
 from the frozen forward solver.
+
+M3 resolves that model choice explicitly: the exact default preserves signed
+total plasma current and magnetic-axis pressure, with zero boundary pressure and
+fixed boundary-F reference, while `a` and `b` are recomputed. Frozen-source
+superposition is a non-equilibrium preview. No human decision remains for M4–M6.
+Limited, fixed-derivative, beta-constrained, conducting-wall, or time-dependent
+models require new explicit inputs/model IDs rather than a decision hidden in the
+current implementation.

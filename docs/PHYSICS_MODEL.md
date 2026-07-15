@@ -388,3 +388,22 @@ This milestone does not model or claim:
 
 Any input outside these assumptions fails validation or is clearly marked
 experimental; it is never silently projected into this model.
+
+## M3 changed-PF-current extension (specification only)
+
+The Stage 2 implementation above remains a frozen shape-to-current oracle and is
+not modified. M3 defines two future models in
+`PF_CURRENT_RESPONSE_MODEL.md`:
+
+- `frozen_source_preview` superposes PF-current changes on the frozen plasma
+  source, is always `is_equilibrium=false`, and cannot be GEQDSK-exported;
+- `solovev_free_boundary_fixed_ip_paxis` solves a discretized free-boundary
+  Grad–Shafranov problem, preserving signed total plasma current and magnetic-
+  axis pressure while recomputing `a`, `b`, the source support, axis, saddles,
+  LCFS, and profiles.
+
+The exact model inherits every convention in this document. It uses a free-space
+Green boundary and continuation from a qualified equilibrium. The baseline has
+no limiter, so success requires a branch-connected limiting saddle. This section
+is not an implementation claim; M4–M6 must implement and independently qualify
+the specification before exact changed-current GEQDSK output is permitted.

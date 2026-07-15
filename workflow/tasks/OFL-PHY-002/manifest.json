@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-PHY-002",
+    "title": "PF-current response and free-boundary physics specification",
+    "kind": "free_boundary",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "7e27ad88e799da11c468d26d6c173aeacec97ca8",
+    "goal": "Freeze distinct preview and self-consistent free-boundary meanings for prescribed PF-current changes before implementing either model.",
+    "context": [
+      "The forward Solov'ev/GEQDSK oracle is scientifically qualified and frozen at the M2 acceptance tag.",
+      "Prescribed PF-current changes do not by themselves determine plasma profile evolution or a unique new LCFS.",
+      "M3 is a critical physics specification and must precede M4 preview and M5 nonlinear continuation."
+    ],
+    "scope_in": [
+      "Equations, constraints, topology, continuation, numerical architecture, diagnostics, failure semantics, and independent benchmark plan for frozen-source preview and constrained free-boundary equilibrium."
+    ],
+    "scope_out": [
+      "Solver implementation, GEQDSK export of new equilibria, browser/design/deployment, time-dependent circuits, conducting walls, and any change to the qualified forward oracle."
+    ],
+    "constraints": [
+      "A frozen-source superposition is always is_equilibrium=false and cannot be exported as GEQDSK.",
+      "The exact default preserves signed total plasma current and axis pressure while recomputing both constant Solov'ev source coefficients.",
+      "Do not change COCOS 3, flux/current/field signs, SI normalization, or the single-2*pi convention.",
+      "The baseline has no limiter; an exact diverted result requires a branch-connected limiting saddle and continuation from a qualified state."
+    ],
+    "done_when": [
+      "Both models have non-overlapping equations, truth flags, export permissions, inputs, and failure states.",
+      "The fixed-Ip/fixed-paxis closure, free-space boundary, topology/branch rules, continuation, gates, and M4-M6 validation routes are frozen.",
+      "A detached adversarial review has no open critical or major finding and baseline integrity checks pass."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": true,
+    "assumptions": [
+      "The exact first model is a static branch-local free-boundary equilibrium with prescribed filamentary PF currents and constant Solov'ev profile derivatives determined by fixed signed Ip and fixed paxis.",
+      "The canonical baseline is diverted and has no physical limiter; limited, wall-coupled, beta-constrained, fixed-derivative, and time-dependent models require separate model IDs."
+    ],
+    "normalization": [
+      "R=R_ref*R_hat, Z=R_ref*Z_hat, psi=R_ref^2*B_ref*psi_hat, and Ip=B_ref*R_ref/mu0*Ip_hat.",
+      "psi is Phi_p/(2*pi) in Wb/rad and no additional 2*pi appears in response, field, Green, current, or GEQDSK paths."
+    ],
+    "sign_conventions": [
+      "COCOS 3 with BR=-psi_Z/R, BZ=psi_R/R, -dp/dpsi=a, -F*dF/dpsi=b, and Jphi=-aR-b/R.",
+      "The canonical branch has psi_axis<psi_boundary, negative Ip, and positive boundary F/Bphi/q; algorithms use signed flux orientation rather than assuming this globally."
+    ],
+    "independent_validation": [
+      "Manufactured fixed-boundary solutions, independent finite-difference residuals and derivatives, direct Green boundary quadrature, topology mutations, and grid/box/path convergence.",
+      "Convention-mapped execution against FreeGS 0.8.2 and, where practical, TokaMaker/OpenFUSIONToolkit or a provenanced published free-boundary benchmark."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforce specification-first critical physics review, repair, and acceptance evidence."
+      },
+      {
+        "name": "FreeGS 0.8.2",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Maintained independent free-boundary formulation and pressure-axis/current constraint authority."
+      },
+      {
+        "name": "TokaMaker/OpenFUSIONToolkit",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Independent FEM architecture and primary cross-code benchmark evidence."
+      },
+      {
+        "name": "Figma/Opendesign/imagegen",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "M3 produces no interface or raster artifact; design capability is deferred to M10."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-PHY-002/task-spec.md",
+    "implementation": "workflow/tasks/OFL-PHY-002/implementation-report.md",
+    "review": "workflow/tasks/OFL-PHY-002/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-PHY-002/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-PHY-002/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}

@@ -349,3 +349,20 @@ ambiguous LCFS, nonclosed/outer matching surface, missing coil positions, failed
 source-mask construction, excessive residual, or convergence failure. Missing
 Mathematica/MATLAB and unavailable unchanged legacy linking are not solver
 failures because the Python reference is intentionally independent of them.
+
+## M3 response/free-boundary numerical contract (not yet implemented)
+
+`INVERSE_EQUILIBRIUM_NUMERICAL_SPEC.md` freezes the later implementation:
+
+- M4: analytic/implicit plus central-finite-difference local response of the
+  `frozen_source_preview`, with validity and topology margins;
+- M5a–M5d: non-square structured grid, sparse inner GS solve, Green-integral
+  free-space boundary, analytic PF flux, fixed-`I_p`/fixed-`p_axis` nonlinear
+  closure, adaptive continuation, branch topology, and atomic failure results;
+- M6: manufactured, grid/box/path convergence, mutation, zero-perturbation,
+  and convention-mapped FreeGS/external qualification.
+
+The initial exact nonlinear method is damped Picard with rejectable acceleration.
+A Newton/shape-derivative fallback is allowed only as a separately tested method;
+it cannot relax the PDE, boundary, current, pressure, source-support, LCFS, or
+topology gates. A finite analytic basis is not the exact free-boundary model.

@@ -1,0 +1,67 @@
+{
+  "format_version": "1.0.0-draft",
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "initial_equilibrium": "output/symmetric_baseline/result.json",
+  "frozen_conventions": {
+    "cocos": 3,
+    "flux": "psi_equals_R_Aphi_equals_poloidal_flux_over_2pi",
+    "two_pi": "no_additional_factor",
+    "field": "BR_equals_minus_psiZ_over_R__BZ_equals_psiR_over_R",
+    "source": "Jphi_hat_equals_minus_a_R_minus_b_over_R"
+  },
+  "constraints": {
+    "signed_plasma_current_hat": -0.001393060238262845,
+    "axis_pressure_hat": 0.00012338151786210893,
+    "boundary_pressure_hat": 0.0,
+    "boundary_f_hat": 1.0,
+    "f_branch_sign": 1
+  },
+  "coils": {
+    "geometry_and_groups_from_initial_equilibrium": true,
+    "current_input": "absolute_group_currents_hat",
+    "clip_to_bounds": false
+  },
+  "domain": {
+    "R_min_hat": 0.82,
+    "R_max_hat": 1.18,
+    "Z_min_hat": -0.18,
+    "Z_max_hat": 0.18,
+    "NR": 129,
+    "NZ": 131,
+    "minimum_lcfs_margin_cells": 4
+  },
+  "boundary": {
+    "type": "free_space_green_integral",
+    "green_epsilon_hat2": 1e-12
+  },
+  "topology": {
+    "plasma": "diverted",
+    "limiter": null,
+    "track_branch_from_initial_equilibrium": true,
+    "allow_balanced_double_null": true,
+    "ambiguous_candidate_policy": "reduce_step_then_fail"
+  },
+  "continuation": {
+    "maximum_path_step": 0.125,
+    "minimum_path_step": 0.0009765625,
+    "step_failure": "rollback_and_halve",
+    "require_path_completion": true
+  },
+  "solver": {
+    "method": "damped_picard",
+    "maximum_nonlinear_iterations": 100,
+    "nonlinear_relative_flux_failure": 1e-8,
+    "pde_relative_residual_failure": 1e-8,
+    "green_boundary_relative_failure": 1e-8,
+    "current_relative_failure": 1e-8,
+    "axis_pressure_relative_failure": 1e-8,
+    "lcfs_relative_flux_failure": 1e-6,
+    "source_support_relative_area_failure": 0.001
+  },
+  "output": {
+    "array_order": "NZ_NR",
+    "atomic_success_only": true,
+    "failed_result_contains_equilibrium_arrays": false
+  },
+  "status": "specification_fixture_not_yet_executable"
+}
