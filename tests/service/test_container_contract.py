@@ -36,6 +36,7 @@ def test_compose_production_has_no_host_port_and_is_least_privilege(tmp_path):
         "OFL_ALLOWED_ORIGINS": "https://openfusionlab.com",
         "OPENFUSIONLAB_PROTECTED_USERNAME": "test-owner",
         "OFL_SERVICE_IMAGE": "openfusionlab-equilibrium-service:test",
+        "OFL_DISK_MIN_FREE_BYTES": "1073741824",
     }
     result = subprocess.run(
         [
@@ -72,6 +73,7 @@ def test_compose_production_has_no_host_port_and_is_least_privilege(tmp_path):
     assert config["networks"]["origin_net"]["internal"] is True
     for name in ("api", "worker"):
         assert services[name]["environment"]["OPENBLAS_NUM_THREADS"] == "12"
+        assert services[name]["environment"]["OFL_DISK_MIN_FREE_BYTES"] == "1073741824"
     worker_mounts = services["worker"]["volumes"]
     assert len(worker_mounts) == 1
     assert worker_mounts[0]["target"] == "/var/lib/openfusionlab"
