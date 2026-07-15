@@ -5,7 +5,7 @@
     "title": "Program execution plan for tasks 1-45",
     "kind": "process",
     "risk": "medium",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "d239cb02b59a51b1fd5f71e38c6d3948a5dc7018",
     "goal": "Freeze an evidence-based 1-45 status crosswalk and a continuous gated plan through scientific qualification, inverse equilibrium, browser implementation, Cloudflare deployment, and release.",
@@ -95,11 +95,41 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "role_separated",
+    "reviewer": "Codex read-only planning review",
+    "reviewed_ref": "0f627042e485c2844de8339a0458cbd89db9b18f",
+    "adversarial_checks": [
+      "Mapped all requested items and searched for dependency cycles or missing exits.",
+      "Distinguished frozen-source topology derivatives from re-equilibrated response derivatives.",
+      "Attempted to stage future dotenv and Wrangler secret paths.",
+      "Audited Cloudflare irreversibility, rollback, credentials, and plugin claims."
+    ],
+    "findings": [
+      {
+        "id": "OFL-PLAN-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "M4 response derivatives are ambiguous before the M5 exact solver exists.",
+        "evidence": "M4 precedes M5 but does not restrict all listed shape derivatives to frozen-source preview semantics.",
+        "required_action": "Restrict M4 or defer it, then add exact local response after M5 and compare in M6."
+      },
+      {
+        "id": "OFL-PLAN-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Future Wrangler secret and local-state paths are not ignored.",
+        "evidence": "git check-ignore does not match .dev.vars or .wrangler/state.",
+        "required_action": "Ignore, document, and test .dev.vars variants and .wrangler/."
+      },
+      {
+        "id": "OFL-PLAN-001-F003",
+        "severity": "minor",
+        "status": "accepted_limitation",
+        "summary": "The medium-risk plan review shares the builder context.",
+        "evidence": "This task used a same-session role-separated review.",
+        "required_action": "Disclose here; use detached/fresh review for M2 and all critical milestones."
+      }
+    ]
   },
   "fix": {
     "commit": "",
