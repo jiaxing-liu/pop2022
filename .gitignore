@@ -2,6 +2,9 @@
 /.env
 /.env.*
 !/.env.example
+/.dev.vars
+/.dev.vars.*
+/.wrangler/
 /.pytest_cache/
 /.coverage
 /htmlcov/

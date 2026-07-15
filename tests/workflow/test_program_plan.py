@@ -26,11 +26,12 @@ def test_remaining_milestones_and_finish_line_are_present() -> None:
 
 
 def test_dotenv_is_ignored_and_example_contains_no_secret_values() -> None:
-    ignored = subprocess.run(
-        ["git", "-C", str(ROOT), "check-ignore", "--quiet", ".env"],
-        check=False,
-    )
-    assert ignored.returncode == 0
+    for relative in (".env", ".env.local", ".dev.vars", ".dev.vars.preview", ".wrangler/state"):
+        ignored = subprocess.run(
+            ["git", "-C", str(ROOT), "check-ignore", "--quiet", relative],
+            check=False,
+        )
+        assert ignored.returncode == 0, relative
 
     values: dict[str, str] = {}
     for line in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
@@ -44,3 +45,11 @@ def test_dotenv_is_ignored_and_example_contains_no_secret_values() -> None:
     assert values["CLOUDFLARE_ZONE_ID"] == ""
     assert values["OPENFUSIONLAB_PROTECTED_PASSWORD"] == ""
     assert values["OPENFUSIONLAB_PROTECTED_USERNAME"] == "jxliu"
+
+
+def test_preview_and_exact_response_are_not_conflated() -> None:
+    plan = (ROOT / "docs" / "PROGRAM_EXECUTION_PLAN.md").read_text(encoding="utf-8")
+    assert "model=frozen_source_preview" in plan
+    assert "is_equilibrium=false" in plan
+    assert "model=re_equilibrated" in plan
+    assert re.search(r"M4 preview versus M5\s+exact-response", plan)

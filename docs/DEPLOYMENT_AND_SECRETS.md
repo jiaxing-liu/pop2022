@@ -7,6 +7,11 @@ The repository-local `.env` exists and may contain the Cloudflare API token for
 copy into evidence, or expose its values in command arguments, screenshots,
 browser bundles, generated downloads, or final messages.
 
+Root `.dev.vars`, its variants, and `.wrangler/` are also ignored because
+Wrangler/Workers tooling can place local secrets or account/deployment state
+there. If another tool introduces a secret-bearing path, add and test its ignore
+rule before the first credential is written.
+
 `.env.example` documents names only. Production/CI secrets use the deployment
 platform or repository secret store, never a tracked dotenv file.
 

@@ -129,16 +129,20 @@ labels rather than silently choosing one.
 
 Maps to 30. Risk: high.
 
-- compute derivatives of axis, X points, midplane radii, elongation,
-  triangularities, area/perimeter, residuals, and topology margins with respect
-  to independent PF current variables;
+- unless M3 proves a reduced equilibrium derivative is already well-posed, M4
+  computes only **frozen-source field/topology preview** derivatives of axis-like
+  extrema, saddles, contour intersections, shape summaries, and topology margins
+  with respect to independent PF current variables; every result carries
+  `model=frozen_source_preview` and `is_equilibrium=false`;
 - use analytic/implicit derivatives where justified and central/adaptive finite
   differences as an independent oracle;
 - report validity radius, conditioning, truncation error, and topology-distance
   warnings;
 - guarantee zero perturbation returns the frozen baseline;
-- package a fast preview API explicitly marked non-equilibrium if it uses the
-  frozen-source model.
+- package a fast preview API that cannot be serialized or displayed as an exact
+  equilibrium;
+- if M3 finds even this preview physically misleading for the supported product,
+  defer M4 until M5 rather than manufacturing response values.
 
 ### M5 — nonlinear continuation and topology/failure engine
 
@@ -155,6 +159,10 @@ Implement accepted M3 equations with continuation from a qualified equilibrium:
   limiter contact, ill-conditioning, divergence, out-of-domain, and stale data;
 - atomic result replacement only after a successful solve.
 
+After the exact solver passes its own residual gates, compute its local
+re-equilibrated derivatives as a separate `model=re_equilibrated` output. Never
+reuse the M4 preview Jacobian under this label.
+
 If a full free-boundary solver is selected, split implementation into fixed-
 boundary nonlinear solve, circuit coupling, free-boundary iteration, and topology
 extraction sub-milestones, each with its own gate.
@@ -163,9 +171,10 @@ extraction sub-milestones, each with its own gate.
 
 Maps to 33. Risk: critical; detached independent review required.
 
-Validate zero perturbation, forward/inverse closure, linear/nonlinear overlap,
-path refinement, up/down current hysteresis checks, mesh/step convergence,
-topology-event reproducibility, and multiple baseline cases. Compare against an
+Validate zero perturbation, forward/inverse closure, the M4 preview versus M5
+exact-response overlap and divergence radius, linear/nonlinear overlap, path
+refinement, up/down current hysteresis checks, mesh/step convergence, topology-
+event reproducibility, and multiple baseline cases. Compare against an
 independent maintained equilibrium solver or provenanced published benchmark.
 
 Exit: freeze supported domain and golden responses; unsupported regions fail
