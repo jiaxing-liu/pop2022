@@ -5,7 +5,7 @@
     "title": "Product design system and responsive compositions",
     "kind": "ui",
     "risk": "high",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "2a5a8df7fd55a1716975adc7bbe99407cb97d1fb",
     "goal": "Freeze an accessible, scientifically honest visual and product contract for the OpenFusionLab public site and Equilibrium Explorer before production implementation.",
@@ -151,11 +151,61 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached scientific-truth, accessibility, responsive, failure-state and product-contract adversarial review",
+    "reviewed_ref": "260ab2fc7fcb1371f8a275cc5403c7efb4abdd11",
+    "adversarial_checks": [
+      "Replayed all 15 pinned Chromium checks from an immutable detached worktree and verified the review tree remained unchanged.",
+      "Mapped frozen R/Z axis, X-point and LCFS coordinates independently into the SVG plot rectangle and compared exact pixel locations.",
+      "Compared every rendered PF-coil polarity count with the signed accepted-Kernel fixture.",
+      "Inspected warning, non-convergence and topology DOM text for attempted-versus-prior diagnostic provenance and actionable warning content.",
+      "Disabled JavaScript and inspected fixture-load failure handling for a user-visible loading or recovery composition.",
+      "Compared selectable reference cases with the single canonical case actually accepted by solver.kernel v1.",
+      "Audited result identity truncation against the full-value and copy-action content contract.",
+      "Inspected forced-colors rendering, reduced motion, dependency scope, external requests, responsive evidence and frozen-source protection."
+    ],
+    "findings": [
+      {
+        "id": "OFL-UI-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "The exact-state plot is a schematic that contradicts frozen geometry and signed coil polarity.",
+        "evidence": "Independent mapping of fixture coordinates into the 78..542 by 54..544 plot gives X-point y=218.64/379.36 and LCFS midplane x=245.50/373.07, while index.html draws y=114/483 and x=169/452; it also draws four positive and three negative coils although the fixture has three positive and four negative.",
+        "required_action": "Render fixed display geometry from accepted-Kernel coordinates through one explicit R/Z-to-SVG mapping, make every coil sign/count agree, and add coordinate and polarity mutation regressions."
+      },
+      {
+        "id": "OFL-UI-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Warning and scientific-failure compositions expose state-blind prior diagnostics as if they described the current attempt.",
+        "evidence": "The non-convergence banner reports attempted residual 2.78e-3, but the rail still says Diagnostics and Maximum matching error 1.5327286952835162e-9 from the accepted fixture; the warning state says review the warning but exposes only a 1 warning count and no warning code, margin or action.",
+        "required_action": "Separate attempted-event diagnostics from explicitly labelled prior-result evidence, render actionable warning detail, and regress both warning and failure provenance."
+      },
+      {
+        "id": "OFL-UI-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "The case selector presents three exact-compute choices that Kernel v1 does not support.",
+        "evidence": "index.html offers Asymmetric baseline, High elongation and Non-unit triangularity, but solver/kernel/backend.py binds only reference/inputs/symmetric_baseline.json and all kernel v1 goldens have case_id symmetric_baseline.",
+        "required_action": "Expose only the qualified selectable case in the first-release Explorer or visibly disable and label reference-only examples; add a contract test against Kernel capabilities."
+      },
+      {
+        "id": "OFL-UI-001-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "Initialization or fixture-load failure produces an empty main region with no loading, error or recovery design.",
+        "evidence": "With JavaScript disabled both #home-page and #explorer-page remain hidden and main.innerText is empty; main().catch only logs to the console. This omits the specified loading and failure composition that M11 needs.",
+        "required_action": "Add visible baseline loading and noscript/load-failure recovery surfaces with accessible status semantics and browser regressions."
+      },
+      {
+        "id": "OFL-UI-001-F005",
+        "severity": "minor",
+        "status": "open",
+        "summary": "The visually truncated result identity has no copy action.",
+        "evidence": "PRODUCT_CONTRACT.md requires full accessible value and a copy action, but #result-id only has title and aria-label while no result-ID copy control exists, especially limiting touch and keyboard provenance workflows.",
+        "required_action": "Add an accessible 44-pixel copy-result-ID affordance, visible confirmation and keyboard regression without copying secrets or a shortened ID."
+      }
+    ]
   },
   "fix": {
     "commit": "",
