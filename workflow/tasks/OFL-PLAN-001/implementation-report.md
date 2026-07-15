@@ -18,7 +18,7 @@ deployment secret/DNS safety protocol. `.env` is protected without being read.
 
 ## Implementation commit
 
-Pending the immutable implementation checkpoint.
+`0f627042e485c2844de8339a0458cbd89db9b18f`.
 
 ## Baseline protection
 
@@ -29,8 +29,11 @@ Pending the immutable implementation checkpoint.
 
 ## Validation
 
-Pending implementation commit: spec gate, dotenv ignore check, secret scan of the
-diff, link/status consistency checks, workflow tests, and `git diff --check`.
+- Spec gate: passed.
+- `git check-ignore --quiet .env`: passed.
+- Program-plan and workflow tests: `16 passed in 0.73s`.
+- `git diff --check`: passed.
+- `.env.example` secret fields are empty by executable test.
 
 ## Review handoff
 
