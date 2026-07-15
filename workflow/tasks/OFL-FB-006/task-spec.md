@@ -86,8 +86,25 @@ branch, `axis_Z` is a known symmetry-zero response and is always placed in the
 absolute-effect category.  This prevents division by root noise without hiding
 the absolute discrepancy.
 
+A successful production response additionally requires
+`max(h_h2_scaled_difference) < 0.05` over every requested observable and group.
+The value `0.05` is a frozen qualification ceiling above the previously
+observed 4.44% maximum; it is not a convergence-order claim.  Equality with or
+exceedance of the ceiling is `failed_validation:response_consistency`, with no
+derivative payload published.
+
 The preview-vs-exact quantity compares values at identical currents and is named
 `model_form_difference`, not preview error or equilibrium residual.
+Every qualified artifact stores the four exact endpoint observables, four
+same-current frozen-source observables and their named preview-minus-exact
+differences.  Derivatives are reconstructed from those stored endpoint values.
+Qualification is a full nonlinear replay; a trust-only reclassification of
+previous derivative arrays is forbidden.
+
+The exact-state preview anchor ID binds the domain certificate, exact state,
+case/input identity, grids, plasma/coil/total fields, coil configuration,
+baseline currents, critical-point seeds, limiting-X selection and source LCFS.
+Changing any scientific input while retaining the ID must fail construction.
 
 ## Acceptance gates
 
@@ -102,7 +119,9 @@ The preview-vs-exact quantity compares values at identical currents and is named
 - frozen-source/exact discrepancy is reported and never used to authorize
   GEQDSK;
 - benchmark evidence records platform, Python/dependency versions, grid,
-  requested currents, wall time, peak RSS where observable and repetitions;
+  requested currents, wall time and peak RSS where observable for the
+  exact-state preview, exact continuation, and evidence-bound exact GEQDSK
+  build/write paths;
 - raw checksum, M6 artifacts and canonical gfile remain unchanged;
 - detached review has no open Critical/Major issue.
 
@@ -115,4 +134,7 @@ selects an architecture.  The options must be presented with a recommendation:
 2. server-side exact compute, if it does not; or
 3. hybrid static preview plus explicit asynchronous server exact solves.
 
-No web-core code may be committed before that confirmation.
+No web-core code may be committed before that confirmation.  On 2026-07-16 the
+owner selected one Python scientific kernel on a local containerized server,
+with Cloudflare static delivery/DNS/Tunnel and a thin browser client.  M7 records
+that decision but does not implement the server or browser.

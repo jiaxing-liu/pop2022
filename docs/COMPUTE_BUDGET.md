@@ -15,22 +15,34 @@ The endpoint is the certified `PF4_pair` negative radius-0.02 perturbation.
 
 | Work | Wall time | Memory observation | Interaction implication |
 |---|---:|---:|---|
-| analytic forward baseline | 12.47 s | process reached 244 MiB | initialization/offline only |
-| preview preparation | 0.091 s | already allocated | amortize once per anchor |
-| one frozen-source preview | 0.071 s | no new peak | viable for local Web Worker feedback |
-| exact current invariant | 4.31 s | already allocated | exact initialization only |
-| exact free-boundary anchor | 8.05 s | process peak 344 MiB | not slider-synchronous work |
-| one exact nonzero endpoint continuation | 106.51 s | process peak 344 MiB | asynchronous scientific job only |
+| analytic forward baseline | 12.517 s | process reached 245.1 MiB | initialization/offline only |
+| exact current invariant | 4.421 s | no new peak | exact initialization only |
+| exact free-boundary anchor | 8.630 s | process peak 345.5 MiB | not slider-synchronous work |
+| content-bound exact preview anchor | 0.0037 s | no new peak | identity/validation cost |
+| exact-state preview preparation | 0.144 s | no new peak | amortize once per anchor |
+| one exact-state frozen-source preview | 0.097 s | no new peak | viable as a server preview request |
+| one exact nonzero endpoint continuation | 110.408 s | process peak 345.5 MiB | asynchronous scientific job only |
+| exact endpoint GEQDSK build | 5.714 s | no new peak | asynchronous export stage |
+| evidence-bound GEQDSK write | 0.031 s | no new peak | atomic file/metadata output |
 
 The subsequently frozen four-endpoint `h`/`h/2` local-response runs took
 1181.80 s for `PF1_pair`, 1004.96 s for `PF2_pair`, and 976.67 s for
 `PF4_pair`.  These are qualification/offline derivative products, not the cost
 of one ordinary exact solve.
 
-The endpoint took eight accepted continuation substeps.  The benchmark does not
-include the separately validated third-party reader/writer work; a full exact
-GEQDSK production replay therefore has additional time after the nonlinear
-continuation.
+The endpoint took eight accepted continuation substeps.  The benchmark now
+includes the complete production GEQDSK physics build and evidence-bound project
+writer.  Its output is production-ready, q validation is
+`success_with_warnings` under the frozen X-point limitation, and the temporary
+gfile SHA-256 is
+`170b07e529b049914503b80b3b85fe3053653346dcf8ae7ae03b285b3ca52297`.
+Third-party readers are not reinstalled or timed in every workload run; their
+accepted M6 two-reader certificate is validated by the writer before output.
+
+Recorded dependency versions are NumPy 2.5.1, SciPy 1.18.0, SymPy 1.14.0,
+Matplotlib 3.11.0, FreeQDSK 0.5.2 and eqdsk 0.8.0.  The machine-readable budget
+SHA-256 is
+`10555722e37857b9d97f4dc018504bbad7806b7127e06a2251817a82d12d4d12`.
 
 These are native Python reference results.  They are not an optimistic browser
 estimate: WebAssembly/JavaScript and mobile devices may have lower available
@@ -40,12 +52,12 @@ far above a prudent interactive web-worker budget.
 
 ## Recommendation
 
-Use a **hybrid deployment**:
+Use a **thin-client / single-kernel deployment**:
 
 1. static OpenFusionLab site and frozen datasets on Cloudflare Pages (or
    equivalent);
-2. frozen-source preview, plotting, local import/export and lightweight geometry
-   in a browser Web Worker;
+2. the Python scientific service provides both cached frozen-source preview and
+   exact computations; the browser performs only plotting and presentation;
 3. an authenticated server-side scientific job service for exact M6/M7 nonlinear
    equilibria and exact GEQDSK exports, with explicit queued/running/success/
    failure state and no fallback to preview;

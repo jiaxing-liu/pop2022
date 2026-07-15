@@ -5,7 +5,7 @@
     "title": "Qualified PF-current response product contract and workload gate",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "m6-local-domain-geqdsk-accepted",
     "goal": "Expose truthful exact and preview response contracts, independently validate local response, and measure workload before a browser deployment decision.",
@@ -106,7 +106,7 @@
       {
         "id": "M7-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Workload evidence measures the forward preview and omits exact GEQDSK and dependency versions.",
         "evidence": "benchmark_m7_compute_budget.py uses anchor_from_forward and has no exact GEQDSK build/write measurement.",
         "required_action": "Measure the exact-state preview and evidence-bound exact GEQDSK, regenerate the budget, and add identity/version regressions."
@@ -114,7 +114,7 @@
       {
         "id": "M7-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The required nonzero preview/exact model_form_difference is absent.",
         "evidence": "Repository search finds no implementation or artifact field; only zero-delta preview is tested.",
         "required_action": "Evaluate preview and exact observables at identical response endpoints and persist their named difference."
@@ -122,7 +122,7 @@
       {
         "id": "M7-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Self-consistent but tampered response arrays can retain qualified success and provenance.",
         "evidence": "Halved derivative matrices passed reclassify_existing; a bogus-certificate/status ExactResponseTable constructed successfully.",
         "required_action": "Remove trust-only reclassification, persist endpoint observables, validate relationships and perform full replay."
@@ -130,7 +130,7 @@
       {
         "id": "M7-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Exact preview anchor ID omits baseline currents and other scientific arrays.",
         "evidence": "Replacing baseline currents by 1e-6 preserved the anchor ID and passed construction.",
         "required_action": "Hash and validate every preview scientific input and add content mutation regressions."
@@ -138,13 +138,32 @@
       {
         "id": "M7-F005",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Finite but arbitrarily inconsistent h/h2 derivatives can report qualified success.",
         "evidence": "centered_response returns success after classification with no production consistency ceiling.",
         "required_action": "Freeze and enforce a consistency ceiling and validate all derived matrices with failure regressions."
       }
     ]
   },
-  "fix": {"commit": "", "regression_tests": []},
+  "fix": {
+    "commit": "6bb723d7f3a533f14e4f94e4ae9299ee4d3a3c9b",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/workflow/test_m7_compute_budget.py tests/free_boundary/test_qualified_response.py tests/response/test_exact_preview_anchor.py tests/free_boundary/test_m7_exact_response_artifacts.py tests/free_boundary/test_m7_replay_validation.py -q",
+        "outcome": "passed",
+        "evidence": "10 passed in 41.93 s; exact-state preview, GEQDSK workload, content mutations, endpoint reconstruction, model-form evidence and tampered replay passed"
+      },
+      {
+        "command": "python -m pytest tests/free_boundary/test_m7_exact_response_artifacts.py tests/free_boundary/test_m7_replay_validation.py -q",
+        "outcome": "passed",
+        "evidence": "2 passed; all three four-endpoint artifacts and pure tamper attack passed"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "raw sources unchanged; canonical gfile SHA-256 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
+  },
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }
