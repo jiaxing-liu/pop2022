@@ -5,7 +5,7 @@
     "title": "Frozen-source PF-current response preview",
     "kind": "numerics",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "529bf059d514be117f5ab3821e7f63b4f78aebd2",
     "goal": "Implement and independently verify a fast frozen-source PF-current field/geometry response that cannot be mistaken for an equilibrium.",
@@ -88,8 +88,24 @@
     "acceptance": "workflow/tasks/OFL-RSP-003/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "665b49e8d388a001bc11f40df51e0462c2f945c5",
+    "tests": [
+      {
+        "command": "python -m pytest tests/response -q",
+        "outcome": "passed",
+        "evidence": "16 passed in 38.96s; includes two forward anchors, direct Green held-outs, adaptive derivatives, topology/failure, output, CLI, and export guard."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256",
+        "outcome": "passed",
+        "evidence": "Frozen original-source manifest verified with exit code zero."
+      },
+      {
+        "command": "sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Canonical hash remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "review": {
     "mode": "",
