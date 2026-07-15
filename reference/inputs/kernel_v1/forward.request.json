@@ -1,0 +1,259 @@
+{
+  "contract_version": "1.0.0",
+  "operation": "forward",
+  "payload": {
+    "case": {
+      "case_id": "symmetric_baseline",
+      "coils": {
+        "current_groups": [
+          {
+            "id": "PF1_pair",
+            "members": [
+              {
+                "filament_id": "PF1U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF1L",
+                "multiplier": 1.0
+              }
+            ]
+          },
+          {
+            "id": "PF2_pair",
+            "members": [
+              {
+                "filament_id": "PF2U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF2L",
+                "multiplier": 1.0
+              }
+            ]
+          },
+          {
+            "id": "PF3_pair",
+            "members": [
+              {
+                "filament_id": "PF3U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF3L",
+                "multiplier": 1.0
+              }
+            ]
+          },
+          {
+            "id": "PF4_pair",
+            "members": [
+              {
+                "filament_id": "PF4U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF4L",
+                "multiplier": 1.0
+              }
+            ]
+          },
+          {
+            "id": "PF5_pair",
+            "members": [
+              {
+                "filament_id": "PF5U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF5L",
+                "multiplier": 1.0
+              }
+            ]
+          },
+          {
+            "id": "PF6_pair",
+            "members": [
+              {
+                "filament_id": "PF6U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF6L",
+                "multiplier": 1.0
+              }
+            ]
+          },
+          {
+            "id": "PF7_pair",
+            "members": [
+              {
+                "filament_id": "PF7U",
+                "multiplier": 1.0
+              },
+              {
+                "filament_id": "PF7L",
+                "multiplier": 1.0
+              }
+            ]
+          }
+        ],
+        "filaments": [
+          {
+            "R_hat": 0.668729,
+            "Z_hat": 0.4780712,
+            "id": "PF1U"
+          },
+          {
+            "R_hat": 0.668729,
+            "Z_hat": -0.4780712,
+            "id": "PF1L"
+          },
+          {
+            "R_hat": 0.813997,
+            "Z_hat": 0.742514,
+            "id": "PF2U"
+          },
+          {
+            "R_hat": 0.813997,
+            "Z_hat": -0.742514,
+            "id": "PF2L"
+          },
+          {
+            "R_hat": 0.977938,
+            "Z_hat": 0.746766,
+            "id": "PF3U"
+          },
+          {
+            "R_hat": 0.977938,
+            "Z_hat": -0.746766,
+            "id": "PF3L"
+          },
+          {
+            "R_hat": 1.03905,
+            "Z_hat": 0.685809,
+            "id": "PF4U"
+          },
+          {
+            "R_hat": 1.03905,
+            "Z_hat": -0.685809,
+            "id": "PF4L"
+          },
+          {
+            "R_hat": 1.09054,
+            "Z_hat": 0.653204,
+            "id": "PF5U"
+          },
+          {
+            "R_hat": 1.09054,
+            "Z_hat": -0.653204,
+            "id": "PF5L"
+          },
+          {
+            "R_hat": 1.31997,
+            "Z_hat": 0.3766535,
+            "id": "PF6U"
+          },
+          {
+            "R_hat": 1.31997,
+            "Z_hat": -0.3766535,
+            "id": "PF6L"
+          },
+          {
+            "R_hat": 1.43581,
+            "Z_hat": 0.2227845,
+            "id": "PF7U"
+          },
+          {
+            "R_hat": 1.43581,
+            "Z_hat": -0.2227845,
+            "id": "PF7L"
+          }
+        ]
+      },
+      "format_version": "1.0.0",
+      "geometry": {
+        "canonical_curve_points": 720,
+        "contour_grid": {
+          "NR": 301,
+          "NZ": 303,
+          "R_max_hat": 1.1,
+          "R_min_hat": 0.9,
+          "Z_max_hat": 0.1,
+          "Z_min_hat": -0.1
+        },
+        "lcfs_guide_eta": 1e-07,
+        "matching_eta": 1e-06,
+        "matching_point_count": 100,
+        "matching_point_mode": "arclength_full",
+        "ray_count": 720
+      },
+      "integration": {
+        "chunk_size": 128,
+        "green_epsilon_hat2": 1e-12,
+        "grid": {
+          "NR": 100,
+          "NZ": 100,
+          "R_max_hat": 1.048982,
+          "R_min_hat": 0.95,
+          "Z_max_hat": 0.061,
+          "Z_min_hat": -0.061
+        },
+        "quadrature": "nested_midpoint"
+      },
+      "model": "solovev_fixed_boundary_green_pf",
+      "output_grid": {
+        "NR": 101,
+        "NZ": 103,
+        "R_max_hat": 1.1,
+        "R_min_hat": 0.9,
+        "Z_max_hat": 0.1,
+        "Z_min_hat": -0.1
+      },
+      "shape": {
+        "basis_indices": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "family": "up_down_symmetric_4term",
+        "flux_gauge": "axis_zero",
+        "inner_midplane_R_hat": 0.95,
+        "limiting_x_point_index": 0,
+        "magnetic_axis": {
+          "R_hat": 1.0,
+          "Z_hat": 0.0
+        },
+        "outer_midplane_R_hat": 1.048982,
+        "x_points": [
+          {
+            "R_hat": 0.95,
+            "Z_hat": 0.06
+          },
+          {
+            "R_hat": 0.95,
+            "Z_hat": -0.06
+          }
+        ]
+      },
+      "solver": {
+        "coefficient_agreement_absolute_failure": 1e-10,
+        "coefficient_condition_failure": 10000000000000.0,
+        "coefficient_condition_warning": 1000000000.0,
+        "coefficient_relative_residual_failure": 1e-08,
+        "critical_gradient_failure": 1e-09,
+        "pf_condition_failure": 10000000000000.0,
+        "pf_condition_warning": 1000000000.0,
+        "pf_relative_residual_failure": 0.001,
+        "surface_max_relative_failure": 0.01,
+        "sympy_digits": 80
+      },
+      "source": {
+        "a_hat": 1.2,
+        "b_hat": -1.0
+      }
+    }
+  },
+  "request_id": "golden-forward"
+}

@@ -1,0 +1,879 @@
+{
+  "$defs": {
+    "current_delta": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "minProperties": 1,
+      "type": "object"
+    },
+    "forward_case": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "coils": {
+          "additionalProperties": false,
+          "properties": {
+            "current_groups": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "filament_id": {
+                          "type": "string"
+                        },
+                        "multiplier": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "filament_id"
+                      ],
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "id",
+                  "members"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "filaments": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "R_hat": {
+                    "type": "number"
+                  },
+                  "Z_hat": {
+                    "type": "number"
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "R_hat",
+                  "Z_hat"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "filaments",
+            "current_groups"
+          ],
+          "type": "object"
+        },
+        "format_version": {
+          "type": "string"
+        },
+        "geometry": {
+          "additionalProperties": false,
+          "properties": {
+            "canonical_curve_points": {
+              "type": "integer"
+            },
+            "contour_grid": {
+              "additionalProperties": false,
+              "properties": {
+                "NR": {
+                  "type": "integer"
+                },
+                "NZ": {
+                  "type": "integer"
+                },
+                "R_max_hat": {
+                  "type": "number"
+                },
+                "R_min_hat": {
+                  "type": "number"
+                },
+                "Z_max_hat": {
+                  "type": "number"
+                },
+                "Z_min_hat": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "R_min_hat",
+                "R_max_hat",
+                "Z_min_hat",
+                "Z_max_hat",
+                "NR",
+                "NZ"
+              ],
+              "type": "object"
+            },
+            "lcfs_guide_eta": {
+              "type": "number"
+            },
+            "matching_eta": {
+              "type": "number"
+            },
+            "matching_point_count": {
+              "type": "integer"
+            },
+            "matching_point_mode": {
+              "type": "string"
+            },
+            "ray_count": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "contour_grid",
+            "matching_eta",
+            "matching_point_count",
+            "matching_point_mode",
+            "canonical_curve_points",
+            "ray_count",
+            "lcfs_guide_eta"
+          ],
+          "type": "object"
+        },
+        "integration": {
+          "additionalProperties": false,
+          "properties": {
+            "chunk_size": {
+              "type": "integer"
+            },
+            "green_epsilon_hat2": {
+              "type": "number"
+            },
+            "grid": {
+              "additionalProperties": false,
+              "properties": {
+                "NR": {
+                  "type": "integer"
+                },
+                "NZ": {
+                  "type": "integer"
+                },
+                "R_max_hat": {
+                  "type": "number"
+                },
+                "R_min_hat": {
+                  "type": "number"
+                },
+                "Z_max_hat": {
+                  "type": "number"
+                },
+                "Z_min_hat": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "R_min_hat",
+                "R_max_hat",
+                "Z_min_hat",
+                "Z_max_hat",
+                "NR",
+                "NZ"
+              ],
+              "type": "object"
+            },
+            "quadrature": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "grid",
+            "quadrature",
+            "green_epsilon_hat2",
+            "chunk_size"
+          ],
+          "type": "object"
+        },
+        "model": {
+          "const": "solovev_fixed_boundary_green_pf"
+        },
+        "output_grid": {
+          "additionalProperties": false,
+          "properties": {
+            "NR": {
+              "type": "integer"
+            },
+            "NZ": {
+              "type": "integer"
+            },
+            "R_max_hat": {
+              "type": "number"
+            },
+            "R_min_hat": {
+              "type": "number"
+            },
+            "Z_max_hat": {
+              "type": "number"
+            },
+            "Z_min_hat": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "R_min_hat",
+            "R_max_hat",
+            "Z_min_hat",
+            "Z_max_hat",
+            "NR",
+            "NZ"
+          ],
+          "type": "object"
+        },
+        "shape": {
+          "additionalProperties": false,
+          "properties": {
+            "basis_indices": {
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "family": {
+              "type": "string"
+            },
+            "flux_gauge": {
+              "type": "string"
+            },
+            "inner_midplane_R_hat": {
+              "type": "number"
+            },
+            "limiting_x_point_index": {
+              "type": "integer"
+            },
+            "magnetic_axis": {
+              "additionalProperties": false,
+              "properties": {
+                "R_hat": {
+                  "type": "number"
+                },
+                "Z_hat": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "R_hat",
+                "Z_hat"
+              ],
+              "type": "object"
+            },
+            "outer_midplane_R_hat": {
+              "type": "number"
+            },
+            "x_points": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "R_hat": {
+                    "type": "number"
+                  },
+                  "Z_hat": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "R_hat",
+                  "Z_hat"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "family",
+            "basis_indices",
+            "flux_gauge",
+            "magnetic_axis",
+            "x_points",
+            "limiting_x_point_index",
+            "inner_midplane_R_hat",
+            "outer_midplane_R_hat"
+          ],
+          "type": "object"
+        },
+        "solver": {
+          "additionalProperties": false,
+          "properties": {
+            "coefficient_agreement_absolute_failure": {
+              "type": "number"
+            },
+            "coefficient_condition_failure": {
+              "type": "number"
+            },
+            "coefficient_condition_warning": {
+              "type": "number"
+            },
+            "coefficient_relative_residual_failure": {
+              "type": "number"
+            },
+            "critical_gradient_failure": {
+              "type": "number"
+            },
+            "pf_condition_failure": {
+              "type": "number"
+            },
+            "pf_condition_warning": {
+              "type": "number"
+            },
+            "pf_relative_residual_failure": {
+              "type": "number"
+            },
+            "surface_max_relative_failure": {
+              "type": "number"
+            },
+            "sympy_digits": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sympy_digits",
+            "coefficient_condition_warning",
+            "coefficient_condition_failure",
+            "coefficient_relative_residual_failure",
+            "coefficient_agreement_absolute_failure",
+            "pf_condition_warning",
+            "pf_condition_failure",
+            "pf_relative_residual_failure",
+            "critical_gradient_failure",
+            "surface_max_relative_failure"
+          ],
+          "type": "object"
+        },
+        "source": {
+          "additionalProperties": false,
+          "properties": {
+            "a_hat": {
+              "type": "number"
+            },
+            "b_hat": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "a_hat",
+            "b_hat"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "format_version",
+        "model",
+        "case_id",
+        "source",
+        "shape",
+        "coils",
+        "geometry",
+        "integration",
+        "output_grid",
+        "solver"
+      ],
+      "type": "object"
+    },
+    "physical_config": {
+      "additionalProperties": false,
+      "properties": {
+        "bcentr_t": {
+          "type": "number"
+        },
+        "case_label": {
+          "type": "string"
+        },
+        "f_profile": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_sign": {
+              "enum": [
+                -1,
+                1
+              ]
+            },
+            "reference_f_m_t": {
+              "type": "number"
+            },
+            "reference_psi_hat": {
+              "type": "number"
+            },
+            "reference_surface": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reference_surface",
+            "reference_f_m_t",
+            "branch_sign"
+          ],
+          "type": "object"
+        },
+        "flux_convention": {
+          "const": "poloidal_flux_wb_per_rad"
+        },
+        "format_version": {
+          "type": "string"
+        },
+        "grid": {
+          "additionalProperties": false,
+          "properties": {
+            "NH": {
+              "type": "integer"
+            },
+            "NW": {
+              "type": "integer"
+            },
+            "R_max_m": {
+              "type": "number"
+            },
+            "R_min_m": {
+              "type": "number"
+            },
+            "Z_max_m": {
+              "type": "number"
+            },
+            "Z_min_m": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "R_min_m",
+            "R_max_m",
+            "Z_min_m",
+            "Z_max_m",
+            "NW",
+            "NH"
+          ],
+          "type": "object"
+        },
+        "limiter": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "none",
+                "user",
+                "demonstration"
+              ]
+            },
+            "points_m": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "R_m": {
+                    "type": "number"
+                  },
+                  "Z_m": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "R_m",
+                  "Z_m"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "points_m"
+          ],
+          "type": "object"
+        },
+        "plasma_current_sign": {
+          "enum": [
+            -1,
+            1
+          ]
+        },
+        "pressure": {
+          "additionalProperties": false,
+          "properties": {
+            "negative_policy": {
+              "type": "string"
+            },
+            "reference_pressure_pa": {
+              "type": "number"
+            },
+            "reference_psi_hat": {
+              "type": "number"
+            },
+            "reference_surface": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reference_surface",
+            "reference_pressure_pa",
+            "negative_policy"
+          ],
+          "type": "object"
+        },
+        "q_profile": {
+          "additionalProperties": false,
+          "properties": {
+            "axis_first_relative_tolerance": {
+              "type": "number"
+            },
+            "boundary_extrapolation": {
+              "type": "string"
+            },
+            "boundary_fit_count": {
+              "type": "integer"
+            },
+            "contour_flux_tolerance_hat": {
+              "type": "number"
+            },
+            "contour_point_count": {
+              "type": "integer"
+            },
+            "maximum_adjacent_relative_jump": {
+              "type": "number"
+            },
+            "method_relative_tolerance": {
+              "type": "number"
+            },
+            "minimum_gradient_hat": {
+              "type": "number"
+            },
+            "ray_bracket_samples": {
+              "type": "integer"
+            },
+            "ray_count": {
+              "type": "integer"
+            },
+            "root_flux_tolerance_hat": {
+              "type": "number"
+            },
+            "segment_quadrature_order": {
+              "type": "integer"
+            },
+            "validation_fractions": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ray_count",
+            "ray_bracket_samples",
+            "root_flux_tolerance_hat",
+            "contour_flux_tolerance_hat",
+            "minimum_gradient_hat",
+            "segment_quadrature_order",
+            "contour_point_count",
+            "method_relative_tolerance",
+            "axis_first_relative_tolerance",
+            "maximum_adjacent_relative_jump",
+            "boundary_fit_count",
+            "boundary_extrapolation",
+            "validation_fractions"
+          ],
+          "type": "object"
+        },
+        "rcentr_m": {
+          "type": "number"
+        },
+        "reference_magnetic_field_t": {
+          "type": "number"
+        },
+        "reference_major_radius_m": {
+          "type": "number"
+        },
+        "toroidal_field_sign": {
+          "enum": [
+            -1,
+            1
+          ]
+        },
+        "two_pi_convention": {
+          "const": "psi_equals_poloidal_flux_over_2pi"
+        },
+        "validation": {
+          "additionalProperties": false,
+          "properties": {
+            "current_ampere_relative_failure": {
+              "type": "number"
+            },
+            "current_normalization_relative_failure": {
+              "type": "number"
+            },
+            "f_boundary_relative_tolerance": {
+              "type": "number"
+            },
+            "maximum_axis_relative_flux_error": {
+              "type": "number"
+            },
+            "maximum_boundary_relative_flux_error": {
+              "type": "number"
+            },
+            "maximum_interior_relative_flux_error": {
+              "type": "number"
+            },
+            "profile_derivative_relative_tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "maximum_boundary_relative_flux_error",
+            "maximum_axis_relative_flux_error",
+            "maximum_interior_relative_flux_error",
+            "current_normalization_relative_failure",
+            "current_ampere_relative_failure",
+            "f_boundary_relative_tolerance",
+            "profile_derivative_relative_tolerance"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "format_version",
+        "case_label",
+        "reference_major_radius_m",
+        "reference_magnetic_field_t",
+        "rcentr_m",
+        "bcentr_t",
+        "toroidal_field_sign",
+        "plasma_current_sign",
+        "flux_convention",
+        "two_pi_convention",
+        "pressure",
+        "f_profile",
+        "grid",
+        "limiter",
+        "q_profile",
+        "validation"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://openfusionlab.com/contracts/kernel/v1/kernel-request.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "operation": {
+          "const": "capabilities"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "operation",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "operation": {
+          "const": "forward"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "case": {
+              "$ref": "#/$defs/forward_case"
+            }
+          },
+          "required": [
+            "case"
+          ],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "operation",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "operation": {
+          "const": "preview"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "delta_currents_hat": {
+              "$ref": "#/$defs/current_delta"
+            },
+            "domain_certificate_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "exact_anchor_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "include_response_jacobian": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "domain_certificate_id",
+            "exact_anchor_id",
+            "delta_currents_hat",
+            "include_response_jacobian"
+          ],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "operation",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "operation": {
+          "const": "exact"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "delta_currents_hat": {
+              "$ref": "#/$defs/current_delta"
+            },
+            "domain_certificate_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "exact_anchor_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "domain_certificate_id",
+            "exact_anchor_id",
+            "delta_currents_hat"
+          ],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "operation",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "operation": {
+          "const": "exact_geqdsk"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "delta_currents_hat": {
+              "$ref": "#/$defs/current_delta"
+            },
+            "domain_certificate_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "exact_anchor_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "physical_config": {
+              "$ref": "#/$defs/physical_config"
+            }
+          },
+          "required": [
+            "domain_certificate_id",
+            "exact_anchor_id",
+            "delta_currents_hat",
+            "physical_config"
+          ],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "operation",
+        "payload"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "OpenFusionLab Kernel request v1"
+}

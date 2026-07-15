@@ -1,0 +1,167 @@
+{
+  "$id": "https://openfusionlab.com/contracts/kernel/v1/kernel-response.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_manifest_sha256": {
+      "oneOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "artifacts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relative_path",
+          "media_type",
+          "size_bytes",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "conventions": {
+      "type": "object"
+    },
+    "data": {
+      "type": "object"
+    },
+    "elapsed_time_s": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "errors": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "kernel_version": {
+      "const": "1.0.0"
+    },
+    "model": {
+      "type": "string"
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "enum": [
+            "capabilities",
+            "forward",
+            "preview",
+            "exact",
+            "exact_geqdsk"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object"
+    },
+    "request_id": {
+      "oneOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "request_sha256": {
+      "oneOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "type": "string"
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "truth": {
+      "additionalProperties": false,
+      "properties": {
+        "geqdsk_export_allowed": {
+          "type": "boolean"
+        },
+        "is_equilibrium": {
+          "type": "boolean"
+        },
+        "qualification_status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "is_equilibrium",
+        "geqdsk_export_allowed",
+        "qualification_status"
+      ],
+      "type": "object"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "contract_version",
+    "kernel_version",
+    "request_id",
+    "request_sha256",
+    "operation",
+    "model",
+    "success",
+    "status",
+    "truth",
+    "conventions",
+    "provenance",
+    "data",
+    "artifacts",
+    "artifact_manifest_sha256",
+    "elapsed_time_s",
+    "warnings",
+    "errors"
+  ],
+  "title": "OpenFusionLab Kernel response v1",
+  "type": "object"
+}

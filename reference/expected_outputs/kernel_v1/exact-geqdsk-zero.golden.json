@@ -1,0 +1,286 @@
+{
+  "contract_version": "1.0.0",
+  "conventions": {
+    "array_order": {
+      "geqdsk_psirz": "R_index_fastest",
+      "internal": [
+        "Z",
+        "R"
+      ],
+      "shape": "(NZ,NR)"
+    },
+    "cocos": 3,
+    "coordinates": "right_handed_cylindrical_R_phi_Z",
+    "normalization": {
+      "R_hat": "R/R0",
+      "Z_hat": "Z/R0",
+      "current_hat": "mu0*I/(R0*B0)",
+      "psi_hat": "psi/(R0^2*B0)"
+    },
+    "poloidal_field": {
+      "B_R": "-(1/R)*dpsi/dZ",
+      "B_Z": "+(1/R)*dpsi/dR"
+    },
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "source_signs": {
+      "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+      "ffprime_hat": "-b_hat",
+      "pprime_hat": "-a_hat"
+    },
+    "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+  },
+  "data": {
+    "case_id": "symmetric_baseline",
+    "critical_points": {
+      "limiting_x_point_index": 0,
+      "magnetic_axis": {
+        "R_hat": 0.9999734936776318,
+        "Z_hat": 5.089741038749283e-12,
+        "classification": "minimum",
+        "gradient_norm": 1.8854955161779055e-18,
+        "id": "axis",
+        "psi_hat": 6.201898017559541e-08
+      },
+      "x_points": [
+        {
+          "R_hat": 0.9505768813572164,
+          "Z_hat": 0.0590373278684926,
+          "classification": "saddle",
+          "gradient_norm": 1.9130142488836745e-18,
+          "id": "x0",
+          "psi_hat": 0.00010296912907478009
+        },
+        {
+          "R_hat": 0.9505768813543858,
+          "Z_hat": -0.059037327869749495,
+          "classification": "saddle",
+          "gradient_norm": 4.664783747795334e-18,
+          "id": "x1",
+          "psi_hat": 0.00010296912907729029
+        }
+      ]
+    },
+    "currents_hat": [
+      -10.133096153790298,
+      43.30068604711604,
+      53.520906488657374,
+      -150.24734453660434,
+      77.75424996258845,
+      -0.9071873127598877,
+      -0.2660826551044764
+    ],
+    "diagnostics": {
+      "boundary_cache_relative_error": 4.773971968709777e-16,
+      "current_relative_error": 5.1045901658649355e-09,
+      "green_boundary_relative_residual": 1.5327286952835162e-09,
+      "nonlinear_relative_update": 6.855471895582368e-09,
+      "pde_relative_residual": 9.31396867625425e-10,
+      "plasma_current_hat": -0.001392839233483345,
+      "plasma_current_target_hat": -0.0013928392334833437
+    },
+    "geqdsk": {
+      "CURRENT_a": -6029.621171996771,
+      "NH": 67,
+      "NW": 65,
+      "SIBRY_wb_per_rad": 0.0009522585056835662,
+      "SIMAG_wb_per_rad": 5.735515286639064e-07,
+      "gfile_sha256": "e402c2c258be58edfadfc6ccbc1a582fd50eca16f59f7d8ad111aaaa1c578c36",
+      "production_ready": true,
+      "q_validation_status": "success_with_warnings"
+    },
+    "grid": {
+      "R_hat_endpoints": [
+        0.82,
+        1.18
+      ],
+      "Z_hat_endpoints": [
+        -0.18,
+        0.18
+      ],
+      "axis_order": [
+        "Z",
+        "R"
+      ],
+      "field_samples": {
+        "psi_coils_hat": [
+          -0.003318440777331233,
+          0.00181178122577208,
+          -0.003318440777331233,
+          0.00181178122577208,
+          0.0002717268219036839,
+          0.0012707049428151151,
+          0.0008429608096935937,
+          0.0008637785327501035,
+          0.0007024482901485385,
+          -0.0010062374957993114
+        ],
+        "psi_plasma_hat": [
+          -0.0002801421569109225,
+          -0.00037484075731652886,
+          -0.0002801421569109225,
+          -0.0003748407573165289,
+          -0.0003946814264381198,
+          -0.0004597536038132496,
+          -0.00044444603512496184,
+          -0.0005796166846231513,
+          -0.00048455720723134834,
+          -0.0003239608235960256
+        ],
+        "psi_total_hat": [
+          -0.0035985829342421553,
+          0.001436940468455551,
+          -0.0035985829342421553,
+          0.001436940468455551,
+          -0.0001229546045344359,
+          0.0008109513390018655,
+          0.0003985147745686318,
+          0.00028416184812695225,
+          0.00021789108291719015,
+          -0.001330198319395337
+        ]
+      },
+      "sample_indices_ZR": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          128
+        ],
+        [
+          130,
+          0
+        ],
+        [
+          130,
+          128
+        ],
+        [
+          9,
+          40
+        ],
+        [
+          25,
+          106
+        ],
+        [
+          53,
+          22
+        ],
+        [
+          82,
+          91
+        ],
+        [
+          107,
+          56
+        ],
+        [
+          125,
+          15
+        ]
+      ],
+      "shape": [
+        131,
+        129
+      ]
+    },
+    "group_ids": [
+      "PF1_pair",
+      "PF2_pair",
+      "PF3_pair",
+      "PF4_pair",
+      "PF5_pair",
+      "PF6_pair",
+      "PF7_pair"
+    ],
+    "lcfs": {
+      "orientation": "counter_clockwise",
+      "point_count": 258,
+      "psi_boundary_hat": 0.00010296912907478009,
+      "sample_indices": [
+        0,
+        64,
+        129,
+        193,
+        257
+      ],
+      "samples_hat": [
+        [
+          1.0489312749037691,
+          5.089741038749283e-12
+        ],
+        [
+          0.9999734936776318,
+          0.042153557814486
+        ],
+        [
+          0.9499569904468299,
+          5.089747164004342e-12
+        ],
+        [
+          0.9989276046961425,
+          -0.042604793732356205
+        ],
+        [
+          1.048891889982131,
+          -0.001200879219964068
+        ]
+      ]
+    },
+    "observables": {
+      "area_hat2": 0.007888247625913997,
+      "axis_R_hat": 0.9999734936776318,
+      "axis_Z_hat": 5.089741038749283e-12,
+      "bottom_R_hat": 0.9505768813543858,
+      "bottom_Z_hat": -0.059037327869749495,
+      "elongation": 1.1929831711954721,
+      "flux_span_hat": 0.00010290711009460449,
+      "inner_midplane_R_hat": 0.9499569904468299,
+      "lower_triangularity": 0.9874736976183834,
+      "major_radius_hat": 0.9994441326752995,
+      "minor_radius_hat": 0.049487142228469616,
+      "outer_midplane_R_hat": 1.0489312749037691,
+      "perimeter_hat": 0.3579191832995215,
+      "psi_axis_hat": 6.201898017559541e-08,
+      "psi_x0_hat": 0.00010296912907478009,
+      "psi_x1_hat": 0.00010296912907729029,
+      "top_R_hat": 0.9505768813572164,
+      "top_Z_hat": 0.0590373278684926,
+      "upper_triangularity": 0.9874736975611843,
+      "x0_R_hat": 0.9505768813572164,
+      "x0_Z_hat": 0.0590373278684926,
+      "x1_R_hat": 0.9505768813543858,
+      "x1_Z_hat": -0.059037327869749495
+    },
+    "source_parameters_hat": {
+      "a_hat": 1.1989600888479126,
+      "b_hat": -0.9988421101720096
+    },
+    "state_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83"
+  },
+  "errors": [],
+  "kernel_version": "1.0.0",
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "operation": "exact_geqdsk",
+  "provenance": {
+    "domain_certificate_id": "de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e",
+    "exact_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
+    "physical_config_sha256": "db2a99097dca9cff541e6bed1cc79005a3c21005a6bd7a6e51619d101679fb89",
+    "state_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83"
+  },
+  "request_id": "golden-exact-geqdsk-zero",
+  "request_sha256": "78ce201bff977262ddf94ec6f15cf8797552e34883a7c5e5f8b38d69d5873634",
+  "status": "qualified_exact",
+  "success": true,
+  "truth": {
+    "geqdsk_export_allowed": true,
+    "is_equilibrium": true,
+    "qualification_status": "qualified_local_v1"
+  },
+  "warnings": [
+    "GEQDSK export additionally requires the persisted M6 report and external-validation evidence",
+    "QPSI boundary value holds the last strictly interior surface; the X-point separatrix is not integrated directly"
+  ]
+}

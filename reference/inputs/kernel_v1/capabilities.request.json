@@ -1,0 +1,6 @@
+{
+  "contract_version": "1.0.0",
+  "operation": "capabilities",
+  "payload": {},
+  "request_id": "golden-capabilities"
+}

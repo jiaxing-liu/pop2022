@@ -1,0 +1,198 @@
+# OpenFusionLab Python Kernel contract v1
+
+## Status and boundary
+
+`solver.kernel` is the sole supported product-facing entry point to the accepted
+Python scientific implementation.  Contract version `1.0.0` and Kernel version
+`1.0.0` expose transport-neutral synchronous calls; HTTP, authentication,
+database state, queues, cancellation, deadlines, containers and browser code
+remain outside this package.
+
+The facade does not implement another solver.  It delegates to the accepted
+`solver.reference`, `solver.response`, `solver.free_boundary` and
+`solver.geqdsk` modules.  A browser or service must not reproduce these
+equations.  M9 will call this interface from an isolated child job process.
+
+The public import is:
+
+```python
+from solver.kernel import KernelFacade, loads_strict
+
+facade = KernelFacade(repository="/trusted/repository/root")
+response = facade.execute(loads_strict(request_bytes))
+document = response.to_mapping()
+```
+
+The facade instance owns a prepared scientific anchor and is intentionally not
+declared thread-safe.  A worker process must serialize calls through one facade
+or give each child process its own instance.  This matches the accepted
+single-worker deployment and prevents shared mutable numerical state.
+
+## Request envelope and identity
+
+Every request has exactly four fields:
+
+```json
+{
+  "contract_version": "1.0.0",
+  "request_id": "client-correlation-id",
+  "operation": "capabilities",
+  "payload": {}
+}
+```
+
+- Unknown or missing fields fail.
+- `request_id` is 1–64 characters from `A-Z`, `a-z`, `0-9`, `_`, `.`, `:`, `-`.
+- `loads_strict` rejects duplicate keys, invalid UTF-8, NaN and Infinity.
+- In-memory calls also reject non-finite or non-JSON values.
+- A request cannot contain repository, evidence, output or secret paths.
+
+`request_sha256` is SHA-256 of compact, key-sorted UTF-8 JSON containing exactly
+`contract_version`, `operation` and `payload`.  It deliberately excludes
+`request_id`, so transport retries have the same scientific identity.
+
+There is no implicit version coercion.  `solver.kernel.migrations` contains the
+reviewed migration registry; it is empty for v1 and rejects every older or
+newer version.  Clients should call `capabilities` before using an unfamiliar
+Kernel version.
+
+## Operations
+
+| Operation | Payload | Equilibrium truth | Artifact behavior |
+|---|---|---:|---|
+| `capabilities` | empty | no | none |
+| `forward` | strict Stage-2 scientific case under `case` | yes | optional Stage-2 output bundle |
+| `preview` | certificate, anchor, all signed current deltas, Jacobian flag | no | optional preview bundle |
+| `exact` | certificate, anchor, all signed current deltas | yes | optional exact-state bundle |
+| `exact_geqdsk` | exact payload plus complete physical configuration | yes | required evidence-bound bundle |
+
+The forward case excludes the source file's documentation-only `validation`
+block.  All scientific fields are retained; reference artifact paths are not a
+product input.
+
+`preview` uses the exact-state anchor and a frozen plasma source.  Its field,
+critical-point and boundary response is useful for interaction, but it is never
+labelled an equilibrium and can never authorize GEQDSK.
+
+`exact` and `exact_geqdsk` require the exact active certificate and anchor IDs,
+all seven current-group keys and a point inside the qualified current domain.
+There is no clipping or fallback to a previous state.  `exact_geqdsk` also
+requires the accepted qualification report and two-reader external validation
+from trusted repository resources.  The `forward` truth flag
+`geqdsk_export_allowed=true` records scientific eligibility of the successful
+Stage-2.5 equilibrium; it does not mean that the forward operation emitted a
+gfile.  Only `exact_geqdsk` is the v1 evidence-bound gfile operation.
+
+Canonical request examples live in [reference/inputs/kernel_v1](../reference/inputs/kernel_v1).
+The machine schema is
+[kernel-request.schema.json](../reference/contracts/kernel/v1/kernel-request.schema.json).
+
+## Response truth contract
+
+Every response contains the request and version identities, operation/model,
+success/status, truth flags, conventions, provenance, bounded scientific data,
+artifact descriptors, elapsed time, warnings and errors.
+
+Successful truth is fixed as follows:
+
+| Operation | `is_equilibrium` | `geqdsk_export_allowed` | Qualification |
+|---|---:|---:|---|
+| capabilities | false | false | `not_applicable` |
+| forward | true | true | `stage_2_5_qualified` |
+| preview | false | false | `non_equilibrium_preview` |
+| exact | true | true | certificate result |
+| exact_geqdsk | true | true | certificate result plus GEQDSK evidence |
+
+Every failure forcibly has:
+
+```json
+{
+  "success": false,
+  "truth": {
+    "is_equilibrium": false,
+    "geqdsk_export_allowed": false,
+    "qualification_status": "failed"
+  },
+  "data": {},
+  "artifacts": [],
+  "artifact_manifest_sha256": null
+}
+```
+
+Thus a topology change, non-convergence, certificate mismatch, invalid request
+or artifact error cannot reuse an earlier successful field or download.  Host
+paths and raw unexpected exception messages are not exposed.
+
+## Frozen conventions
+
+Every response carries the same explicit convention block:
+
+- COCOS 3 in right-handed cylindrical `(R,phi,Z)` coordinates;
+- `psi = R A_phi = Phi_p/(2*pi)`;
+- `B_R = -(1/R) dpsi/dZ`, `B_Z = +(1/R) dpsi/dR`;
+- `pprime_hat=-a_hat`, `ffprime_hat=-b_hat` and
+  `Jphi_hat=-a_hat R_hat-b_hat/R_hat`;
+- no additional `2*pi` factor; physical flux is Wb/rad;
+- `R_hat=R/R0`, `Z_hat=Z/R0`, `psi_hat=psi/(R0^2 B0)` and
+  `I_hat=mu0 I/(R0 B0)`;
+- internal two-dimensional arrays are `(Z,R)=(NZ,NR)`; GEQDSK serializes R
+  fastest.
+
+The facade does not reinterpret current, `F`, `q`, `Ip`, `B0` or flux signs.
+
+## Artifact publication
+
+The optional artifact directory is a Python/CLI argument, never a request
+field.  Its parent must already exist and the destination must not.  The Kernel:
+
+1. creates a sibling temporary directory;
+2. rejects symlinks, non-regular files and unsafe relative paths;
+3. hashes every file and writes `manifest.json`;
+4. fsyncs and verifies the complete temporary bundle;
+5. atomically renames it into place without overwrite.
+
+Any production or verification error removes the Kernel-created temporary
+output and returns diagnostics only.  Each descriptor records relative path,
+media type, byte count and SHA-256.  Consumers must verify the manifest before
+serving or importing artifacts.  Compressed grids retain explicit `R_hat`,
+`Z_hat` and named `(NZ,NR)` arrays; curve CSV files retain ordered `R_hat,Z_hat`.
+
+## Generated contracts and golden corpus
+
+Regenerate or check declarations:
+
+```bash
+python scripts/generate_kernel_contracts.py
+python scripts/generate_kernel_contracts.py --check
+```
+
+Regenerate or byte-check real scientific goldens:
+
+```bash
+python scripts/generate_kernel_goldens.py
+python scripts/generate_kernel_goldens.py --check
+```
+
+The golden projection excludes elapsed time and artifact-directory metadata but
+freezes request identity, truth, conventions, provenance, diagnostics,
+critical points, curve samples and ten asymmetric samples from non-square
+fields.  Named failure goldens cover unsupported version, certificate mismatch
+and outside-domain current.  Runtime tests compare floating values at
+`rtol=5e-12`, `atol=5e-14`; the generator check is byte exact in the accepted
+environment.
+
+## CLI
+
+```bash
+python -m solver.kernel.cli capabilities
+python -m solver.kernel.cli execute \
+  --request reference/inputs/kernel_v1/exact-zero.request.json
+python -m solver.kernel.cli execute \
+  --request reference/inputs/kernel_v1/exact-geqdsk-zero.request.json \
+  --artifacts output/kernel-exact-geqdsk
+```
+
+Standard output is the response JSON.  Invalid input uses exit code 2; a valid
+request with a failed scientific result uses exit code 1.  M9 may add HTTP and
+job-state mappings, but it must preserve this contract and must not move service
+concerns into the Kernel.

@@ -1,0 +1,64 @@
+{
+  "$id": "https://openfusionlab.com/contracts/kernel/v1/artifact-manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relative_path",
+          "media_type",
+          "size_bytes",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "format_version": {
+      "const": "1.0.0"
+    },
+    "kernel_version": {
+      "const": "1.0.0"
+    },
+    "operation": {
+      "enum": [
+        "capabilities",
+        "forward",
+        "preview",
+        "exact",
+        "exact_geqdsk"
+      ]
+    },
+    "request_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "format_version",
+    "kernel_version",
+    "request_sha256",
+    "operation",
+    "artifacts"
+  ],
+  "title": "OpenFusionLab Kernel artifact manifest v1",
+  "type": "object"
+}

@@ -1,0 +1,18 @@
+{
+  "contract_version": "1.0.0",
+  "operation": "exact",
+  "payload": {
+    "delta_currents_hat": {
+      "PF1_pair": 0.0,
+      "PF2_pair": 0.0,
+      "PF3_pair": 0.0,
+      "PF4_pair": 0.0,
+      "PF5_pair": 0.0,
+      "PF6_pair": 0.0,
+      "PF7_pair": 0.0
+    },
+    "domain_certificate_id": "de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e",
+    "exact_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83"
+  },
+  "request_id": "golden-exact-zero"
+}

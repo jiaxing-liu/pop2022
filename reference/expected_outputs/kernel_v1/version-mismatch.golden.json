@@ -1,0 +1,51 @@
+{
+  "artifacts": [],
+  "contract_version": "1.0.0",
+  "conventions": {
+    "array_order": {
+      "geqdsk_psirz": "R_index_fastest",
+      "internal": [
+        "Z",
+        "R"
+      ],
+      "shape": "(NZ,NR)"
+    },
+    "cocos": 3,
+    "coordinates": "right_handed_cylindrical_R_phi_Z",
+    "normalization": {
+      "R_hat": "R/R0",
+      "Z_hat": "Z/R0",
+      "current_hat": "mu0*I/(R0*B0)",
+      "psi_hat": "psi/(R0^2*B0)"
+    },
+    "poloidal_field": {
+      "B_R": "-(1/R)*dpsi/dZ",
+      "B_Z": "+(1/R)*dpsi/dR"
+    },
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "source_signs": {
+      "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+      "ffprime_hat": "-b_hat",
+      "pprime_hat": "-a_hat"
+    },
+    "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+  },
+  "data": {},
+  "errors": [
+    "contract version '2.0.0' is unsupported; expected 1.0.0"
+  ],
+  "kernel_version": "1.0.0",
+  "model": "openfusionlab_kernel",
+  "operation": null,
+  "provenance": {},
+  "request_id": null,
+  "request_sha256": null,
+  "status": "unsupported_contract_version",
+  "success": false,
+  "truth": {
+    "geqdsk_export_allowed": false,
+    "is_equilibrium": false,
+    "qualification_status": "failed"
+  },
+  "warnings": []
+}
