@@ -5,7 +5,7 @@
     "title": "Nonlinear supported-domain and exact GEQDSK qualification",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "specified",
+    "status": "accepted_with_limitations",
     "owner": "Codex",
     "base_ref": "aba6566156937209d0bafdfd23450bfe1b67e6a2",
     "goal": "Freeze a truthful local prescribed-PF-current domain for the accepted exact free-boundary model, independently qualify it, and permit changed-current GEQDSK only through a state-bound physical and third-party certificate.",
@@ -96,24 +96,40 @@
     "acceptance": "workflow/tasks/OFL-FB-005/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "4c2cb5ea968a6c5c8383a582ca64ad94fb651c31",
+    "tests": [
+      "M6 passed report; endpoint/path/grid/box/parameter/failure evidence frozen",
+      "FreeGS isolated maintained-solver comparison",
+      "FreeQDSK/eqdsk direct and third-party-writer GEQDSK compatibility"
+    ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached_read_only_re_review",
+    "reviewer": "Codex",
+    "reviewed_ref": "4c2cb5ea968a6c5c8383a582ca64ad94fb651c31",
+    "adversarial_checks": [
+      "certificate/report/external evidence provenance",
+      "local-only in-memory export-flag clone",
+      "grid transfer and M6 report/domain regressions"
+    ],
+    "findings": ["M6-F010 major, resolved"]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "4c2cb5ea968a6c5c8383a582ca64ad94fb651c31",
+    "regression_tests": [
+      "tests/geqdsk/test_free_boundary_exact.py",
+      "tests/geqdsk/test_m6_export_certificate.py"
+    ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
-    "accepted_finding_ids": [],
-    "limitations": []
+    "decision": "PASS_WITH_LIMITATIONS",
+    "accepted_ref": "4c2cb5ea968a6c5c8383a582ca64ad94fb651c31",
+    "accepted_finding_ids": ["M6-F010"],
+    "limitations": [
+      "radius-0.02/129x131 local domain only",
+      "257x261 nonlinear plateau unsupported",
+      "asymmetric and non-unit-triangularity bridge cases unsupported",
+      "QPSI at X boundary is held from final interior surface"
+    ]
   }
 }
