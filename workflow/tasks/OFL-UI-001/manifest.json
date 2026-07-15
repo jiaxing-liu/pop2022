@@ -5,7 +5,7 @@
     "title": "Product design system and responsive compositions",
     "kind": "ui",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "2a5a8df7fd55a1716975adc7bbe99407cb97d1fb",
     "goal": "Freeze an accessible, scientifically honest visual and product contract for the OpenFusionLab public site and Equilibrium Explorer before production implementation.",
@@ -126,8 +126,29 @@
     "acceptance": "workflow/tasks/OFL-UI-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "260ab2fc7fcb1371f8a275cc5403c7efb4abdd11",
+    "tests": [
+      {
+        "command": "npm --prefix design run validate",
+        "outcome": "passed",
+        "evidence": "15 Playwright tests passed in 29.3 s across deterministic evidence, four responsive widths, all truth/job/failure states, export eligibility, scientific labels, keyboard/touch behavior, overflow, WCAG contrast and axe checks."
+      },
+      {
+        "command": "npm --prefix design run capture (twice)",
+        "outcome": "passed",
+        "evidence": "Both captures produced the same 16 PNG dimensions and SHA-256 values; aggregate evidence digest 152ed251bc9671917e8a76b8d1b52965a73a73ee61a5a9ef39c433b2d1a02dc6."
+      },
+      {
+        "command": "python3 scripts/check_single_kernel_architecture.py",
+        "outcome": "passed",
+        "evidence": "Browser scientific rewrite false, exact-worker concurrency one, one Python Kernel true, and contract crosswalk count 45."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Original sources remain unchanged and the canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "review": {
     "mode": "",
