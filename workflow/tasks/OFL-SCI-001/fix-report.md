@@ -2,7 +2,10 @@
 
 ## Fix commit
 
-`bd0a83d414037419548ea849793838c435d50496`.
+Primary fix: `bd0a83d414037419548ea849793838c435d50496`.
+
+Complete fix after the source-integrity follow-up:
+`f4a9f20defe61c0fa6b397d0caca21053287df37`.
 
 ## Findings resolved
 
@@ -58,7 +61,7 @@ reverses both F and a consistent flux/Hessian orientation.
 ## Regression evidence
 
 - Qualification suite: `26 passed in 4.63s`.
-- Full suite: `254 passed in 57.72s`.
+- Full suite after the complete fix: `254 passed in 57.63s`.
 - Report regeneration: byte-for-byte identical.
 - Original-source checksum manifest: passed.
 - Canonical g-file SHA-256 unchanged:

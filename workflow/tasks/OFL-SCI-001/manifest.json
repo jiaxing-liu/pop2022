@@ -167,7 +167,7 @@
     ]
   },
   "fix": {
-    "commit": "bd0a83d414037419548ea849793838c435d50496",
+    "commit": "f4a9f20defe61c0fa6b397d0caca21053287df37",
     "regression_tests": [
       {
         "command": "python -m pytest tests/qualification/test_independent_science.py -q",
@@ -177,7 +177,7 @@
       {
         "command": "MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q",
         "outcome": "passed",
-        "evidence": "254 passed in 57.72s"
+        "evidence": "254 passed in 57.63s after the complete source-integrity fix"
       },
       {
         "command": "python scripts/run_scientific_qualification.py --output /tmp/m2-fix-report.json && cmp reference/expected_outputs/scientific_qualification_m2.json /tmp/m2-fix-report.json",
