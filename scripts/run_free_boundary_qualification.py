@@ -5,10 +5,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
 import numpy as np
+
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from solver.free_boundary.continuation import continue_currents
 from solver.free_boundary.invariants import compute_anchor_current
@@ -19,8 +25,6 @@ from solver.reference.io import load_case
 from solver.response.anchor import anchor_from_forward
 from solver.response.preview import FrozenSourcePreviewEngine
 
-
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "reference/expected_outputs/free_boundary_m5_qualification.json"
 PERTURBATION_FRACTION = 0.02
 REFINED_PATH_STEP = 0.0625

@@ -1,0 +1,640 @@
+{
+  "anchor": {
+    "bridge_success": true,
+    "currents_hat": [
+      -10.133096153790298,
+      43.30068604711604,
+      53.520906488657374,
+      -150.24734453660434,
+      77.75424996258845,
+      -0.9071873127598877,
+      -0.2660826551044764
+    ],
+    "forward_anchor_id": "a71e98e7031e3735a02a9ef1680c81047ee53029474a00127f9589ebee49c911",
+    "invariant_hat": -0.0013928392334833437,
+    "state_id": "c8acce8edd438599351d57733cfdd5f0f64bfef50d56fceaff505b1fd6d3ae57"
+  },
+  "combined_path_refinement": {
+    "a_relative_difference": 4.456753910475e-11,
+    "axis_displacement_hat": 1.701110551664226e-11,
+    "b_relative_difference": 1.649578598954861e-11,
+    "failures": [],
+    "field_over_anchor_span": 9.770431790401776e-09,
+    "lcfs_bidirectional_distance_hat": 3.063196713371004e-11,
+    "limiting_x_displacement_hat": 4.687097426427307e-12,
+    "success": true
+  },
+  "comparison_thresholds": {
+    "a_relative_difference": 0.0001,
+    "axis_displacement_hat": 5e-05,
+    "b_relative_difference": 0.0001,
+    "field_over_anchor_span": 5e-05,
+    "lcfs_bidirectional_distance_hat": 0.0001,
+    "limiting_x_displacement_hat": 5e-05
+  },
+  "elapsed_time_s": 410.62521556194406,
+  "errors": [],
+  "exact_geqdsk_qualified": false,
+  "format_version": "1.0.0",
+  "geqdsk_export_allowed": false,
+  "milestone": "M5",
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "paths": {
+    "combined": {
+      "accepted_attempts": 8,
+      "attempts": [
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 11,
+          "state_id": "c839596f0f4ee02e98a1c702540d675c82292f1c326d1b36c8ebafaab410d334",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "8b01ffcebc0f7deeaf5b7d43bec3e8ec12cff67b777d956edf5720acf087a5ce",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.25
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 1,
+          "state_id": "0d1c47de1425344568e6014068f45ee6de86216243b76b1d44f914041517814a",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.375
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 32,
+          "state_id": "c0ce0929d1c7766364005a5d4e653da679d7bc3ddb052b8e6a03f884aeff745d",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.5
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 29,
+          "state_id": "04090c8ef03ce304487248c30f8622f0d6648b74d139b75427a5e76611351bda",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "ec411f492261d9897c755e8f9bf743064a5038895f9267044eec2333133fd43d",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.75
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 14,
+          "state_id": "65c2326b1a0dcc0ef156b603c0e5f0dc6641ef99b2eaec41e1dce8ad44dd3dfd",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.875
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 3,
+          "state_id": "2f104f8a2a74bbd5a9bf1784888f69844d6d989a60ce89d3c42def07589ae721",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 1.0
+        }
+      ],
+      "completed_progress": 1.0,
+      "errors": [],
+      "final_state": {
+        "a_hat": 1.1988778928703618,
+        "axis_hat": [
+          0.9999032792912389,
+          6.008328408696097e-12
+        ],
+        "b_hat": -0.9985137297187884,
+        "currents_hat": [
+          -10.133096058128668,
+          43.30068594532948,
+          53.520906566371515,
+          -150.24734460194082,
+          77.75425002132044,
+          -0.9071873470929184,
+          -0.2660826246364261
+        ],
+        "exact_geqdsk_qualified": false,
+        "geqdsk_export_allowed": false,
+        "green_boundary_relative_residual": 1.8170525851590086e-09,
+        "limiting_x_hat": [
+          0.9505860108763995,
+          0.059056284491285076
+        ],
+        "nonlinear_relative_update": 9.341879402896983e-09,
+        "parent_state_id": "65c2326b1a0dcc0ef156b603c0e5f0dc6641ef99b2eaec41e1dce8ad44dd3dfd",
+        "pde_relative_residual": 6.791840784726793e-09,
+        "qualification_status": "experimental_unqualified",
+        "state_id": "2f104f8a2a74bbd5a9bf1784888f69844d6d989a60ce89d3c42def07589ae721"
+      },
+      "rejected_attempts": 0,
+      "status": "converged",
+      "success": true
+    },
+    "combined_refined": {
+      "accepted_attempts": 9,
+      "attempts": [
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 13,
+          "state_id": "851feec624f04f0a4a38e271fd78667f5c431aa9bb59bad6b229459319d2005b",
+          "status": "converged",
+          "step_size": 0.0625,
+          "target_progress": 0.0625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 20,
+          "state_id": "471c8497552c794962b095b8f6269a6c9a82830daf88c57b675f825b12aa5d41",
+          "status": "converged",
+          "step_size": 0.09375,
+          "target_progress": 0.15625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "f7ace6559ed586fda164135c8d78f1b135a9bdb7c25a3cd65272ed6172fe8d99",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.28125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 58,
+          "state_id": "1fc04898012f95573e7ab0e772203fe0bfb08d84f3e2dbbd69cd8420a1e351da",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.40625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 60,
+          "state_id": "5d4fed816d1c1ed08d4086767e1487829f6c649cf52b4865402017e741dc677f",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.53125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 8,
+          "state_id": "2f035c848ac5a774c3f1b176060bafeac8cd545cb695ab7c7e5ed5d575c2a76f",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.65625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 45,
+          "state_id": "fb9a651c073cef17d72abbb6221158d61323f92f20d9d292705b675553f68959",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.78125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 41,
+          "state_id": "70740b8fb0322b94c7efd4fd425db3ca14ed629d15a884ccec74938e440454f7",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.90625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 5,
+          "state_id": "b270f828676210e58dc30602bfa37b90f6bf2dbd8df9fd2d15172d901525d908",
+          "status": "converged",
+          "step_size": 0.09375,
+          "target_progress": 1.0
+        }
+      ],
+      "completed_progress": 1.0,
+      "errors": [],
+      "final_state": {
+        "a_hat": 1.1988778928169308,
+        "axis_hat": [
+          0.99990327930825,
+          6.048012698046479e-12
+        ],
+        "b_hat": -0.9985137297352596,
+        "currents_hat": [
+          -10.133096058128668,
+          43.30068594532948,
+          53.520906566371515,
+          -150.24734460194082,
+          77.75425002132044,
+          -0.9071873470929184,
+          -0.2660826246364261
+        ],
+        "exact_geqdsk_qualified": false,
+        "geqdsk_export_allowed": false,
+        "green_boundary_relative_residual": 1.5240468491769335e-09,
+        "limiting_x_hat": [
+          0.9505860108806956,
+          0.05905628448941098
+        ],
+        "nonlinear_relative_update": 7.1572351330513394e-09,
+        "parent_state_id": "70740b8fb0322b94c7efd4fd425db3ca14ed629d15a884ccec74938e440454f7",
+        "pde_relative_residual": 8.159230207625875e-09,
+        "qualification_status": "experimental_unqualified",
+        "state_id": "b270f828676210e58dc30602bfa37b90f6bf2dbd8df9fd2d15172d901525d908"
+      },
+      "rejected_attempts": 0,
+      "status": "converged",
+      "success": true
+    },
+    "negative": {
+      "accepted_attempts": 8,
+      "attempts": [
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 12,
+          "state_id": "8059cac06b21104f0cd7df36123c08bc0e75c98a6964afd18f91b5d606cb0810",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 1,
+          "state_id": "c57ceb9727a79ee25b1ee8af2741066007b470a1c8cdb08710f413faffb29a53",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.25
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 40,
+          "state_id": "d5bd73ff3d4344e59618f4f7aa9e2dbdccb368298f5bd2902ae10839728473ee",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.375
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "297e69b1e2f72561c3c74f31467a4a4e87cd72e3736848b1418a661f0c57726e",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.5
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 18,
+          "state_id": "bf9dc813e6812dcae25d7d557f7c3d3005cb128d5facf8621f81a5e54e7d1e39",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 3,
+          "state_id": "32aaad611b62457ff4d87c112e839abdd57704906d51e9086e1fd5198aa5bc6c",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.75
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 32,
+          "state_id": "231aacf24c2e311ba15eb7aa1355352aaa999fd0a3fff565299a1a3ae2402742",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.875
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 1,
+          "state_id": "4209d6f5f1deb32f0a3c16c1d87b8bf37bc18af7ea1295e36c6cca4f842efdbc",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 1.0
+        }
+      ],
+      "completed_progress": 1.0,
+      "errors": [],
+      "final_state": {
+        "a_hat": 1.1988777938589146,
+        "axis_hat": [
+          0.9999031467930818,
+          8.006531564972495e-12
+        ],
+        "b_hat": -0.9985131114540052,
+        "currents_hat": [
+          -10.13309640688718,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "exact_geqdsk_qualified": false,
+        "geqdsk_export_allowed": false,
+        "green_boundary_relative_residual": 1.2068733538207506e-09,
+        "limiting_x_hat": [
+          0.9505860614477295,
+          0.05905637039104257
+        ],
+        "nonlinear_relative_update": 4.909788606250338e-09,
+        "parent_state_id": "231aacf24c2e311ba15eb7aa1355352aaa999fd0a3fff565299a1a3ae2402742",
+        "pde_relative_residual": 7.024331773493002e-09,
+        "qualification_status": "experimental_unqualified",
+        "state_id": "4209d6f5f1deb32f0a3c16c1d87b8bf37bc18af7ea1295e36c6cca4f842efdbc"
+      },
+      "rejected_attempts": 0,
+      "status": "converged",
+      "success": true
+    },
+    "positive": {
+      "accepted_attempts": 8,
+      "attempts": [
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 13,
+          "state_id": "6050dff50ba265056befa3300ef014a53c2be35979f5d1105e050fd6da79fe19",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 86,
+          "state_id": "5b1a3acf460fe07dd80915b532ff0cb4b243b4c82d1d17964777b397cfb64c33",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.25
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "439b365763da626cf8b7c44795d2bd7d9df9eb8696b1a37bf36d472c42920954",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.375
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 30,
+          "state_id": "113611fba0c907a13567373311e8b4bb10c72a25992e25bcdce6bb04e61646d7",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.5
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 36,
+          "state_id": "725b682f469b93b0a749c27cae58dacad75a4dbc8f29473a3c45fc0fb3b7c025",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "ba91addab126054e9db2692ad5daea530cfc20b3598657767f7c8231ba4c7d44",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.75
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 37,
+          "state_id": "2cc4868e39d5473b7f5ea3d0ddd838b16447ce39851e5cd6fc9a499b9ced4f8c",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.875
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "8986b58282bb77a2f2b301e90768839a4022a10a0778082e84340a989428b501",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 1.0
+        }
+      ],
+      "completed_progress": 1.0,
+      "errors": [],
+      "final_state": {
+        "a_hat": 1.1988778967126907,
+        "axis_hat": [
+          0.9999028650357528,
+          3.1684942033694317e-12
+        ],
+        "b_hat": -0.998512522115674,
+        "currents_hat": [
+          -10.133095900693416,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "exact_geqdsk_qualified": false,
+        "geqdsk_export_allowed": false,
+        "green_boundary_relative_residual": 1.0926776491913713e-09,
+        "limiting_x_hat": [
+          0.9505858372238597,
+          0.05905640749737682
+        ],
+        "nonlinear_relative_update": 7.45027657946506e-09,
+        "parent_state_id": "2cc4868e39d5473b7f5ea3d0ddd838b16447ce39851e5cd6fc9a499b9ced4f8c",
+        "pde_relative_residual": 8.101623285258332e-09,
+        "qualification_status": "experimental_unqualified",
+        "state_id": "8986b58282bb77a2f2b301e90768839a4022a10a0778082e84340a989428b501"
+      },
+      "rejected_attempts": 0,
+      "status": "converged",
+      "success": true
+    },
+    "positive_then_return_to_anchor": {
+      "accepted_attempts": 9,
+      "attempts": [
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 12,
+          "state_id": "2c737e6603ae2f499ba62615a34ff2c9ddea6a3b1f463e7d518466714095330b",
+          "status": "converged",
+          "step_size": 0.0625,
+          "target_progress": 0.0625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 24,
+          "state_id": "8dc9dcf8a472b7ff13b62a521f4bb81457ad06fe4fdd8dba3cc102f7584caa94",
+          "status": "converged",
+          "step_size": 0.09375,
+          "target_progress": 0.15625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 5,
+          "state_id": "783af623f0ee6ef537a7ed46ae35ddbd5ae13cec4ae52009a6954ee9f76c9f05",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.28125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 25,
+          "state_id": "acf11fcf5380a498a965c2b9847ae6832880166993eed0e55aa4ace63ced4cf1",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.40625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 2,
+          "state_id": "2458cfae30e8e72e7126b363aefb72a0514ac562a25d8b031dd578b4e4f6d5b3",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.53125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 26,
+          "state_id": "cd0e5e9771c5d99969440e333e172656e652083b8ed5e74764ff2207913549fc",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.65625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 4,
+          "state_id": "e8d53122f55b6e91816ad97323ab890e68959e630961b842a2927eaf8b50294d",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.78125
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 3,
+          "state_id": "a86f4bf6d96819ca7e5a3877a6bc2818e7544a1c436c89816d50812226c73bc1",
+          "status": "converged",
+          "step_size": 0.125,
+          "target_progress": 0.90625
+        },
+        {
+          "accepted": true,
+          "errors": [],
+          "nonlinear_iterations": 2,
+          "state_id": "d97fa065e9131f75e74be5fb5e4e14771bc52ee9077711a5fa5d3b2cff1817ca",
+          "status": "converged",
+          "step_size": 0.09375,
+          "target_progress": 1.0
+        }
+      ],
+      "completed_progress": 1.0,
+      "errors": [],
+      "final_state": {
+        "a_hat": 1.1988778456818696,
+        "axis_hat": [
+          0.9999030058595777,
+          4.92499180044325e-12
+        ],
+        "b_hat": -0.9985128169377038,
+        "currents_hat": [
+          -10.133096153790298,
+          43.30068604711604,
+          53.520906488657374,
+          -150.24734453660434,
+          77.75424996258845,
+          -0.9071873127598877,
+          -0.2660826551044764
+        ],
+        "exact_geqdsk_qualified": false,
+        "geqdsk_export_allowed": false,
+        "green_boundary_relative_residual": 9.619651277173932e-10,
+        "limiting_x_hat": [
+          0.9505859493273416,
+          0.059056388953971646
+        ],
+        "nonlinear_relative_update": 6.299411363544251e-09,
+        "parent_state_id": "a86f4bf6d96819ca7e5a3877a6bc2818e7544a1c436c89816d50812226c73bc1",
+        "pde_relative_residual": 2.553673835206766e-09,
+        "qualification_status": "experimental_unqualified",
+        "state_id": "d97fa065e9131f75e74be5fb5e4e14771bc52ee9077711a5fa5d3b2cff1817ca"
+      },
+      "rejected_attempts": 0,
+      "status": "converged",
+      "success": true
+    }
+  },
+  "per_group_m4_preview_radii_hat": [
+    1.2654844084722727e-05,
+    1.3465096504902828e-05,
+    1.0280614521309442e-05,
+    8.643203382297091e-06,
+    7.769513992045699e-06,
+    4.5418330414157434e-06,
+    4.030544193387121e-06
+  ],
+  "perturbation_fraction_of_m4_per_group_radius": 0.02,
+  "qualification_status": "experimental_unqualified",
+  "status": "success",
+  "success": true,
+  "up_down_recovery": {
+    "a_relative_difference": 8.457173906621571e-10,
+    "axis_displacement_hat": 4.4762749326650476e-11,
+    "b_relative_difference": 9.64122644418549e-10,
+    "failures": [],
+    "field_over_anchor_span": 7.638064979749735e-09,
+    "lcfs_bidirectional_distance_hat": 4.791734614224874e-11,
+    "limiting_x_displacement_hat": 2.3973206661656135e-11,
+    "success": true
+  }
+}
