@@ -150,6 +150,18 @@ emits these states, but an imported/cached response can pass structural checks.
 Required action: enforce a nonempty descriptor list for manifests and exact
 `bool(artifacts) == bool(manifest_sha256)` correlation in runtime and schema.
 
+### OFL-KERNEL-001-F009 — Major — optional Jacobian cannot be serialized
+
+This was discovered by the fix-time focused re-review when the previously
+untested `include_response_jacobian=true` branch was added to the strict schema
+test.  Unsupported analytic derivatives use NaN internally together with an
+`analytic_mask=false` marker, so the original generic JSON conversion rejected
+an otherwise successful Jacobian response as non-finite.
+
+Required action: serialize only these explicitly masked unavailable analytic
+entries as JSON `null`, preserve finite-difference values, encode
+`number|null` in schema/types and continue rejecting every other NaN/Infinity.
+
 ## Checks that passed
 
 - Clean import and dependency AST scan found no service/database/container
@@ -165,7 +177,7 @@ Required action: enforce a nonempty descriptor list for manifests and exact
 
 ## Fix gate
 
-All F001–F006 regressions are required before the fix gate.  F007–F008 are
+All F001–F006 and F009 regressions are required before the fix gate.  F007–F008 are
 small and should be resolved in the same repair because they define the M9
 storage boundary.  Re-review must validate generated artifacts byte-for-byte,
 re-run live Kernel goldens, source checksums and the frozen gfile hash.
