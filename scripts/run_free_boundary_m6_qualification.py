@@ -371,7 +371,23 @@ def _mesh_worker(name: str, changes: dict[str, Any]) -> dict[str, Any]:
         boundary_f_hat=reference.boundary_f_hat,
         settings=settings,
     )
-    state = solver.solve_anchor()
+    # A mesh/box scan is an independent discretisation solve, not a cold-start
+    # benchmark.  Seed the overlapping portion with the frozen production
+    # plasma field and leave newly exposed box cells at the model's direct-Green
+    # initial value.  This changes convergence speed only; every returned state
+    # still passes the full nonlinear/topology/profile validation path.
+    interpolation = RegularGridInterpolator(
+        (reference.Z_hat, reference.R_hat),
+        reference.psi_plasma_hat,
+        method="linear",
+        bounds_error=False,
+        fill_value=np.nan,
+    )
+    RR, ZZ = np.meshgrid(solver.R_hat, solver.Z_hat, indexing="xy")
+    warm = interpolation(np.column_stack((ZZ.ravel(), RR.ravel()))).reshape(ZZ.shape)
+    initial = np.array(solver._initial_plasma_hat, copy=True)
+    initial[np.isfinite(warm)] = warm[np.isfinite(warm)]
+    state = solver.solve_anchor(initial_plasma_hat=initial)
     comparison = None if not state.success else _different_grid_comparison(reference, state)
     success = state.success and comparison is not None and comparison["success"]
     return {
@@ -649,24 +665,32 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
             section="path_checks",
         )
 
+    # The two enlarged boxes retain the production spacings and embed every
+    # production node exactly.  Their field check therefore tests boundary-box
+    # sensitivity rather than interpolation phase error.
     mesh_definitions = {
         "mesh_coarse_97x99": {"NR": 97, "NZ": 99},
-        "mesh_fine_161x163": {"NR": 161, "NZ": 163},
-        "box_large_143x145": {
-            "R_min_hat": 0.80,
-            "R_max_hat": 1.20,
-            "Z_min_hat": -0.20,
-            "Z_max_hat": 0.20,
-            "NR": 143,
-            "NZ": 145,
+        "mesh_intermediate_193x196": {"NR": 193, "NZ": 196},
+        "mesh_high_257x261": {
+            "NR": 257,
+            "NZ": 261,
+            "maximum_nonlinear_iterations": 700,
         },
-        "box_larger_157x159": {
-            "R_min_hat": 0.78,
-            "R_max_hat": 1.22,
-            "Z_min_hat": -0.22,
-            "Z_max_hat": 0.22,
-            "NR": 157,
-            "NZ": 159,
+        "box_nested_145x147": {
+            "R_min_hat": 0.7975,
+            "R_max_hat": 1.2025,
+            "Z_min_hat": -0.20215384615384616,
+            "Z_max_hat": 0.20215384615384616,
+            "NR": 145,
+            "NZ": 147,
+        },
+        "box_nested_161x163": {
+            "R_min_hat": 0.775,
+            "R_max_hat": 1.225,
+            "Z_min_hat": -0.22430769230769232,
+            "Z_max_hat": 0.22430769230769232,
+            "NR": 161,
+            "NZ": 163,
         },
         "parameters_low": {
             "ray_count": 192,
