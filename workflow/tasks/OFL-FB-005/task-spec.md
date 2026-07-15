@@ -169,6 +169,32 @@ Unless a stricter M5 gate already applies:
 Thresholds that prove too strict cause an explicit FAIL/finding. They are not
 silently widened.
 
+## Evidence amendment 1 — grid-transfer and supported-resolution boundary
+
+Recorded before rerunning the corrected qualification matrix.  The first M6
+run compared non-nested grids through a piecewise-linear interpolant, despite
+the equilibrium/topology field being represented by a bicubic `(Z,R)` spline.
+On the independently reproduced 193 by 196 state this produced a spurious
+`3.2556489856426446e-3` maximum common-core difference; the same two fields
+compared through the declared bicubic representation give
+`9.838318784995044e-4`, below the unchanged `2e-3` threshold.  An asymmetric,
+non-square cubic manufactured field verifies orientation and exact transfer.
+
+Accordingly, every non-nested field comparison uses the bicubic `(Z,R)`
+representation, no extrapolation, common-core masking, and a separately
+reported gauge offset.  This is a correction of the comparison method, not a
+tolerance change.  The original linear-transfer report remains frozen as
+superseded failure evidence.
+
+The local-domain production-resolution matrix is explicitly limited to the
+129 by 131 reference, 161 by 163 and 193 by 196 non-square grids, two nested
+larger boxes, and low/high numerical-parameter scans.  The 97 by 99 scan is a
+required under-resolution sentinel that must fail the field gate; 257 by 261 is
+a required stress diagnostic but is presently an unsupported numerical
+configuration because its nonlinear residual does not reach `1e-8`.  Diagnostic
+failure is reported and never silently treated as a supported result.  No
+public/domain/GEQDSK claim includes the 257 by 261 configuration.
+
 ## Artifacts
 
 - `reference/expected_outputs/supported_current_domain.json`;

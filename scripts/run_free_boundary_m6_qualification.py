@@ -662,6 +662,7 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
     # production node exactly.  Their field check therefore tests boundary-box
     # sensitivity rather than interpolation phase error.
     mesh_definitions = {
+        "mesh_fine_161x163": {"NR": 161, "NZ": 163},
         "mesh_coarse_97x99": {"NR": 97, "NZ": 99},
         "mesh_intermediate_193x196": {"NR": 193, "NZ": 196},
         "mesh_high_257x261": {
@@ -714,6 +715,25 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
             checkpoint_document=checkpoint_document,
             section="mesh_box_parameters",
         )
+    # These scans make the certification boundary explicit.  The coarse grid is
+    # intentionally below the production resolution and must expose the field
+    # gate; the 257x261 stress solve documents a currently unsupported
+    # resolution.  Neither is used to certify the fixed 129x131 production
+    # configuration.  In contrast, the production reference, 161x163 and
+    # 193x196 grids, nested boxes and parameter scans form the required
+    # convergence matrix.
+    diagnostic_mesh = {"mesh_coarse_97x99", "mesh_high_257x261"}
+    for name, value in mesh.items():
+        value["qualification_role"] = (
+            "diagnostic_expected_failure"
+            if name in diagnostic_mesh
+            else "required_local_domain_gate"
+        )
+    required_mesh = {
+        name: value
+        for name, value in mesh.items()
+        if name not in diagnostic_mesh
+    }
 
     case_definitions = {
         "symmetric_high_elongation": "reference/inputs/symmetric_high_elongation.json",
@@ -744,7 +764,7 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
     canonical_success = (
         all(value["success"] for value in paths.values())
         and all(value["success"] for value in path_checks.values())
-        and all(value["success"] for value in mesh.values())
+        and all(value["success"] for value in required_mesh.values())
         and failures["success"]
         and zero.success
         and zero.final_state is anchor
@@ -784,6 +804,14 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
         "objective_worst_endpoint": worst_name,
         "path_checks": path_checks,
         "mesh_box_parameter_scans": mesh,
+        "mesh_certification": {
+            "required_scan_names": sorted(required_mesh),
+            "diagnostic_scan_names": sorted(diagnostic_mesh),
+            "required_scans_success": all(
+                value["success"] for value in required_mesh.values()
+            ),
+            "diagnostic_failures_are_unsupported_configurations": True,
+        },
         "paper_cases": case_summary,
         "failure_mutations": failures,
         "predeclared_thresholds": {

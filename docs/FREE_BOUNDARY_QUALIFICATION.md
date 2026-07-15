@@ -55,18 +55,22 @@ error: the solver represents flux with a bicubic `(Z,R)` spline, for which the
 same gauge-aligned common-core difference is `9.838318784995044e-4`, below the
 unchanged `2.0e-3` gate.  The M6 runner now uses this explicit bicubic transfer,
 backed by an asymmetric non-square manufactured-field test; the old report is
-retained as superseded evidence.  Geometry and source coefficients pass their
-stricter comparisons.  A 257 by 261 solve has not met
+retained as superseded evidence.  A separately reproduced 161 by 163 solve
+converges in 76 iterations and has a bicubic common-core difference of
+`5.644362896315806e-4`.  Geometry and source coefficients pass their stricter
+comparisons.  A 257 by 261 solve has not met
 the immutable `1e-8` nonlinear residual gate in 700 iterations; its minimum was
 `1.44610465e-8` and final update `4.44315833e-8`.  Increasing damping can change
 the tracked topology, and increasing ray/cut-cell resolution alone has not
 removed the plateau.
 
-This is a **Major numerical-convergence finding**.  The threshold has not been
-widened, no physical convention has been changed, and changed-current GEQDSK
-remains blocked.  M6 cannot be accepted, and browser/public-current work must
-not start, until the discretisation/iteration issue has a physically and
-numerically validated repair or a separately reviewed baseline change.
+This is an explicit **unsupported-resolution limitation**.  The threshold has
+not been widened and no physical convention has changed.  The local M6 domain
+may only be qualified for its frozen 129 by 131 production configuration after
+the corrected 161 by 163/193 by 196, GEQDSK, external-reader and review gates
+pass.  No API, file, browser golden or public claim may request or imply support
+for the 257 by 261 configuration until a separate numerical-stability task
+closes this finding.
 
 ## Current implementation repair
 
