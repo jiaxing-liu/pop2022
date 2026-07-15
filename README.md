@@ -16,9 +16,10 @@ It runs without Mathematica or MATLAB. M4 also contains a changed-PF-current
 **frozen-source preview**: it superposes PF vacuum fields and tracks local
 topology, but is explicitly not a new equilibrium. M5 now contains the separate
 self-consistent fixed-`I_p`/fixed-`p_axis` free-boundary reference solver and
-local nonlinear current continuation. M5 states are dimensionless equilibria but
-remain `experimental_unqualified` and GEQDSK-forbidden until M6. The current tree
-still has no web application or TypeScript/WebAssembly.
+local nonlinear current continuation. M6 qualifies a deliberately bounded
+radius-0.02 current domain, including exact changed-current GEQDSK export with
+report- and third-party-evidence binding. The current tree still has no web
+application or TypeScript/WebAssembly.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -157,7 +158,7 @@ nonlinear frozen-source field may still be shown with a warning, but linear
 prediction is suppressed. Failures contain no old arrays. See
 [FROZEN_SOURCE_PREVIEW.md](docs/FROZEN_SOURCE_PREVIEW.md).
 
-## Run the experimental exact free-boundary anchor
+## Run the exact free-boundary anchor and qualified M6 export
 
 ```bash
 python -m solver.free_boundary.cli \
@@ -167,14 +168,15 @@ python -m solver.free_boundary.cli \
 
 The bundle contains raw plasma/coil/total `(NZ,NR)` fields, a separately named
 axis-zero presentation field, LCFS/critical/current/history CSVs, invariant and
-bridge evidence, and a PNG. Its pre-M6 contract is:
+bridge evidence, and a PNG.  The exact M6 export path is qualified only inside
+the frozen certificate; it must not be mistaken for arbitrary-current support:
 
 ```text
 model = solovev_free_boundary_fixed_ip_paxis
 is_equilibrium = true only after all residual/topology gates pass
-qualification_status = experimental_unqualified
-exact_geqdsk_qualified = false
-geqdsk_export_allowed = false
+qualification_status = qualified_local_v1 (inside certificate only)
+exact_geqdsk_qualified = true (only in the export successor)
+geqdsk_export_allowed = requires M6 report + external validation evidence
 ```
 
 Reproduce the local path matrix with:
@@ -184,10 +186,15 @@ python scripts/run_free_boundary_qualification.py
 python -m pytest tests/free_boundary -q
 ```
 
-See [FREE_BOUNDARY_METHOD.md](docs/FREE_BOUNDARY_METHOD.md) and
-[FREE_BOUNDARY_VALIDATION.md](docs/FREE_BOUNDARY_VALIDATION.md). M6 must still
-qualify the grid/box/current domain, compare an external equilibrium solver, and
-pass a separate SI/profile/Q/GEQDSK gate.
+See [FREE_BOUNDARY_METHOD.md](docs/FREE_BOUNDARY_METHOD.md),
+[FREE_BOUNDARY_QUALIFICATION.md](docs/FREE_BOUNDARY_QUALIFICATION.md), and
+[ADVERSARIAL_REVIEW_M6.md](docs/ADVERSARIAL_REVIEW_M6.md).  Reproduce the
+evidence-bound endpoint export with:
+
+```bash
+python scripts/finalize_m6_exact_export_domain.py
+python scripts/export_m6_exact_geqdsk.py
+```
 
 ## Run convergence scans
 
@@ -339,13 +346,15 @@ The accepted changed-current physics and numerical contracts are:
 
 M4 `frozen_source_preview` is implemented, adversarially repaired, and remains
 `is_equilibrium=false`. M5's bridge-qualified exact anchor and local nonlinear
-continuation are accepted after detached attack, repair and focused re-review.
-The public exact current domain remains empty until
-M6 freezes a machine-readable domain plus exact-GEQDSK qualification.
+continuation are accepted.  M6's fixed local domain, independent FreeGS check,
+exact GEQDSK/COCOS validation and evidence-bound exporter are accepted after
+detached attack, repair and re-review.  It does not qualify the 257-by-261 stress
+configuration, arbitrary PF changes, or any unsupported shape branch.
 
 The external format/COCOS review and M2 standalone scientific qualification are
 complete. The latter passed detached build review, repair, and detached re-review
 with the exact-X q endpoint retained as an explicit limitation. Its evidence is
 summarized in [SCIENTIFIC_QUALIFICATION.md](docs/SCIENTIFIC_QUALIFICATION.md).
-M6 independent nonlinear/external/GEQDSK qualification follows M5 acceptance.
-Portable core, design, browser, TypeScript, and WebAssembly have not yet started.
+M7 now specifies and validates local response versus nonlinear continuation;
+portable core, design, browser, TypeScript, and WebAssembly follow only after
+that physical gate.

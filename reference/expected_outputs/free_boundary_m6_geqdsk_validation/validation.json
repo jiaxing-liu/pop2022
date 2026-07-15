@@ -3387,6 +3387,8 @@
   },
   "production_ready": false,
   "prohibition": "This artifact validates a temporary in-memory authorization and does not grant exact GEQDSK export permission to the persisted M6 certificate.",
+  "qualification_commit": "2fe9c07668f9e8b7e08ecea8c4efc0f57ea005f3",
+  "qualification_report_sha256": "9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2",
   "state": {
     "continuation_attempts": 8,
     "current_norm": 0.020000001062644254,

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+import hashlib
+import json
+from pathlib import Path
 import time
+from typing import Any, Mapping
 
 import numpy as np
 from scipy.interpolate import RectBivariateSpline
@@ -27,6 +32,145 @@ from solver.reference.flux_grid import AnalyticFluxGrid, GridSpec
 from solver.reference.plasma_current import points_in_polygon
 from solver.reference.green_function import ring_field_hat
 from solver.reference.total_flux import FluxComponents
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _read_json_object(path: str | Path, *, evidence_name: str) -> tuple[Path, dict[str, Any]]:
+    source = Path(path)
+    try:
+        value = json.loads(
+            source.read_text(encoding="utf-8"),
+            parse_constant=lambda token: (_ for _ in ()).throw(
+                ValueError(f"nonstandard JSON constant {token}"),
+            ),
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        raise ValueError(f"cannot read {evidence_name} {source}: {error}") from error
+    if not isinstance(value, dict):
+        raise ValueError(f"{evidence_name} must be a JSON object")
+    return source, value
+
+
+def _require_exact_sequence(name: str, actual: Any, expected: np.ndarray) -> None:
+    value = np.asarray(actual, dtype=np.float64)
+    if value.shape != expected.shape or not np.array_equal(value, expected):
+        raise ValueError(f"export evidence {name} does not match the accepted domain")
+
+
+def _local_only_certificate_id(domain: SupportedCurrentDomain) -> str:
+    """Return the content ID of the prerequisite local-only M6 certificate."""
+
+    return replace(
+        domain,
+        exact_geqdsk_qualified=False,
+        production_ready=False,
+        certificate_id="",
+    ).certificate_id
+
+
+def _validated_export_context(
+    state: FreeBoundaryState,
+    domain: SupportedCurrentDomain,
+    *,
+    qualification_report_path: str | Path,
+    external_validation_path: str | Path,
+) -> dict[str, Any]:
+    """Validate immutable M6 and external-reader evidence for one production export.
+
+    A :class:`SupportedCurrentDomain` is a data value and can be cloned by a
+    caller.  Its ``production_ready`` flag is therefore *not* authorization by
+    itself.  This verifier binds the clone to the committed local qualification
+    and to the separately recorded two-reader validation before the generic
+    writer is allowed to label an artifact ``qualified_exact``.
+    """
+
+    report_path, report = _read_json_object(
+        qualification_report_path, evidence_name="M6 qualification report"
+    )
+    report_sha256 = _sha256_file(report_path)
+    if report_sha256 != domain.qualification_report_sha256:
+        raise ValueError("M6 qualification report SHA-256 does not match the domain")
+    if (
+        report.get("milestone") != "M6"
+        or report.get("model") != domain.model
+        or report.get("success") is not True
+        or report.get("mesh_certification", {}).get("required_scans_success") is not True
+        or report.get("git_commit") != domain.qualification_commit
+    ):
+        raise ValueError("M6 qualification report is not a passed matching certificate")
+    anchor = report.get("anchor")
+    candidate = report.get("candidate_domain")
+    if not isinstance(anchor, Mapping) or not isinstance(candidate, Mapping):
+        raise ValueError("M6 qualification report lacks anchor/domain identity")
+    if (
+        anchor.get("state_id") != domain.exact_anchor_id
+        or anchor.get("forward_anchor_id") != domain.forward_anchor_id
+        or domain.exact_anchor_id != state.exact_anchor_id
+        or domain.forward_anchor_id != state.forward_anchor_id
+        or not np.isclose(
+            float(candidate.get("normalized_radius")), domain.normalized_radius, rtol=0.0, atol=0.0
+        )
+    ):
+        raise ValueError("M6 qualification report anchor/domain identity mismatch")
+    _require_exact_sequence("anchor.currents_hat", anchor.get("currents_hat"), domain.baseline_currents_hat)
+    _require_exact_sequence("anchor.per_group_scale_hat", anchor.get("per_group_scale_hat"), domain.per_group_scale_hat)
+
+    validation_path, validation = _read_json_object(
+        external_validation_path, evidence_name="external GEQDSK validation"
+    )
+    local = validation.get("local_domain")
+    external = validation.get("external_validation")
+    cocos = external.get("cocos") if isinstance(external, Mapping) else None
+    if not isinstance(local, Mapping) or not isinstance(cocos, Mapping):
+        raise ValueError("external GEQDSK validation lacks domain or COCOS evidence")
+    if (
+        validation.get("success") is not True
+        or validation.get("validation_only") is not True
+        or validation.get("production_ready") is not False
+        or validation.get("qualification_report_sha256") != domain.qualification_report_sha256
+        or validation.get("qualification_commit") != domain.qualification_commit
+        or local.get("certificate_id") != _local_only_certificate_id(domain)
+        or validation.get("ephemeral_validation_domain_certificate_id") != domain.certificate_id
+        or local.get("exact_geqdsk_qualified") is not False
+        or local.get("production_ready") is not False
+        or external.get("compatibility_checks_passed") is not True
+        or cocos.get("eqdsk_identified") != 3
+        or cocos.get("selected_with_frozen_inputs") != 3
+    ):
+        raise ValueError("external GEQDSK validation does not authorize this M6 domain")
+
+    return {
+        "state_id": state.state_id,
+        "exact_anchor_id": state.exact_anchor_id,
+        "forward_anchor_id": state.forward_anchor_id,
+        "domain_certificate_id": domain.certificate_id,
+        "domain_status": domain.status,
+        "domain_normalized_radius": domain.normalized_radius,
+        "domain_qualification_report_sha256": domain.qualification_report_sha256,
+        "domain_qualification_commit": domain.qualification_commit,
+        "current_norm": domain.norm(state.currents_hat),
+        "cocos": 3,
+        "two_pi_convention": "psi_equals_poloidal_flux_over_2pi",
+        "m6_qualification_evidence": {
+            "path": str(report_path),
+            "sha256": report_sha256,
+        },
+        "external_geqdsk_evidence": {
+            "path": str(validation_path),
+            "sha256": _sha256_file(validation_path),
+            "status": external.get("status"),
+            "validation_only": True,
+        },
+        "external_compatibility_status": {
+            "independent_project_parser": "passed",
+            "freeqdsk_0.5.2": "passed_by_bound_external_validation",
+            "eqdsk_0.8.0": "passed_by_bound_external_validation",
+            "third_party_write_back": "passed_by_bound_external_validation",
+        },
+    }
 
 
 def _spline_function(spline: RectBivariateSpline, *, dz: int, dr: int):
@@ -436,6 +580,8 @@ def write_free_boundary_geqdsk_outputs(
     config: GEQDSKConfig,
     destination,
     *,
+    qualification_report_path: str | Path,
+    external_validation_path: str | Path,
     result_path=None,
     overwrite: bool = False,
 ) -> GEQDSKOutputResult:
@@ -450,25 +596,12 @@ def write_free_boundary_geqdsk_outputs(
         raise ValueError("exact GEQDSK output requires a production-ready domain")
     if not build.success or not build.production_ready or build.status != "qualified_exact":
         raise ValueError("exact GEQDSK output requires a qualified exact build")
-    context = {
-        "state_id": state.state_id,
-        "exact_anchor_id": state.exact_anchor_id,
-        "forward_anchor_id": state.forward_anchor_id,
-        "domain_certificate_id": domain.certificate_id,
-        "domain_status": domain.status,
-        "domain_normalized_radius": domain.normalized_radius,
-        "domain_qualification_report_sha256": domain.qualification_report_sha256,
-        "domain_qualification_commit": domain.qualification_commit,
-        "current_norm": domain.norm(state.currents_hat),
-        "cocos": 3,
-        "two_pi_convention": "psi_equals_poloidal_flux_over_2pi",
-        "external_compatibility_status": {
-            "independent_project_parser": "passed",
-            "freeqdsk_0.5.2": "passed_by_bound_M6_report",
-            "eqdsk_0.8.0": "passed_by_bound_M6_report",
-            "third_party_write_back": "passed_by_bound_M6_report",
-        },
-    }
+    context = _validated_export_context(
+        state,
+        domain,
+        qualification_report_path=qualification_report_path,
+        external_validation_path=external_validation_path,
+    )
     return write_geqdsk_outputs(
         build,
         config,

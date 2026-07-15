@@ -12,13 +12,19 @@ endpoint obtained by decreasing `PF4_pair` by one radius-0.02 domain component:
   subtraction/representation bound);
 - local certificate ID:
   `6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8`;
+- export-enabled successor certificate ID:
+  `de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`;
 - validation gfile SHA-256:
   `170b07e529b049914503b80b3b85fe3053653346dcf8ae7ae03b285b3ca52297`.
 
 Frozen artifacts are in
 `reference/expected_outputs/free_boundary_m6_geqdsk_validation/`.  They are
 explicitly `validation_only=true` and `production_ready=false`; the local domain
-certificate itself remains export-disabled until the M6 review/acceptance gate.
+certificate is retained at
+`reference/expected_outputs/supported_current_domain_local_only.json`.  The
+reviewed successor at `supported_current_domain.json` is export-enabled only
+because it is mechanically bound to this validation artifact and the passed M6
+report.
 
 ## Exact-state builder checks
 
@@ -70,6 +76,28 @@ The sign combination remains `SIMAG < SIBRY`, negative `CURRENT`, positive
 ```
 
 The command intentionally uses only an in-memory export-enabled clone of the
-persisted certificate.  It must never be reinterpreted as permission to write a
-production gfile before the domain certificate and acceptance record are
-upgraded together.
+local-only certificate.  It is not itself a production export.
+
+After that evidence has passed, promote the content-addressed successor and
+write an actual production artifact as follows:
+
+```text
+/home/cloud/software/openfusionlab/equilibrium/.venv/bin/python \
+  scripts/finalize_m6_exact_export_domain.py
+
+/home/cloud/software/openfusionlab/equilibrium/.venv/bin/python \
+  scripts/export_m6_exact_geqdsk.py
+```
+
+The production writer requires **both** JSON paths explicitly.  Before every
+write it verifies the report byte SHA-256, M6 model/anchor/current-scale/radius
+identity, report commit and mandatory mesh gate; it also verifies the
+local-only predecessor certificate, external reader PASS status, and COCOS 3
+inside the validation artifact.  It records both evidence hashes in the
+metadata sidecar.  A caller cannot obtain a `qualified_exact` output merely by
+changing `production_ready` or `exact_geqdsk_qualified` on an in-memory object.
+
+The resulting production gfile for the endpoint above has the same deterministic
+SHA-256 (`170b07e…52297`) as the independently externally-read validation
+gfile, and its metadata reports `qualified_exact`, `production_ready=true`, the
+export certificate ID, and both evidence SHA-256 values.

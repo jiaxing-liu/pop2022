@@ -2,18 +2,21 @@
 
 ## Current milestone
 
-M5 exact free-boundary anchor and nonlinear continuation is accepted after
-detached adversarial review, repair and focused detached re-review. M6 nonlinear
-domain/external-solver/exact-GEQDSK qualification is the active successor under
-the owner's continuous authorization through M15.
+M6 local nonlinear-current-domain and exact changed-current GEQDSK qualification
+is accepted after detached adversarial review, repair and re-review.  The active
+successor is M7: specified local PF-current response followed by nonlinear
+continuation, under the same implementation → adversarial review → repair gate.
 
 ## Branch and refs
 
-- Current branch: `codex/free-boundary-continuation-m5`.
+- Current branch: `codex/nonlinear-qualification-m6`.
 - M5 initial implementation: `84899bce81b83f969558c0ce6aad1c69a7e1ecd1`.
 - M5 product repair: `9889904484f76b15addac942eeecc09caefaf3e0`.
 - M5 accepted content: `d27e92a242374ef4b9aceed014990586dc6f9de1`.
 - Exact anchor ID: `e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83`.
+- M6 passed report SHA-256: `9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2`.
+- M6 local-only certificate: `6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8`.
+- M6 exact-export certificate: `de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`.
 - M3 tag: `pf-response-model-specified`.
 - Forward oracle tag: `forward-oracle-scientifically-qualified`.
 - Frozen Stage 2.5/external tags and canonical artifacts remain unchanged.
@@ -35,6 +38,13 @@ the owner's continuous authorization through M15.
   cannot publish success without matching invariant and bridge evidence.
 - The five predeclared positive/negative/combined/refined/return paths all pass;
   refined paths truly cap every attempt at `1/16`.
+- M6 adds a no-clipping radius-0.02 current ellipsoid, 18 endpoint paths,
+  worst-path checks, bicubic grid/box scans, stable failure mutations, FreeGS
+  comparison and exact changed-current GEQDSK validation.
+- FreeQDSK 0.5.2 and eqdsk 0.8.0 read/write the actual nonzero endpoint,
+  identify the frozen convention as COCOS 3, and preserve R-fastest PSIRZ.
+- Production exact GEQDSK export requires byte-hash-bound M6 and two-reader
+  evidence; F010's former boolean-only authorization bypass is regression-tested.
 
 ## Tests
 
@@ -69,8 +79,10 @@ Canonical g-file SHA-256 remains
 - Exact-X GEQDSK Q remains a last-strictly-interior hold.
 - M4 remains deliberately non-equilibrium; M5 is an equilibrium but remains
   `experimental_unqualified` outside its exact anchor/small evidence paths.
-- A public PF-current domain, multiple-case grid/box qualification, independent
-  maintained-solver comparison and exact changed-current GEQDSK remain M6.
+- M6 is qualified only for its frozen 129 by 131 configuration/radius-0.02 domain
+  and tested grid envelope.  The 257 by 261 solve remains unsupported.
+- Asymmetric/non-unit-triangularity bridge cases remain explicitly unsupported;
+  they must not be selected or advertised as equilibrated branches.
 
 ## Do not change
 
@@ -82,8 +94,8 @@ Canonical g-file SHA-256 remains
 
 ## Next action
 
-Merge/tag accepted M5, then start M6 on a dedicated critical-risk task. Freeze a
-machine-readable supported-current domain only after mesh/box/step/topology and
-multiple-case scans plus an independent maintained-solver comparison. Exact
-changed-current GEQDSK requires a separate SI/profile/CURRENT/Q/COCOS/PSIRZ and
-two-reader gate; unsupported requests remain failures and are never clipped.
+Start M7 from the accepted M6 certificate.  First freeze a mathematical
+specification for local response and continuation topology/failure semantics;
+then implement independent finite-difference and nonlinear continuation checks.
+Do not expand the current domain, change COCOS/sign/2π, or enter browser work
+until the M7 adversarial review is accepted.

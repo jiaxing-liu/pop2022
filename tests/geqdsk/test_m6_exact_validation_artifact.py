@@ -19,6 +19,12 @@ def test_m6_nonzero_exact_geqdsk_validation_artifact_is_truthful() -> None:
     assert document["success"] is True
     assert document["local_domain"]["exact_geqdsk_qualified"] is False
     assert document["local_domain"]["production_ready"] is False
+    assert len(document["qualification_report_sha256"]) == 64
+    assert len(document["qualification_commit"]) in {40, 64}
+    assert (
+        document["ephemeral_validation_domain_certificate_id"]
+        != document["local_domain"]["certificate_id"]
+    )
     assert document["state"]["current_norm"] > 0.0
     assert document["state"]["current_norm"] <= 0.02000001
     assert document["build"]["status"] == "qualified_exact"

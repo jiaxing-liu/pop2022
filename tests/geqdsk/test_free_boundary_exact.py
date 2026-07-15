@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import replace
+import hashlib
+import json
 import numpy as np
 import pytest
 
@@ -13,7 +16,7 @@ from solver.geqdsk.free_boundary import (
 from solver.geqdsk.reader import read_geqdsk
 
 
-def _qualified_domain(anchor) -> SupportedCurrentDomain:
+def _qualified_domain(anchor, *, report_sha256: str = "1" * 64) -> SupportedCurrentDomain:
     return SupportedCurrentDomain(
         format_version=DOMAIN_FORMAT_VERSION,
         model=MODEL_ID,
@@ -25,11 +28,63 @@ def _qualified_domain(anchor) -> SupportedCurrentDomain:
         baseline_currents_hat=anchor.currents_hat,
         per_group_scale_hat=np.ones(len(anchor.currents_hat)),
         normalized_radius=0.02,
-        qualification_report_sha256="1" * 64,
+        qualification_report_sha256=report_sha256,
         qualification_commit="2" * 64,
         exact_geqdsk_qualified=True,
         production_ready=True,
     )
+
+
+def _export_evidence(tmp_path, anchor):
+    """Create deliberately tiny, independently checked M6 evidence for an I/O test."""
+
+    report = {
+        "milestone": "M6",
+        "model": MODEL_ID,
+        "success": True,
+        "git_commit": "2" * 64,
+        "mesh_certification": {"required_scans_success": True},
+        "candidate_domain": {"normalized_radius": 0.02},
+        "anchor": {
+            "state_id": anchor.exact_anchor_id,
+            "forward_anchor_id": anchor.forward_anchor_id,
+            "currents_hat": anchor.currents_hat.tolist(),
+            "per_group_scale_hat": np.ones(len(anchor.currents_hat)).tolist(),
+        },
+    }
+    report_path = tmp_path / "m6-report.json"
+    report_path.write_text(json.dumps(report, sort_keys=True), encoding="utf-8")
+    domain = _qualified_domain(
+        anchor,
+        report_sha256=hashlib.sha256(report_path.read_bytes()).hexdigest(),
+    )
+    local = replace(
+        domain,
+        exact_geqdsk_qualified=False,
+        production_ready=False,
+        certificate_id="",
+    )
+    validation = {
+        "success": True,
+        "validation_only": True,
+        "production_ready": False,
+        "qualification_report_sha256": domain.qualification_report_sha256,
+        "qualification_commit": domain.qualification_commit,
+        "ephemeral_validation_domain_certificate_id": domain.certificate_id,
+        "local_domain": {
+            "certificate_id": local.certificate_id,
+            "exact_geqdsk_qualified": False,
+            "production_ready": False,
+        },
+        "external_validation": {
+            "status": "PASS",
+            "compatibility_checks_passed": True,
+            "cocos": {"eqdsk_identified": 3, "selected_with_frozen_inputs": 3},
+        },
+    }
+    validation_path = tmp_path / "external-validation.json"
+    validation_path.write_text(json.dumps(validation, sort_keys=True), encoding="utf-8")
+    return domain, report_path, validation_path
 
 
 @pytest.mark.slow
@@ -80,7 +135,9 @@ def test_exact_free_boundary_output_binds_state_domain_and_round_trips(
     exact_free_boundary_anchor,
 ):
     config = load_geqdsk_config("reference/inputs/geqdsk_physical_scale.json")
-    domain = _qualified_domain(exact_free_boundary_anchor)
+    domain, report_path, validation_path = _export_evidence(
+        tmp_path, exact_free_boundary_anchor
+    )
     build = build_free_boundary_geqdsk(exact_free_boundary_anchor, domain, config)
     destination = tmp_path / "g-exact"
     output = write_free_boundary_geqdsk_outputs(
@@ -89,6 +146,8 @@ def test_exact_free_boundary_output_binds_state_domain_and_round_trips(
         build,
         config,
         destination,
+        qualification_report_path=report_path,
+        external_validation_path=validation_path,
     )
     assert output.success and output.production_ready
     parsed = read_geqdsk(destination)
@@ -106,3 +165,41 @@ def test_exact_free_boundary_output_binds_state_domain_and_round_trips(
     evidence = metadata["free_boundary_qualification"]
     assert evidence["state_id"] == exact_free_boundary_anchor.state_id
     assert evidence["domain_certificate_id"] == domain.certificate_id
+    assert evidence["m6_qualification_evidence"]["sha256"] == domain.qualification_report_sha256
+
+
+@pytest.mark.slow
+def test_exact_free_boundary_output_rejects_forged_or_mismatched_evidence(
+    tmp_path,
+    exact_free_boundary_anchor,
+):
+    config = load_geqdsk_config("reference/inputs/geqdsk_physical_scale.json")
+    domain, report_path, validation_path = _export_evidence(
+        tmp_path, exact_free_boundary_anchor
+    )
+    build = build_free_boundary_geqdsk(exact_free_boundary_anchor, domain, config)
+    with pytest.raises(ValueError, match="cannot read M6 qualification report"):
+        write_free_boundary_geqdsk_outputs(
+            exact_free_boundary_anchor,
+            domain,
+            build,
+            config,
+            tmp_path / "missing-evidence",
+            qualification_report_path=tmp_path / "missing.json",
+            external_validation_path=validation_path,
+        )
+    forged = replace(
+        domain,
+        qualification_report_sha256="0" * 64,
+        certificate_id="",
+    )
+    with pytest.raises(ValueError, match="SHA-256"):
+        write_free_boundary_geqdsk_outputs(
+            exact_free_boundary_anchor,
+            forged,
+            build,
+            config,
+            tmp_path / "forged-evidence",
+            qualification_report_path=report_path,
+            external_validation_path=validation_path,
+        )

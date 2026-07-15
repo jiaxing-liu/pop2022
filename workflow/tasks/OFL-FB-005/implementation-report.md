@@ -5,15 +5,17 @@
 M6 adds an executable local prescribed-current certificate around the frozen M5
 canonical symmetric free-boundary anchor, with no clipping.  The certificate is
 the radius-0.02 ellipsoid in the accepted M4 group scales and binds the exact
-anchor, forward anchor, report SHA and Git commit.  It permits only local
-continuation at this point; exact GEQDSK/production flags remain false until the
-separate review/acceptance transition.
+anchor, forward anchor, report SHA and Git commit.  The local-only certificate
+is retained, and a separately content-addressed successor permits exact GEQDSK
+export only when bound report and external-reader evidence are supplied.
 
 The canonical M6 local-domain report is `passed`, binds exact anchor
 `e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83`, and
 has SHA-256 `9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2`.
-The certificate has ID
-`6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8`.
+The local-only certificate has ID
+`6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8`; its
+export-enabled successor has ID
+`de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`.
 
 ## Traceability
 
@@ -27,6 +29,7 @@ The certificate has ID
 | External maintained solver | `freegs_comparison.py`, isolated `.venv-freegs312` | canonical and nonzero endpoint FreeGS tests pass |
 | Exact-state GEQDSK builder | `solver/geqdsk/free_boundary.py` | actual nonlinear state fields/profiles/q/current used; synthetic domain tests plus nonzero validation artifact pass |
 | Third-party GEQDSK | `scripts/validate_m6_exact_geqdsk.py` | FreeQDSK/eqdsk direct reads, two write-backs, COCOS 3 and PSIRZ order all pass |
+| Export provenance | `finalize_m6_exact_export_domain.py`, production writer | report/commit/anchor/scales/radius and external artifact hashes are mandatory to every production write |
 
 ## Key numerical evidence
 
@@ -51,14 +54,12 @@ The certificate has ID
   report and no physical branch is guessed.
 - QPSI at the X-point boundary is the documented final strictly interior
   surface hold.  GEQDSK validation is `PASS_WITH_LIMITATIONS` for that reason.
-- The persisted domain remains local-only/export-disabled until the detached
-  adversarial review and acceptance record complete.
+- The local-only certificate is preserved; the export-enabled successor is valid
+  only with the bound M6 report and two-reader COCOS-3 validation evidence.
 
 ## Review handoff
 
-Review the implementation at `8accfc9` or later in a detached worktree.  Attack
-the grid-transfer correction, domain/report certificate binding, roundoff domain
-boundary, continuation path reuse provenance, temporary validation authorization,
-third-party COCOS/sign/order handling and the claim that a validation-only gfile
-does not grant production export permission.  Re-run the focused M6 tests, the
-isolated FreeGS command and the nonzero GEQDSK validation command read-only.
+Detached review at `5eec75f` found F010 (boolean-only export authorization),
+which is repaired and re-reviewed in `docs/ADVERSARIAL_REVIEW_M6.md`.  M7 local
+response/nonlinear continuation work follows the same specification →
+implementation → adversarial review → repair → acceptance workflow.

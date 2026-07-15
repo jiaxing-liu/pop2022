@@ -20,7 +20,7 @@ predeclared mesh/box/physical/export gate is satisfied.
 preserves the first complete qualification run.  The corrected default-
 environment rerun is
 `reference/expected_outputs/free_boundary_m6_qualification.json` (SHA-256
-`5f01de1d8aa070b78d95680e82dd88100727d0aa9e4824def45e3c41ac0494b3`).  It
+`9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2`).  It
 binds the canonical cold-start ID
 `e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83` and
 records all 18 axis/coupled endpoint paths, the worst-direction
@@ -99,11 +99,15 @@ boxes and both parameter scans.  Required field/span comparisons are:
 
 The 257 by 261 stress configuration remains explicitly
 `diagnostic_out_of_scope` and `nonlinear_not_converged`; no certificate, gfile,
-browser golden or UI option claims that resolution.  The successful local-only
-certificate is
-`reference/expected_outputs/supported_current_domain.json`, with
-`exact_geqdsk_qualified=false` and `production_ready=false` pending the final
-export review gate.
+browser golden or UI option claims that resolution.  The preserved local-only
+certificate is `reference/expected_outputs/supported_current_domain_local_only.json`,
+with `exact_geqdsk_qualified=false` and `production_ready=false`.  After
+third-party GEQDSK validation and detached authorization review, its exact
+content-addressed successor is
+`reference/expected_outputs/supported_current_domain.json`
+(`de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e`), with
+both flags true.  Export is not boolean-only permission: every writer call
+requires byte-hash-matched M6 and COCOS-3/two-reader evidence.
 
 Focused regression command:
 
@@ -114,14 +118,16 @@ Focused regression command:
 
 Result after the repair: `14 passed`.
 
-## Next evidence required
+## Acceptance and remaining scope
 
-1. Finish a converged nested-grid sequence and show the fixed production state
-   meets the predeclared field threshold without relabelling the M5 anchor.
-2. Rerun the complete M6 matrix in the default numerical environment so the
-   canonical cold-anchor content ID is reproducible.
-3. Generate the machine-readable domain certificate only if every gate passes.
-4. Run exact-state GEQDSK SI/profile/CURRENT/Q/COCOS/PSIRZ and third-party
-   validation only for a genuinely qualified state.
-5. Conduct detached adversarial review, repair any findings, and record a
-   truthful acceptance decision.
+The required M6 paths, grids, parameter scans, failure cases, maintained-solver
+comparison, exact-state GEQDSK physical checks and two third-party readers have
+passed.  Detached review found one Major authorization/provenance defect: the
+old writer trusted in-memory export booleans.  Its repair and read-only re-review
+are recorded in `docs/ADVERSARIAL_REVIEW_M6.md`, and are enforced by attack
+regression tests.  M6 is accepted only for the stated radius-0.02/129-by-131
+local domain and tested grid envelope.
+
+The 257-by-261 nonlinear plateau, unsupported asymmetric/non-unit bridge cases,
+and X-point q boundary hold remain published limitations.  The next milestone is
+M7, not arbitrary-current or arbitrary-shape support.

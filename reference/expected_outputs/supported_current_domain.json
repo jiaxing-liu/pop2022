@@ -9,11 +9,11 @@
     -0.2660826551044764
   ],
   "case_id": "symmetric_baseline",
-  "certificate_id": "6ce4ab281b86e8c78551740c71809765434d313a3e655e2dd9c78fa81a3b1ce8",
+  "certificate_id": "de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e",
   "clipping_allowed": false,
   "definition": "sum(((I-I0)/per_group_scale)^2) <= normalized_radius^2",
   "exact_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83",
-  "exact_geqdsk_qualified": false,
+  "exact_geqdsk_qualified": true,
   "format_version": "1.0.0",
   "forward_anchor_id": "a71e98e7031e3735a02a9ef1680c81047ee53029474a00127f9589ebee49c911",
   "group_ids": [
@@ -36,7 +36,7 @@
     4.5418330414157434e-06,
     4.030544193387121e-06
   ],
-  "production_ready": false,
+  "production_ready": true,
   "qualification_commit": "2fe9c07668f9e8b7e08ecea8c4efc0f57ea005f3",
   "qualification_report_sha256": "9ad147e81afbf1f0f994812791c5590750befd577a6458d310adeb9c09eecea2",
   "status": "qualified_local_v1"

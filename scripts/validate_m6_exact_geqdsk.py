@@ -156,6 +156,8 @@ def run(
             "exact_geqdsk_qualified": domain.exact_geqdsk_qualified,
             "production_ready": domain.production_ready,
         },
+        "qualification_report_sha256": domain.qualification_report_sha256,
+        "qualification_commit": domain.qualification_commit,
         "ephemeral_validation_domain_certificate_id": validation_domain.certificate_id,
         "state": {
             "state_id": state.state_id,
