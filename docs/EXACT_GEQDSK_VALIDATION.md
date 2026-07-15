@@ -89,13 +89,15 @@ write an actual production artifact as follows:
   scripts/export_m6_exact_geqdsk.py
 ```
 
-The production writer requires **both** JSON paths explicitly.  Before every
-write it verifies the report byte SHA-256, M6 model/anchor/current-scale/radius
+The production writer requires the persisted export certificate plus **both**
+JSON evidence paths explicitly.  Before every write it reloads and compares the
+complete certificate, then verifies the report byte SHA-256, M6 model/anchor/current-scale/radius
 identity, report commit and mandatory mesh gate; it also verifies the
 local-only predecessor certificate, external reader PASS status, and COCOS 3
 inside the validation artifact.  It records both evidence hashes in the
 metadata sidecar.  A caller cannot obtain a `qualified_exact` output merely by
-changing `production_ready` or `exact_geqdsk_qualified` on an in-memory object.
+changing `production_ready` or `exact_geqdsk_qualified` on an in-memory object:
+the unmodified persisted certificate must match it exactly.
 
 The resulting production gfile for the endpoint above has the same deterministic
 SHA-256 (`170b07e…52297`) as the independently externally-read validation

@@ -12,7 +12,7 @@ from typing import Any, Mapping
 import numpy as np
 from scipy.interpolate import RectBivariateSpline
 
-from solver.free_boundary.domain import SupportedCurrentDomain
+from solver.free_boundary.domain import SupportedCurrentDomain, load_supported_domain
 from solver.free_boundary.model import FreeBoundaryState
 from solver.geqdsk.config import GEQDSKConfig
 from solver.geqdsk.current import PlasmaCurrentDiagnostics, ampere_current_hat_from_boundary
@@ -75,6 +75,7 @@ def _validated_export_context(
     state: FreeBoundaryState,
     domain: SupportedCurrentDomain,
     *,
+    domain_certificate_path: str | Path,
     qualification_report_path: str | Path,
     external_validation_path: str | Path,
 ) -> dict[str, Any]:
@@ -86,6 +87,16 @@ def _validated_export_context(
     and to the separately recorded two-reader validation before the generic
     writer is allowed to label an artifact ``qualified_exact``.
     """
+
+    certificate_path = Path(domain_certificate_path)
+    try:
+        persisted_domain = load_supported_domain(certificate_path)
+    except ValueError as error:
+        raise ValueError(f"cannot load export domain certificate {certificate_path}: {error}") from error
+    if persisted_domain.to_mapping() != domain.to_mapping():
+        raise ValueError("supplied export domain does not match its persisted certificate")
+    if not persisted_domain.production_ready or not persisted_domain.exact_geqdsk_qualified:
+        raise ValueError("persisted domain certificate is not export-enabled")
 
     report_path, report = _read_json_object(
         qualification_report_path, evidence_name="M6 qualification report"
@@ -157,6 +168,10 @@ def _validated_export_context(
         "m6_qualification_evidence": {
             "path": str(report_path),
             "sha256": report_sha256,
+        },
+        "domain_certificate_evidence": {
+            "path": str(certificate_path),
+            "sha256": _sha256_file(certificate_path),
         },
         "external_geqdsk_evidence": {
             "path": str(validation_path),
@@ -580,6 +595,7 @@ def write_free_boundary_geqdsk_outputs(
     config: GEQDSKConfig,
     destination,
     *,
+    domain_certificate_path: str | Path,
     qualification_report_path: str | Path,
     external_validation_path: str | Path,
     result_path=None,
@@ -599,6 +615,7 @@ def write_free_boundary_geqdsk_outputs(
     context = _validated_export_context(
         state,
         domain,
+        domain_certificate_path=domain_certificate_path,
         qualification_report_path=qualification_report_path,
         external_validation_path=external_validation_path,
     )

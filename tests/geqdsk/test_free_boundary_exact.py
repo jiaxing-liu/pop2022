@@ -58,6 +58,8 @@ def _export_evidence(tmp_path, anchor):
         anchor,
         report_sha256=hashlib.sha256(report_path.read_bytes()).hexdigest(),
     )
+    domain_path = tmp_path / "export-domain.json"
+    domain_path.write_text(json.dumps(domain.to_mapping(), sort_keys=True), encoding="utf-8")
     local = replace(
         domain,
         exact_geqdsk_qualified=False,
@@ -84,7 +86,7 @@ def _export_evidence(tmp_path, anchor):
     }
     validation_path = tmp_path / "external-validation.json"
     validation_path.write_text(json.dumps(validation, sort_keys=True), encoding="utf-8")
-    return domain, report_path, validation_path
+    return domain, domain_path, report_path, validation_path
 
 
 @pytest.mark.slow
@@ -135,7 +137,7 @@ def test_exact_free_boundary_output_binds_state_domain_and_round_trips(
     exact_free_boundary_anchor,
 ):
     config = load_geqdsk_config("reference/inputs/geqdsk_physical_scale.json")
-    domain, report_path, validation_path = _export_evidence(
+    domain, domain_path, report_path, validation_path = _export_evidence(
         tmp_path, exact_free_boundary_anchor
     )
     build = build_free_boundary_geqdsk(exact_free_boundary_anchor, domain, config)
@@ -146,6 +148,7 @@ def test_exact_free_boundary_output_binds_state_domain_and_round_trips(
         build,
         config,
         destination,
+        domain_certificate_path=domain_path,
         qualification_report_path=report_path,
         external_validation_path=validation_path,
     )
@@ -174,7 +177,7 @@ def test_exact_free_boundary_output_rejects_forged_or_mismatched_evidence(
     exact_free_boundary_anchor,
 ):
     config = load_geqdsk_config("reference/inputs/geqdsk_physical_scale.json")
-    domain, report_path, validation_path = _export_evidence(
+    domain, domain_path, report_path, validation_path = _export_evidence(
         tmp_path, exact_free_boundary_anchor
     )
     build = build_free_boundary_geqdsk(exact_free_boundary_anchor, domain, config)
@@ -185,21 +188,35 @@ def test_exact_free_boundary_output_rejects_forged_or_mismatched_evidence(
             build,
             config,
             tmp_path / "missing-evidence",
+            domain_certificate_path=domain_path,
             qualification_report_path=tmp_path / "missing.json",
             external_validation_path=validation_path,
         )
-    forged = replace(
+    local_only_path = tmp_path / "local-only-domain.json"
+    local_only = replace(
         domain,
-        qualification_report_sha256="0" * 64,
+        exact_geqdsk_qualified=False,
+        production_ready=False,
         certificate_id="",
     )
-    with pytest.raises(ValueError, match="SHA-256"):
+    local_only_path.write_text(
+        json.dumps(local_only.to_mapping(), sort_keys=True), encoding="utf-8"
+    )
+    forged = replace(
+        local_only,
+        exact_geqdsk_qualified=True,
+        production_ready=True,
+        certificate_id="",
+    )
+    forged_build = build_free_boundary_geqdsk(exact_free_boundary_anchor, forged, config)
+    with pytest.raises(ValueError, match="does not match its persisted certificate"):
         write_free_boundary_geqdsk_outputs(
             exact_free_boundary_anchor,
             forged,
-            build,
+            forged_build,
             config,
             tmp_path / "forged-evidence",
+            domain_certificate_path=local_only_path,
             qualification_report_path=report_path,
             external_validation_path=validation_path,
         )

@@ -88,6 +88,7 @@ def run(
         build,
         config,
         output,
+        domain_certificate_path=domain_path,
         qualification_report_path=report_path,
         external_validation_path=validation_path,
         overwrite=True,

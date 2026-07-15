@@ -21,8 +21,10 @@ release-gating defect.
 
 ## Repair
 
-The production API now requires both `qualification_report_path` and
-`external_validation_path`.  Before serializing it verifies:
+The production API now requires `domain_certificate_path`,
+`qualification_report_path`, and `external_validation_path`.  It reloads the
+certificate and rejects any object whose complete mapping differs; before
+serializing it then verifies:
 
 - byte SHA-256 of the report equals the domain's report hash;
 - M6/model/success/required mesh gate/commit and exact/forward anchor match;
@@ -41,8 +43,8 @@ successor only after those checks pass.
 ## Regression and re-review evidence
 
 `tests/geqdsk/test_free_boundary_exact.py` now includes attack cases for a
-missing report and a forged report hash.  Both are rejected before a gfile is
-written.  `tests/geqdsk/test_m6_export_certificate.py` independently rebuilds
+missing report and a local-only certificate cloned with export flags flipped.
+Both are rejected before a gfile is written.  `tests/geqdsk/test_m6_export_certificate.py` independently rebuilds
 the published successor from the local certificate/report/validation artifacts.
 
 Focused re-review command:
