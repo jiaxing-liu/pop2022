@@ -5,7 +5,7 @@
     "title": "Independent scientific qualification of the frozen forward oracle",
     "kind": "physics",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "9cdf38a306e84f6e243fb6b679d77f345c710136",
     "goal": "Falsify or independently qualify the frozen forward equilibrium, GEQDSK, COCOS, and Q-profile baseline before changed-PF-current development.",
@@ -112,11 +112,59 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached-worktree adversarial physics and numerics review",
+    "reviewed_ref": "f5708a4d67fb03b671c3106f2a55db3527ff086d",
+    "adversarial_checks": [
+      "Regenerated the report at the immutable ref with raw sources linked read-only and compared it byte-for-byte.",
+      "Traced every qualification_pass dependency and attacked omitted sign, profile, critical-point, Q, and topology gates.",
+      "Challenged PF matching with a wrong-constant target and traced LCFS/matching geometry independence.",
+      "Compared declared grid, matching-count, curve-count, and epsilon scope with emitted evidence.",
+      "Pushed the Green kernel into small-m far field and checked symmetry, regularization, and finite-output coverage.",
+      "Ran targeted/full tests, original checksums, and the canonical g-file hash in the detached worktree."
+    ],
+    "findings": [
+      {
+        "id": "OFL-SCI-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "The machine qualification verdict under-gates critical physics and format claims and hard-codes the Q endpoint policy.",
+        "evidence": "COCOS/sign/profile, critical-point/finite-difference, q-to-gfile, polar/eta, and configured Q endpoint checks are absent from the final boolean aggregation.",
+        "required_action": "Make every critical claim a computed verdict dependency and prove bad-field mutations flip the overall verdict."
+      },
+      {
+        "id": "OFL-SCI-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Geometry and PF matching checks do not independently prove the intended surface or constant target.",
+        "evidence": "PF residuals are centered on their own mean, plasma current consumes the production LCFS CSV, and no four-case raw contour topology table is gated.",
+        "required_action": "Audit gauge-invariant target flux and four-case raw/independent geometry, including the triangularity middle-root topology."
+      },
+      {
+        "id": "OFL-SCI-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "Declared convergence scans and far-field Green attacks are missing from the qualification report.",
+        "evidence": "Only eta appears; grid, matching count, curve count, epsilon recomputation, small-m asymptotic, symmetry, and regularization gates are absent.",
+        "required_action": "Independently recompute convergence metrics and add far-field/symmetry/epsilon Green evidence and regressions."
+      },
+      {
+        "id": "OFL-SCI-001-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "The report is not deterministic in a relocated detached worktree and does not gate consumed ignored-artifact hashes.",
+        "evidence": "The regenerated JSON differs at eight absolute directory paths; canonical output is read without a report-level SHA-256 gate.",
+        "required_action": "Use lexical repository-relative paths, gate frozen artifact hashes, and add relocated-source determinism coverage."
+      },
+      {
+        "id": "OFL-SCI-001-F005",
+        "severity": "minor",
+        "status": "open",
+        "summary": "The nonfinite mutation is tautological and the Q sign test omits flux-orientation reversal.",
+        "evidence": "The report only evaluates numpy.isfinite(nan), while the named test changes F but not flux_orientation.",
+        "required_action": "Correct the evidence labels/linkage and test both Q sign inputs."
+      }
+    ]
   },
   "fix": {
     "commit": "",
