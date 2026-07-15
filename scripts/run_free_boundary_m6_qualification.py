@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import multiprocessing
 import os
@@ -535,11 +536,12 @@ def _run_futures(
     checkpoint_document: dict[str, Any],
     section: str,
 ) -> dict[str, Any]:
+    results: dict[str, Any] = dict(checkpoint_document.get(section, {}))
     futures = {
         executor.submit(function, *arguments): name
         for name, (function, arguments) in jobs.items()
+        if name not in results
     }
-    results: dict[str, Any] = {}
     for future in concurrent.futures.as_completed(futures):
         name = futures[future]
         try:
@@ -561,7 +563,12 @@ def _run_futures(
     return results
 
 
-def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
+def run(
+    *,
+    workers: int,
+    checkpoint: Path,
+    reuse_sections: frozenset[str] = frozenset(),
+) -> dict[str, Any]:
     started = time.perf_counter()
     forward = solve_forward_equilibrium(
         load_case(ROOT / "reference/inputs/symmetric_baseline.json")
@@ -591,12 +598,36 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
         radii=radii,
         domain=domain,
     )
+    allowed_reuse_sections = {"paths", "path_checks", "paper_cases"}
+    if not reuse_sections <= allowed_reuse_sections:
+        raise ValueError("unsupported M6 checkpoint reuse section")
+    reused_from: dict[str, Any] | None = None
+    saved_sections: dict[str, Any] = {}
+    if reuse_sections:
+        try:
+            prior_bytes = checkpoint.read_bytes()
+            prior = json.loads(prior_bytes)
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"cannot read M6 checkpoint for reuse: {error}") from error
+        if prior.get("anchor_id") != anchor.state_id:
+            raise ValueError("M6 checkpoint anchor does not match the cold anchor")
+        for section in reuse_sections:
+            payload = prior.get(section)
+            if not isinstance(payload, dict):
+                raise ValueError(f"M6 checkpoint lacks reusable section {section}")
+            saved_sections[section] = payload
+        reused_from = {
+            "checkpoint_sha256": hashlib.sha256(prior_bytes).hexdigest(),
+            "checkpoint_git_commit": prior.get("git_commit"),
+            "sections": sorted(reuse_sections),
+            "anchor_id": anchor.state_id,
+        }
     checkpoint_document: dict[str, Any] = {
         "format_version": "1.0.0-checkpoint",
         "git_commit": _git_commit(),
         "anchor_id": anchor.state_id,
         "started_epoch_s": time.time(),
-    }
+    } | saved_sections
     _write_json(checkpoint, checkpoint_document)
     context = multiprocessing.get_context("fork")
     directions = _directions(len(radii))
@@ -826,6 +857,7 @@ def run(*, workers: int, checkpoint: Path) -> dict[str, Any]:
                 "-m pytest -q tests/free_boundary/test_freegs_comparison.py -m external_freegs"
             ),
         },
+        "checkpoint_reuse": reused_from,
         "elapsed_time_s": time.perf_counter() - started,
         "success": canonical_success,
         "status": "passed" if canonical_success else "failed_validation",
@@ -838,10 +870,22 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument(
+        "--reuse-sections",
+        default="",
+        help="comma-separated completed sections to reuse after cold-anchor identity verification",
+    )
     arguments = parser.parse_args()
     if not 1 <= arguments.workers <= 4:
         parser.error("--workers must lie in [1,4]")
-    report = run(workers=arguments.workers, checkpoint=arguments.checkpoint)
+    sections = frozenset(
+        value for value in arguments.reuse_sections.split(",") if value
+    )
+    report = run(
+        workers=arguments.workers,
+        checkpoint=arguments.checkpoint,
+        reuse_sections=sections,
+    )
     _write_json(arguments.output, report)
     print(json.dumps(report, indent=2, allow_nan=False), flush=True)
     return 0 if report["success"] else 2
