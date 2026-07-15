@@ -59,12 +59,12 @@ Out of scope:
 
 ## Done when
 
-- [ ] `PROGRAM_EXECUTION_PLAN.md` covers all 45 items and the finish line.
-- [ ] `.env` and dotenv variants are ignored; `.env.example` contains names only.
-- [ ] Deployment/secrets policy avoids secret output and shell sourcing.
-- [ ] Stage 2.5's stale checklist is corrected.
-- [ ] Project entry/rules/roadmap point to the controlling plan.
-- [ ] A role-separated adversarial review attacks missing work, dependency cycles,
+- [x] `PROGRAM_EXECUTION_PLAN.md` covers all 45 items and the finish line.
+- [x] `.env` and dotenv variants are ignored; `.env.example` contains names only.
+- [x] Deployment/secrets policy avoids secret output and shell sourcing.
+- [x] Stage 2.5's stale checklist is corrected.
+- [x] Project entry/rules/roadmap point to the controlling plan.
+- [x] A role-separated adversarial review attacks missing work, dependency cycles,
   false completion, secret leakage, physical conflation, and irreversible deploys.
-- [ ] Blocking findings are fixed and the planning task is accepted/merged.
-- [ ] M2 is activated next; no M2 implementation is mixed into this diff.
+- [x] Blocking findings are fixed and the planning task is accepted for merge.
+- [x] M2 is activated next; no M2 implementation is mixed into this diff.

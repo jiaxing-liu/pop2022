@@ -43,7 +43,8 @@ Exit criteria:
 
 ### M2 — independent scientific qualification
 
-State: next active implementation after `OFL-PLAN-001` acceptance.
+State: active after accepted `OFL-PLAN-001`; no scientific change was mixed
+into the planning branch.
 
 Conduct a fresh-context, read-only audit of the frozen analytic solution,
 Green-function integration, PF matching, SI conversion, COCOS 3 mapping, and Q

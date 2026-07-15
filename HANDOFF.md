@@ -2,96 +2,72 @@
 
 ## Current milestone
 
-M1 delivery-workflow bootstrap is complete and accepted with one disclosed
-review-independence limitation. Stage 1/2/2.5 plus external GEQDSK/COCOS remain
-the frozen scientific foundation.
+The task 1–45 execution plan is accepted. M2 independent scientific
+qualification is the active successor; continuous authorization carries through
+M15 final release unless a true physical or external-account blocker is found.
 
 ## Branch and accepted refs
 
-- Current branch: `main`.
-- Accepted delivery branch: `codex/delivery-workflow-roadmap`, fast-forwarded
-  without conflict.
-- Workflow acceptance commit and local tag:
-  `2a62aa0bec71d38fbc9c29c4df74fe13d9906852`
-  (`workflow-bootstrap-pass`).
+- Planning branch: `codex/program-execution-plan` (ready for fast-forward merge).
 - Acceptance-tested content ref:
-  `614493b2f93043b33b119cebae6effc0a72ade84`.
-- Workflow implementation: `684fe18388c9e3a12b8e9a56a13de9f8ce91d641`.
-- Workflow fix: `54d1907258a7539eb35a0b9616003a3cd11249f4`.
-- Frozen external-validation base:
-  `9737a05b8d4d2defe0722f25dca89c180b19d96e`.
-- Local tags: `stage-2.5-review-candidate`,
+  `d9047213d267098441c75d650993b8d99597c8dc`.
+- Planning implementation: `0f627042e485c2844de8339a0458cbd89db9b18f`.
+- Planning fix: `b9643a41eab39ce509c7a0118a940f3e5e596da6`.
+- Frozen foundation on `main`:
+  `d239cb02b59a51b1fd5f71e38c6d3948a5dc7018`.
+- Existing tags: `stage-2.5-review-candidate`,
   `stage-2.5-external-validation-pass`, and `workflow-bootstrap-pass`.
 
 ## Completed
 
-- Merged the accepted GEQDSK/COCOS validation into `main` without changing the
-  baseline.
-- Added `docs/ROADMAP.md` with M1-M8 dependencies through scientific
-  qualification, response definition, reference solver, portable core, design
-  system, browser explorer, and release qualification.
-- Added `$openfusionlab-delivery`, task manifests, deterministic gates, five
-  templates, and explicit milestone stop rules.
-- Added adversarial physics, numerical, software/data, UI, accessibility, and
-  aesthetic review protocols.
-- Added Figma-first design-system planning and a provenance-aware skill/plugin
-  policy. Opendesign remains unverified; no use is claimed.
-- Dogfooded the process: review found 3 major issues, fixes added regressions, and
-  re-review resolved all 3.
+- Stage 1/2/2.5 and two-reader external GEQDSK/COCOS validation remain frozen.
+- Delivery workflow, evidence gates, and adversarial review protocol are active.
+- `docs/PROGRAM_EXECUTION_PLAN.md` maps tasks 1–45 through M2–M15.
+- Cloudflare and secret handling are preview-first, reversible, and tested.
+- Frozen-source preview and exact re-equilibrated response are distinct models.
 
 ## Tests
 
 ```text
-python -m pytest tests/workflow -q
-13 passed in 0.72 s
+python -m pytest tests/workflow/test_program_plan.py tests/workflow/test_workflow_gate.py -q
+17 passed in 0.74 s
 
 MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python -m pytest -q
-224 passed in 53.47 s
-
-skill-creator quick_validate.py .agents/skills/openfusionlab-delivery
-Skill is valid!
+228 passed in 55.38 s
 
 sha256sum -c --quiet reference/original_checksums.sha256
 exit status 0
 ```
 
-The canonical g-file hash remains
+Canonical g-file SHA-256 remains
 `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
-No `solver/`, expected-output, output, or input-case path changed in M1.
 
 ## Adversarial review
 
-- F-001 major, resolved: evidence refs now resolve to real Git commits with exact
-  review binding and base/implementation/fix/acceptance ancestry.
-- F-002 major, resolved: `status` returns zero only after acceptance.
-- F-003 major, resolved: accepted limitations require exact finding IDs and
-  `pass_with_limitations` disclosure.
-- F-004 minor, accepted limitation: this medium-risk bootstrap used a
-  role-separated same-context review. High/critical tasks require fresh-context
-  or detached review.
+- F001 major, resolved: M4 is frozen-source preview only; exact equilibrium
+  response follows nonlinear re-equilibration and is compared in M6.
+- F002 major, resolved: `.dev.vars*` and `.wrangler/` are ignored and tested.
+- F003 minor, accepted limitation: this medium-risk plan used same-context
+  role-separated review. All high/critical milestones require detached/fresh
+  review.
 
 ## Scientific and GEQDSK status
 
-- Frozen forward solver and GEQDSK status remain `PASS_WITH_LIMITATIONS` only
-  because exact-separatrix Q holds the last interior value.
-- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PSIRZ order, and canonical
-  g-file are unchanged.
-- FreeQDSK 0.5.2 and eqdsk 0.8.0 validation evidence remains valid.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, R-fastest PSIRZ, and the
+  single-`2*pi` convention are unchanged.
+- Exact-separatrix Q remains a documented last-interior hold pending M2 audit.
+- FreeQDSK 0.5.2 and eqdsk 0.8.0 compatibility evidence remains valid.
 
 ## Do not change
 
-- Original POP reference code/data and frozen expected outputs.
-- COCOS 3, psi/F/q/Ip/B0 signs, normalization, and single-`2*pi` convention
-  without an explicitly accepted migration task.
-- The Python scientific solver as the reference oracle for future ports.
-- A task's review findings or acceptance evidence merely to make a gate pass.
+- Original POP code/data, frozen expected outputs, and canonical g-file.
+- Frozen COCOS/sign/normalization/`2*pi` conventions without an accepted
+  migration task.
+- The Python scientific solver as oracle for later portable implementations.
+- Secret literals, workflow findings, or failed results merely to pass a gate.
 
-## Next recommended milestone
+## Next action
 
-M2: an independent, read-only scientific qualification of the frozen equilibrium
-and exact-X-point Q boundary policy. It must use a fresh or detached review
-context. Only after M2 may M3 freeze the physical meaning of a changed-PF-current
-“new LCFS.”
-
-M2 has not started. No inverse/free-boundary solver, Figma design, browser,
-frontend/backend, TypeScript, WebAssembly, or deployment was implemented in M1.
+Fast-forward the accepted planning branch into `main`, tag it, then create the M2
+scientific-qualification branch and begin a read-only raw-source re-derivation.
+No inverse solver, website, or deployment work should precede M2 acceptance.

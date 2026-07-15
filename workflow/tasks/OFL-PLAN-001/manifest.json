@@ -5,7 +5,7 @@
     "title": "Program execution plan for tasks 1-45",
     "kind": "process",
     "risk": "medium",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "d239cb02b59a51b1fd5f71e38c6d3948a5dc7018",
     "goal": "Freeze an evidence-based 1-45 status crosswalk and a continuous gated plan through scientific qualification, inverse equilibrium, browser implementation, Cloudflare deployment, and release.",
@@ -147,9 +147,13 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
-    "accepted_finding_ids": [],
-    "limitations": []
+    "decision": "pass_with_limitations",
+    "accepted_ref": "d9047213d267098441c75d650993b8d99597c8dc",
+    "accepted_finding_ids": [
+      "OFL-PLAN-001-F003"
+    ],
+    "limitations": [
+      "OFL-PLAN-001-F003: this medium-risk planning task used a role-separated review in the same Codex context; M2 and every high/critical milestone require fresh-context or detached review."
+    ]
   }
 }
