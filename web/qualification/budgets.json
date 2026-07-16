@@ -1,0 +1,28 @@
+{
+  "format_version": "1.0.0",
+  "environment": "pinned Playwright 1.61.1 headless Chromium and local Vite preview",
+  "build": {
+    "eager_javascript_raw_bytes": 256000,
+    "eager_javascript_gzip_bytes": 87040,
+    "public_home_javascript_raw_bytes": 358400,
+    "public_home_javascript_gzip_bytes": 112640,
+    "single_lazy_chunk_raw_bytes": 716800,
+    "single_lazy_chunk_gzip_bytes": 163840
+  },
+  "runtime_ms": {
+    "sample_count": 10,
+    "home_dom_content_loaded_p95": 750,
+    "home_first_contentful_paint_p95": 1000,
+    "preview_dispatch_p95": 250,
+    "preview_visible_p95": 750,
+    "exact_admission_visible_p95": 750,
+    "cancel_terminal_max": 2000,
+    "verified_zip_max": 2000,
+    "strict_import_max": 2000,
+    "history_operation_max": 2000
+  },
+  "memory_bytes": {
+    "heap_after_workflow_max": 134217728,
+    "heap_growth_max": 33554432
+  }
+}

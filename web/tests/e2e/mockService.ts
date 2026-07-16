@@ -30,6 +30,7 @@ export interface MockOptions {
   manifestTampered?: boolean;
   artifactTampered?: boolean;
   artifactDelayMs?: number;
+  previewResponseDocument?: Record<string, any>;
 }
 
 export interface MockLog {
@@ -130,7 +131,10 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       }
       const delay = options.previewDelay?.(log.previewRequests.length) ?? 0;
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
-      const response = previewResponse(body.request_id as string);
+      const response = options.previewResponseDocument === undefined
+        ? previewResponse(body.request_id as string)
+        : structuredClone(options.previewResponseDocument);
+      response.request_id = body.request_id as string;
       const deltas = interactive.group_ids.map(
         (group) => body.payload.delta_currents_hat[group] as number,
       );

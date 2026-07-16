@@ -42,6 +42,7 @@ export default defineConfig(({ command }) => ({
     target: "es2022",
     sourcemap: true,
     assetsInlineLimit: 0,
+    manifest: true,
   },
   test: {
     environment: "jsdom",

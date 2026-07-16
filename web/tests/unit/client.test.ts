@@ -93,6 +93,37 @@ describe("API transport", () => {
     await expect(client.preview(request)).rejects.toThrow(/capability or request identity/);
   });
 
+  it("accepts Kernel preview trust radii that differ from coupled-domain input scales", async () => {
+    const request: PreviewRequestV1 = {
+      contract_version: "1.0.0",
+      request_id: "preview-distinct-radii",
+      operation: "preview",
+      payload: {
+        domain_certificate_id: interactive.domain_certificate_id,
+        exact_anchor_id: interactive.exact_anchor_id,
+        delta_currents_hat: Object.fromEntries(interactive.group_ids.map((group) => [group, 0])),
+        include_response_jacobian: false,
+      },
+    };
+    const transport = vi.fn((input: URL | RequestInfo) => {
+      const pathname = new URL(String(input)).pathname;
+      const value = pathname === "/v1/session"
+        ? { authenticated: true, username: "jxliu", csrf_token: "csrf" }
+        : pathname === "/v1/capabilities"
+          ? serviceCapabilities
+          : (() => {
+              const response = previewResponse(request.request_id);
+              response.data.diagnostics.per_group_trust_radii_hat = response.data.diagnostics.per_group_trust_radii_hat.map((value) => value * 0.9);
+              return response;
+            })();
+      return Promise.resolve(new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } }));
+    });
+    const client = new ApiClient("https://api.openfusionlab.com", transport as typeof fetch);
+    await client.restoreSession();
+    await client.capabilities();
+    await expect(client.preview(request)).resolves.toMatchObject({ request_id: request.request_id });
+  });
+
   it("streams downloads under the signed byte ceiling and rejects oversized bodies", async () => {
     const small = new ApiClient(
       "https://api.openfusionlab.com",

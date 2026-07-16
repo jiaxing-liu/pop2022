@@ -10,13 +10,7 @@ import type {
   ServiceJobV1,
   SessionV1,
 } from "./types";
-import acceptedGeqdskPreset from "@/generated/accepted-geqdsk-preset";
-import { canonicalJsonBytes } from "@/data/json";
-import {
-  artifactRequestPath,
-  MAX_MANIFEST_BYTES,
-  type DownloadResponse,
-} from "@/data/artifacts";
+import type { DownloadResponse } from "@/data/artifacts";
 
 type Fetch = typeof fetch;
 
@@ -299,10 +293,7 @@ export class ApiClient {
         response.data.currents_hat,
         capability.baseline_currents_hat.map((baseline, index) => baseline + (deltas[index] as number)),
       ) ||
-      !identicalArray(
-        response.data.diagnostics.per_group_trust_radii_hat,
-        capability.per_group_scale_hat,
-      )
+      response.data.diagnostics.per_group_trust_radii_hat.length !== capability.group_ids.length
     ) {
       throw new ContractValidationError("preview truth, capability or request identity is invalid");
     }
@@ -338,6 +329,10 @@ export class ApiClient {
       throw new ContractValidationError("accepted interactive capability is unavailable");
     }
     validateCurrentRequest(request, capability);
+    const [{ default: acceptedGeqdskPreset }, { canonicalJsonBytes }] = await Promise.all([
+      import("@/generated/accepted-geqdsk-preset"),
+      import("@/data/json"),
+    ]);
     const actual = canonicalJsonBytes(request.payload.physical_config);
     const accepted = canonicalJsonBytes(acceptedGeqdskPreset.physical_config);
     if (actual.length !== accepted.length || actual.some((item, index) => item !== accepted[index])) {
@@ -360,7 +355,8 @@ export class ApiClient {
     return job;
   }
 
-  artifactManifest(jobId: string, signal?: AbortSignal): Promise<DownloadResponse> {
+  async artifactManifest(jobId: string, signal?: AbortSignal): Promise<DownloadResponse> {
+    const { MAX_MANIFEST_BYTES } = await import("@/data/artifacts");
     return this.binary(
       `/v1/jobs/${encodeURIComponent(jobId)}/artifact-manifest`,
       MAX_MANIFEST_BYTES,
@@ -368,12 +364,13 @@ export class ApiClient {
     );
   }
 
-  artifact(
+  async artifact(
     jobId: string,
     relativePath: string,
     maxBytes: number,
     signal?: AbortSignal,
   ): Promise<DownloadResponse> {
+    const { artifactRequestPath } = await import("@/data/artifacts");
     return this.binary(artifactRequestPath(jobId, relativePath), maxBytes, signal);
   }
 

@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, idempotencyKey, requestId } from "@/api/client";
 import type { ExactRequestV1, PreviewRequestV1 } from "@/api/types";
 import { useAuth } from "@/app/AuthContext";
 import { EquilibriumPlot, type PlotGrid } from "@/components/EquilibriumPlot";
-import { DataWorkspace } from "@/components/DataWorkspace";
 import { TruthBanner, type TruthBannerProps } from "@/components/TruthBanner";
 import { individualRange } from "@/domain/currentDomain";
 import { clientPollingBudgetMs } from "./polling";
@@ -16,6 +15,8 @@ import {
   isJobActive,
   type ExplorerState,
 } from "./state";
+
+const DataWorkspace = lazy(() => import("@/components/DataWorkspace").then((module) => ({ default: module.DataWorkspace })));
 
 function format(value: number | null | undefined, digits = 7): string {
   return value === null || value === undefined || !Number.isFinite(value) ? "—" : value.toExponential(digits);
@@ -122,7 +123,7 @@ export function ExplorerPage() {
         const detail = errorDetail(error, "preview_request_failed", "Preview failed.");
         dispatch({ type: "PREVIEW_FAILED", revision, requestId: request, code: detail.code, error: detail.message });
       });
-    }, 280);
+    }, 180);
     return () => { window.clearTimeout(timer); previewAbort.current?.abort(); };
   }, [auth.client, auth.expireSession, navigate, state.capabilities, state.exact.job, state.revision, state.validation]);
 
@@ -298,7 +299,7 @@ export function ExplorerPage() {
         </aside>
       </div>
       <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? "Exact equilibrium" : displayed ? "Preview response" : "No result"}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? "No validated identity"}</p><button className="icon-button" type="button" disabled={!identity} aria-label={`Copy ${identityLabel}`} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(`${identityLabel} copied.`), () => setCopyStatus("Copy failed; select the visible identity.")); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">Scientific downloads</p><a className={`artifact-button ${exactBundle ? "ready" : "disabled"}`} href={exactBundle ? "#verified-data" : undefined} aria-disabled={!exactBundle}><span><strong>Verified result workspace</strong><small>Kernel files · case JSON · ZIP · GEQDSK</small></span><span>{exactBundle ? "Ready" : "Blocked"}</span></a></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? "Kernel says export-eligible" : "Export blocked"}</strong><span>{exactCurrent ? "The data workspace separately verifies the manifest and every downloaded byte." : "Preview, pending, stale and failed states cannot export an equilibrium."}</span></div></section>
-      {exactBundle && domain ? <div id="verified-data"><DataWorkspace client={auth.client} capability={domain} exact={exactBundle} maxArtifactBytes={state.capabilities?.service.limits.artifact_bytes ?? 0} onRestoreDeltas={restoreDeltas} onUnauthorized={() => { auth.expireSession(); navigate("/login?next=/explorer", { replace: true }); }} /></div> : null}
+      {exactBundle && domain ? <div id="verified-data"><Suspense fallback={<section className="data-workspace section-shell" role="status"><p className="eyebrow">Verified data</p><h2>Loading integrity tools</h2><p>No download is available until the verifier is ready.</p></section>}><DataWorkspace client={auth.client} capability={domain} exact={exactBundle} maxArtifactBytes={state.capabilities?.service.limits.artifact_bytes ?? 0} onRestoreDeltas={restoreDeltas} onUnauthorized={() => { auth.expireSession(); navigate("/login?next=/explorer", { replace: true }); }} /></Suspense></div> : null}
     </>
   );
 }

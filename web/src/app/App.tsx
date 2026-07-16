@@ -1,14 +1,24 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import type { ApiClient } from "@/api/client";
-import { ExplorerPage } from "@/explorer/ExplorerPage";
-import { FormatsPage } from "@/pages/FormatsPage";
-import { GuidePage } from "@/pages/GuidePage";
 import { HomePage } from "@/pages/HomePage";
-import { LoginPage } from "@/pages/LoginPage";
-import { ModelPage } from "@/pages/ModelPage";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { SiteShell } from "@/components/SiteShell";
+
+const ExplorerPage = lazy(() => import("@/explorer/ExplorerPage").then((module) => ({ default: module.ExplorerPage })));
+const FormatsPage = lazy(() => import("@/pages/FormatsPage").then((module) => ({ default: module.FormatsPage })));
+const GuidePage = lazy(() => import("@/pages/GuidePage").then((module) => ({ default: module.GuidePage })));
+const LoginPage = lazy(() => import("@/pages/LoginPage").then((module) => ({ default: module.LoginPage })));
+const ModelPage = lazy(() => import("@/pages/ModelPage").then((module) => ({ default: module.ModelPage })));
+
+function RoutePending() {
+  return <section className="initialization section-shell" role="status"><span aria-hidden="true">ψ</span><h1>Loading this surface</h1><p>No calculation has run.</p></section>;
+}
+
+function Deferred({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RoutePending />}>{children}</Suspense>;
+}
 
 function RequireAuth() {
   const auth = useAuth();
@@ -16,7 +26,7 @@ function RequireAuth() {
     return <section className="initialization section-shell" role="status"><span aria-hidden="true">ψ</span><h1>Checking the protected session</h1><p>No calculation has run.</p></section>;
   }
   if (auth.status !== "authenticated") return <Navigate to="/login?next=/explorer" replace />;
-  return <ExplorerPage />;
+  return <Deferred><ExplorerPage /></Deferred>;
 }
 
 function NotFound() {
@@ -29,10 +39,10 @@ export function App({ client }: { client: ApiClient }) {
       <SiteShell>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/model" element={<ModelPage />} />
-          <Route path="/guide" element={<GuidePage />} />
-          <Route path="/formats" element={<FormatsPage />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/model" element={<Deferred><ModelPage /></Deferred>} />
+          <Route path="/guide" element={<Deferred><GuidePage /></Deferred>} />
+          <Route path="/formats" element={<Deferred><FormatsPage /></Deferred>} />
+          <Route path="/login" element={<Deferred><LoginPage /></Deferred>} />
           <Route path="/explorer" element={<RequireAuth />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

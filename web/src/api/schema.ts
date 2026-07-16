@@ -58,6 +58,56 @@ function identicalArray<T>(actual: readonly T[], accepted: readonly T[]): boolea
   return actual.length === accepted.length && actual.every((item, index) => item === accepted[index]);
 }
 
+function strictlyIncreasing(values: readonly number[]): boolean {
+  return values.every((value, index) => index === 0 || value > (values[index - 1] as number));
+}
+
+function validateScientificGrid(value: unknown, label: string): void {
+  const grid = object(value, label);
+  if (
+    !Array.isArray(grid.shape) || grid.shape.length !== 2 ||
+    grid.shape.some((item) => typeof item !== "number" || !Number.isInteger(item) || item <= 0)
+  ) {
+    throw new ContractValidationError(`${label} shape is invalid`);
+  }
+  const [nz, nr] = grid.shape as [number, number];
+  const r = numberArray(grid.R_hat, `${label} R_hat`);
+  const z = numberArray(grid.Z_hat, `${label} Z_hat`);
+  if (r.length !== nr || z.length !== nz || !strictlyIncreasing(r) || !strictlyIncreasing(z)) {
+    throw new ContractValidationError(`${label} coordinates differ from its [Z,R] shape`);
+  }
+  const fields = Object.entries(grid).filter(([key]) => key.startsWith("psi_"));
+  if (fields.length === 0) throw new ContractValidationError(`${label} has no flux field`);
+  for (const [name, matrix] of fields) {
+    if (!Array.isArray(matrix) || matrix.length !== nz) {
+      throw new ContractValidationError(`${label} ${name} Z dimension is invalid`);
+    }
+    for (const [index, row] of matrix.entries()) {
+      if (!Array.isArray(row) || row.length !== nr || row.some((item) => typeof item !== "number" || !Number.isFinite(item))) {
+        throw new ContractValidationError(`${label} ${name}[${index}] R dimension is invalid`);
+      }
+    }
+  }
+}
+
+function validateScientificTransport(value: unknown): void {
+  const response = object(value, "Kernel response");
+  if (response.success !== true || !["forward", "preview", "exact", "exact_geqdsk"].includes(String(response.operation))) return;
+  const data = object(response.data, "Kernel response data");
+  validateScientificGrid(data.grid, `${String(response.operation)} grid`);
+  if (["preview", "exact", "exact_geqdsk"].includes(String(response.operation))) {
+    const groups = stringArray(data.group_ids, "response group_ids");
+    if (new Set(groups).size !== groups.length) throw new ContractValidationError("response group_ids must be unique");
+    for (const name of response.operation === "preview"
+      ? ["baseline_currents_hat", "delta_currents_hat", "currents_hat"]
+      : ["currents_hat"]) {
+      if (numberArray(data[name], `response ${name}`).length !== groups.length) {
+        throw new ContractValidationError(`response ${name} length differs from group_ids`);
+      }
+    }
+  }
+}
+
 export function parseKernelResponse(value: unknown): KernelResponseV1 {
   if (!validateKernelResponse(value)) {
     const detail = (validateKernelResponse.errors ?? [])
@@ -65,6 +115,7 @@ export function parseKernelResponse(value: unknown): KernelResponseV1 {
       .join("; ");
     throw new ContractValidationError(`Kernel response rejected: ${detail}`);
   }
+  validateScientificTransport(value);
   return value as unknown as KernelResponseV1;
 }
 

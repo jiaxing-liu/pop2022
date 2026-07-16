@@ -27,7 +27,7 @@ export function TruthBanner({ tone, eyebrow, title, detail, badge, progress, act
         {action}
       </div>
       {progress !== undefined && progress !== null ? (
-        <div className="progress-track" aria-label={`Job progress ${progress.toFixed(0)} percent`}>
+        <div className="progress-track" role="progressbar" aria-label="Job progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.max(0, progress))}>
           <span style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
         </div>
       ) : null}

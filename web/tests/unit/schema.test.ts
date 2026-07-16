@@ -34,4 +34,19 @@ describe("runtime contracts", () => {
     staleCertificate.interactive.baseline_currents_hat[0] += 1;
     expect(() => parseCapabilities(staleCertificate)).toThrow(/accepted scientific domain/);
   });
+
+  it("rejects transposed, ragged and non-monotonic scientific transport grids", () => {
+    const mutations: Array<(value: ReturnType<typeof previewResponse>) => void> = [
+      (value) => { value.data.grid.shape.reverse(); },
+      (value) => { value.data.grid.psi_preview_hat[0]?.pop(); },
+      (value) => { value.data.grid.R_hat[1] = value.data.grid.R_hat[0] as number; },
+      (value) => { value.data.group_ids.push("PF1_pair"); },
+      (value) => { value.data.currents_hat.pop(); },
+    ];
+    for (const mutate of mutations) {
+      const value = previewResponse();
+      mutate(value);
+      expect(() => parseKernelResponse(value)).toThrow();
+    }
+  });
 });
