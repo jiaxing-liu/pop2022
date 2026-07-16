@@ -13,6 +13,8 @@ import math
 from pathlib import Path
 from typing import Any, Mapping
 
+from solver.free_boundary.domain import domain_from_mapping
+
 
 INTERACTIVE_CONTRACT_VERSION = "1.0.0"
 EXPECTED_CASE_ID = "symmetric_baseline"
@@ -125,6 +127,14 @@ def load_interactive_capability(repository_root: Path) -> InteractiveCapability:
     definition = domain.get("definition")
     if definition != "sum(((I-I0)/per_group_scale)^2) <= normalized_radius^2":
         raise ProductCapabilityError("accepted current-domain definition has drifted")
+    try:
+        # Recompute the certificate from all identity fields. Checking only the
+        # stored certificate string would allow baseline/scale drift to pass.
+        domain_from_mapping(domain)
+    except ValueError as error:
+        raise ProductCapabilityError(
+            "accepted current-domain certificate content is invalid"
+        ) from error
 
     payload = preview.get("payload")
     if (

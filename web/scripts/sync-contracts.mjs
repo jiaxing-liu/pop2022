@@ -43,6 +43,74 @@ for (const [sourceRelative, targetRelative] of copies) {
   }
 }
 
+// Freeze the complete accepted interactive capability into the browser build.
+// The service recomputes its content-addressed certificate; the thin client
+// independently rejects any capability whose scientific domain differs from
+// this accepted repository record.
+const domainSourceRelative =
+  "reference/expected_outputs/supported_current_domain.json";
+const domain = JSON.parse(
+  await readFile(resolve(repository, domainSourceRelative), "utf8"),
+);
+const acceptedCapability = `${JSON.stringify(
+  {
+    contract_version: "1.0.0",
+    case_id: domain.case_id,
+    domain_certificate_id: domain.certificate_id,
+    exact_anchor_id: domain.exact_anchor_id,
+    group_ids: domain.group_ids,
+    baseline_currents_hat: domain.baseline_currents_hat,
+    per_group_scale_hat: domain.per_group_scale_hat,
+    normalized_radius: domain.normalized_radius,
+    definition: domain.definition,
+    clipping_allowed: domain.clipping_allowed,
+    exact_geqdsk_qualified: domain.exact_geqdsk_qualified,
+  },
+  null,
+  2,
+)}\n`;
+const acceptedCapabilityModule = `const acceptedInteractiveCapability = ${acceptedCapability.trim()} as const;\nexport default acceptedInteractiveCapability;\n`;
+const acceptedCapabilityRelative = "src/generated/product-capability.json";
+const acceptedCapabilityPath = resolve(webRoot, acceptedCapabilityRelative);
+hashes[acceptedCapabilityRelative] = createHash("sha256")
+  .update(acceptedCapability)
+  .digest("hex");
+if (check) {
+  let current = "";
+  try {
+    current = await readFile(acceptedCapabilityPath, "utf8");
+  } catch {
+    drift = true;
+  }
+  if (current !== acceptedCapability) {
+    drift = true;
+    process.stderr.write(`contract drift: ${acceptedCapabilityRelative}\n`);
+  }
+} else {
+  await mkdir(dirname(acceptedCapabilityPath), { recursive: true });
+  await writeFile(acceptedCapabilityPath, acceptedCapability, "utf8");
+}
+const acceptedCapabilityModuleRelative = "src/generated/product-capability.ts";
+const acceptedCapabilityModulePath = resolve(webRoot, acceptedCapabilityModuleRelative);
+hashes[acceptedCapabilityModuleRelative] = createHash("sha256")
+  .update(acceptedCapabilityModule)
+  .digest("hex");
+if (check) {
+  let current = "";
+  try {
+    current = await readFile(acceptedCapabilityModulePath, "utf8");
+  } catch {
+    drift = true;
+  }
+  if (current !== acceptedCapabilityModule) {
+    drift = true;
+    process.stderr.write(`contract drift: ${acceptedCapabilityModuleRelative}\n`);
+  }
+} else {
+  await mkdir(dirname(acceptedCapabilityModulePath), { recursive: true });
+  await writeFile(acceptedCapabilityModulePath, acceptedCapabilityModule, "utf8");
+}
+
 const schemaBytes = await readFile(
   resolve(repository, "reference/contracts/kernel/v1/kernel-response.schema.json"),
 );
@@ -95,7 +163,7 @@ if (check) {
 const manifest = `${JSON.stringify(
   {
     schema_version: "1.0.0",
-    source: "Python-owned reference/contracts/kernel/v1; Ajv standalone build validator",
+    source: "Python-owned Kernel v1 contracts plus accepted current-domain capability; Ajv standalone build validator",
     generated_files: hashes,
   },
   null,

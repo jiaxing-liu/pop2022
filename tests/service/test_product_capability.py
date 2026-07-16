@@ -77,6 +77,13 @@ async def test_interactive_capability_is_published_by_authenticated_api(client) 
             "radius",
         ),
         (
+            "reference/expected_outputs/supported_current_domain.json",
+            lambda value: value["baseline_currents_hat"].__setitem__(
+                0, value["baseline_currents_hat"][0] + 1.0
+            ),
+            "certificate content",
+        ),
+        (
             "reference/inputs/kernel_v1/preview-zero.request.json",
             lambda value: value["payload"]["delta_currents_hat"].update(PF1_pair=1e-9),
             "zero-delta",

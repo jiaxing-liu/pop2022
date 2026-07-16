@@ -8,8 +8,8 @@ describe("qualified current domain", () => {
     const result = validateCurrents(initialCurrentText(interactive), interactive);
     expect(result.valid).toBe(true);
     expect(result.normalizedNorm).toBe(0);
-    expect(result.values.PF1_pair).toBe(-10);
-    expect(result.values.PF4_pair).toBe(-150);
+    expect(result.values.PF1_pair).toBe(interactive.baseline_currents_hat[0]);
+    expect(result.values.PF4_pair).toBe(interactive.baseline_currents_hat[3]);
   });
 
   it("accepts the exact ellipsoid boundary and rejects beyond without clipping", () => {
@@ -28,16 +28,28 @@ describe("qualified current domain", () => {
 
   it("matches the Python membership roundoff bound for large signed totals", () => {
     const text = initialCurrentText(interactive);
-    text.PF1_pair = "-9.9999998";
+    const roundoffBound = Math.hypot(...interactive.group_ids.map((_, index) => (
+      8 * Number.EPSILON * Math.max(
+        1,
+        Math.abs(interactive.baseline_currents_hat[index] as number),
+      ) / (interactive.per_group_scale_hat[index] as number)
+    )));
+    const baseline = interactive.baseline_currents_hat[0] as number;
+    const scale = interactive.per_group_scale_hat[0] as number;
+    text.PF1_pair = (baseline + scale * (
+      interactive.normalized_radius + 0.5 * roundoffBound
+    )).toPrecision(17);
     const boundary = validateCurrents(text, interactive);
 
     expect(boundary.normalizedNorm).toBeGreaterThan(interactive.normalized_radius);
     expect(boundary.valid).toBe(true);
 
-    text.PF1_pair = "-9.999999797";
+    text.PF1_pair = (baseline + scale * (
+      interactive.normalized_radius + 2 * roundoffBound
+    )).toPrecision(17);
     const outside = validateCurrents(text, interactive);
     expect(outside.valid).toBe(false);
-    expect(outside.values.PF1_pair).toBe(-9.999999797);
+    expect(outside.values.PF1_pair).toBe(Number(text.PF1_pair));
   });
 
   it("enforces the coupled norm rather than independent ranges", () => {

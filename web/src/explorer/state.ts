@@ -1,10 +1,12 @@
 import type {
+  ExactRequestV1,
   ExactSuccessV1,
   InteractiveCapabilityV1,
   PreviewSuccessV1,
   ServiceCapabilitiesV1,
   ServiceJobV1,
 } from "@/api/types";
+import { ContractValidationError } from "@/api/errors";
 import { initialCurrentText, validateCurrents, type CurrentValidation } from "@/domain/currentDomain";
 
 export interface PreviewState {
@@ -12,6 +14,7 @@ export interface PreviewState {
   revision: number;
   requestId: string | null;
   response: PreviewSuccessV1 | null;
+  errorCode: string | null;
   error: string | null;
 }
 
@@ -24,8 +27,10 @@ export interface ExactRecord {
 
 export interface ExactState {
   requestId: string | null;
+  request: ExactRequestV1 | null;
   revision: number | null;
   job: ServiceJobV1 | null;
+  errorCode: string | null;
   error: string | null;
   result: ExactRecord | null;
 }
@@ -48,8 +53,8 @@ export const initialExplorerState: ExplorerState = {
   currentText: {},
   validation: null,
   revision: 0,
-  preview: { phase: "idle", revision: 0, requestId: null, response: null, error: null },
-  exact: { requestId: null, revision: null, job: null, error: null, result: null },
+  preview: { phase: "idle", revision: 0, requestId: null, response: null, errorCode: null, error: null },
+  exact: { requestId: null, request: null, revision: null, job: null, errorCode: null, error: null, result: null },
 };
 
 export type ExplorerAction =
@@ -59,11 +64,11 @@ export type ExplorerAction =
   | { type: "RESET_CURRENTS" }
   | { type: "PREVIEW_STARTED"; revision: number; requestId: string }
   | { type: "PREVIEW_READY"; revision: number; requestId: string; response: PreviewSuccessV1 }
-  | { type: "PREVIEW_FAILED"; revision: number; requestId: string; error: string }
-  | { type: "JOB_STARTED"; revision: number; requestId: string; job: ServiceJobV1 }
+  | { type: "PREVIEW_FAILED"; revision: number; requestId: string; code: string; error: string }
+  | { type: "JOB_STARTED"; revision: number; request: ExactRequestV1; job: ServiceJobV1 }
   | { type: "JOB_UPDATED"; job: ServiceJobV1 }
   | { type: "EXACT_READY"; revision: number; job: ServiceJobV1; response: ExactSuccessV1 }
-  | { type: "EXACT_FAILED"; job: ServiceJobV1 | null; error: string };
+  | { type: "EXACT_FAILED"; job: ServiceJobV1 | null; code: string; error: string };
 
 function capabilityDomain(state: ExplorerState): InteractiveCapabilityV1 | null {
   return state.capabilities?.interactive ?? null;
@@ -94,8 +99,8 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         currentText,
         revision,
         validation: validateCurrents(currentText, domain),
-        preview: { phase: "idle", revision, requestId: null, response: null, error: null },
-        exact: { ...state.exact, error: null },
+        preview: { phase: "idle", revision, requestId: null, response: null, errorCode: null, error: null },
+        exact: { ...state.exact, errorCode: null, error: null },
       };
     }
     case "RESET_CURRENTS": {
@@ -108,21 +113,21 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         currentText,
         revision,
         validation: validateCurrents(currentText, domain),
-        preview: { phase: "idle", revision, requestId: null, response: null, error: null },
-        exact: { ...state.exact, error: null },
+        preview: { phase: "idle", revision, requestId: null, response: null, errorCode: null, error: null },
+        exact: { ...state.exact, errorCode: null, error: null },
       };
     }
     case "PREVIEW_STARTED":
       if (action.revision !== state.revision) return state;
-      return { ...state, preview: { phase: "pending", revision: action.revision, requestId: action.requestId, response: null, error: null } };
+      return { ...state, preview: { phase: "pending", revision: action.revision, requestId: action.requestId, response: null, errorCode: null, error: null } };
     case "PREVIEW_READY":
       if (action.revision !== state.revision || action.requestId !== state.preview.requestId) return state;
-      return { ...state, preview: { phase: "ready", revision: action.revision, requestId: action.requestId, response: action.response, error: null } };
+      return { ...state, preview: { phase: "ready", revision: action.revision, requestId: action.requestId, response: action.response, errorCode: null, error: null } };
     case "PREVIEW_FAILED":
       if (action.revision !== state.revision || action.requestId !== state.preview.requestId) return state;
-      return { ...state, preview: { phase: "failed", revision: action.revision, requestId: action.requestId, response: null, error: action.error } };
+      return { ...state, preview: { phase: "failed", revision: action.revision, requestId: action.requestId, response: null, errorCode: action.code, error: action.error } };
     case "JOB_STARTED":
-      return { ...state, exact: { ...state.exact, requestId: action.requestId, revision: action.revision, job: action.job, error: null } };
+      return { ...state, exact: { ...state.exact, requestId: action.request.request_id, request: action.request, revision: action.revision, job: action.job, errorCode: null, error: null } };
     case "JOB_UPDATED":
       if (state.exact.job !== null && state.exact.job.id !== action.job.id) return state;
       return { ...state, exact: { ...state.exact, job: action.job } };
@@ -133,12 +138,13 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         exact: {
           ...state.exact,
           job: action.job,
+          errorCode: null,
           error: null,
           result: { revision: action.revision, jobId: action.job.id, resultSha256: action.job.result_sha256, response: action.response },
         },
       };
     case "EXACT_FAILED":
-      return { ...state, exact: { ...state.exact, job: action.job ?? state.exact.job, error: action.error } };
+      return { ...state, exact: { ...state.exact, job: action.job ?? state.exact.job, errorCode: action.code, error: action.error } };
   }
 }
 
@@ -146,19 +152,49 @@ export function isJobActive(job: ServiceJobV1 | null): job is ServiceJobV1 {
   return job !== null && ["queued", "running", "cancel_requested"].includes(job.state);
 }
 
-export function exactFromJob(job: ServiceJobV1, requestId: string): ExactSuccessV1 {
-  if (job.state !== "succeeded" || job.result === null) {
-    throw new Error("Exact job did not publish a result.");
+function identicalArray<T>(actual: readonly T[], expected: readonly T[]): boolean {
+  return actual.length === expected.length && actual.every((item, index) => item === expected[index]);
+}
+
+export function exactFromJob(
+  job: ServiceJobV1,
+  request: ExactRequestV1,
+  capability: InteractiveCapabilityV1,
+): ExactSuccessV1 {
+  if (
+    job.kind !== "exact" ||
+    job.state !== "succeeded" ||
+    job.result === null ||
+    job.result_sha256 === null ||
+    !/^[0-9a-f]{64}$/.test(job.result_sha256)
+  ) {
+    throw new ContractValidationError("Exact job identity or result SHA-256 is invalid.");
   }
   const response = job.result;
+  const deltaGroups = Object.keys(request.payload.delta_currents_hat);
+  const deltas = capability.group_ids.map((group) => request.payload.delta_currents_hat[group]);
+  const expectedCurrents = capability.baseline_currents_hat.map(
+    (baseline, index) => baseline + (deltas[index] as number),
+  );
   if (
     !response.success ||
     response.operation !== "exact" ||
-    response.request_id !== requestId ||
+    response.request_id !== request.request_id ||
     !response.truth.is_equilibrium ||
-    !response.truth.geqdsk_export_allowed
+    !response.truth.geqdsk_export_allowed ||
+    request.payload.domain_certificate_id !== capability.domain_certificate_id ||
+    request.payload.exact_anchor_id !== capability.exact_anchor_id ||
+    !identicalArray(deltaGroups, capability.group_ids) ||
+    deltas.some((delta) => typeof delta !== "number" || !Number.isFinite(delta)) ||
+    response.provenance.domain_certificate_id !== request.payload.domain_certificate_id ||
+    response.provenance.exact_anchor_id !== request.payload.exact_anchor_id ||
+    response.provenance.state_id !== response.data.state_id ||
+    !/^[0-9a-f]{64}$/.test(response.data.state_id) ||
+    response.data.case_id !== capability.case_id ||
+    !identicalArray(response.data.group_ids, capability.group_ids) ||
+    !identicalArray(response.data.currents_hat, expectedCurrents)
   ) {
-    throw new Error("Exact result truth or request identity is invalid.");
+    throw new ContractValidationError("Exact result truth, capability or request identity is invalid.");
   }
   return response;
 }

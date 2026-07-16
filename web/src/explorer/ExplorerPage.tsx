@@ -29,6 +29,22 @@ function handleAuthentication(error: unknown, expire: () => void, navigate: Retu
   return false;
 }
 
+function errorDetail(
+  error: unknown,
+  fallbackCode: string,
+  fallbackMessage: string,
+): { code: string; message: string } {
+  if (error instanceof ApiError) return { code: error.code, message: error.message };
+  if (error instanceof Error) {
+    const candidate = error as Error & { code?: unknown };
+    return {
+      code: typeof candidate.code === "string" ? candidate.code : fallbackCode,
+      message: error.message,
+    };
+  }
+  return { code: fallbackCode, message: fallbackMessage };
+}
+
 function truthFor(state: ExplorerState): TruthBannerProps {
   const job = state.exact.job;
   if (state.phase === "loading") return { tone: "neutral", eyebrow: "Initializing instrument", title: "Validating the Kernel and service capability", detail: "No calculation has run.", badge: "Loading" };
@@ -102,7 +118,8 @@ export function ExplorerPage() {
         dispatch({ type: "PREVIEW_READY", revision, requestId: request, response });
       }).catch((error: unknown) => {
         if (controller.signal.aborted || handleAuthentication(error, auth.expireSession, navigate)) return;
-        dispatch({ type: "PREVIEW_FAILED", revision, requestId: request, error: error instanceof Error ? error.message : "Preview failed." });
+        const detail = errorDetail(error, "preview_request_failed", "Preview failed.");
+        dispatch({ type: "PREVIEW_FAILED", revision, requestId: request, code: detail.code, error: detail.message });
       });
     }, 280);
     return () => { window.clearTimeout(timer); previewAbort.current?.abort(); };
@@ -110,7 +127,7 @@ export function ExplorerPage() {
 
   useEffect(() => {
     const job = state.exact.job;
-    if (!isJobActive(job) || state.exact.requestId === null || state.exact.revision === null) {
+    if (!isJobActive(job) || state.exact.request === null || state.exact.revision === null || state.capabilities === null) {
       if (job !== null && pollingWindow.current?.jobId === job.id) pollingWindow.current = null;
       return;
     }
@@ -119,14 +136,15 @@ export function ExplorerPage() {
       pollingWindow.current = { jobId, started: performance.now() };
     }
     const pollBudget = clientPollingBudgetMs(state.capabilities?.service.limits.deadline_seconds ?? 900);
-    const exactRequestId = state.exact.requestId;
+    const exactRequest = state.exact.request;
     const exactRevision = state.exact.revision;
+    const interactiveCapability = state.capabilities.interactive;
     let active = true;
     let timer = 0;
     const poll = async () => {
       const activeWindow = pollingWindow.current;
       if (activeWindow === null || activeWindow.jobId !== jobId || performance.now() - activeWindow.started > pollBudget) {
-        dispatch({ type: "EXACT_FAILED", job, error: "Client polling stopped after the accepted service deadline and transport grace. Query this job again after reconnecting; no result was inferred." });
+        dispatch({ type: "EXACT_FAILED", job, code: "client_polling_deadline", error: "Client polling stopped after the accepted service deadline and transport grace. Query this job again after reconnecting; no result was inferred." });
         return;
       }
       try {
@@ -135,9 +153,10 @@ export function ExplorerPage() {
         dispatch({ type: "JOB_UPDATED", job: latest });
         if (latest.state === "succeeded") {
           try {
-            dispatch({ type: "EXACT_READY", revision: exactRevision, job: latest, response: exactFromJob(latest, exactRequestId) });
+            dispatch({ type: "EXACT_READY", revision: exactRevision, job: latest, response: exactFromJob(latest, exactRequest, interactiveCapability) });
           } catch (error) {
-            dispatch({ type: "EXACT_FAILED", job: latest, error: error instanceof Error ? error.message : "Exact response was rejected." });
+            const detail = errorDetail(error, "exact_response_rejected", "Exact response was rejected.");
+            dispatch({ type: "EXACT_FAILED", job: latest, code: detail.code, error: detail.message });
           }
           return;
         }
@@ -145,12 +164,13 @@ export function ExplorerPage() {
         timer = window.setTimeout(() => void poll(), document.visibilityState === "hidden" ? 5000 : 1200);
       } catch (error) {
         if (!active || handleAuthentication(error, auth.expireSession, navigate)) return;
-        dispatch({ type: "EXACT_FAILED", job, error: error instanceof Error ? error.message : "Job polling failed." });
+        const detail = errorDetail(error, "job_polling_failed", "Job polling failed.");
+        dispatch({ type: "EXACT_FAILED", job, code: detail.code, error: detail.message });
       }
     };
     timer = window.setTimeout(() => void poll(), 250);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [auth.client, auth.expireSession, navigate, state.capabilities, state.exact.job, state.exact.requestId, state.exact.revision]);
+  }, [auth.client, auth.expireSession, navigate, state.capabilities, state.exact.job, state.exact.request, state.exact.revision]);
 
   const submitExact = async () => {
     if (state.capabilities === null || state.validation?.valid !== true || isJobActive(state.exact.job)) return;
@@ -167,10 +187,11 @@ export function ExplorerPage() {
     };
     try {
       const job = await auth.client.submitExact(payload, idempotencyKey());
-      dispatch({ type: "JOB_STARTED", revision: state.revision, requestId: request, job });
+      dispatch({ type: "JOB_STARTED", revision: state.revision, request: payload, job });
     } catch (error) {
       if (handleAuthentication(error, auth.expireSession, navigate)) return;
-      dispatch({ type: "EXACT_FAILED", job: null, error: error instanceof Error ? error.message : "Exact job admission failed." });
+      const detail = errorDetail(error, "exact_admission_failed", "Exact job admission failed.");
+      dispatch({ type: "EXACT_FAILED", job: null, code: detail.code, error: detail.message });
     }
   };
 
@@ -182,7 +203,8 @@ export function ExplorerPage() {
       dispatch({ type: "JOB_UPDATED", job });
     } catch (error) {
       if (handleAuthentication(error, auth.expireSession, navigate)) return;
-      dispatch({ type: "EXACT_FAILED", job: activeJob, error: error instanceof Error ? error.message : "Cancellation failed." });
+      const detail = errorDetail(error, "job_cancellation_failed", "Cancellation failed.");
+      dispatch({ type: "EXACT_FAILED", job: activeJob, code: detail.code, error: detail.message });
     }
   };
 
@@ -207,7 +229,15 @@ export function ExplorerPage() {
   const currentLocked = isJobActive(state.exact.job);
   const domain = state.capabilities?.interactive ?? null;
   const currentValues = state.validation?.values ?? {};
-  const identity = exactCurrent?.data.state_id ?? displayed?.request_id ?? null;
+  const identity = exactCurrent?.data.state_id ?? state.preview.response?.request_sha256 ?? null;
+  const identityLabel = exactCurrent
+    ? "Exact equilibrium state ID"
+    : state.preview.response
+      ? "Preview request SHA-256"
+      : "Visible identity";
+  const attemptedExactDiagnostic = state.exact.error !== null
+    ? { code: state.exact.errorCode ?? "exact_request_failed", message: state.exact.error }
+    : state.exact.job?.error ?? null;
 
   return (
     <>
@@ -244,11 +274,12 @@ export function ExplorerPage() {
           <div className="panel-heading"><div><p className="eyebrow">Evidence</p><h2 id="diagnostic-heading">Diagnostics</h2></div><span className="badge">live contract</span></div>
           {displayed ? <><div className="metric-feature"><span>{displayed.operation === "exact" ? "Exact status" : "Preview trust norm"}</span><strong>{displayed.operation === "exact" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation === "exact" ? `PDE residual ${format(displayed.data.diagnostics.pde_relative_residual, 3)}` : `within trust: ${String(displayed.data.diagnostics.within_linear_trust_region)}`}</small></div><dl className="metric-list"><div><dt>Axis R̂</dt><dd>{format(displayed.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>Axis Ẑ</dt><dd>{format(displayed.data.critical_points.magnetic_axis.Z_hat)}</dd></div><div><dt>X points</dt><dd>{displayed.data.critical_points.x_points.length}</dd></div><div><dt>Area</dt><dd>{format(displayed.data.observables.area_hat2)} R₀²</dd></div><div><dt>Elongation</dt><dd>{format(displayed.data.observables.elongation)}</dd></div><div><dt>Warnings</dt><dd>{displayed.warnings.length}</dd></div></dl></> : <p className="rail-note">Diagnostics appear only after contract validation.</p>}
           {state.exact.result && state.exact.result.revision !== state.revision ? <div className="state-diagnostic"><p className="eyebrow">Retained prior result</p><h3>{state.exact.result.response.data.state_id}</h3><p>Produced for input revision {state.exact.result.revision}; current revision is {state.revision}. This evidence is stale and not displayed as current.</p></div> : null}
-          {state.exact.error ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">Attempted-run diagnostic</p><h3>{state.exact.job?.error?.code ?? "exact_request_failed"}</h3><p>{state.exact.error}</p></div> : null}
-          <details className="diagnostic-details"><summary>Identity and transport</summary><dl><div><dt>Kernel</dt><dd>{displayed?.kernel_version ?? state.capabilities?.kernel.kernel_version ?? "—"}</dd></div><div><dt>Service</dt><dd>{state.capabilities?.service.service_version ?? "—"}</dd></div><div><dt>Contract</dt><dd>{displayed?.contract_version ?? "1.0.0"}</dd></div><div><dt>COCOS</dt><dd>{displayed?.conventions.cocos ?? 3}</dd></div><div><dt>Axis order</dt><dd>{displayed?.conventions.array_order.shape ?? "(NZ,NR)"}</dd></div><div><dt>Job</dt><dd>{state.exact.job?.id ?? "—"}</dd></div></dl></details>
+          {state.preview.phase === "failed" ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">Preview diagnostic</p><h3>{state.preview.errorCode ?? "preview_request_failed"}</h3><p>{state.preview.error}</p></div> : null}
+          {attemptedExactDiagnostic ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">Attempted-run diagnostic</p><h3>{attemptedExactDiagnostic.code}</h3><p>{attemptedExactDiagnostic.message}</p></div> : null}
+          <details className="diagnostic-details"><summary>Identity and transport</summary><dl><div><dt>Kernel</dt><dd>{displayed?.kernel_version ?? state.capabilities?.kernel.kernel_version ?? "—"}</dd></div><div><dt>Service</dt><dd>{state.capabilities?.service.service_version ?? "—"}</dd></div><div><dt>Contract</dt><dd>{displayed?.contract_version ?? "1.0.0"}</dd></div><div><dt>COCOS</dt><dd>{displayed?.conventions.cocos ?? 3}</dd></div><div><dt>Axis order</dt><dd>{displayed?.conventions.array_order.shape ?? "(NZ,NR)"}</dd></div><div><dt>Request ID</dt><dd>{displayed?.request_id ?? state.exact.requestId ?? state.preview.requestId ?? "—"}</dd></div><div><dt>Request SHA-256</dt><dd>{displayed?.request_sha256 ?? "—"}</dd></div><div><dt>Exact state ID</dt><dd>{exactCurrent?.data.state_id ?? "—"}</dd></div><div><dt>Job</dt><dd>{state.exact.job?.id ?? "—"}</dd></div></dl></details>
         </aside>
       </div>
-      <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">Visible result identity</p><h2 id="result-heading">{exactCurrent ? "Exact equilibrium" : displayed ? "Preview response" : "No result"}</h2><div className="result-id-row"><p className="hash" title={identity ?? undefined}>{identity ?? "No immutable identity"}</p><button className="icon-button" type="button" disabled={!identity} aria-label="Copy full visible result identity" onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus("Full identity copied."), () => setCopyStatus("Copy failed; select the visible identity.")); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">Scientific downloads</p><button className="artifact-button" type="button" disabled><span><strong>Result bundle</strong><small>JSON · CSV · NPZ · PNG · GEQDSK · ZIP</small></span><span>M12</span></button></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? "Kernel says export-eligible" : "Export blocked"}</strong><span>{exactCurrent ? "M11 does not download artifacts. M12 will verify and bind each file to this result identity." : "Preview, pending, stale and failed states cannot export an equilibrium."}</span></div></section>
+      <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? "Exact equilibrium" : displayed ? "Preview response" : "No result"}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? "No validated identity"}</p><button className="icon-button" type="button" disabled={!identity} aria-label={`Copy ${identityLabel}`} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(`${identityLabel} copied.`), () => setCopyStatus("Copy failed; select the visible identity.")); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">Scientific downloads</p><button className="artifact-button" type="button" disabled><span><strong>Result bundle</strong><small>JSON · CSV · NPZ · PNG · GEQDSK · ZIP</small></span><span>M12</span></button></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? "Kernel says export-eligible" : "Export blocked"}</strong><span>{exactCurrent ? "M11 does not download artifacts. M12 will verify and bind each file to this result identity." : "Preview, pending, stale and failed states cannot export an equilibrium."}</span></div></section>
     </>
   );
 }

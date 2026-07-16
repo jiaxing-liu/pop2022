@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 
-import { exactResponse, job, previewResponse, serviceCapabilities } from "../fixtures";
+import { exactResponse, interactive, job, previewResponse, serviceCapabilities } from "../fixtures";
 import type { ServiceJobV1 } from "@/api/types";
 
 export interface MockOptions {
@@ -43,6 +43,7 @@ export async function installMockService(page: Page, options: MockOptions = {}):
   const log: MockLog = { previewRequests: [], exactRequests: [], exactIdempotencyKeys: [], loginBodies: [], pollCount: 0, cancelCount: 0 };
   let authenticated = options.authenticated ?? true;
   let exactRequestId = "exact-test";
+  let exactDeltas = interactive.group_ids.map(() => 0);
   let activeJob: ServiceJobV1 = job("queued", exactRequestId);
 
   await page.route("https://api.openfusionlab.com/**", async (route) => {
@@ -111,6 +112,13 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       const delay = options.previewDelay?.(log.previewRequests.length) ?? 0;
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       const response = previewResponse(body.request_id as string);
+      const deltas = interactive.group_ids.map(
+        (group) => body.payload.delta_currents_hat[group] as number,
+      );
+      response.data.delta_currents_hat = deltas;
+      response.data.currents_hat = interactive.baseline_currents_hat.map(
+        (baseline, index) => baseline + (deltas[index] as number),
+      );
       if (options.previewWarning) response.warnings = ["Preview is near the qualified trust margin."];
       await fulfill(route, response);
       return;
@@ -124,6 +132,9 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       log.exactRequests.push(body);
       log.exactIdempotencyKeys.push(request.headers()["idempotency-key"] ?? "");
       exactRequestId = body.request_id as string;
+      exactDeltas = interactive.group_ids.map(
+        (group) => body.payload.delta_currents_hat[group] as number,
+      );
       activeJob = job("queued", exactRequestId);
       await fulfill(route, { job: activeJob, created: true }, 201);
       return;
@@ -144,6 +155,9 @@ export async function installMockService(page: Page, options: MockOptions = {}):
         activeJob = { ...activeJob, state: options.exactOutcome, finished_at: 4, updated_at: 4, progress: null, error: { code: options.exactOutcome, message: `The exact job was ${options.exactOutcome.replace("_", " ")}; no result was published.` } };
       } else if (options.exactOutcome !== "running" && log.pollCount >= 2) {
         const response = exactResponse(exactRequestId);
+        response.data.currents_hat = interactive.baseline_currents_hat.map(
+          (baseline, index) => baseline + (exactDeltas[index] as number),
+        );
         if (options.exactWarning) response.warnings = ["Exact state is inside the accepted domain but close to a qualification margin."];
         activeJob = { ...job("succeeded", exactRequestId), id: activeJob.id, result: response };
       } else {

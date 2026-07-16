@@ -1,10 +1,12 @@
 import type {
   ExactSuccessV1,
+  ExactRequestV1,
   InteractiveCapabilityV1,
   PreviewSuccessV1,
   ServiceCapabilitiesV1,
   ServiceJobV1,
 } from "@/api/types";
+import acceptedInteractiveCapability from "@/generated/product-capability";
 
 export const conventions = {
   cocos: 3 as const,
@@ -17,19 +19,9 @@ export const conventions = {
   array_order: { internal: ["Z", "R"] as ["Z", "R"], shape: "(NZ,NR)" as const, geqdsk_psirz: "R_index_fastest" as const },
 };
 
-export const interactive: InteractiveCapabilityV1 = {
-  contract_version: "1.0.0",
-  case_id: "symmetric_baseline",
-  domain_certificate_id: "d".repeat(64),
-  exact_anchor_id: "e".repeat(64),
-  group_ids: ["PF1_pair", "PF2_pair", "PF3_pair", "PF4_pair", "PF5_pair", "PF6_pair", "PF7_pair"],
-  baseline_currents_hat: [-10, 40, 50, -150, 75, -1, -0.25],
-  per_group_scale_hat: [1e-5, 2e-5, 3e-5, 4e-5, 5e-5, 6e-5, 7e-5],
-  normalized_radius: 0.02,
-  definition: "sum(((I-I0)/per_group_scale)^2) <= normalized_radius^2",
-  clipping_allowed: false,
-  exact_geqdsk_qualified: true,
-};
+export const interactive = structuredClone(
+  acceptedInteractiveCapability,
+) as unknown as InteractiveCapabilityV1;
 
 const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
   contract_version: "1.0.0",
@@ -117,6 +109,24 @@ export function exactResponse(id = "exact-test"): ExactSuccessV1 {
       diagnostics: { nonlinear_relative_update: 1e-9, pde_relative_residual: 2e-9, green_boundary_relative_residual: 3e-9, boundary_cache_relative_error: 4e-15, current_relative_error: 5e-9, plasma_current_hat: -0.001, plasma_current_target_hat: -0.001 },
     },
     artifacts: [], artifact_manifest_sha256: null, elapsed_time_s: 110, warnings: [], errors: [],
+  };
+}
+
+export function exactRequest(
+  id = "exact-test",
+  deltas: Record<string, number> = Object.fromEntries(
+    interactive.group_ids.map((group) => [group, 0]),
+  ),
+): ExactRequestV1 {
+  return {
+    contract_version: "1.0.0",
+    request_id: id,
+    operation: "exact",
+    payload: {
+      domain_certificate_id: interactive.domain_certificate_id,
+      exact_anchor_id: interactive.exact_anchor_id,
+      delta_currents_hat: deltas,
+    },
   };
 }
 

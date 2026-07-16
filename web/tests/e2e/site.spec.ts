@@ -3,9 +3,16 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { installMockService } from "./mockService";
+import { interactive } from "../fixtures";
 
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
+
+function currentAt(groupIndex: number, normalizedDelta: number): string {
+  const baseline = interactive.baseline_currents_hat[groupIndex] as number;
+  const scale = interactive.per_group_scale_hat[groupIndex] as number;
+  return (baseline + scale * normalizedDelta).toPrecision(17);
+}
 
 test("public routes are local, responsive and scientifically explicit", async ({ page }) => {
   const external: string[] = [];
@@ -83,6 +90,7 @@ test("preview pending, warning and failure states remain non-equilibrium", async
   await installMockService(failurePage, { previewFailure: true });
   await failurePage.goto("/explorer");
   await expect(failurePage.getByRole("heading", { name: "No current field response is displayed" })).toBeVisible();
+  await expect(failurePage.getByText("preview_unavailable", { exact: true })).toBeVisible();
   await expect(failurePage.locator(".equilibrium-plot")).toHaveCount(0);
   await failureContext.close();
 });
@@ -92,14 +100,14 @@ test("rapid edits cannot let an older preview overwrite the newest request", asy
   await page.goto("/explorer");
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
   const input = page.getByLabel("Total Î").first();
-  await input.fill("-9.9999999");
+  await input.fill(currentAt(0, 0.005));
   await expect.poll(() => log.previewRequests.length).toBe(2);
-  await input.fill("-9.99999985");
+  await input.fill(currentAt(0, 0.01));
   await expect.poll(() => log.previewRequests.length).toBe(3);
   const newest = log.previewRequests[2]?.request_id as string;
-  await expect(page.locator(".result-id-row .hash")).toHaveAttribute("title", newest);
+  await expect(page.locator(".result-id-row")).toHaveAttribute("data-request-id", newest);
   await page.waitForTimeout(900);
-  await expect(page.locator(".result-id-row .hash")).toHaveAttribute("title", newest);
+  await expect(page.locator(".result-id-row")).toHaveAttribute("data-request-id", newest);
 });
 
 test("outside-domain input is not clipped or submitted", async ({ page }) => {
@@ -108,9 +116,9 @@ test("outside-domain input is not clipped or submitted", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
   const before = log.previewRequests.length;
   const input = page.getByLabel("Total Î").first();
-  await input.fill("-9.99");
+  await input.fill(currentAt(0, 0.1));
   await expect(page.getByRole("heading", { name: /outside the qualified coupled domain/i })).toBeVisible();
-  await expect(input).toHaveValue("-9.99");
+  await expect(input).toHaveValue(currentAt(0, 0.1));
   await expect(page.getByRole("button", { name: "Request exact solve" })).toBeDisabled();
   await page.waitForTimeout(500);
   expect(log.previewRequests).toHaveLength(before);
@@ -122,9 +130,9 @@ test("a coupled-domain boundary input is accepted without clipping", async ({ pa
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
   const before = log.previewRequests.length;
   const input = page.getByLabel("Total Î").first();
-  await input.fill("-9.9999998");
+  await input.fill(currentAt(0, interactive.normalized_radius));
   await expect.poll(() => log.previewRequests.length).toBe(before + 1);
-  await expect(input).toHaveValue("-9.9999998");
+  await expect(input).toHaveValue(currentAt(0, interactive.normalized_radius));
   await expect(page.getByRole("button", { name: "Request exact solve" })).toBeEnabled();
 });
 
@@ -139,7 +147,7 @@ test("exact queue reaches qualified result, then an edit makes it stale", async 
   await expect(page.getByText("Kernel says export-eligible")).toBeVisible();
   expect(log.exactIdempotencyKeys).toHaveLength(1);
   expect(log.exactIdempotencyKeys[0]).toMatch(/^ofl-[0-9a-f-]{36}$/);
-  await page.getByLabel("Total Î").nth(1).fill("40.0000001");
+  await page.getByLabel("Total Î").nth(1).fill(currentAt(1, 0.005));
   await expect(page.getByText("Retained prior result", { exact: true })).toBeVisible();
   await expect(page.getByText(/This evidence is stale/)).toBeVisible();
   await expect(page.getByText("Export blocked", { exact: true }).first()).toBeVisible();
@@ -162,6 +170,7 @@ test("queue admission failure cannot publish or reuse an equilibrium", async ({ 
   await page.getByRole("button", { name: "Request exact solve" }).click();
   await expect(page.getByRole("heading", { name: "No new equilibrium was published" })).toBeVisible();
   await expect(page.getByText("The bounded exact queue is full.").first()).toBeVisible();
+  await expect(page.getByText("queue_full", { exact: true })).toBeVisible();
   await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
 });
 
@@ -204,6 +213,16 @@ test("capability mutation fails closed without a plot", async ({ page }) => {
   await expect(page.getByText(/clipping must remain disabled/i)).toBeVisible();
 });
 
+test("well-formed but unaccepted capability identity fails closed", async ({ page }) => {
+  await installMockService(page, { capabilityMutation: (value) => {
+    value.interactive.domain_certificate_id = "0".repeat(64);
+  } });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Explorer is unavailable" })).toBeVisible();
+  await expect(page.getByText(/accepted scientific domain/i)).toBeVisible();
+  await expect(page.locator(".equilibrium-plot")).toHaveCount(0);
+});
+
 test("an offline API fails closed with a visible diagnostic", async ({ page }) => {
   await installMockService(page, { capabilityOffline: true });
   await page.goto("/explorer");
@@ -243,7 +262,7 @@ test("result identity copy failure is explicit", async ({ page }) => {
   await installMockService(page);
   await page.goto("/explorer");
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
-  await page.getByRole("button", { name: "Copy full visible result identity" }).click();
+  await page.getByRole("button", { name: "Copy Preview request SHA-256" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Copy failed" })).toBeVisible();
 });
 
@@ -301,4 +320,87 @@ test("deterministic visual snapshots", async ({ page }) => {
   await page.goto("/explorer");
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
   await expect(page).toHaveScreenshot("explorer-preview-mobile.png", { animations: "disabled", maxDiffPixelRatio: 0 });
+});
+
+for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 1024 }, tablet: { width: 1024, height: 1366 }, mobile: { width: 390, height: 844 }, reflow: { width: 720, height: 900 } })) {
+  test(`production truth-state visual matrix at ${name}`, async ({ page }) => {
+    test.setTimeout(45_000);
+    await page.setViewportSize(viewport);
+    await installMockService(page, { previewDelay: (index) => index >= 2 ? 5000 : 0 });
+
+    const expectNoOverflow = async (target = page) => {
+      const width = await target.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+      }));
+      expect(width.scroll).toBeLessThanOrEqual(width.client);
+    };
+    const capture = async (stateName: string, target = page) => {
+      await target.evaluate(() => window.scrollTo(0, 0));
+      await target.evaluate(() => document.fonts.ready);
+      await expectNoOverflow(target);
+      await expect(target).toHaveScreenshot(`matrix-${stateName}-${name}.png`, {
+        animations: "disabled",
+        maxDiffPixelRatio: 0,
+      });
+    };
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /Shape the field/ })).toBeVisible();
+    await capture("home");
+
+    await page.goto("/explorer");
+    await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+    await capture("preview");
+
+    await page.getByRole("button", { name: "Request exact solve" }).click();
+    await expect(page.getByRole("heading", { name: "Converged inside the accepted current domain" })).toBeVisible({ timeout: 10_000 });
+    await capture("exact");
+
+    await page.getByLabel("Total Î").nth(1).fill(currentAt(1, 0.005));
+    await expect(page.getByRole("heading", { name: "Prior exact result is stale" })).toBeVisible();
+    await capture("stale");
+
+    const failurePage = await page.context().newPage();
+    await failurePage.setViewportSize(viewport);
+    await installMockService(failurePage, { exactOutcome: "failed" });
+    await failurePage.goto("/explorer");
+    await expect(failurePage.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+    await failurePage.getByRole("button", { name: "Request exact solve" }).click();
+    await expect(failurePage.getByRole("heading", { name: "No new equilibrium was produced" })).toBeVisible({ timeout: 10_000 });
+    await expect(failurePage.getByText("nonlinear_nonconvergence", { exact: true })).toBeVisible();
+    await capture("failure", failurePage);
+    await failurePage.close();
+  });
+}
+
+test("reduced-motion preference suppresses production transitions", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4184",
+    reducedMotion: "reduce",
+    viewport: { width: 1024, height: 768 },
+  });
+  const page = await context.newPage();
+  await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  const result = await page.evaluate(() => {
+    const toMilliseconds = (duration: string): number => {
+      if (duration.endsWith("ms")) return Number.parseFloat(duration);
+      if (duration.endsWith("s")) return Number.parseFloat(duration) * 1000;
+      return Number.parseFloat(duration);
+    };
+    const durations = [...document.querySelectorAll("*")].flatMap((element) => {
+      const style = getComputedStyle(element);
+      return [...style.animationDuration.split(","), ...style.transitionDuration.split(",")]
+        .map((item) => toMilliseconds(item.trim()));
+    });
+    return {
+      reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      maximumDurationMs: Math.max(...durations),
+    };
+  });
+  expect(result.reduced).toBe(true);
+  expect(result.maximumDurationMs).toBeLessThanOrEqual(0.01);
+  await context.close();
 });

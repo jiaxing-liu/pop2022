@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiClient } from "@/api/client";
+import type { PreviewRequestV1 } from "@/api/types";
+import { interactive, previewResponse, serviceCapabilities } from "../fixtures";
 
 describe("API transport", () => {
   it("invokes a native-style fetch with globalThis rather than the ApiClient receiver", async () => {
@@ -46,5 +48,48 @@ describe("API transport", () => {
     expect(calls[1]?.init?.body).toBe(JSON.stringify({ username: "jxliu", password: "temporary-test-secret" }));
     expect(Object.keys(localStorage)).toEqual([]);
     expect(Object.keys(sessionStorage)).toEqual([]);
+  });
+
+  it("binds preview responses to the accepted capability and submitted signed deltas", async () => {
+    let mutation: "provenance" | "groups" = "provenance";
+    const request: PreviewRequestV1 = {
+      contract_version: "1.0.0",
+      request_id: "preview-binding-test",
+      operation: "preview",
+      payload: {
+        domain_certificate_id: interactive.domain_certificate_id,
+        exact_anchor_id: interactive.exact_anchor_id,
+        delta_currents_hat: Object.fromEntries(interactive.group_ids.map((group) => [group, 0])),
+        include_response_jacobian: false,
+      },
+    };
+    const transport = vi.fn((input: URL | RequestInfo) => {
+      const pathname = new URL(String(input)).pathname;
+      let value: unknown;
+      if (pathname === "/v1/session") {
+        value = { authenticated: true, username: "jxliu", csrf_token: "csrf" };
+      } else if (pathname === "/v1/capabilities") {
+        value = serviceCapabilities;
+      } else {
+        const response = previewResponse(request.request_id);
+        if (mutation === "provenance") {
+          response.provenance.domain_certificate_id = "0".repeat(64);
+        } else {
+          response.data.group_ids = [...response.data.group_ids].reverse();
+        }
+        value = response;
+      }
+      return Promise.resolve(new Response(JSON.stringify(value), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }));
+    });
+    const client = new ApiClient("https://api.openfusionlab.com", transport as typeof fetch);
+    await client.restoreSession();
+    await client.capabilities();
+
+    await expect(client.preview(request)).rejects.toThrow(/capability or request identity/);
+    mutation = "groups";
+    await expect(client.preview(request)).rejects.toThrow(/capability or request identity/);
   });
 });

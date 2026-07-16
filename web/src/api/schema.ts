@@ -1,4 +1,5 @@
 import validateKernelResponse from "@/generated/validate-kernel-response.js";
+import acceptedInteractiveCapability from "@/generated/product-capability";
 import { ContractValidationError } from "./errors";
 import type {
   CapabilitiesSuccessV1,
@@ -53,6 +54,10 @@ function numberArray(value: unknown, label: string): number[] {
   return value.map((item, index) => finite(item, `${label}[${index}]`));
 }
 
+function identicalArray<T>(actual: readonly T[], accepted: readonly T[]): boolean {
+  return actual.length === accepted.length && actual.every((item, index) => item === accepted[index]);
+}
+
 export function parseKernelResponse(value: unknown): KernelResponseV1 {
   if (!validateKernelResponse(value)) {
     const detail = (validateKernelResponse.errors ?? [])
@@ -98,6 +103,20 @@ function parseInteractive(value: unknown): InteractiveCapabilityV1 {
   if (!/^[0-9a-f]{64}$/.test(certificate) || !/^[0-9a-f]{64}$/.test(anchor)) {
     throw new ContractValidationError("interactive identities must be SHA-256 values");
   }
+  const definition = string(capability.definition, "domain definition");
+  if (
+    certificate !== acceptedInteractiveCapability.domain_certificate_id ||
+    anchor !== acceptedInteractiveCapability.exact_anchor_id ||
+    !identicalArray(groupIds, acceptedInteractiveCapability.group_ids) ||
+    !identicalArray(baseline, acceptedInteractiveCapability.baseline_currents_hat) ||
+    !identicalArray(scales, acceptedInteractiveCapability.per_group_scale_hat) ||
+    radius !== acceptedInteractiveCapability.normalized_radius ||
+    definition !== acceptedInteractiveCapability.definition
+  ) {
+    throw new ContractValidationError(
+      "interactive capability differs from the accepted scientific domain",
+    );
+  }
   return {
     contract_version: "1.0.0",
     case_id: "symmetric_baseline",
@@ -107,7 +126,7 @@ function parseInteractive(value: unknown): InteractiveCapabilityV1 {
     baseline_currents_hat: baseline,
     per_group_scale_hat: scales,
     normalized_radius: radius,
-    definition: string(capability.definition, "domain definition"),
+    definition,
     clipping_allowed: false,
     exact_geqdsk_qualified: true,
   };

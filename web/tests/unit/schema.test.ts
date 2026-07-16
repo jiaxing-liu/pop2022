@@ -21,5 +21,17 @@ describe("runtime contracts", () => {
     capabilities.interactive.clipping_allowed = false;
     capabilities.interactive.per_group_scale_hat.pop();
     expect(() => parseCapabilities(capabilities)).toThrow(/match group_ids/);
+
+    const wellFormedForgery = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    wellFormedForgery.interactive.domain_certificate_id = "0".repeat(64);
+    wellFormedForgery.interactive.exact_anchor_id = "1".repeat(64);
+    wellFormedForgery.interactive.group_ids.reverse();
+    wellFormedForgery.interactive.baseline_currents_hat.reverse();
+    wellFormedForgery.interactive.per_group_scale_hat.reverse();
+    expect(() => parseCapabilities(wellFormedForgery)).toThrow(/accepted scientific domain/);
+
+    const staleCertificate = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    staleCertificate.interactive.baseline_currents_hat[0] += 1;
+    expect(() => parseCapabilities(staleCertificate)).toThrow(/accepted scientific domain/);
   });
 });

@@ -1,6 +1,7 @@
 import { ContractValidationError } from "./errors";
 import type {
   ExactRequestV1,
+  InteractiveCapabilityV1,
   LoginChallengeV1,
   PreviewRequestV1,
   PreviewSuccessV1,
@@ -28,8 +29,34 @@ function object(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function identicalArray<T>(actual: readonly T[], expected: readonly T[]): boolean {
+  return actual.length === expected.length && actual.every((item, index) => item === expected[index]);
+}
+
+function validateCurrentRequest(
+  request: PreviewRequestV1 | ExactRequestV1,
+  capability: InteractiveCapabilityV1,
+): number[] {
+  if (
+    request.payload.domain_certificate_id !== capability.domain_certificate_id ||
+    request.payload.exact_anchor_id !== capability.exact_anchor_id ||
+    !identicalArray(Object.keys(request.payload.delta_currents_hat), capability.group_ids) ||
+    (request.operation === "preview" && request.payload.include_response_jacobian !== false)
+  ) {
+    throw new ContractValidationError(
+      "request identity or PF group order differs from the accepted capability",
+    );
+  }
+  const deltas = capability.group_ids.map((group) => request.payload.delta_currents_hat[group]);
+  if (deltas.some((delta) => typeof delta !== "number" || !Number.isFinite(delta))) {
+    throw new ContractValidationError("request current deltas must be finite");
+  }
+  return deltas as number[];
+}
+
 export class ApiClient {
   private csrfToken: string | null = null;
+  private interactiveCapability: InteractiveCapabilityV1 | null = null;
 
   constructor(
     readonly origin: string,
@@ -38,6 +65,7 @@ export class ApiClient {
 
   clearSession(): void {
     this.csrfToken = null;
+    this.interactiveCapability = null;
   }
 
   private async json(
@@ -132,11 +160,19 @@ export class ApiClient {
   }
 
   async capabilities(): Promise<ServiceCapabilitiesV1> {
+    this.interactiveCapability = null;
     const { parseCapabilities } = await import("./schema");
-    return parseCapabilities(await this.json("/v1/capabilities"));
+    const capabilities = parseCapabilities(await this.json("/v1/capabilities"));
+    this.interactiveCapability = capabilities.interactive;
+    return capabilities;
   }
 
   async preview(request: PreviewRequestV1, signal?: AbortSignal): Promise<PreviewSuccessV1> {
+    const capability = this.interactiveCapability;
+    if (capability === null) {
+      throw new ContractValidationError("accepted interactive capability is unavailable");
+    }
+    const deltas = validateCurrentRequest(request, capability);
     const { parseKernelResponse } = await import("./schema");
     const response = parseKernelResponse(
       await this.json("/v1/preview", {
@@ -151,14 +187,34 @@ export class ApiClient {
       response.operation !== "preview" ||
       response.request_id !== request.request_id ||
       response.truth.is_equilibrium ||
-      response.truth.geqdsk_export_allowed
+      response.truth.geqdsk_export_allowed ||
+      response.provenance.case_id !== capability.case_id ||
+      response.provenance.domain_certificate_id !== request.payload.domain_certificate_id ||
+      response.provenance.exact_anchor_id !== request.payload.exact_anchor_id ||
+      response.data.case_id !== capability.case_id ||
+      !identicalArray(response.data.group_ids, capability.group_ids) ||
+      !identicalArray(response.data.baseline_currents_hat, capability.baseline_currents_hat) ||
+      !identicalArray(response.data.delta_currents_hat, deltas) ||
+      !identicalArray(
+        response.data.currents_hat,
+        capability.baseline_currents_hat.map((baseline, index) => baseline + (deltas[index] as number)),
+      ) ||
+      !identicalArray(
+        response.data.diagnostics.per_group_trust_radii_hat,
+        capability.per_group_scale_hat,
+      )
     ) {
-      throw new ContractValidationError("preview truth or request identity is invalid");
+      throw new ContractValidationError("preview truth, capability or request identity is invalid");
     }
     return response;
   }
 
   async submitExact(request: ExactRequestV1, idempotencyKey: string): Promise<ServiceJobV1> {
+    const capability = this.interactiveCapability;
+    if (capability === null) {
+      throw new ContractValidationError("accepted interactive capability is unavailable");
+    }
+    validateCurrentRequest(request, capability);
     const { parseJobEnvelope } = await import("./schema");
     const { job } = parseJobEnvelope(
       await this.json("/v1/jobs", {
@@ -170,6 +226,9 @@ export class ApiClient {
         body: JSON.stringify(request),
       }),
     );
+    if (job.kind !== "exact") {
+      throw new ContractValidationError("exact request was admitted as the wrong job kind");
+    }
     return job;
   }
 
