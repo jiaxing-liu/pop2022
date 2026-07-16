@@ -22,12 +22,35 @@ import time
 from typing import Any, Mapping
 from urllib.parse import quote, urlsplit
 
+from deployment.cloudflare_release import ReleaseError, strict_dotenv
+
 
 MAX_RESPONSE_BYTES = 512 * 1024 * 1024
 
 
 class SmokeFailure(RuntimeError):
     pass
+
+
+def load_smoke_credentials(dotenv: Path | None, username: str) -> tuple[str, str]:
+    """Load credentials without placing the password in argv or evidence."""
+
+    if dotenv is None:
+        return username, getpass("Protected-surface password: ")
+    try:
+        values = strict_dotenv(
+            dotenv,
+            required=(
+                "OPENFUSIONLAB_PROTECTED_USERNAME",
+                "OPENFUSIONLAB_PROTECTED_PASSWORD",
+            ),
+        )
+    except ReleaseError as error:
+        raise SmokeFailure("protected smoke credentials are unavailable") from error
+    return (
+        values["OPENFUSIONLAB_PROTECTED_USERNAME"],
+        values["OPENFUSIONLAB_PROTECTED_PASSWORD"],
+    )
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -362,6 +385,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--browser-origin", default="https://openfusionlab.com")
     parser.add_argument("--username", default="jxliu")
     parser.add_argument(
+        "--env",
+        type=Path,
+        help="strict dotenv source for protected credentials; otherwise prompt",
+    )
+    parser.add_argument(
         "--preview-request",
         type=Path,
         default=Path("reference/inputs/kernel_v1/preview-zero.request.json"),
@@ -376,7 +404,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        password = getpass("Protected-surface password: ")
+        args.username, password = load_smoke_credentials(args.env, args.username)
         evidence = run(args, password)
         _write_evidence(args.evidence, evidence)
         print(

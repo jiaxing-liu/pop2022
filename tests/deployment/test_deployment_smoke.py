@@ -7,6 +7,7 @@ from scripts.run_deployment_smoke import (
     api_target,
     artifact_descriptor,
     cookie_value,
+    load_smoke_credentials,
     require_successful_job,
     seal_evidence,
     verify_optional_content_hash_header,
@@ -103,6 +104,24 @@ def test_smoke_evidence_is_sealed_before_publication() -> None:
     assert len(sealed["evidence_sha256"]) == 64
     with pytest.raises(SmokeFailure, match="already sealed"):
         seal_evidence(sealed)
+
+
+def test_smoke_credentials_are_loaded_without_entering_error_text(tmp_path) -> None:
+    dotenv = tmp_path / ".env"
+    password = "dummy-local-smoke-password"
+    dotenv.write_text(
+        "OPENFUSIONLAB_PROTECTED_USERNAME=test-owner\n"
+        f"OPENFUSIONLAB_PROTECTED_PASSWORD={password}\n",
+        encoding="utf-8",
+    )
+    assert load_smoke_credentials(dotenv, "ignored") == ("test-owner", password)
+
+    dotenv.write_text(
+        f"OPENFUSIONLAB_PROTECTED_PASSWORD={password}\n", encoding="utf-8"
+    )
+    with pytest.raises(SmokeFailure) as caught:
+        load_smoke_credentials(dotenv, "ignored")
+    assert password not in str(caught.value)
 
 
 def successful_public_job() -> dict[str, object]:
