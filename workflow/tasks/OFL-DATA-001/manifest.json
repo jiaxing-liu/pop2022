@@ -5,7 +5,7 @@
     "title": "Verified downloads, import and local history",
     "kind": "browser",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "69c44065f4cbc394e76f7743581805e051303d5c",
     "goal": "Deliver integrity-verified Kernel artifact downloads, explicit exact-GEQDSK export, strict case import and bounded non-secret IndexedDB history without a browser scientific implementation.",
@@ -110,8 +110,34 @@
     "acceptance": "workflow/tasks/OFL-DATA-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "0a8e96a3d5d58bbb2c63534a17c96aea44d98fcf",
+    "tests": [
+      {
+        "command": "npm --prefix web run test:unit && npm --prefix web run build",
+        "outcome": "passed",
+        "evidence": "50 Vitest tests passed across 13 files; generated contracts, TypeScript, production Vite and strict-CSP checks passed."
+      },
+      {
+        "command": "npm --prefix web run test:e2e",
+        "outcome": "passed",
+        "evidence": "41 pinned Chromium tests passed in 1.1 minutes with no skips and strict deterministic screenshots."
+      },
+      {
+        "command": "python -m pytest tests/kernel tests/service tests/workflow -q",
+        "outcome": "passed",
+        "evidence": "130 Kernel, service and workflow tests passed in 98.80 seconds."
+      },
+      {
+        "command": "python scripts/check_single_kernel_architecture.py",
+        "outcome": "passed",
+        "evidence": "One Python Kernel remains authoritative; no browser scientific implementation; dependency and placement mutations pass."
+      },
+      {
+        "command": "sha256sum -c reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "All 3,618 original entries are unchanged; canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "review": {
     "mode": "detached",
