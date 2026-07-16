@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-QA-001",
+    "title": "Browser parity, cross-browser, accessibility, visual and performance qualification",
+    "kind": "browser",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "9d8f3b945687797c1fb0b9fd010b87d122626a9a",
+    "goal": "Freeze evidence that the thin browser preserves Python Kernel and service semantics across pinned Chromium, Firefox and WebKit while meeting explicit accessibility, visual and performance budgets before deployment.",
+    "context": [
+      "M12 is frozen at local-data-v1-accepted with one Python scientific Kernel and no browser scientific implementation.",
+      "Python-owned Kernel v1 semantic goldens, service transport, independent GEQDSK readers and a 41-test Chromium product suite already exist but are not yet one release qualification matrix.",
+      "The current initial production JavaScript is 680.23 kB minified and 134.55 kB gzip because public and scientific/data code remain in one eager graph."
+    ],
+    "scope_in": [
+      "Live Python golden, actual service serialization and browser runtime semantic parity for every success and named failure projection.",
+      "Pinned Chromium, Firefox and WebKit core journeys, project-specific visuals, WCAG 2.2 AA-target accessibility and 200-percent-equivalent reflow.",
+      "Route/code splitting plus machine-readable build, interaction, queue, cancellation, local-data and memory budgets.",
+      "FreeQDSK and eqdsk release-gate replay, deterministic qualification report and detached critical-risk review."
+    ],
+    "scope_out": [
+      "Any browser Solov'ev, Grad-Shafranov, Green-function, PF-matching, continuation, q-profile or GEQDSK implementation.",
+      "Any change to COCOS, signs, normalization, 2pi, current domain, canonical outputs or service/container architecture.",
+      "Cloudflare, DNS, Pages, Tunnel, production secrets or deployment writes.",
+      "New selectable scientific cases, public anonymous compute or unrestricted free-boundary claims."
+    ],
+    "constraints": [
+      "One authoritative independently callable Python Kernel remains the only scientific implementation.",
+      "Parity must compare semantic leaves and asymmetric non-square samples; plots and aggregate statistics are insufficient.",
+      "All three browsers must run in the qualification environment without silent skips.",
+      "Axe automation is combined with keyboard, reflow, semantics, deterministic screenshots and manual aesthetic inspection.",
+      "Performance thresholds are frozen before optimization and cannot be relaxed merely to obtain a pass.",
+      "Original POP inputs, Kernel goldens, M12 contracts and canonical gfile remain unchanged."
+    ],
+    "done_when": [
+      "All eight live Python semantic projections, service envelopes and browser runtime parity checks pass with mutation coverage.",
+      "FreeQDSK 0.5.2 and eqdsk 0.8.0 canonical and external-fixture checks are part of the release command and pass.",
+      "Chromium, Firefox and WebKit core matrices pass with inspected project-specific visuals and no silent skip.",
+      "WCAG A/AA axe scans, keyboard/focus/touch/reduced-motion and 640x512 reflow checks pass for required states.",
+      "Every build/runtime/memory budget passes and public pages do not load scientific or Explorer chunks.",
+      "Architecture, original checksums, canonical gfile and complete repository gates pass.",
+      "Detached review closes every Critical/Major finding and M14 has not begun."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [
+      "M13 transports and renders the accepted qualified local equilibrium only; it does not compute or reinterpret it.",
+      "Live Kernel golden regeneration and golden-backed async service transport are distinct evidence layers and are labelled as such."
+    ],
+    "normalization": [
+      "R_hat=R/R0, Z_hat=Z/R0, psi_hat=psi/(R0^2*B0), current_hat=mu0*I/(R0*B0).",
+      "SI flux remains Wb/rad with no extra 2pi."
+    ],
+    "sign_conventions": [
+      "COCOS 3; psi=R*A_phi=Phi_p/(2*pi); B_R=-(1/R)dpsi/dZ; B_Z=(1/R)dpsi/dR.",
+      "pprime_hat=-a_hat; ffprime_hat=-b_hat; Jphi_hat=-a_hat*R_hat-b_hat/R_hat.",
+      "Internal arrays are [Z,R] with shape (NZ,NR); GEQDSK PSIRZ is R-index-fastest."
+    ],
+    "independent_validation": [
+      "Live Python Kernel semantic-golden regeneration and Python mutation tests.",
+      "Browser runtime semantic-leaf equality with ten asymmetric rectangular-grid samples, actual service serialization and two third-party GEQDSK readers."
+    ]
+  },
+  "design": {
+    "design_system": [
+      "Reuse the accepted M10-M12 Instrument Sans/JetBrains Mono tokens, panels, controls, truth hierarchy and response-derived plot language.",
+      "Permit only accessibility, hierarchy, loading and performance repairs; no novelty redesign or decorative scientific chrome."
+    ],
+    "states": [
+      "public/loading/no-script and login/success/failure",
+      "preview pending/success/warning/failure",
+      "exact queued/running/cancelled/success/stale/non-converged/timed-out/interrupted",
+      "manifest verifying/tampered; package downloading/cancelled; import invalid/verified; history empty/populated/unavailable; GEQDSK queued/success/failure"
+    ],
+    "viewports": [
+      "1440x1024 desktop",
+      "1024x1366 tablet",
+      "390x844 mobile",
+      "640x512 200-percent-equivalent reflow"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA target with zero automated A/AA violations in required states plus manual keyboard, semantics, contrast/hierarchy, 44-pixel target, reflow and reduced-motion evidence.",
+    "visual_validation": [
+      "Retain the complete strict pinned Chromium matrix and add exact-desktop plus preview-mobile project-specific baselines for Chromium, Firefox and WebKit.",
+      "Manually inspect every changed/new image for scientific truth, hierarchy, typography, spacing, overflow, long values, focus and non-color state distinction."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Mandatory specification, immutable implementation, detached attack, repair and acceptance gates."
+      },
+      {
+        "name": "Playwright projects",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Official pinned Chromium, Firefox, WebKit, screenshot, keyboard and performance instrumentation."
+      },
+      {
+        "name": "axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Pinned development-only automated accessibility scan, combined with manual checks."
+      },
+      {
+        "name": "FreeQDSK and eqdsk",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Already accepted independent GEQDSK readers in the project-local Python environment."
+      },
+      {
+        "name": "Figma/Opendesign",
+        "kind": "plugin",
+        "decision": "unavailable",
+        "reason": "No callable Figma capability or trusted exact Opendesign plugin is exposed in this session; review the accepted code-native design directly."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "No raster illustration is needed and scientific visuals must derive from Kernel responses."
+      },
+      {
+        "name": "Lighthouse",
+        "kind": "tool",
+        "decision": "skipped",
+        "reason": "Pinned Playwright Performance APIs provide the task-specific deterministic budgets without a new browser/runtime dependency."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-QA-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-QA-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-QA-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-QA-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-QA-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
