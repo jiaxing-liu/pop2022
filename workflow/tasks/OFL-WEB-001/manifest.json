@@ -5,7 +5,7 @@
     "title": "API-driven public site and Equilibrium Explorer",
     "kind": "browser",
     "risk": "high",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "24863d581f999ecf524f5509be9c061609cca270",
     "goal": "Deliver a production static public site and authenticated API-driven Equilibrium Explorer that transports and renders only accepted Python Kernel truth.",
@@ -167,11 +167,59 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached scientific-transport, security, async-state, accessibility and production-visual adversarial review",
+    "reviewed_ref": "418b3e131bf1dc9aeed74fd34861b67dd5527d11",
+    "adversarial_checks": [
+      "Installed dependencies from the lockfile and replayed unit, production-build, browser, Kernel, service, workflow and architecture checks from an immutable detached worktree.",
+      "Injected well-formed but unaccepted capability hashes, reversed PF group order and a stale domain certificate whose baseline content had changed.",
+      "Injected preview provenance inconsistent with its request and exact results with inconsistent state IDs, job kind/result-hash integrity gaps.",
+      "Audited preview/exact/current-versus-prior identity labels and structured error-code propagation through adapter, reducer and diagnostics.",
+      "Compared checked-in production screenshots with the required preview/exact/stale/failure cross-viewport visual matrix.",
+      "Replayed R/Z transposition, contour failure, response reordering, domain boundary/outside, auth/session/offline, CSP/dependency and one-Kernel mutation defenses."
+    ],
+    "findings": [
+      {
+        "id": "OFL-WEB-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Accepted capability identity is not verified end to end by both service and browser.",
+        "evidence": "A stale certificate field with a changed baseline passed service product loading, and arbitrary valid SHA values plus reversed PF group metadata passed browser capability parsing.",
+        "required_action": "Recompute accepted domain content identity, freeze all browser capability values and add stale-content plus well-formed-forgery regressions."
+      },
+      {
+        "id": "OFL-WEB-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Scientific responses are not fully bound to submitted request and result identity.",
+        "evidence": "A preview with mismatched certificate/anchor provenance and an exact result with inconsistent state IDs plus an invalid result hash were accepted by detached attack tests.",
+        "required_action": "Validate preview and exact provenance/group/request identity, exact state-ID consistency, exact job kind and SHA-256 result identity before render."
+      },
+      {
+        "id": "OFL-WEB-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "Production visual evidence omits the required exact, stale and failure cross-viewport matrix.",
+        "evidence": "Only desktop home, desktop preview and mobile preview snapshot baselines exist despite four required viewports and preview/exact/stale/failure truth states.",
+        "required_action": "Add and inspect deterministic preview, exact, stale and failure screenshots at all four target viewports plus reduced-motion evidence."
+      },
+      {
+        "id": "OFL-WEB-001-F004",
+        "severity": "minor",
+        "status": "open",
+        "summary": "Preview request ID is labelled and copied as an immutable result identity.",
+        "evidence": "ExplorerPage selects displayed.request_id for preview under common Visible result identity and immutable copy language.",
+        "required_action": "Use preview request SHA-256 with a preview-specific label, retain request ID separately and keep exact state identity explicit."
+      },
+      {
+        "id": "OFL-WEB-001-F005",
+        "severity": "minor",
+        "status": "open",
+        "summary": "Structured API failure codes are discarded before user-visible diagnostics.",
+        "evidence": "Explorer catch paths store only error.message and generic exact_request_failed replaces queue/admission codes.",
+        "required_action": "Preserve and render stable preview/exact error code plus message and add regressions."
+      }
+    ]
   },
   "fix": {
     "commit": "",
