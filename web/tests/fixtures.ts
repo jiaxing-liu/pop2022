@@ -1,5 +1,6 @@
 import type {
   ExactSuccessV1,
+  ExactGEQDSKSuccessV1,
   ExactRequestV1,
   InteractiveCapabilityV1,
   PreviewSuccessV1,
@@ -7,6 +8,7 @@ import type {
   ServiceJobV1,
 } from "@/api/types";
 import acceptedInteractiveCapability from "@/generated/product-capability";
+import acceptedGeqdskPreset from "@/generated/accepted-geqdsk-preset";
 
 export const conventions = {
   cocos: 3 as const,
@@ -78,6 +80,23 @@ const critical = {
   limiting_x_point_index: 0,
 };
 const observables = { area_hat2: 0.01, elongation: 1.2, inner_midplane_R_hat: 0.9, outer_midplane_R_hat: 1.1 };
+export const exactArtifact = {
+  relative_path: "result.json",
+  media_type: "application/json",
+  size_bytes: 3,
+  sha256: "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+};
+export const exactManifestSha256 = "be076eee183434e411008964b96304aed9b1ab77e8b7e96711f4c1cee902f968";
+export const geqdskArtifacts = [
+  {
+    relative_path: "geqdsk/gfile",
+    media_type: "application/x-geqdsk",
+    size_bytes: 14,
+    sha256: "39cd204071da56021cc5060d45da992f8ccdca49636d346a07a535d5b4682bda",
+  },
+  exactArtifact,
+] as const;
+export const geqdskManifestSha256 = "3603f9077eae02b5eb7dea7f6ecd4dc737fd26f2a97e66c1c2135e634862996e";
 
 export function previewResponse(id = "preview-test"): PreviewSuccessV1 {
   return {
@@ -85,11 +104,11 @@ export function previewResponse(id = "preview-test"): PreviewSuccessV1 {
     truth: { is_equilibrium: false, geqdsk_export_allowed: false, qualification_status: "non_equilibrium_preview" }, conventions,
     provenance: { case_id: "symmetric_baseline", domain_certificate_id: interactive.domain_certificate_id, exact_anchor_id: interactive.exact_anchor_id, preview_anchor_id: "c".repeat(64) },
     data: {
-      case_id: "symmetric_baseline", group_ids: interactive.group_ids, baseline_currents_hat: interactive.baseline_currents_hat, delta_currents_hat: interactive.group_ids.map(() => 0), currents_hat: interactive.baseline_currents_hat,
+      case_id: "symmetric_baseline", group_ids: [...interactive.group_ids], baseline_currents_hat: [...interactive.baseline_currents_hat], delta_currents_hat: interactive.group_ids.map(() => 0), currents_hat: [...interactive.baseline_currents_hat],
       observables, critical_points: critical,
       boundary: { points_hat: [[0.9, -0.1], [1.1, -0.1], [1.15, 0.05], [1.0, 0.12], [0.85, 0.05]], psi_boundary_hat: 1 },
       grid: { axis_order: ["Z", "R"], shape: [3, 5], R_hat: R, Z_hat: Z, psi_anchor_hat: psi, psi_delta_coils_hat: Z.map(() => R.map(() => 0)), psi_preview_hat: psi },
-      diagnostics: { candidate_count: 4, coil_flux_forcing_ratio: 0, displacement_trust_norm: 0, ellipsoidal_trust_norm: 0, extremum_candidate_count: 1, field_superposition_maximum_error_hat: 0, forcing_trust_norm: 0, interpolation_heldout_maximum_error_hat: 1e-11, maximum_hessian_condition_number: 2, minimum_absolute_hessian_eigenvalue: 0.08, minimum_assignment_margin_ratio: 10, normalized_trust_norm: 0, per_group_trust_radii_hat: interactive.per_group_scale_hat, plasma_unchanged: true, saddle_candidate_count: 3, within_linear_trust_region: true },
+      diagnostics: { candidate_count: 4, coil_flux_forcing_ratio: 0, displacement_trust_norm: 0, ellipsoidal_trust_norm: 0, extremum_candidate_count: 1, field_superposition_maximum_error_hat: 0, forcing_trust_norm: 0, interpolation_heldout_maximum_error_hat: 1e-11, maximum_hessian_condition_number: 2, minimum_absolute_hessian_eigenvalue: 0.08, minimum_assignment_margin_ratio: 10, normalized_trust_norm: 0, per_group_trust_radii_hat: [...interactive.per_group_scale_hat], plasma_unchanged: true, saddle_candidate_count: 3, within_linear_trust_region: true },
       response_jacobian: null,
     },
     artifacts: [], artifact_manifest_sha256: null, elapsed_time_s: 0.08, warnings: [], errors: [],
@@ -102,13 +121,13 @@ export function exactResponse(id = "exact-test"): ExactSuccessV1 {
     truth: { is_equilibrium: true, geqdsk_export_allowed: true, qualification_status: "qualified_local_v1" }, conventions,
     provenance: { domain_certificate_id: interactive.domain_certificate_id, exact_anchor_id: interactive.exact_anchor_id, state_id: "1".repeat(64) },
     data: {
-      case_id: "symmetric_baseline", state_id: "1".repeat(64), group_ids: interactive.group_ids, currents_hat: interactive.baseline_currents_hat,
+      case_id: "symmetric_baseline", state_id: "1".repeat(64), group_ids: [...interactive.group_ids], currents_hat: [...interactive.baseline_currents_hat],
       source_parameters_hat: { a_hat: 1, b_hat: -0.5 }, observables, critical_points: critical,
       lcfs: { orientation: "counterclockwise", points_hat: [[0.9, -0.1], [1.1, -0.1], [1.15, 0.05], [1.0, 0.12], [0.85, 0.05]], psi_boundary_hat: 1 },
       grid: { axis_order: ["Z", "R"], shape: [3, 5], R_hat: R, Z_hat: Z, psi_plasma_hat: Z.map(() => R.map(() => 0.25)), psi_coils_hat: Z.map(() => R.map(() => 0.75)), psi_total_hat: psi },
       diagnostics: { nonlinear_relative_update: 1e-9, pde_relative_residual: 2e-9, green_boundary_relative_residual: 3e-9, boundary_cache_relative_error: 4e-15, current_relative_error: 5e-9, plasma_current_hat: -0.001, plasma_current_target_hat: -0.001 },
     },
-    artifacts: [], artifact_manifest_sha256: null, elapsed_time_s: 110, warnings: [], errors: [],
+    artifacts: [exactArtifact], artifact_manifest_sha256: exactManifestSha256, elapsed_time_s: 110, warnings: [], errors: [],
   };
 }
 
@@ -130,12 +149,40 @@ export function exactRequest(
   };
 }
 
+export function exactGEQDSKResponse(id = "geqdsk-test"): ExactGEQDSKSuccessV1 {
+  const base = exactResponse(id);
+  return {
+    ...base,
+    request_sha256: "e".repeat(64),
+    operation: "exact_geqdsk",
+    provenance: {
+      ...base.provenance,
+      physical_config_sha256: acceptedGeqdskPreset.physical_config_sha256,
+    },
+    data: {
+      ...base.data,
+      geqdsk: {
+        gfile_sha256: geqdskArtifacts[0].sha256,
+        NW: 65,
+        NH: 67,
+        CURRENT_a: -6030.5779049,
+        SIMAG_wb_per_rad: 0,
+        SIBRY_wb_per_rad: 0.01,
+        q_validation_status: "validated",
+        production_ready: true,
+      },
+    },
+    artifacts: structuredClone(geqdskArtifacts) as unknown as ExactGEQDSKSuccessV1["artifacts"],
+    artifact_manifest_sha256: geqdskManifestSha256,
+  };
+}
+
 export function job(state: ServiceJobV1["state"], request = "exact-test"): ServiceJobV1 {
   return {
     id: "job-0000000000000001", kind: "exact", state, attempt_count: state === "queued" ? 0 : 1,
     created_at: 1, updated_at: 2, started_at: state === "queued" ? null : 1.5, finished_at: state === "succeeded" ? 2 : null,
     progress: state === "running" ? 40 : state === "succeeded" ? 100 : 0, kernel_status: state === "succeeded" ? "qualified_local_v1" : null,
     error: null, result: state === "succeeded" ? exactResponse(request) : null,
-    result_sha256: state === "succeeded" ? "2".repeat(64) : null, artifact_manifest_sha256: null,
+    result_sha256: state === "succeeded" ? "2".repeat(64) : null, artifact_manifest_sha256: state === "succeeded" ? exactManifestSha256 : null,
   };
 }

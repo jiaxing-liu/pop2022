@@ -1,7 +1,19 @@
 import type { Page, Route } from "@playwright/test";
 
-import { exactResponse, interactive, job, previewResponse, serviceCapabilities } from "../fixtures";
+import {
+  exactArtifact,
+  exactGEQDSKResponse,
+  exactManifestSha256,
+  exactResponse,
+  geqdskArtifacts,
+  geqdskManifestSha256,
+  interactive,
+  job,
+  previewResponse,
+  serviceCapabilities,
+} from "../fixtures";
 import type { ServiceJobV1 } from "@/api/types";
+import { prettyJsonBytes } from "@/data/json";
 
 export interface MockOptions {
   authenticated?: boolean;
@@ -15,6 +27,9 @@ export interface MockOptions {
   previewWarning?: boolean;
   rejectLogin?: boolean;
   admissionRejected?: boolean;
+  manifestTampered?: boolean;
+  artifactTampered?: boolean;
+  artifactDelayMs?: number;
 }
 
 export interface MockLog {
@@ -44,7 +59,10 @@ export async function installMockService(page: Page, options: MockOptions = {}):
   let authenticated = options.authenticated ?? true;
   let exactRequestId = "exact-test";
   let exactDeltas = interactive.group_ids.map(() => 0);
+  let activeOperation: "exact" | "exact_geqdsk" = "exact";
   let activeJob: ServiceJobV1 = job("queued", exactRequestId);
+  let jobCounter = 0;
+  const publishedJobs = new Map<string, ServiceJobV1>();
 
   await page.route("https://api.openfusionlab.com/**", async (route) => {
     const request = route.request();
@@ -132,10 +150,12 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       log.exactRequests.push(body);
       log.exactIdempotencyKeys.push(request.headers()["idempotency-key"] ?? "");
       exactRequestId = body.request_id as string;
+      activeOperation = body.operation as "exact" | "exact_geqdsk";
       exactDeltas = interactive.group_ids.map(
         (group) => body.payload.delta_currents_hat[group] as number,
       );
-      activeJob = job("queued", exactRequestId);
+      jobCounter += 1;
+      activeJob = { ...job("queued", exactRequestId), id: `job-${String(jobCounter).padStart(16, "0")}`, kind: activeOperation };
       await fulfill(route, { job: activeJob, created: true }, 201);
       return;
     }
@@ -143,6 +163,48 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       log.cancelCount += 1;
       activeJob = { ...activeJob, state: "cancel_requested", updated_at: activeJob.updated_at + 1 };
       await fulfill(route, { job: activeJob });
+      return;
+    }
+    if (url.pathname.endsWith("/artifact-manifest") && request.method() === "GET") {
+      const requestedJobId = url.pathname.split("/")[3] ?? "";
+      const published = publishedJobs.get(requestedJobId);
+      if (published?.state !== "succeeded" || published.result === null) {
+        await fulfill(route, { error: { code: "artifact_manifest_not_found", message: "artifact manifest does not exist" } }, 404);
+        return;
+      }
+      const geqdsk = published.kind === "exact_geqdsk";
+      const manifest = {
+        artifacts: geqdsk ? [...geqdskArtifacts] : [exactArtifact],
+        format_version: "1.0.0",
+        kernel_version: "1.0.0",
+        operation: geqdsk ? "exact_geqdsk" : "exact",
+        request_sha256: geqdsk ? "e".repeat(64) : "f".repeat(64),
+      };
+      const bytes = prettyJsonBytes(manifest);
+      const body = new TextDecoder().decode(options.manifestTampered ? new TextEncoder().encode("{}\n") : bytes);
+      await route.fulfill({ status: 200, headers: { ...originHeaders, "Content-Length": String(new TextEncoder().encode(body).length), "X-Content-SHA256": geqdsk ? geqdskManifestSha256 : exactManifestSha256 }, body });
+      return;
+    }
+    if (url.pathname.includes("/artifacts/") && request.method() === "GET") {
+      const requestedJobId = url.pathname.split("/")[3] ?? "";
+      if (!publishedJobs.has(requestedJobId)) {
+        await fulfill(route, { error: { code: "artifact_not_found", message: "artifact does not exist" } }, 404);
+        return;
+      }
+      const relative = decodeURIComponent(url.pathname.split("/artifacts/")[1] ?? "");
+      const contents: Record<string, { body: string; media: string }> = {
+        "result.json": { body: options.artifactTampered ? "[]\n" : "{}\n", media: "application/json" },
+        "geqdsk/gfile": { body: options.artifactTampered ? "bad-gfile\n" : "fixture-gfile\n", media: "application/x-geqdsk" },
+      };
+      const item = contents[relative];
+      if (item === undefined) {
+        await fulfill(route, { error: { code: "artifact_not_found", message: "artifact does not exist" } }, 404);
+        return;
+      }
+      if (options.artifactDelayMs) {
+        await new Promise((resolve) => setTimeout(resolve, options.artifactDelayMs));
+      }
+      await route.fulfill({ status: 200, headers: { ...originHeaders, "Content-Type": item.media, "Content-Length": String(new TextEncoder().encode(item.body).length) }, body: item.body });
       return;
     }
     if (url.pathname.startsWith("/v1/jobs/") && request.method() === "GET") {
@@ -154,12 +216,19 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       } else if ((options.exactOutcome === "timed_out" || options.exactOutcome === "interrupted") && log.pollCount >= 2) {
         activeJob = { ...activeJob, state: options.exactOutcome, finished_at: 4, updated_at: 4, progress: null, error: { code: options.exactOutcome, message: `The exact job was ${options.exactOutcome.replace("_", " ")}; no result was published.` } };
       } else if (options.exactOutcome !== "running" && log.pollCount >= 2) {
-        const response = exactResponse(exactRequestId);
+        const response = activeOperation === "exact_geqdsk" ? exactGEQDSKResponse(exactRequestId) : exactResponse(exactRequestId);
         response.data.currents_hat = interactive.baseline_currents_hat.map(
           (baseline, index) => baseline + (exactDeltas[index] as number),
         );
         if (options.exactWarning) response.warnings = ["Exact state is inside the accepted domain but close to a qualification margin."];
-        activeJob = { ...job("succeeded", exactRequestId), id: activeJob.id, result: response };
+        activeJob = {
+          ...job("succeeded", exactRequestId),
+          id: activeJob.id,
+          kind: activeOperation,
+          result: response,
+          artifact_manifest_sha256: response.artifact_manifest_sha256,
+        };
+        publishedJobs.set(activeJob.id, activeJob);
       } else {
         activeJob = { ...activeJob, state: "running", attempt_count: 1, started_at: 2, updated_at: 3, progress: 42 };
       }

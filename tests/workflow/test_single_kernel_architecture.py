@@ -157,5 +157,9 @@ def test_thin_web_client_mutations_are_rejected() -> None:
     runtime_math["dependencies"]["mathjs"] = "0.0.0-test"
     assert not validate_web_client(sources, package=runtime_math, index_html=index_html)["success"]
 
+    misplaced_zip = copy.deepcopy(sources)
+    misplaced_zip["web/src/browser-kernel.ts"] = "import { zipSync } from 'fflate'"
+    assert not validate_web_client(misplaced_zip, package=package, index_html=index_html)["success"]
+
     weak_csp = index_html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
     assert not validate_web_client(sources, package=package, index_html=weak_csp)["success"]

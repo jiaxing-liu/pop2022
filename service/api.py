@@ -18,7 +18,11 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from urllib.parse import quote
 
 from service import SERVICE_VERSION
-from service.artifacts import ArtifactIntegrityError, open_verified_download
+from service.artifacts import (
+    ArtifactIntegrityError,
+    open_verified_download,
+    read_verified_manifest,
+)
 from service.config import Settings
 from service.database import (
     AdmissionLimited,
@@ -488,6 +492,36 @@ def create_app(
         if job is None:
             raise _error(404, "job_not_found", "job does not exist")
         return {"job": _public_job(job)}
+
+    @app.get("/v1/jobs/{job_id}/artifact-manifest")
+    async def download_artifact_manifest(
+        job_id: str,
+        session: dict[str, Any] = Depends(authenticated),
+    ) -> Response:
+        bundle = database.bundle_for_job(job_id, owner_id=session["owner_id"])
+        if bundle is None:
+            raise _error(404, "artifact_manifest_not_found", "artifact manifest does not exist")
+        try:
+            data = read_verified_manifest(
+                bundle,
+                database.artifacts_for_bundle(str(bundle["manifest_sha256"])),
+                settings=settings,
+            )
+        except ArtifactIntegrityError as error:
+            raise _error(
+                409,
+                "artifact_integrity_failed",
+                "artifact bundle integrity verification failed",
+            ) from error
+        return Response(
+            content=data,
+            media_type="application/json",
+            headers={
+                "Content-Length": str(len(data)),
+                "Content-Disposition": "attachment; filename=manifest.json",
+                "X-Content-SHA256": str(bundle["manifest_sha256"]),
+            },
+        )
 
     @app.get("/v1/jobs/{job_id}/artifacts/{relative_path:path}")
     async def download_artifact(

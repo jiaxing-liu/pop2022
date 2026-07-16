@@ -53,13 +53,22 @@ The D3 contour dependency draws visual isolines only; LCFS/boundary, magnetic
 axis, X points, truth, success and export eligibility always come from the
 Kernel response.
 
-## Scope boundary
+## Verified local data
 
-M11 intentionally leaves scientific artifact download, case import and local
-history disabled. Those features belong to M12 and must bind every artifact to
-the visible exact result identity and verified server manifest. M13 owns full
-Python-to-browser golden parity and Firefox/WebKit qualification; deployment is
-M14.
+M12 adds owner-scoped Kernel manifest retrieval, bounded streaming and
+path/media/length/SHA-256 verification before individual downloads. A complete
+ZIP retains unchanged Kernel bytes and adds separate case/package manifests.
+The strict `openfusionlab_case` JSON can be inspected or stored in capped
+IndexedDB v1; it is labelled not recomputed and can restore only inputs for a
+fresh validation/preview cycle. SVG/PNG snapshots are presentation-only.
+
+GEQDSK requires an independent `exact_geqdsk` job. The browser submits the full
+accepted physical preset generated from the repository and verifies same-state,
+same-current and production-ready truth before exposing its artifacts. There is
+no browser GEQDSK writer and no hidden physical default.
+
+M13 owns full real-service Python-to-browser golden parity, Firefox/WebKit and
+performance qualification; deployment remains M14.
 
 See [WEB_CLIENT_ARCHITECTURE.md](../docs/WEB_CLIENT_ARCHITECTURE.md) and the
-[M11 task specification](../workflow/tasks/OFL-WEB-001/task-spec.md).
+[M12 task specification](../workflow/tasks/OFL-DATA-001/task-spec.md).

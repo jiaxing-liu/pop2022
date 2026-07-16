@@ -61,6 +61,7 @@ export type ExplorerAction =
   | { type: "CAPABILITIES_READY"; capabilities: ServiceCapabilitiesV1 }
   | { type: "CAPABILITIES_FAILED"; error: string }
   | { type: "CURRENT_CHANGED"; id: string; value: string }
+  | { type: "RESTORE_CURRENTS"; values: Record<string, string> }
   | { type: "RESET_CURRENTS" }
   | { type: "PREVIEW_STARTED"; revision: number; requestId: string }
   | { type: "PREVIEW_READY"; revision: number; requestId: string; response: PreviewSuccessV1 }
@@ -99,6 +100,19 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         currentText,
         revision,
         validation: validateCurrents(currentText, domain),
+        preview: { phase: "idle", revision, requestId: null, response: null, errorCode: null, error: null },
+        exact: { ...state.exact, errorCode: null, error: null },
+      };
+    }
+    case "RESTORE_CURRENTS": {
+      const domain = capabilityDomain(state);
+      if (domain === null || !identicalArray(Object.keys(action.values), domain.group_ids)) return state;
+      const revision = state.revision + 1;
+      return {
+        ...state,
+        currentText: { ...action.values },
+        revision,
+        validation: validateCurrents(action.values, domain),
         preview: { phase: "idle", revision, requestId: null, response: null, errorCode: null, error: null },
         exact: { ...state.exact, errorCode: null, error: null },
       };
@@ -166,7 +180,9 @@ export function exactFromJob(
     job.state !== "succeeded" ||
     job.result === null ||
     job.result_sha256 === null ||
-    !/^[0-9a-f]{64}$/.test(job.result_sha256)
+    !/^[0-9a-f]{64}$/.test(job.result_sha256) ||
+    job.artifact_manifest_sha256 === null ||
+    !/^[0-9a-f]{64}$/.test(job.artifact_manifest_sha256)
   ) {
     throw new ContractValidationError("Exact job identity or result SHA-256 is invalid.");
   }
@@ -182,6 +198,9 @@ export function exactFromJob(
     response.request_id !== request.request_id ||
     !response.truth.is_equilibrium ||
     !response.truth.geqdsk_export_allowed ||
+    response.artifact_manifest_sha256 !== job.artifact_manifest_sha256 ||
+    response.artifacts.length === 0 ||
+    new Set(response.artifacts.map((item) => item.relative_path)).size !== response.artifacts.length ||
     request.payload.domain_certificate_id !== capability.domain_certificate_id ||
     request.payload.exact_anchor_id !== capability.exact_anchor_id ||
     !identicalArray(deltaGroups, capability.group_ids) ||

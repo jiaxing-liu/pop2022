@@ -111,6 +111,84 @@ if (check) {
   await writeFile(acceptedCapabilityModulePath, acceptedCapabilityModule, "utf8");
 }
 
+// Freeze the complete accepted physical GEQDSK preset.  Runtime code must send
+// this mapping verbatim; it is never allowed to fill physical scale or sign
+// fields from browser defaults.
+const geqdskRequestSource = JSON.parse(
+  await readFile(
+    resolve(repository, "reference/inputs/kernel_v1/exact-geqdsk-zero.request.json"),
+    "utf8",
+  ),
+);
+if (
+  geqdskRequestSource.operation !== "exact_geqdsk" ||
+  typeof geqdskRequestSource.payload?.physical_config !== "object"
+) {
+  throw new Error("accepted exact-GEQDSK source request is invalid");
+}
+const stableJson = (value) => {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
+const physicalConfig = geqdskRequestSource.payload.physical_config;
+const physicalConfigSha256 = createHash("sha256")
+  .update(stableJson(physicalConfig))
+  .digest("hex");
+const acceptedGeqdskPreset = `${JSON.stringify(
+  {
+    format: "openfusionlab_accepted_geqdsk_preset",
+    format_version: "1.0.0",
+    physical_config_sha256: physicalConfigSha256,
+    physical_config: physicalConfig,
+  },
+  null,
+  2,
+)}\n`;
+const acceptedGeqdskRelative = "src/generated/accepted-geqdsk-preset.json";
+const acceptedGeqdskPath = resolve(webRoot, acceptedGeqdskRelative);
+hashes[acceptedGeqdskRelative] = createHash("sha256")
+  .update(acceptedGeqdskPreset)
+  .digest("hex");
+if (check) {
+  let current = "";
+  try {
+    current = await readFile(acceptedGeqdskPath, "utf8");
+  } catch {
+    drift = true;
+  }
+  if (current !== acceptedGeqdskPreset) {
+    drift = true;
+    process.stderr.write(`contract drift: ${acceptedGeqdskRelative}\n`);
+  }
+} else {
+  await mkdir(dirname(acceptedGeqdskPath), { recursive: true });
+  await writeFile(acceptedGeqdskPath, acceptedGeqdskPreset, "utf8");
+}
+const acceptedGeqdskModule = `const acceptedGeqdskPreset = ${acceptedGeqdskPreset.trim()} as const;\nexport default acceptedGeqdskPreset;\n`;
+const acceptedGeqdskModuleRelative = "src/generated/accepted-geqdsk-preset.ts";
+const acceptedGeqdskModulePath = resolve(webRoot, acceptedGeqdskModuleRelative);
+hashes[acceptedGeqdskModuleRelative] = createHash("sha256")
+  .update(acceptedGeqdskModule)
+  .digest("hex");
+if (check) {
+  let current = "";
+  try {
+    current = await readFile(acceptedGeqdskModulePath, "utf8");
+  } catch {
+    drift = true;
+  }
+  if (current !== acceptedGeqdskModule) {
+    drift = true;
+    process.stderr.write(`contract drift: ${acceptedGeqdskModuleRelative}\n`);
+  }
+} else {
+  await mkdir(dirname(acceptedGeqdskModulePath), { recursive: true });
+  await writeFile(acceptedGeqdskModulePath, acceptedGeqdskModule, "utf8");
+}
+
 const schemaBytes = await readFile(
   resolve(repository, "reference/contracts/kernel/v1/kernel-response.schema.json"),
 );

@@ -1,5 +1,6 @@
 import { ContractValidationError } from "./errors";
 import type {
+  ExactGEQDSKRequestV1,
   ExactRequestV1,
   InteractiveCapabilityV1,
   LoginChallengeV1,
@@ -9,6 +10,13 @@ import type {
   ServiceJobV1,
   SessionV1,
 } from "./types";
+import acceptedGeqdskPreset from "@/generated/accepted-geqdsk-preset";
+import { canonicalJsonBytes } from "@/data/json";
+import {
+  artifactRequestPath,
+  MAX_MANIFEST_BYTES,
+  type DownloadResponse,
+} from "@/data/artifacts";
 
 type Fetch = typeof fetch;
 
@@ -34,7 +42,7 @@ function identicalArray<T>(actual: readonly T[], expected: readonly T[]): boolea
 }
 
 function validateCurrentRequest(
-  request: PreviewRequestV1 | ExactRequestV1,
+  request: PreviewRequestV1 | ExactRequestV1 | ExactGEQDSKRequestV1,
   capability: InteractiveCapabilityV1,
 ): number[] {
   if (
@@ -110,6 +118,98 @@ export class ApiClient {
       throw new ApiError(401, "authentication_required", "A valid session is required.");
     }
     return { "X-CSRF-Token": this.csrfToken, ...extra };
+  }
+
+  private async binary(
+    path: string,
+    maxBytes: number,
+    signal?: AbortSignal,
+  ): Promise<DownloadResponse> {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+      throw new ContractValidationError("download memory ceiling is invalid");
+    }
+    let response: Response;
+    try {
+      response = await this.fetchImpl(new URL(path, this.origin), {
+        credentials: "include",
+        headers: { Accept: "application/octet-stream, application/json;q=0.9, */*;q=0.8" },
+        ...(signal === undefined ? {} : { signal }),
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiError(0, "origin_offline", "The local compute service is unavailable.");
+    }
+    if (!response.ok) {
+      let code = "download_failed";
+      let message = "The service rejected the download.";
+      try {
+        const envelope = object(await response.json());
+        const detail = object(envelope?.error);
+        if (typeof detail?.code === "string") code = detail.code;
+        if (typeof detail?.message === "string") message = detail.message;
+      } catch {
+        // Preserve the stable generic failure if the error envelope is invalid.
+      }
+      if (response.status === 401) this.clearSession();
+      throw new ApiError(response.status, code, message);
+    }
+    const contentLength = response.headers.get("content-length");
+    if (contentLength !== null) {
+      const declared = Number(contentLength);
+      if (!Number.isSafeInteger(declared) || declared < 0) {
+        throw new ApiError(
+          response.status,
+          "invalid_service_response",
+          "The service returned an invalid Content-Length.",
+        );
+      }
+      if (declared > maxBytes) {
+        throw new ApiError(
+          413,
+          "download_too_large",
+          "The download exceeds the browser memory ceiling.",
+        );
+      }
+    }
+
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    if (response.body === null) {
+      const chunk = new Uint8Array(await response.arrayBuffer());
+      if (chunk.byteLength > maxBytes) {
+        throw new ApiError(413, "download_too_large", "The download exceeds the browser memory ceiling.");
+      }
+      chunks.push(chunk);
+      total = chunk.byteLength;
+    } else {
+      const reader = response.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const next = total + value.byteLength;
+          if (next > maxBytes) {
+            await reader.cancel("browser download memory ceiling exceeded");
+            throw new ApiError(413, "download_too_large", "The download exceeds the browser memory ceiling.");
+          }
+          chunks.push(value);
+          total = next;
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return {
+      bytes,
+      contentType: response.headers.get("content-type"),
+      contentLength,
+    };
   }
 
   async loginChallenge(): Promise<LoginChallengeV1> {
@@ -232,6 +332,51 @@ export class ApiClient {
     return job;
   }
 
+  async submitExactGEQDSK(request: ExactGEQDSKRequestV1, idempotencyKey: string): Promise<ServiceJobV1> {
+    const capability = this.interactiveCapability;
+    if (capability === null) {
+      throw new ContractValidationError("accepted interactive capability is unavailable");
+    }
+    validateCurrentRequest(request, capability);
+    const actual = canonicalJsonBytes(request.payload.physical_config);
+    const accepted = canonicalJsonBytes(acceptedGeqdskPreset.physical_config);
+    if (actual.length !== accepted.length || actual.some((item, index) => item !== accepted[index])) {
+      throw new ContractValidationError("physical GEQDSK config differs from the accepted explicit preset");
+    }
+    const { parseJobEnvelope } = await import("./schema");
+    const { job } = parseJobEnvelope(
+      await this.json("/v1/jobs", {
+        method: "POST",
+        headers: this.csrfHeaders({
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        }),
+        body: JSON.stringify(request),
+      }),
+    );
+    if (job.kind !== "exact_geqdsk") {
+      throw new ContractValidationError("exact GEQDSK request was admitted as the wrong job kind");
+    }
+    return job;
+  }
+
+  artifactManifest(jobId: string, signal?: AbortSignal): Promise<DownloadResponse> {
+    return this.binary(
+      `/v1/jobs/${encodeURIComponent(jobId)}/artifact-manifest`,
+      MAX_MANIFEST_BYTES,
+      signal,
+    );
+  }
+
+  artifact(
+    jobId: string,
+    relativePath: string,
+    maxBytes: number,
+    signal?: AbortSignal,
+  ): Promise<DownloadResponse> {
+    return this.binary(artifactRequestPath(jobId, relativePath), maxBytes, signal);
+  }
+
   async job(jobId: string): Promise<ServiceJobV1> {
     const { parseJobEnvelope } = await import("./schema");
     return parseJobEnvelope(await this.json(`/v1/jobs/${encodeURIComponent(jobId)}`)).job;
@@ -248,7 +393,7 @@ export class ApiClient {
   }
 }
 
-export function requestId(prefix: "preview" | "exact"): string {
+export function requestId(prefix: "preview" | "exact" | "geqdsk"): string {
   return `${prefix}-${crypto.randomUUID()}`.slice(0, 64);
 }
 

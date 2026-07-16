@@ -176,6 +176,89 @@ def open_verified_download(
         raise
 
 
+def read_verified_manifest(
+    bundle: Mapping[str, Any],
+    stored_artifacts: list[Mapping[str, Any]],
+    *,
+    settings: Settings,
+) -> bytes:
+    """Reverify a complete published bundle before returning its real manifest."""
+
+    manifest_sha = str(bundle["manifest_sha256"])
+    if len(manifest_sha) != 64 or any(c not in "0123456789abcdef" for c in manifest_sha):
+        raise ArtifactIntegrityError("stored manifest identity is invalid")
+    expected_storage = PurePosixPath("sha256") / manifest_sha[:2] / manifest_sha
+    storage = PurePosixPath(str(bundle["storage_relpath"]))
+    if storage != expected_storage:
+        raise ArtifactIntegrityError("stored manifest path is noncanonical")
+    if (
+        str(bundle.get("job_kind")) != str(bundle["operation"])
+        or str(bundle.get("kernel_request_sha256")) != str(bundle["request_sha256"])
+    ):
+        raise ArtifactIntegrityError("job and stored bundle identity differ")
+    try:
+        stored_result = bundle["result_json"]
+        result_bytes = (
+            stored_result.encode("utf-8")
+            if isinstance(stored_result, str)
+            else bytes(stored_result)
+        )
+        result = loads_strict(result_bytes)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ArtifactIntegrityError("stored result is invalid") from error
+    if (
+        hashlib.sha256(canonical_json_bytes(result)).hexdigest()
+        != str(bundle.get("result_sha256"))
+        or result.get("operation") != bundle["operation"]
+        or result.get("request_sha256") != bundle["request_sha256"]
+        or result.get("artifact_manifest_sha256") != manifest_sha
+    ):
+        raise ArtifactIntegrityError("stored result and bundle identity differ")
+    root = settings.artifact_root.resolve()
+    directory = root / Path(storage)
+    try:
+        directory.resolve(strict=True).relative_to(root)
+    except (OSError, ValueError) as error:
+        raise ArtifactIntegrityError("stored manifest escapes artifact root") from error
+    try:
+        verified = verify_artifact_bundle(
+            directory,
+            expected_request_sha256=str(bundle["request_sha256"]),
+            expected_operation=str(bundle["operation"]),
+            expected_manifest_sha256=manifest_sha,
+        )
+    except (OSError, ValueError) as error:
+        raise ArtifactIntegrityError("stored artifact bundle failed verification") from error
+    actual = [item.to_mapping() for item in verified]
+    expected = [
+        {
+            "relative_path": str(item["relative_path"]),
+            "media_type": str(item["media_type"]),
+            "size_bytes": int(item["size_bytes"]),
+            "sha256": str(item["sha256"]),
+        }
+        for item in stored_artifacts
+    ]
+    if actual != expected:
+        raise ArtifactIntegrityError("stored artifact descriptors differ from database")
+    if result.get("artifacts") != actual:
+        raise ArtifactIntegrityError("stored result and artifact descriptors differ")
+    manifest_path = directory / MANIFEST_NAME
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor_fd = os.open(manifest_path, flags)
+    except OSError as error:
+        raise ArtifactIntegrityError("stored manifest could not be opened safely") from error
+    with os.fdopen(descriptor_fd, "rb") as stream:
+        size = os.fstat(descriptor_fd).st_size
+        if size <= 0 or size > settings.max_artifact_bytes:
+            raise ArtifactIntegrityError("stored manifest exceeds download ceiling")
+        data = stream.read(settings.max_artifact_bytes + 1)
+    if len(data) != size or hashlib.sha256(data).hexdigest() != manifest_sha:
+        raise ArtifactIntegrityError("stored manifest changed during verification")
+    return data
+
+
 def audit_artifact_store(
     database: ArtifactDatabase, *, settings: Settings
 ) -> dict[str, Any]:

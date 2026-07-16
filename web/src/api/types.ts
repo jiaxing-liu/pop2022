@@ -1,19 +1,23 @@
 import type {
+  ArtifactDescriptorV1,
   CapabilitiesSuccessV1,
   ExactGEQDSKSuccessV1,
   ExactSuccessV1,
   KernelRequestV1,
   KernelResponseV1,
   PreviewSuccessV1,
+  PhysicalConfigV1,
 } from "@/generated/kernel-contracts";
 
 export type {
   CapabilitiesSuccessV1,
+  ArtifactDescriptorV1,
   ExactGEQDSKSuccessV1,
   ExactSuccessV1,
   KernelRequestV1,
   KernelResponseV1,
   PreviewSuccessV1,
+  PhysicalConfigV1,
 };
 
 export interface InteractiveCapabilityV1 {
@@ -90,3 +94,4 @@ export interface LoginChallengeV1 {
 
 export type PreviewRequestV1 = Extract<KernelRequestV1, { operation: "preview" }>;
 export type ExactRequestV1 = Extract<KernelRequestV1, { operation: "exact" }>;
+export type ExactGEQDSKRequestV1 = Extract<KernelRequestV1, { operation: "exact_geqdsk" }>;

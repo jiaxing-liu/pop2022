@@ -943,6 +943,23 @@ class Database:
         finally:
             connection.close()
 
+    def bundle_for_job(self, job_id: str, *, owner_id: int) -> dict[str, Any] | None:
+        """Return the immutable bundle identity for an owner's published job."""
+
+        connection = self.connect()
+        try:
+            row = connection.execute(
+                "SELECT b.*,j.id AS job_id,j.kind AS job_kind,j.kernel_request_sha256,"
+                "j.result_json,j.result_sha256 "
+                "FROM jobs j JOIN artifact_bundles b "
+                "ON b.manifest_sha256=j.artifact_manifest_sha256 "
+                "WHERE j.id=? AND j.owner_id=? AND j.state='succeeded'",
+                (job_id, owner_id),
+            ).fetchone()
+            return None if row is None else dict(row)
+        finally:
+            connection.close()
+
     def recover_expired_leases(self, *, now: float | None = None) -> dict[str, int]:
         when = time.time() if now is None else now
         recovered = {"requeued": 0, "cancelled": 0, "interrupted": 0}

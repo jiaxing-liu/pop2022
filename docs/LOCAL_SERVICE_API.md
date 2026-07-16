@@ -145,6 +145,7 @@ that exact origin, uses `Vary: Origin`, and never uses `*`.
 | `POST /v1/jobs` | session + CSRF + idempotency key | enqueue strict `exact` or `exact_geqdsk` request |
 | `GET /v1/jobs/{id}` | owner session | job state/result diagnostics |
 | `POST /v1/jobs/{id}/cancel` | owner session + CSRF | idempotent queued/running cancellation |
+| `GET /v1/jobs/{id}/artifact-manifest` | owner session | exact Kernel manifest after complete bundle re-verification |
 | `GET /v1/jobs/{id}/artifacts/{path}` | owner session | hash-reverified artifact stream after DB success |
 
 Authentication uses `__Host-ofl_login` and `__Host-ofl_session` cookies with
@@ -167,6 +168,16 @@ and trusted zero-preview request and also freezes their IDs/order in code. Any
 drift fails service startup rather than allowing a browser to construct an
 unqualified request. The browser still obtains every field, geometry, and result
 from the Python Kernel; this member contains no response coefficient or solver.
+
+The manifest route is not a database reconstruction. It returns the exact
+Kernel-written `manifest.json` only after `Database.bundle_for_job` proves the
+owner and `succeeded` state, database operation/request/manifest identity and
+descriptor order. `read_verified_manifest` then resolves the canonical
+content-addressed directory, rejects links and non-regular files, performs the
+same complete artifact-tree verification used by individual downloads, opens
+the manifest without following a symlink and rechecks its SHA-256. DB drift,
+missing/extra/tampered files, path substitution and storage-root mismatch return
+an integrity error; no partial manifest is served.
 
 ## Durable job and child-process rules
 
@@ -224,6 +235,9 @@ OFL_DATA_ROOT/
 SQLite WAL is permitted only on a local filesystem; NFS/CIFS/9p/Ceph/SSHFS
 mounts are rejected.  Downloads are owner-scoped, require `succeeded`, open with
 `O_NOFOLLOW` where available, and recheck full size and SHA-256 before streaming.
+The manifest endpoint applies the same owner/state/tree rules before returning
+the exact manifest bytes. Browser-side verification and bounded streaming are
+specified in `docs/LOCAL_DATA_WORKFLOWS.md` and do not weaken this boundary.
 
 ## Operator commands
 

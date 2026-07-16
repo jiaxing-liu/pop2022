@@ -63,7 +63,7 @@ test("preview stays non-equilibrium and renders non-square R-Z truth", async ({ 
   await expect(page.locator(".returned-boundary")).toBeVisible();
   await expect(page.locator(".axis-mark")).toHaveAttribute("data-r-hat", "1");
   await expect(page.locator(".x-marks > g")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /Result bundle/ })).toBeDisabled();
+  await expect(page.locator(".artifact-list .artifact-button")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".polarity-key .negative")).toHaveCount(4);
   await expect(page.locator(".polarity-key .polarity:not(.negative)")).toHaveCount(3);
 });

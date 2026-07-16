@@ -92,4 +92,36 @@ describe("API transport", () => {
     mutation = "groups";
     await expect(client.preview(request)).rejects.toThrow(/capability or request identity/);
   });
+
+  it("streams downloads under the signed byte ceiling and rejects oversized bodies", async () => {
+    const small = new ApiClient(
+      "https://api.openfusionlab.com",
+      vi.fn(() => Promise.resolve(new Response(new Uint8Array([1, 2, 3]), {
+        status: 200,
+        headers: { "Content-Type": "application/octet-stream" },
+      }))) as typeof fetch,
+    );
+    await expect(small.artifact("job-1", "result.bin", 3)).resolves.toMatchObject({
+      bytes: new Uint8Array([1, 2, 3]),
+    });
+    await expect(small.artifact("job-1", "result.bin", 2)).rejects.toMatchObject({
+      code: "download_too_large",
+      status: 413,
+    });
+
+    const declared = new ApiClient(
+      "https://api.openfusionlab.com",
+      vi.fn(() => Promise.resolve(new Response(new Uint8Array([1]), {
+        status: 200,
+        headers: {
+          "Content-Length": "4",
+          "Content-Type": "application/octet-stream",
+        },
+      }))) as typeof fetch,
+    );
+    await expect(declared.artifact("job-1", "result.bin", 3)).rejects.toMatchObject({
+      code: "download_too_large",
+      status: 413,
+    });
+  });
 });

@@ -2,7 +2,8 @@
 
 ## Purpose and authority boundary
 
-The M11 web application is a static presentation and transport layer around one
+The M11–M12 web application is a static presentation, transport and local-data
+layer around one
 maintained Python scientific Kernel. It does not duplicate scientific
 computation in TypeScript or WebAssembly.
 
@@ -26,10 +27,10 @@ display isolines and are discarded if the display algorithm fails.
 |---|---|---|
 | `/` | public | project purpose, one-Kernel architecture and limits |
 | `/model` | public | equations, COCOS 3, signs, normalization and scope |
-| `/guide` | public | preview/exact workflow and failure semantics |
-| `/formats` | public | result identity, formats and provenance |
+| `/guide` | public | preview/exact/download/import workflow and failure semantics |
+| `/formats` | public | result identity, verified packages, formats and provenance |
 | `/login` | public | one-use challenge login; no credential persistence |
-| `/explorer` | authenticated | qualified current editing, preview, exact job and diagnostics |
+| `/explorer` | authenticated | qualified current editing, preview, exact jobs, diagnostics, verified data and local history |
 
 The first release exposes only `symmetric_baseline`. The disabled case selector
 states that Kernel v1 qualifies one interactive case.
@@ -44,7 +45,9 @@ The Python-owned source is:
 `web/scripts/sync-contracts.mjs` copies these artifacts byte-for-byte, records
 their SHA-256 values, generates an Ajv standalone validator at build time and
 generates JSON/TypeScript copies of the complete accepted interactive capability
-from `supported_current_domain.json`.
+from `supported_current_domain.json`. M12 also generates the complete accepted
+physical GEQDSK preset from `exact-geqdsk-zero.request.json` plus its canonical
+SHA-256; the browser cannot fill scale/profile/sign fields from hidden defaults.
 Ajv is therefore a development dependency rather than a runtime compiler; the
 production Content Security Policy does not need `unsafe-eval`. The standalone
 validator is a lazy chunk loaded only for capabilities, preview and exact-job
@@ -122,9 +125,19 @@ overlaid independently of the optional display contours.
 - Production builds require an HTTPS API origin and substitute that exact
   origin into `connect-src`. Scripts, styles and fonts are local; the CSP has no
   unsafe-eval or unsafe-inline permission.
-- M12 may add IndexedDB for non-secret local case history only after defining
-  versioning, integrity and migration behavior. It cannot store authentication
-  material.
+- IndexedDB v1 stores only strict, hash-bound case records. It is capped at 20
+  records, 5 MiB each and 50 MiB total, never stores binary artifacts or
+  authentication material, rejects unknown newer versions and fails separately
+  from compute/downloads.
+- Kernel artifacts are streamed under signed byte ceilings and verified against
+  the exact Kernel manifest before a Blob is created. Complete ZIPs contain
+  unchanged scientific bytes plus distinct Kernel, case and package manifests.
+- Imported records are labelled not recomputed and can restore only current
+  inputs through the ordinary validation/preview path; they do not grant server
+  download authority or install scientific truth.
+
+The complete integrity, ZIP, case-record, history and explicit GEQDSK rules are
+in `docs/LOCAL_DATA_WORKFLOWS.md`.
 
 ## Direct dependency record
 
@@ -137,6 +150,7 @@ scientific environment.
 | `@fontsource-variable/instrument-sans` | 5.2.8 | OFL-1.1 | bundled runtime font; Fontsource GitHub/npm |
 | `@fontsource-variable/jetbrains-mono` | 5.2.8 | OFL-1.1 | bundled numeric font; Fontsource GitHub/npm |
 | `d3-contour` | 4.0.2 | ISC | display-only isolines; D3 GitHub/npm |
+| `fflate` | 0.8.2 | MIT | deterministic browser ZIP packaging after byte verification; 101arrowz GitHub/npm |
 | `react` | 19.2.7 | MIT | UI runtime; React GitHub/npm |
 | `react-dom` | 19.2.7 | MIT | DOM runtime; React GitHub/npm |
 | `react-router-dom` | 7.18.1 | MIT | local route runtime; Remix GitHub/npm |
@@ -150,6 +164,7 @@ scientific environment.
 | `@vitejs/plugin-react` | 6.0.3 | MIT | build only; Vite GitHub/npm |
 | `ajv` | 8.20.0 | MIT | build-time standalone schema generation; Ajv GitHub/npm |
 | `axe-core` | 4.12.1 | MPL-2.0 | development accessibility smoke; Deque GitHub/npm |
+| `fake-indexeddb` | 6.2.5 | Apache-2.0 | development-only IndexedDB lifecycle and bound tests; dumbmatter GitHub/npm |
 | `jsdom` | 29.1.1 | MIT | development unit DOM; jsdom GitHub/npm |
 | `typescript` | 7.0.2 | Apache-2.0 | build/typecheck; Microsoft GitHub/npm |
 | `vite` | 8.1.4 | MIT | build/dev server; Vite GitHub/npm |
@@ -170,10 +185,11 @@ python3 scripts/check_single_kernel_architecture.py
 python -m pytest tests/service tests/workflow/test_single_kernel_architecture.py -q
 ```
 
-The browser suite covers 23 deterministic Chromium screenshots, including home,
-preview, exact, stale and failure across four viewports, all truth/job
-terminal states, stale response rejection, no-script behavior, login/session
-failures, API offline, coupled-domain boundary/outside behavior, non-square
-coordinates, contour failure isolation, keyboard/touch targets, responsive
-overflow, reduced motion and serious/critical axe findings. Firefox/WebKit, real-service browser
-golden parity and performance budgets remain M13 work.
+The browser suite covers deterministic Chromium screenshots and behavior for
+home, preview, exact, stale/failure truth, verified downloads, tamper rejection,
+ZIP/case import/history, explicit GEQDSK progress/success and mobile/reflow. It
+also covers all job terminal states, stale response rejection, no-script,
+login/session/offline failures, coupled-domain boundaries, non-square
+coordinates, contour isolation, keyboard/touch targets, reduced motion and
+serious/critical axe findings. Firefox/WebKit, real-service browser golden
+parity and performance budgets remain M13 work.

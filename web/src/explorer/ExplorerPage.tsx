@@ -5,6 +5,7 @@ import { ApiError, idempotencyKey, requestId } from "@/api/client";
 import type { ExactRequestV1, PreviewRequestV1 } from "@/api/types";
 import { useAuth } from "@/app/AuthContext";
 import { EquilibriumPlot, type PlotGrid } from "@/components/EquilibriumPlot";
+import { DataWorkspace } from "@/components/DataWorkspace";
 import { TruthBanner, type TruthBannerProps } from "@/components/TruthBanner";
 import { individualRange } from "@/domain/currentDomain";
 import { clientPollingBudgetMs } from "./polling";
@@ -59,7 +60,7 @@ function truthFor(state: ExplorerState): TruthBannerProps {
   const exactCurrent = state.exact.result?.revision === state.revision ? state.exact.result.response : null;
   if (exactCurrent) {
     const warning = exactCurrent.warnings.length > 0;
-    return { tone: warning ? "warning" : "success", eyebrow: warning ? "Exact equilibrium qualified with warning" : "Exact equilibrium qualified", title: warning ? "Converged; review the published warning" : "Converged inside the accepted current domain", detail: warning ? exactCurrent.warnings.join(" ") : "Kernel truth, residual and topology gates passed. Scientific downloads are wired in M12.", badge: "Exact equilibrium", progress: 100 };
+    return { tone: warning ? "warning" : "success", eyebrow: warning ? "Exact equilibrium qualified with warning" : "Exact equilibrium qualified", title: warning ? "Converged; review the published warning" : "Converged inside the accepted current domain", detail: warning ? exactCurrent.warnings.join(" ") : "Kernel truth, residual and topology gates passed. Scientific files are independently hash-verified before download.", badge: "Exact equilibrium", progress: 100 };
   }
   if (state.exact.result && state.exact.result.revision !== state.revision && state.preview.phase !== "ready") return { tone: "warning", eyebrow: "Inputs changed", title: "Prior exact result is stale", detail: "The retained result does not represent these currents. Waiting for a new frozen-source preview.", badge: "Export blocked" };
   if (state.preview.phase === "pending") return { tone: "preview", eyebrow: "Frozen-source preview", title: "Updating — not an equilibrium", detail: "Changed coil flux is being superposed on the frozen accepted source.", badge: "Export blocked" };
@@ -238,6 +239,23 @@ export function ExplorerPage() {
   const attemptedExactDiagnostic = state.exact.error !== null
     ? { code: state.exact.errorCode ?? "exact_request_failed", message: state.exact.error }
     : state.exact.job?.error ?? null;
+  const exactBundle = useMemo(() => {
+    if (
+      exactCurrent === null || state.exact.request === null || state.exact.job === null ||
+      state.exact.job.state !== "succeeded" || state.exact.job.id !== state.exact.result?.jobId
+    ) return null;
+    return { request: state.exact.request, job: state.exact.job, response: exactCurrent };
+  }, [exactCurrent, state.exact.job, state.exact.request, state.exact.result?.jobId]);
+
+  const restoreDeltas = (deltas: Record<string, number>) => {
+    if (domain === null) return;
+    const values = Object.fromEntries(domain.group_ids.map((group, index) => [
+      group,
+      String((domain.baseline_currents_hat[index] as number) + (deltas[group] as number)),
+    ]));
+    dispatch({ type: "RESTORE_CURRENTS", values });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <>
@@ -279,7 +297,8 @@ export function ExplorerPage() {
           <details className="diagnostic-details"><summary>Identity and transport</summary><dl><div><dt>Kernel</dt><dd>{displayed?.kernel_version ?? state.capabilities?.kernel.kernel_version ?? "—"}</dd></div><div><dt>Service</dt><dd>{state.capabilities?.service.service_version ?? "—"}</dd></div><div><dt>Contract</dt><dd>{displayed?.contract_version ?? "1.0.0"}</dd></div><div><dt>COCOS</dt><dd>{displayed?.conventions.cocos ?? 3}</dd></div><div><dt>Axis order</dt><dd>{displayed?.conventions.array_order.shape ?? "(NZ,NR)"}</dd></div><div><dt>Request ID</dt><dd>{displayed?.request_id ?? state.exact.requestId ?? state.preview.requestId ?? "—"}</dd></div><div><dt>Request SHA-256</dt><dd>{displayed?.request_sha256 ?? "—"}</dd></div><div><dt>Exact state ID</dt><dd>{exactCurrent?.data.state_id ?? "—"}</dd></div><div><dt>Job</dt><dd>{state.exact.job?.id ?? "—"}</dd></div></dl></details>
         </aside>
       </div>
-      <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? "Exact equilibrium" : displayed ? "Preview response" : "No result"}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? "No validated identity"}</p><button className="icon-button" type="button" disabled={!identity} aria-label={`Copy ${identityLabel}`} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(`${identityLabel} copied.`), () => setCopyStatus("Copy failed; select the visible identity.")); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">Scientific downloads</p><button className="artifact-button" type="button" disabled><span><strong>Result bundle</strong><small>JSON · CSV · NPZ · PNG · GEQDSK · ZIP</small></span><span>M12</span></button></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? "Kernel says export-eligible" : "Export blocked"}</strong><span>{exactCurrent ? "M11 does not download artifacts. M12 will verify and bind each file to this result identity." : "Preview, pending, stale and failed states cannot export an equilibrium."}</span></div></section>
+      <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? "Exact equilibrium" : displayed ? "Preview response" : "No result"}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? "No validated identity"}</p><button className="icon-button" type="button" disabled={!identity} aria-label={`Copy ${identityLabel}`} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(`${identityLabel} copied.`), () => setCopyStatus("Copy failed; select the visible identity.")); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">Scientific downloads</p><a className={`artifact-button ${exactBundle ? "ready" : "disabled"}`} href={exactBundle ? "#verified-data" : undefined} aria-disabled={!exactBundle}><span><strong>Verified result workspace</strong><small>Kernel files · case JSON · ZIP · GEQDSK</small></span><span>{exactBundle ? "Ready" : "Blocked"}</span></a></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? "Kernel says export-eligible" : "Export blocked"}</strong><span>{exactCurrent ? "The data workspace separately verifies the manifest and every downloaded byte." : "Preview, pending, stale and failed states cannot export an equilibrium."}</span></div></section>
+      {exactBundle && domain ? <div id="verified-data"><DataWorkspace client={auth.client} capability={domain} exact={exactBundle} maxArtifactBytes={state.capabilities?.service.limits.artifact_bytes ?? 0} onRestoreDeltas={restoreDeltas} onUnauthorized={() => { auth.expireSession(); navigate("/login?next=/explorer", { replace: true }); }} /></div> : null}
     </>
   );
 }

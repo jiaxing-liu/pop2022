@@ -8,7 +8,8 @@ export function FormatsPage() {
         <article><h2>NPZ</h2><p>Lossless local numerical arrays with explicit axis order and separated plasma, coil and total flux.</p></article>
         <article><h2>GEQDSK</h2><p>COCOS 3, Wb/rad, R-fastest PSIRZ, validated profiles/current/boundary/q and third-party compatibility evidence.</p></article>
       </div>
-      <section><h2>M11 availability</h2><p>This milestone shows eligibility and provenance only. Verified scientific downloads, import, ZIP packaging and local history arrive in M12; the browser will not recreate server artifacts.</p></section>
+      <section><h2>M12 verified availability</h2><p>After a current exact result, the Explorer verifies the Kernel manifest and every file before download, can build a deterministic complete ZIP, and exports a strict case JSON. A separate exact GEQDSK job uses the fully disclosed accepted SI preset.</p></section>
+      <section><h2>Local evidence</h2><p>Imported and IndexedDB records are labelled not recomputed. They can restore current inputs for a fresh run, but cannot install scientific truth or authorize access to server files. Browser SVG/PNG snapshots are presentation artifacts, not Kernel numerical data.</p></section>
     </article>
   );
 }

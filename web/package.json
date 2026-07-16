@@ -20,6 +20,7 @@
     "@fontsource-variable/instrument-sans": "5.2.8",
     "@fontsource-variable/jetbrains-mono": "5.2.8",
     "d3-contour": "4.0.2",
+    "fflate": "0.8.2",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-router-dom": "7.18.1"
@@ -35,6 +36,7 @@
     "@vitejs/plugin-react": "6.0.3",
     "ajv": "8.20.0",
     "axe-core": "4.12.1",
+    "fake-indexeddb": "6.2.5",
     "jsdom": "29.1.1",
     "typescript": "7.0.2",
     "vite": "8.1.4",

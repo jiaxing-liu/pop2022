@@ -15,6 +15,7 @@ WEB_RUNTIME_DEPENDENCIES = frozenset(
         "@fontsource-variable/instrument-sans",
         "@fontsource-variable/jetbrains-mono",
         "d3-contour",
+        "fflate",
         "react",
         "react-dom",
         "react-router-dom",
@@ -190,6 +191,8 @@ def validate_web_client(
                 errors.append(f"scientific/runtime import {module!r} is forbidden in {path}")
         if "d3-contour" in source and path != "web/src/components/EquilibriumPlot.tsx":
             errors.append("d3-contour may only exist in the display-only plot component")
+        if re.search(r"(?:from\s+|import\s*\()[\"']fflate[\"']", source) and path != "web/src/data/artifacts.ts":
+            errors.append("fflate may only exist in the integrity-verified package module")
 
     if "unsafe-eval" in index_html or "unsafe-inline" in index_html:
         errors.append("web CSP must not permit unsafe eval or inline execution")
