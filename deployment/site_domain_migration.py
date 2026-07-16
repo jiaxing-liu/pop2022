@@ -89,6 +89,25 @@ def _dns_without_target(snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _pages_without_target(snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
+    pages = snapshot.get("pages")
+    if not isinstance(pages, list):
+        raise ReleaseError("private inventory omitted complete Pages state")
+    result: list[dict[str, Any]] = []
+    for item in pages:
+        if not isinstance(item, Mapping):
+            raise ReleaseError("private inventory contains invalid Pages state")
+        value = dict(item)
+        domains = value.get("domains")
+        if not isinstance(domains, list):
+            raise ReleaseError("private inventory omitted Pages domains")
+        value["domains"] = sorted(
+            domain for domain in domains if domain != TARGET_HOST
+        )
+        result.append(value)
+    return result
+
+
 def _plan_payload(plan: Mapping[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in plan.items() if key != "plan_sha256"}
 
@@ -275,13 +294,17 @@ def apply_command(args: argparse.Namespace) -> int:
         "canonical_deployment_id": canonical,
         "before_pages": before["pages"],
         "before_dns_records": before["dns_records"],
+        "domain_create_started": False,
         "domain_created": False,
+        "dns_create_started": False,
         "dns_created": False,
         "inverse": "delete_exact_task_target_cname_then_pages_domain",
     }
     # This durable inverse journal must exist before the first external write.
     _write_state(args.state_output, journal)
 
+    journal["domain_create_started"] = True
+    _write_state(args.state_output, journal)
     created = client.request(
         "POST",
         f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains",
@@ -308,6 +331,8 @@ def apply_command(args: argparse.Namespace) -> int:
         record = midpoint_records[0]
         creation_source = "pages_auto"
     else:
+        journal["dns_create_started"] = True
+        _write_state(args.state_output, journal)
         value = client.request(
             "POST",
             f"/zones/{before['zone_id']}/dns_records",
@@ -401,10 +426,22 @@ def rollback_command(args: argparse.Namespace) -> int:
         required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ZONE"),
     )
     state = load_private_state(args.domain_state, stage="equilibrium_domain")
-    if state.get("status") != "succeeded" or not (
-        state.get("domain_created") and state.get("dns_created")
-    ):
-        raise ReleaseError("target domain state is not a completed task-owned migration")
+    if state.get("status") not in {"applying", "succeeded"}:
+        raise ReleaseError("target domain state is not a recoverable task migration")
+    if args.domain_state.resolve() == args.state_output.resolve():
+        raise ReleaseError("domain source and rollback journal must be different files")
+    before_pages = state.get("before_pages")
+    before_dns_records = state.get("before_dns_records")
+    if not isinstance(before_pages, list) or not isinstance(before_dns_records, list):
+        raise ReleaseError("target domain state omitted its pre-migration baseline")
+    domain_owned = bool(
+        state.get("domain_create_started") or state.get("domain_created")
+    )
+    dns_owned = bool(
+        state.get("dns_create_started")
+        or state.get("dns_created")
+        or domain_owned
+    )
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
     before, _ = collect_inventory(
         client,
@@ -413,51 +450,102 @@ def rollback_command(args: argparse.Namespace) -> int:
     )
     canonical = str(state.get("canonical_deployment_id") or "")
     page = _verify_baseline_identity(before, canonical_deployment_id=canonical)
-    if TARGET_HOST not in set(page.get("domains") or []):
-        raise ReleaseError("target Pages domain drifted before rollback")
-    domains = _target_domains(_domains(client, str(state.get("account_id") or "")))
-    if len(domains) != 1:
-        raise ReleaseError("target Pages domain identity drifted before rollback")
-    records = _address_records(before, TARGET_HOST)
-    expected_record = state.get("target_record")
-    if (
-        len(records) != 1
-        or not isinstance(expected_record, Mapping)
-        or dict(records[0]) != dict(expected_record)
-    ):
-        raise ReleaseError("target CNAME drifted before rollback")
+    if before.get("account_id") != state.get("account_id") or before.get(
+        "zone_id"
+    ) != state.get("zone_id"):
+        raise ReleaseError("target domain account or zone identity drifted")
     if _dns_without_target(before) != _dns_without_target(
-        {"dns_records": state.get("after_dns_records")}
+        {"dns_records": before_dns_records}
     ):
         raise ReleaseError("unrelated DNS drifted after target-domain activation")
-    if before.get("pages") != state.get("after_pages"):
+    if _pages_without_target(before) != _pages_without_target(
+        {"pages": before_pages}
+    ):
         raise ReleaseError("Pages project drifted after target-domain activation")
-    record_id = str(records[0].get("id") or "")
-    if not record_id:
-        raise ReleaseError("target CNAME identity is missing")
-    rollback: dict[str, Any] = {
-        "schema_version": "1.0",
-        "stage": "equilibrium_domain_rollback",
-        "status": "applying",
-        "started_at": datetime.now(UTC).isoformat(),
-        "source_state_sha256": state["state_sha256"],
-        "target_host": TARGET_HOST,
-        "account_id": state["account_id"],
-        "zone_id": state["zone_id"],
-        "target_record": dict(records[0]),
-        "dns_removed": False,
-        "domain_removed": False,
-    }
-    _write_state(args.state_output, rollback)
-    client.request("DELETE", f"/zones/{state['zone_id']}/dns_records/{record_id}")
-    rollback["dns_removed"] = True
-    _write_state(args.state_output, rollback)
-    client.request(
-        "DELETE",
-        f"/accounts/{state['account_id']}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains/{TARGET_HOST}",
-    )
-    rollback["domain_removed"] = True
-    _write_state(args.state_output, rollback)
+    domains = _target_domains(_domains(client, str(state.get("account_id") or "")))
+    if len(domains) > 1:
+        raise ReleaseError("target Pages domain identity drifted before rollback")
+    if domains and TARGET_HOST not in set(page.get("domains") or []):
+        raise ReleaseError("target Pages domain inventory is inconsistent")
+    if domains and not domain_owned:
+        raise ReleaseError("target Pages domain is not proven task-owned")
+    records = _address_records(before, TARGET_HOST)
+    if len(records) > 1:
+        raise ReleaseError("target CNAME identity drifted before rollback")
+    expected_record = state.get("target_record")
+    if records:
+        if not dns_owned or not _is_exact_target_record(records[0]):
+            raise ReleaseError("target CNAME drifted or is not proven task-owned")
+        if isinstance(expected_record, Mapping) and dict(records[0]) != dict(
+            expected_record
+        ):
+            raise ReleaseError("target CNAME drifted before rollback")
+
+    if args.state_output.exists():
+        rollback = load_private_state(
+            args.state_output, stage="equilibrium_domain_rollback"
+        )
+        if rollback.get("status") not in {"applying", "succeeded"}:
+            raise ReleaseError("rollback journal is not resumable")
+        if rollback.get("source_state_sha256") != state.get("state_sha256"):
+            raise ReleaseError("rollback journal belongs to a different migration")
+        if (
+            rollback.get("target_host") != TARGET_HOST
+            or rollback.get("account_id") != state.get("account_id")
+            or rollback.get("zone_id") != state.get("zone_id")
+        ):
+            raise ReleaseError("rollback journal identity drifted")
+    else:
+        rollback = {
+            "schema_version": "1.0",
+            "stage": "equilibrium_domain_rollback",
+            "status": "applying",
+            "started_at": datetime.now(UTC).isoformat(),
+            "source_state_sha256": state["state_sha256"],
+            "target_host": TARGET_HOST,
+            "account_id": state["account_id"],
+            "zone_id": state["zone_id"],
+            "target_record": dict(records[0]) if records else None,
+            "dns_removed": False,
+            "domain_removed": False,
+        }
+        _write_state(args.state_output, rollback)
+
+    if rollback.get("dns_removed") and records:
+        raise ReleaseError("target CNAME reappeared after recorded removal")
+    if rollback.get("domain_removed") and domains:
+        raise ReleaseError("target Pages domain reappeared after recorded removal")
+
+    if not records:
+        rollback["dns_removed"] = True
+        rollback["status"] = "applying"
+        _write_state(args.state_output, rollback)
+    elif not rollback.get("dns_removed"):
+        record_id = str(records[0].get("id") or "")
+        if not record_id:
+            raise ReleaseError("target CNAME identity is missing")
+        client.request(
+            "DELETE", f"/zones/{state['zone_id']}/dns_records/{record_id}"
+        )
+        rollback["dns_removed"] = True
+        rollback["status"] = "applying"
+        _write_state(args.state_output, rollback)
+
+    domains = _target_domains(_domains(client, str(state.get("account_id") or "")))
+    if len(domains) > 1:
+        raise ReleaseError("target Pages domain identity drifted during rollback")
+    if not domains:
+        rollback["domain_removed"] = True
+        rollback["status"] = "applying"
+        _write_state(args.state_output, rollback)
+    elif not rollback.get("domain_removed"):
+        client.request(
+            "DELETE",
+            f"/accounts/{state['account_id']}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains/{TARGET_HOST}",
+        )
+        rollback["domain_removed"] = True
+        rollback["status"] = "applying"
+        _write_state(args.state_output, rollback)
 
     after, _ = collect_inventory(
         client,
@@ -482,7 +570,12 @@ def rollback_command(args: argparse.Namespace) -> int:
         "stage": "equilibrium_domain_rollback",
         "status": "succeeded",
         "target_host": TARGET_HOST,
-        "record_id_sha256": identifier_digest(record_id),
+        "record_id_sha256": (
+            identifier_digest(str(expected_record.get("id") or ""))
+            if isinstance(expected_record, Mapping)
+            and str(expected_record.get("id") or "")
+            else None
+        ),
         "unrelated_dns_unchanged": True,
         "legacy_domain_preserved": True,
         "api_dns_preserved": True,

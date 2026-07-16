@@ -289,3 +289,158 @@ def test_rollback_refuses_a_changed_task_record(tmp_path: Path, monkeypatch) -> 
             state_output=tmp_path / "rollback.private.json",
             redacted_output=tmp_path / "rollback.json",
         ))
+
+
+@pytest.mark.parametrize("failure_point", ["domain", "dns", "activation"])
+def test_partial_apply_journal_is_recoverable(
+    tmp_path: Path, monkeypatch, failure_point: str
+) -> None:
+    snapshot = _snapshot()
+    env, snapshot_path, plan_path = _write_inputs(tmp_path, snapshot)
+    apply_state = tmp_path / "apply.private.json"
+    fake = FakeCloudflare(snapshot, apply_state)
+    original_request = fake.request
+
+    def interrupted(method: str, path: str, *, body=None):
+        if failure_point == "domain" and method == "POST" and path.endswith("/domains"):
+            original_request(method, path, body=body)
+            raise RuntimeError("injected domain response loss")
+        if failure_point == "dns" and method == "POST" and path.endswith("/dns_records"):
+            original_request(method, path, body=body)
+            raise RuntimeError("injected DNS response loss")
+        if failure_point == "activation" and method == "GET" and path.endswith(TARGET_HOST):
+            raise RuntimeError("injected activation read failure")
+        return original_request(method, path, body=body)
+
+    fake.request = interrupted
+    monkeypatch.setattr("deployment.site_domain_migration.CloudflareClient", lambda _token: fake)
+    monkeypatch.setattr(
+        "deployment.site_domain_migration.collect_inventory",
+        lambda *_args, **_kwargs: (fake.inventory(), {}),
+    )
+    with pytest.raises(RuntimeError, match="injected"):
+        apply_command(SimpleNamespace(
+            env=env,
+            private_snapshot=snapshot_path,
+            plan=plan_path,
+            state_output=apply_state,
+            redacted_output=tmp_path / "apply.json",
+            timeout_seconds=1,
+        ))
+    interrupted_state = json.loads(apply_state.read_text(encoding="utf-8"))
+    assert interrupted_state["status"] == "applying"
+    assert interrupted_state["domain_create_started"] is True
+
+    fake.request = original_request
+    rollback_state = tmp_path / "rollback.private.json"
+    fake.journal = rollback_state
+    assert rollback_command(SimpleNamespace(
+        env=env,
+        domain_state=apply_state,
+        state_output=rollback_state,
+        redacted_output=tmp_path / "rollback.json",
+    )) == 0
+    assert fake.inventory()["pages"] == snapshot["pages"]
+    assert fake.inventory()["dns_records"] == snapshot["dns_records"]
+
+
+@pytest.mark.parametrize("failure_point", ["dns_delete", "domain_delete"])
+def test_partial_rollback_journal_resumes_idempotently(
+    tmp_path: Path, monkeypatch, failure_point: str
+) -> None:
+    snapshot = _snapshot()
+    env, snapshot_path, plan_path = _write_inputs(tmp_path, snapshot)
+    apply_state = tmp_path / "apply.private.json"
+    fake = FakeCloudflare(snapshot, apply_state)
+    monkeypatch.setattr("deployment.site_domain_migration.CloudflareClient", lambda _token: fake)
+    monkeypatch.setattr(
+        "deployment.site_domain_migration.collect_inventory",
+        lambda *_args, **_kwargs: (fake.inventory(), {}),
+    )
+    assert apply_command(SimpleNamespace(
+        env=env,
+        private_snapshot=snapshot_path,
+        plan=plan_path,
+        state_output=apply_state,
+        redacted_output=tmp_path / "apply.json",
+        timeout_seconds=1,
+    )) == 0
+
+    original_request = fake.request
+    rollback_state = tmp_path / "rollback.private.json"
+    fake.journal = rollback_state
+
+    def interrupted(method: str, path: str, *, body=None):
+        dns_match = failure_point == "dns_delete" and method == "DELETE" and "/dns_records/" in path
+        domain_match = failure_point == "domain_delete" and method == "DELETE" and path.endswith(TARGET_HOST)
+        if dns_match or domain_match:
+            original_request(method, path, body=body)
+            raise RuntimeError("injected rollback response loss")
+        return original_request(method, path, body=body)
+
+    fake.request = interrupted
+    with pytest.raises(RuntimeError, match="injected rollback"):
+        rollback_command(SimpleNamespace(
+            env=env,
+            domain_state=apply_state,
+            state_output=rollback_state,
+            redacted_output=tmp_path / "rollback.json",
+        ))
+    assert json.loads(rollback_state.read_text(encoding="utf-8"))["status"] == "applying"
+
+    fake.request = original_request
+    assert rollback_command(SimpleNamespace(
+        env=env,
+        domain_state=apply_state,
+        state_output=rollback_state,
+        redacted_output=tmp_path / "rollback.json",
+    )) == 0
+    restored = fake.inventory()
+    assert restored["pages"] == snapshot["pages"]
+    assert restored["dns_records"] == snapshot["dns_records"]
+
+
+def test_rollback_refuses_a_resume_journal_from_another_source(
+    tmp_path: Path, monkeypatch
+) -> None:
+    snapshot = _snapshot()
+    env, snapshot_path, plan_path = _write_inputs(tmp_path, snapshot)
+    apply_state = tmp_path / "apply.private.json"
+    fake = FakeCloudflare(snapshot, apply_state)
+    monkeypatch.setattr("deployment.site_domain_migration.CloudflareClient", lambda _token: fake)
+    monkeypatch.setattr(
+        "deployment.site_domain_migration.collect_inventory",
+        lambda *_args, **_kwargs: (fake.inventory(), {}),
+    )
+    assert apply_command(SimpleNamespace(
+        env=env,
+        private_snapshot=snapshot_path,
+        plan=plan_path,
+        state_output=apply_state,
+        redacted_output=tmp_path / "apply.json",
+        timeout_seconds=1,
+    )) == 0
+    rollback_state = tmp_path / "rollback.private.json"
+    rollback_state.write_text(json.dumps({
+        "schema_version": "1.0",
+        "stage": "equilibrium_domain_rollback",
+        "status": "applying",
+        "source_state_sha256": "f" * 64,
+        "target_host": TARGET_HOST,
+        "account_id": ACCOUNT,
+        "zone_id": ZONE,
+        "dns_removed": False,
+        "domain_removed": False,
+    }), encoding="utf-8")
+    # Use the same integrity writer as production so rejection tests identity,
+    # not a malformed state file.
+    from deployment.cloudflare_release import _write_state
+    _write_state(rollback_state, json.loads(rollback_state.read_text()))
+    fake.journal = rollback_state
+    with pytest.raises(Exception, match="different migration"):
+        rollback_command(SimpleNamespace(
+            env=env,
+            domain_state=apply_state,
+            state_output=rollback_state,
+            redacted_output=tmp_path / "rollback.json",
+        ))
