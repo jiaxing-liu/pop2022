@@ -312,7 +312,7 @@ def evaluate_containers(
         "worker_running": _running(worker),
         "worker_no_public_ports": _no_bound_ports(worker),
         "worker_network_none": _mapping(worker.get("HostConfig")).get("NetworkMode") == "none"
-        and not _network_suffixes(worker),
+        and _network_suffixes(worker) in (set(), {"none"}),
         "worker_security": _security_ok(worker, user="10001:10001"),
         "worker_image": _image_ok(worker, reference=app_image, image_id=app_image_id),
         "worker_build_commit": _build_commit(worker) == build_commit,

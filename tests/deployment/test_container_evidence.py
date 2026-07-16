@@ -156,6 +156,25 @@ def test_evidence_rejects_worker_network_access() -> None:
         _evaluate([_container("api"), worker, _container("cloudflared")])
 
 
+def test_evidence_accepts_docker_29_none_network_projection() -> None:
+    worker = _container("worker")
+    worker["NetworkSettings"]["Networks"] = {"none": {}}
+    evidence = _evaluate(
+        [_container("api"), worker, _container("cloudflared")]
+    )
+    assert evidence["checks"]["worker_network_none"] is True
+
+
+def test_evidence_rejects_none_projection_with_an_extra_network() -> None:
+    worker = _container("worker")
+    worker["NetworkSettings"]["Networks"] = {
+        "none": {},
+        f"{DEFAULT_PROJECT}_origin_net": {},
+    }
+    with pytest.raises(ContainerEvidenceError, match="worker_network_none"):
+        _evaluate([_container("api"), worker, _container("cloudflared")])
+
+
 def test_evidence_rejects_connector_with_extra_mount() -> None:
     connector = _container("cloudflared")
     connector["Mounts"].append(
