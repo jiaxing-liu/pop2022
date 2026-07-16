@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-WEB-001",
+    "title": "API-driven public site and Equilibrium Explorer",
+    "kind": "browser",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "24863d581f999ecf524f5509be9c061609cca270",
+    "goal": "Deliver a production static public site and authenticated API-driven Equilibrium Explorer that transports and renders only accepted Python Kernel truth.",
+    "context": [
+      "Stage 1/2/2.5, COCOS 3, the current-domain certificate, Kernel v1, local service v1, and the M10 product contract are frozen.",
+      "The owner selected one maintainable Python scientific Kernel on a local container service; the browser is a thin client.",
+      "Only symmetric_baseline is qualified for first-release interactive computation."
+    ],
+    "scope_in": [
+      "Public Home, Model, Guide, and Formats routes plus Login and protected Explorer routes in one static Vite React TypeScript client.",
+      "Runtime-validated authentication, capability, preview, exact-job, polling, cancellation, logout, scientific visualization, diagnostics, and truthful stale/failure states.",
+      "A non-scientific service capability extension exposing immutable accepted current-domain request metadata.",
+      "Responsive WCAG 2.2 AA-oriented production components and deterministic browser evidence derived from the accepted M10 design contract."
+    ],
+    "scope_out": [
+      "Any browser scientific solver, numerical physics, SI conversion, q profile, GEQDSK generation, or second Kernel.",
+      "Scientific downloads, import, IndexedDB history, and ZIP packaging reserved for M12.",
+      "Full cross-browser/parity/performance qualification reserved for M13 and Cloudflare/deployment/release work reserved for M14-M15.",
+      "New interactive cases, changed current domain, changed physical conventions, changed original sources, or changed accepted reference outputs."
+    ],
+    "constraints": [
+      "The browser fails closed on schema/version/truth mismatch and never infers equilibrium success or export eligibility.",
+      "Preview is always Frozen-source preview and Not an equilibrium; exact jobs are asynchronous and old results are visibly stale.",
+      "CSRF stays in memory, cookies remain HttpOnly, credentials and secrets are not logged or persisted, and all API calls use the exact configured origin with credentials.",
+      "Signed total current, delta, units, accepted ellipsoidal domain, and no-clipping behavior remain explicit.",
+      "Grid order is (NZ,NR), R horizontal, Z vertical, equal physical aspect; LCFS, boundary and critical points come only from Kernel fields.",
+      "Display contours are visualization only and cannot select topology, success, validity, or scientific geometry.",
+      "No runtime third-party assets or requests are permitted."
+    ],
+    "done_when": [
+      "The deterministic static bundle implements all public and protected routes with no embedded secrets or browser scientific implementation.",
+      "Authentication, capability loading, zero preview, current validation, rapid-edit stale rejection, exact submit/poll/cancel and all terminal states pass browser tests.",
+      "A non-square asymmetric response proves R/Z grid and overlay order at ten or more independent locations.",
+      "Diagnostics preserve truth, units, signs, warnings, conventions, identity and current-versus-prior provenance at desktop, tablet, mobile and reflow viewports.",
+      "Unit, component, contract, service, Playwright, accessibility, screenshot, architecture and frozen-baseline tests pass.",
+      "Detached adversarial review has no open Critical or Major finding and no M12-M15 scope is implemented."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [
+      "Reuse M10 semantic token JSON, local fonts, editorial shell, instrument layout, scientific chart grammar, status hierarchy and component states.",
+      "React reducer state and API truth drive visual variants; no visual label independently asserts scientific success.",
+      "Code-native SVG and CSS remain auditable; returned data drives scientific marks."
+    ],
+    "states": [
+      "loading, no-script, login, login failure, authenticated, expired session, API offline and version mismatch",
+      "pristine, edited, invalid, boundary and outside-domain current controls with preview pending/success/warning/failure/stale",
+      "exact submitting, queued, running, cancelling, cancelled, timed-out, interrupted, failed, warning, success and retained-prior states",
+      "plot loading, visual-isoline failure, copy success/failure, export blocked and M12-deferred"
+    ],
+    "viewports": [
+      "1440x1024 desktop",
+      "1024x1366 tablet",
+      "390x844 mobile",
+      "720x900 reflow representing 200-percent zoom"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA target with landmarks, skip link, full keyboard control, visible focus, 44px targets, live statuses, reduced motion, non-color cues, textual plot summary and no hover-only truth.",
+    "visual_validation": [
+      "Pinned Chromium functional and deterministic screenshots for public, preview, exact, stale and failure states at all target viewports.",
+      "Automated axe smoke, contrast, accessible-name, focus, overflow and reduced-motion checks plus manual aesthetic inspection.",
+      "Coordinate and polarity mutation tests against independent non-square transport fixtures.",
+      "Detached adversarial comparison with M10 accepted hierarchy and scientific truth rules."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforces specification, implementation, detached review, repair and acceptance gates."
+      },
+      {
+        "name": "official Figma skills",
+        "kind": "skill",
+        "decision": "unavailable",
+        "reason": "Previously installed but no Figma MCP is callable in this session; no Figma artifact is claimed."
+      },
+      {
+        "name": "Opendesign",
+        "kind": "plugin",
+        "decision": "unavailable",
+        "reason": "No trusted exact package or callable capability is available."
+      },
+      {
+        "name": "React TypeScript and Vite",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Provides a maintainable static thin client, reducer states and generated transport types without a scientific implementation."
+      },
+      {
+        "name": "Ajv",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Validates the Python-owned Kernel response schema at runtime before rendering."
+      },
+      {
+        "name": "D3 contour",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Produces display-only isolines from returned grids and never supplies topology or LCFS truth."
+      },
+      {
+        "name": "Vitest Testing Library Playwright and axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Covers state, contract, real-browser, accessibility, responsive and deterministic visual behavior."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "No raster asset is needed; scientific chart and UI primitives must remain code-native and auditable."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-WEB-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-WEB-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-WEB-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-WEB-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-WEB-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
