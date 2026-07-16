@@ -29,6 +29,11 @@ Within Explorer the reading order is immutable:
 | Export | qualified result | action binds to visible result ID/hash | local artifact is downloaded |
 | Recover | offline/version/failure | old data never impersonates current success | retry/reduce/reset guidance is clear |
 
+Kernel v1 exposes only the accepted `symmetric_baseline` as an interactive
+reference case.  Asymmetric, high-elongation and non-unit-triangularity paper
+reproductions remain public validation material, not selectable exact-compute
+capabilities, until a later Kernel contract explicitly qualifies them.
+
 ## Component and state matrix
 
 | Surface | Required variants | Invariants |
@@ -40,6 +45,7 @@ Within Explorer the reading order is immutable:
 | Diagnostics | nominal, warning, failure, collapsed mobile | residual/rank/condition/result identity never disappear |
 | Artifact row | eligible, generating, blocked, hash failure | file belongs to the visible result ID |
 | Navigation | desktop, tablet, mobile, keyboard focus | skip link and protected/public distinction remain clear |
+| Initialization | loading, no-script, local-fixture failure | visible status/recovery; no empty main or implied result |
 
 ## Content rules
 
@@ -52,6 +58,11 @@ Within Explorer the reading order is immutable:
   action. They do not say “something went wrong.”
 - Long IDs may truncate visually only when their full accessible value and copy
   action remain available. Scientific values and units do not truncate.
+- A numeric equilibrium plot may use only content-addressed accepted display
+  samples.  One explicit linear mapping places flux contours, LCFS, matching
+  surface, axis and X points.  PF polarity may be a clearly labelled key when
+  physical coil locations are outside the field window; it must not invent
+  apparent positions.
 - The site does not foreground a person; provenance names code, model, versions,
   source paper and result identity.
 

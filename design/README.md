@@ -12,6 +12,8 @@ algorithm.
   responsive/content rules.
 - `fixtures/explorer-states.json`: display-only values copied from accepted
   Kernel contracts plus explicit job/service failure states.
+- `fixtures/plot-geometry.json`: generated display-only coordinate samples with
+  source paths and SHA-256 provenance; browser code only maps them linearly.
 - `prototype/`: high-fidelity static home and Explorer compositions.
 - `evidence/`: deterministic screenshots, hashes and manual review.
 
@@ -23,6 +25,7 @@ From the repository root:
 npm install --prefix design --ignore-scripts --no-audit --no-fund
 PLAYWRIGHT_BROWSERS_PATH=design/.browsers npm --prefix design exec playwright install chromium
 node design/scripts/build-tokens.mjs
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib python design/scripts/build-plot-fixture.py --check
 npm --prefix design run validate
 npm --prefix design run capture
 ```

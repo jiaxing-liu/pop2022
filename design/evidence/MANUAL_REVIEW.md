@@ -12,7 +12,7 @@
 
 ## Evidence inspected
 
-All 16 viewport screenshots in `screenshots/` were inspected, not only compared
+All 18 viewport screenshots in `screenshots/` were inspected, not only compared
 by checksum:
 
 - Home: 1440x1024, 1024x1366, 390x844, and 720x900 reflow.
@@ -21,17 +21,20 @@ by checksum:
   at desktop.
 - Campus-origin offline and stale-result states at mobile.
 - Service/Kernel version mismatch at tablet.
+- Local fixture-load failure at desktop and JavaScript-disabled recovery at
+  mobile.
 
 The final screenshot manifest records each exact dimension and SHA-256. Two
-successive captures after the final change produced the same aggregate digest:
-`152ed251bc9671917e8a76b8d1b52965a73a73ee61a5a9ef39c433b2d1a02dc6`.
+successive captures after the adversarial repairs produced byte-identical
+manifest and PNG files with aggregate digest
+`28b503e2062bb14986e4d98c9b242cd67a10cb065c4d0c5a201b4a85ef5ab63c`.
 
 ## Visual inspection
 
 | Check | Evidence/result |
 |---|---|
 | First hierarchy | Model/truth banner precedes geometry, controls, diagnostics and exports at every Explorer width. |
-| Scientific plot | R is horizontal, Z is vertical, physical aspect is equal, and LCFS/matching/axis/X/coils use color plus line or marker distinctions. |
+| Scientific plot | R is horizontal, Z is vertical, physical aspect is equal, and accepted flux samples, LCFS, matching surface, axis and X points all use one explicit mapping. The coil row is explicitly a polarity key because physical coils lie outside the window. |
 | Preview honesty | Coral banner, `Frozen-source preview`, `Not an equilibrium`, plot badge and disabled exact exports agree. |
 | Success/warning | Exact label is explicit; warning remains amber and exportable without looking like ordinary green success. |
 | Scientific failure | Red consequence banner and an in-plot prior-geometry overlay prevent an attractive stale plot from reading as a new equilibrium. |
@@ -42,6 +45,7 @@ successive captures after the final change produced the same aggregate digest:
 | Tablet rhythm | Hero no longer vertically centers into a large empty top field; Explorer moves evidence under the plot without losing status. |
 | Mobile disclosure | Status, plot truth, units, current eligibility and result/export state remain in the single reading column. |
 | 200% reflow | 720x900 composition reflows without document horizontal scroll or hover-only information. |
+| Initialization | Loading, no-script and local-fixture failure surfaces remain explicit and never leave a blank or result-like main region. |
 | Aesthetic character | Warm mineral canvas, restrained deep teal and dark plot well read as a scientific editorial instrument, not a generic admin dashboard or decorative tokamak poster. |
 
 ## Accessibility and interaction inspection
@@ -73,6 +77,28 @@ successive captures after the final change produced the same aggregate digest:
    centering.
 5. Artifact-integrity failure initially reused the preview plot label. It now
    says `Unverified prior geometry` and has a dedicated anti-masquerade test.
+
+## Repairs made after detached adversarial review
+
+1. Exact geometry and polarity were replaced with content-addressed coordinate
+   samples from accepted Kernel artifacts.  A generator records all source
+   hashes; browser code performs only a linear display mapping.  Tests compare
+   selected LCFS/matching CSV rows, mapped axis/X/LCFS coordinates, and all
+   seven current signs.
+2. Failure diagnostics now label retained values as prior qualified-result
+   evidence and separately show attempted event code, value, gate and action.
+   The warning composition exposes `domain_margin_small`, its 2.8 percent
+   margin, advisory threshold and PF4 review action.
+3. The reference-case control exposes only the Kernel-v1-qualified
+   `symmetric_baseline`; unsupported paper cases are not presented as compute
+   choices.
+4. Initial loading, JavaScript-disabled and fixture-load failure compositions
+   were added with status/alert semantics, focus transfer and recovery text.
+5. The full immutable result ID is now keyboard-copyable with an accessible
+   44-pixel control and visible confirmation.
+6. Instrument value boxes use deterministic square corners and evidence capture
+   waits for local fonts and two paint frames.  Two complete recaptures are
+   byte-identical; this change is display-only.
 
 ## Boundary
 

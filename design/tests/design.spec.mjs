@@ -31,6 +31,36 @@ function contrast(foreground, background) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
+function mapPlotPoint(plot, [rHat, zHat]) {
+  const [rMin, rMax] = plot.R_hat;
+  const [zMin, zMax] = plot.Z_hat;
+  const [xMin, xMax] = plot.svg.x;
+  const [yAtZMin, yAtZMax] = plot.svg.y;
+  return [
+    xMin + ((rHat - rMin) / (rMax - rMin)) * (xMax - xMin),
+    yAtZMin + ((zHat - zMin) / (zMax - zMin)) * (yAtZMax - yAtZMin),
+  ];
+}
+
+function quantizedPlotPoint(plot, point) {
+  return mapPlotPoint(plot, point).map((value) => Math.round(value * 2) / 2);
+}
+
+function pathCoordinates(pathData) {
+  const values = [...pathData.matchAll(/[ML](-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)];
+  return values.map((match) => [Number(match[1]), Number(match[2])]);
+}
+
+async function sourceHash(relativePath) {
+  const bytes = await readFile(resolve(repoRoot, relativePath));
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+async function csvPoints(relativePath, indices) {
+  const rows = (await readFile(resolve(repoRoot, relativePath), "utf8")).trim().split(/\r?\n/).slice(1);
+  return indices.map((index) => rows[index].split(",").slice(1, 3).map(Number));
+}
+
 test("semantic tokens are complete, synchronized, referenced, and AA", async () => {
   const tokens = JSON.parse(await readFile(resolve(designRoot, "tokens.json"), "utf8"));
   const generated = await readFile(resolve(designRoot, "prototype/tokens.css"), "utf8");
@@ -57,6 +87,8 @@ test("semantic tokens are complete, synchronized, referenced, and AA", async () 
 test("display fixture is anchored to accepted Kernel contracts", async () => {
   const fixture = JSON.parse(await readFile(resolve(designRoot, "fixtures/explorer-states.json"), "utf8"));
   const exact = JSON.parse(await readFile(resolve(repoRoot, fixture.source.exact), "utf8"));
+  const canonicalCase = JSON.parse(await readFile(resolve(repoRoot, fixture.source.canonical_case), "utf8"));
+  const plot = JSON.parse(await readFile(resolve(repoRoot, fixture.source.plot_geometry), "utf8"));
   expect(fixture.identity.result_id).toBe(exact.data.state_id);
   expect(fixture.identity.model).toBe(exact.model);
   expect(fixture.identity.kernel_version).toBe(exact.kernel_version);
@@ -67,13 +99,41 @@ test("display fixture is anchored to accepted Kernel contracts", async () => {
   expect(fixture.coils.map((coil) => Number(coil.current_hat))).toEqual(exact.data.currents_hat);
   expect(Number(fixture.diagnostics.residual)).toBe(exact.data.diagnostics.green_boundary_relative_residual);
   expect(fixture.conventions.two_pi).toContain("No extra");
+  expect(canonicalCase.case_id).toBe(fixture.identity.case_id);
+  for (const source of Object.values(plot.source).filter((item) => item && item.path)) {
+    expect(await sourceHash(source.path), source.path).toBe(source.sha256);
+  }
+  expect(plot.lcfs.points_hat).toEqual(await csvPoints(plot.source.lcfs.path, plot.lcfs.source_indices));
+  expect(plot.matching_surface.points_hat).toEqual(await csvPoints(plot.source.matching_surface.path, plot.matching_surface.source_indices));
+  expect(plot.flux_contours).toHaveLength(4);
+});
+
+test("accepted geometry uses one R-Z mapping and signed coil truth", async ({page}) => {
+  const fixture = JSON.parse(await readFile(resolve(designRoot, "fixtures/explorer-states.json"), "utf8"));
+  const plot = JSON.parse(await readFile(resolve(designRoot, "fixtures/plot-geometry.json"), "utf8"));
+  await open(page, "page=explorer&state=success");
+
+  const [axisX, axisY] = quantizedPlotPoint(plot.plot, [Number(fixture.geometry.axis.R_hat), Number(fixture.geometry.axis.Z_hat)]);
+  await expect(page.locator("#axis-mark")).toHaveAttribute("transform", `translate(${axisX.toFixed(1)} ${axisY.toFixed(1)})`);
+  const xTransforms = await page.locator("#x-marks .x-point-mark").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("transform")));
+  expect(xTransforms).toEqual(fixture.geometry.x_points.map((point) => {
+    const [x, y] = quantizedPlotPoint(plot.plot, [Number(point.R_hat), Number(point.Z_hat)]);
+    return `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
+  }));
+
+  const drawnLcfs = pathCoordinates(await page.locator("#lcfs-path").getAttribute("d"));
+  const expectedLcfs = plot.lcfs.points_hat.map((point) => quantizedPlotPoint(plot.plot, point));
+  expect(drawnLcfs).toEqual(expectedLcfs);
+  const polarity = await page.locator("#coil-polarity-key .coil-key").evaluateAll((nodes) => nodes.map((node) => node.dataset.polarity));
+  expect(polarity).toEqual(fixture.coils.map((coil) => coil.polarity));
+  await expect(page.locator("#coil-polarity-key")).toHaveAttribute("aria-label", /positions are outside/);
 });
 
 test("screenshot evidence has exact dimensions, hashes, and required state coverage", async () => {
   const manifest = JSON.parse(await readFile(resolve(designRoot, "evidence/screenshot-manifest.json"), "utf8"));
   expect(manifest.browser).toBe("chromium-1228 / Chrome 149.0.7827.55");
-  expect(manifest.captures).toHaveLength(16);
-  expect(new Set(manifest.captures.map((item) => item.name)).size).toBe(16);
+  expect(manifest.captures).toHaveLength(18);
+  expect(new Set(manifest.captures.map((item) => item.name)).size).toBe(18);
   for (const capture of manifest.captures) {
     const bytes = await readFile(resolve(designRoot, "evidence/screenshots", `${capture.name}.png`));
     expect(bytes.subarray(1, 4).toString("ascii"), capture.name).toBe("PNG");
@@ -83,7 +143,7 @@ test("screenshot evidence has exact dimensions, hashes, and required state cover
     expect(createHash("sha256").update(bytes).digest("hex"), capture.name).toBe(capture.sha256);
   }
   const names = manifest.captures.map((item) => item.name).join(" ");
-  for (const required of ["preview", "success", "warning", "nonconverged", "topology", "offline", "stale", "version", "integrity"]) {
+  for (const required of ["preview", "success", "warning", "nonconverged", "topology", "offline", "stale", "version", "integrity", "load-error", "noscript"]) {
     expect(names).toContain(required);
   }
 });
@@ -143,6 +203,70 @@ test("scientific failure visibly marks prior geometry and preserves full current
     clipped: input.scrollWidth > input.clientWidth,
   })));
   expect(clipped.filter((item) => item.clipped)).toEqual([]);
+  await expect(page.locator("#diagnostic-context")).toHaveText("Prior qualified-result evidence");
+  await expect(page.locator("#metric-label")).toHaveText("Prior maximum matching error");
+  await expect(page.locator("#state-diagnostic-title")).toHaveText("nonlinear_nonconvergence");
+  await expect(page.locator("#state-diagnostic-value")).toHaveText("2.78e−3");
+  await expect(page.locator("#state-diagnostic-threshold")).toContainText("1.00e−8");
+});
+
+test("qualified warning exposes concrete warning evidence", async ({page}) => {
+  await open(page, "page=explorer&state=warning");
+  await expect(page.locator("#warning-count")).toHaveText("1 warning");
+  await expect(page.locator("#diagnostic-context")).toHaveText("Qualified result evidence");
+  await expect(page.locator("#state-diagnostic-title")).toHaveText("domain_margin_small");
+  await expect(page.locator("#state-diagnostic-value")).toHaveText("2.8%");
+  await expect(page.locator("#state-diagnostic-action")).toContainText("PF4");
+});
+
+test("case control exposes only the Kernel v1 canonical case", async ({page}) => {
+  const fixture = JSON.parse(await readFile(resolve(designRoot, "fixtures/explorer-states.json"), "utf8"));
+  const backend = await readFile(resolve(repoRoot, "solver/kernel/backend.py"), "utf8");
+  expect(backend).toContain(`canonical_case=root / "${fixture.source.canonical_case}"`);
+  await open(page, "page=explorer&state=preview");
+  await expect(page.locator("#case-select option")).toHaveCount(1);
+  await expect(page.locator("#case-select")).toHaveValue(fixture.identity.case_id);
+  await expect(page.locator("#case-select")).toBeDisabled();
+  await expect(page.locator("#case-capability")).toContainText("canonical case only");
+  await expect(page.locator("#case-select")).not.toContainText("Asymmetric");
+});
+
+test("loading, no-script, and fixture failure remain visible", async ({browser, page}) => {
+  const noScript = await browser.newContext({javaScriptEnabled: false});
+  const noScriptPage = await noScript.newPage();
+  await noScriptPage.goto("/design/prototype/index.html?page=explorer&state=success");
+  const noScriptMessage = noScriptPage.locator("noscript .system-state-error");
+  await expect(noScriptMessage).toBeVisible();
+  await expect(noScriptMessage).toContainText("cannot initialize");
+  await noScript.close();
+
+  await page.route("**/design/fixtures/plot-geometry.json", async (route) => {
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 300));
+    await route.abort();
+  });
+  await page.goto("/design/prototype/index.html?page=explorer&state=success", {waitUntil: "domcontentloaded"});
+  await expect(page.locator("#app-loading")).toBeVisible();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === "error");
+  await expect(page.locator("#app-error")).toBeVisible();
+  await expect(page.locator("#app-error")).toBeFocused();
+  await expect(page.locator("#explorer-page")).toBeHidden();
+});
+
+test("full result identity is keyboard-copyable", async ({page}) => {
+  const fixture = JSON.parse(await readFile(resolve(designRoot, "fixtures/explorer-states.json"), "utf8"));
+  await open(page, "page=explorer&state=success");
+  await page.evaluate(() => {
+    window.__copiedResultId = null;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {writeText: async (value) => { window.__copiedResultId = value; }},
+    });
+  });
+  await page.locator("#copy-result-id").focus();
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => window.__copiedResultId)).toBe(fixture.identity.result_id);
+  await expect(page.locator("#copy-status")).toHaveText("Full result ID copied.");
+  await expect(page.locator("#copy-result-id")).toHaveAttribute("data-full-result-id", fixture.identity.result_id);
 });
 
 test("artifact integrity failure never masquerades as a preview or exportable result", async ({page}) => {

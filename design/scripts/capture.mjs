@@ -29,6 +29,8 @@ const captures = [
   ["explorer-stale-mobile", "page=explorer&state=stale", 390, 844],
   ["explorer-version-tablet", "page=explorer&state=version", 1024, 1366],
   ["explorer-integrity-desktop", "page=explorer&state=integrity", 1440, 1024],
+  ["explorer-load-error-desktop", "page=explorer&state=success", 1440, 1024, "load-error"],
+  ["explorer-noscript-mobile", "page=explorer&state=success", 390, 844, "noscript"],
 ];
 
 const server = spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1", "--directory", repoRoot], {
@@ -52,7 +54,7 @@ try {
   const browser = await chromium.launch({headless: true});
   const manifest = {schema_version: "1.0.0", browser: "chromium-1228 / Chrome 149.0.7827.55", captures: []};
 
-  for (const [name, query, width, height] of captures) {
+  for (const [name, query, width, height, mode = "ready"] of captures) {
     const context = await browser.newContext({
       viewport: {width, height},
       deviceScaleFactor: 1,
@@ -60,11 +62,22 @@ try {
       locale: "en-US",
       timezoneId: "Asia/Shanghai",
       reducedMotion: "reduce",
+      javaScriptEnabled: mode !== "noscript",
     });
     const page = await context.newPage();
+    if (mode === "load-error") {
+      await page.route("**/design/fixtures/plot-geometry.json", (route) => route.abort());
+    }
     await page.goto(`${origin}/design/prototype/index.html?${query}`, {waitUntil: "networkidle"});
-    await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
-    await page.evaluate(() => window.scrollTo(0, 0));
+    if (mode === "ready") await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+    if (mode === "load-error") await page.waitForFunction(() => document.documentElement.dataset.ready === "error");
+    if (mode !== "noscript") {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        window.scrollTo(0, 0);
+        await new Promise((resolvePromise) => requestAnimationFrame(() => requestAnimationFrame(resolvePromise)));
+      });
+    }
     const path = resolve(outputRoot, `${name}.png`);
     await page.screenshot({path, fullPage: false, animations: "disabled"});
     const bytes = await readFile(path);
@@ -73,6 +86,7 @@ try {
       query,
       width,
       height,
+      mode,
       bytes: bytes.length,
       sha256: createHash("sha256").update(bytes).digest("hex"),
     });

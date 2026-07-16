@@ -43,9 +43,11 @@ In scope:
   queued, running/cancellable, exact success, success-with-warning,
   non-converged, topology changed, validation error, origin offline, version
   mismatch, stale result and download/integrity failure.
-- Representative scientific content: symmetric/asymmetric/high-elongation/
-  non-unit-triangularity cases, negative/scientific-notation currents, long
-  precision, multiple X points and a non-square `(Z,R)` grid.
+- Representative scientific content: the one Kernel-v1-qualified symmetric
+  canonical case, negative/scientific-notation currents, long precision,
+  multiple X points and a non-square `(Z,R)` grid.  Other paper reproductions
+  may be documented but cannot appear as selectable exact-compute cases until a
+  later Kernel contract qualifies them.
 - WCAG 2.2 AA annotations, keyboard/focus order, touch targets, reduced-motion
   behavior, chart non-color cues, text alternatives and deterministic contrast/
   overflow/screenshot validation.

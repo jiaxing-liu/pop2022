@@ -25,6 +25,26 @@
     </header>
 
     <main id="main-content" tabindex="-1">
+      <section id="app-loading" class="system-state section-shell" role="status" aria-live="polite">
+        <p class="eyebrow">Preparing local evidence</p>
+        <h1>Loading the Explorer composition…</h1>
+        <p>The design fixture is local and performs no scientific calculation.</p>
+      </section>
+      <noscript>
+        <style>#app-loading { display: none; }</style>
+        <section class="system-state system-state-error section-shell" role="alert">
+          <p class="eyebrow">JavaScript unavailable</p>
+          <h1>The interactive composition cannot initialize.</h1>
+          <p>Enable JavaScript to inspect the Explorer. Public model and validation documents remain available in the repository.</p>
+          <a class="button button-quiet" href="?page=home">Return to the public overview</a>
+        </section>
+      </noscript>
+      <section id="app-error" class="system-state system-state-error section-shell" role="alert" tabindex="-1" hidden>
+        <p class="eyebrow">Local evidence unavailable</p>
+        <h1>The composition data could not be loaded.</h1>
+        <p>No equilibrium or preview is being shown. Reload this local page; if the failure persists, verify the design fixture files.</p>
+        <a class="button button-quiet" href="?page=explorer&amp;state=preview">Reload Explorer evidence</a>
+      </section>
       <div id="home-page" hidden>
         <section class="hero section-shell">
           <div class="hero-copy">
@@ -42,10 +62,10 @@
             </dl>
           </div>
           <div class="hero-visual" aria-label="Preview of an R-Z equilibrium plot">
-            <div class="visual-label"><span>R–Z field</span><span>normalized</span></div>
+            <div class="visual-label"><span>R–Z field</span><span>editorial schematic</span></div>
             <svg class="hero-plot" viewBox="0 0 540 620" role="img" aria-labelledby="hero-plot-title hero-plot-desc">
-              <title id="hero-plot-title">Symmetric Solov'ev equilibrium geometry</title>
-              <desc id="hero-plot-desc">Nested flux contours around a magnetic axis, bounded by a yellow last closed flux surface with upper and lower X points and signed PF coils outside.</desc>
+              <title id="hero-plot-title">Editorial schematic of Solov'ev geometry</title>
+              <desc id="hero-plot-desc">A clearly labelled editorial schematic introducing nested contours, an LCFS, matching guide, magnetic axis, X points and PF polarity. Exact coordinates appear only in the Explorer evidence plot.</desc>
               <defs><radialGradient id="fieldGlow"><stop class="field-glow-start" offset="0"/><stop class="field-glow-end" offset="1"/></radialGradient></defs>
               <rect x="0" y="0" width="540" height="620" rx="18" fill="url(#fieldGlow)"></rect>
               <g class="grid-lines"><path d="M70 62v488M170 62v488M270 62v488M370 62v488M470 62v488M70 110h400M70 210h400M70 310h400M70 410h400M70 510h400"></path></g>
@@ -110,7 +130,8 @@
           </div>
           <div class="case-selector">
             <label for="case-select">Reference case</label>
-            <select id="case-select"><option>Symmetric baseline</option><option>Asymmetric baseline</option><option>High elongation</option><option>Non-unit triangularity</option></select>
+            <select id="case-select" aria-describedby="case-capability" disabled><option value="symmetric_baseline">Symmetric baseline — qualified</option></select>
+            <p id="case-capability" class="case-capability">Kernel v1 accepts this canonical case only.</p>
           </div>
         </section>
 
@@ -142,37 +163,41 @@
             <div class="equilibrium-frame">
               <svg class="equilibrium-plot" viewBox="0 0 620 620" role="img" aria-labelledby="equilibrium-title equilibrium-desc">
                 <title id="equilibrium-title">R-Z poloidal flux field for the selected case</title>
-                <desc id="equilibrium-desc">A normalized non-square field sampled as 131 Z rows by 129 R columns. Cyan nested flux contours surround the magnetic axis. A solid yellow LCFS and dashed coral matching surface pass near two labelled X points. Blue and red circles distinguish positive and negative PF coil currents.</desc>
+                <desc id="equilibrium-desc">Accepted display samples from a normalized non-square field with 131 Z rows by 129 R columns. Fixed flux contours surround the magnetic axis; LCFS, reference matching surface and both X points use the same explicit R-Z to SVG mapping. The PF sign key reports polarity only because physical coil positions lie outside this field window.</desc>
                 <rect class="plot-bg" x="0" y="0" width="620" height="620" rx="12"></rect>
                 <g class="grid-lines"><path d="M78 54v490M194 54v490M310 54v490M426 54v490M542 54v490M78 54h464M78 176h464M78 299h464M78 421h464M78 544h464"></path></g>
                 <g class="tick-labels"><text x="68" y="568">0.82</text><text x="294" y="568">1.00</text><text x="525" y="568">1.18</text><text x="40" y="550">−0.18</text><text x="52" y="304">0</text><text x="44" y="60">0.18</text></g>
-                <g class="flux-lines"><ellipse cx="310" cy="299" rx="50" ry="63"></ellipse><ellipse cx="310" cy="299" rx="73" ry="91"></ellipse><ellipse cx="310" cy="299" rx="96" ry="120"></ellipse><ellipse cx="310" cy="299" rx="118" ry="150"></ellipse><ellipse cx="310" cy="299" rx="141" ry="182"></ellipse></g>
-                <path class="lcfs-line" d="M452 299C448 202 396 139 245 115C213 162 180 226 169 299C180 372 213 436 245 483C396 459 448 396 452 299Z"></path>
-                <path class="match-line" d="M424 299C421 219 379 168 254 145C226 185 201 240 195 299C201 358 226 413 254 453C379 430 421 379 424 299Z"></path>
-                <g class="axis-mark"><circle cx="310" cy="299" r="7"></circle><path d="M294 299h32M310 283v32"></path><text x="327" y="290">axis</text></g>
-                <g class="x-marks"><path d="M237 105l18 18m0-18l-18 18M237 474l18 18m0-18l-18 18"></path><text x="260" y="119">X1</text><text x="260" y="488">X2</text></g>
-                <g class="coils positive"><circle cx="111" cy="117" r="15"></circle><circle cx="111" cy="481" r="15"></circle><circle cx="523" cy="188" r="15"></circle><circle cx="523" cy="410" r="15"></circle></g>
-                <g class="coils negative"><circle cx="82" cy="204" r="15"></circle><circle cx="82" cy="394" r="15"></circle><circle cx="553" cy="299" r="15"></circle></g>
-                <g class="coil-labels"><text x="90" y="91">PF2 +</text><text x="490" y="163">PF3 +</text><text x="518" y="334">PF4 −</text></g>
+                <g id="flux-contours" class="flux-lines"></g>
+                <path id="lcfs-path" class="lcfs-line"></path>
+                <path id="matching-path" class="match-line"></path>
+                <g id="axis-mark" class="axis-mark"><circle cx="0" cy="0" r="7"></circle><path d="M-16 0h32M0 -16v32"></path><text x="17" y="-9">axis</text></g>
+                <g id="x-marks" class="x-marks"></g>
+                <g id="coil-polarity-key" class="coil-polarity-key" role="group" aria-label="PF current polarity key; physical positions are outside this field window"></g>
                 <text class="plot-axis-title" x="292" y="606">R / R₀</text><text class="plot-axis-title" transform="translate(17 336) rotate(-90)">Z / R₀</text>
                 <g id="plot-failure-overlay" class="plot-failure-overlay" hidden><rect x="78" y="255" width="464" height="88" rx="10"></rect><text id="plot-failure-title" x="310" y="292"></text><text x="310" y="320">Prior geometry shown for reference only</text></g>
               </svg>
             </div>
-            <div class="plot-legend" aria-label="Plot legend"><span><i class="line line-flux"></i>flux ψ</span><span><i class="line line-lcfs"></i>LCFS</span><span><i class="line line-match"></i>matching surface</span><span><i class="mark-axis">+</i>magnetic axis</span><span><i class="mark-x">×</i>X point</span></div>
+            <div class="plot-legend" aria-label="Plot legend"><span><i class="line line-flux"></i>accepted flux samples</span><span><i class="line line-lcfs"></i>LCFS</span><span><i class="line line-match"></i>reference match η=1e−6</span><span><i class="mark-axis">+</i>magnetic axis</span><span><i class="mark-x">×</i>X point</span></div>
             <details class="plot-summary"><summary>Accessible plot summary</summary><p>Magnetic axis R/R₀ <span data-value="axis-r" class="mono"></span>, Z/R₀ <span data-value="axis-z" class="mono"></span>. Two saddle X points share R/R₀ approximately 0.95058 at signed Z/R₀ approximately ±0.05904. The LCFS is counter-clockwise and encloses the axis.</p></details>
           </section>
 
           <aside class="diagnostic-rail" aria-labelledby="diagnostics-title">
-            <div class="panel-heading"><div><p class="eyebrow">Evidence</p><h2 id="diagnostics-title">Diagnostics</h2></div><span id="warning-count" class="badge">0 warnings</span></div>
-            <div class="metric-feature"><span>Maximum matching error</span><strong id="metric-residual" class="mono">1.532728695283516e−9</strong><small>normalized ψ</small></div>
+            <div class="panel-heading"><div><p class="eyebrow">Evidence</p><h2 id="diagnostics-title">Diagnostics</h2><span id="diagnostic-context" class="evidence-context"></span></div><span id="warning-count" class="badge">0 warnings</span></div>
+            <section id="state-diagnostic" class="state-diagnostic" aria-labelledby="state-diagnostic-title" hidden>
+              <p id="state-diagnostic-kind" class="eyebrow"></p>
+              <h3 id="state-diagnostic-title"></h3>
+              <dl><div><dt id="state-diagnostic-label"></dt><dd id="state-diagnostic-value" class="mono"></dd></div><div><dt>Gate / context</dt><dd id="state-diagnostic-threshold"></dd></div></dl>
+              <p id="state-diagnostic-action"></p>
+            </section>
+            <div class="metric-feature"><span id="metric-label">Maximum matching error</span><strong id="metric-residual" class="mono">1.532728695283516e−9</strong><small>normalized ψ</small></div>
             <dl class="metric-list"><div><dt>Matrix rank</dt><dd id="metric-rank" class="mono"></dd></div><div><dt>Condition number</dt><dd id="metric-condition" class="mono"></dd></div><div><dt>Plasma current</dt><dd id="metric-current" class="mono"></dd></div><div><dt>Grid shape</dt><dd id="metric-grid" class="mono"></dd></div></dl>
-            <div class="geometry-card"><h3>Critical geometry</h3><dl><div><dt>Axis R / R₀</dt><dd data-value="axis-r" class="mono"></dd></div><div><dt>Axis Z / R₀</dt><dd data-value="axis-z" class="mono"></dd></div><div><dt>Elongation κ</dt><dd id="metric-kappa" class="mono"></dd></div><div><dt>Triangle δ<sub>u</sub> / δ<sub>l</sub></dt><dd id="metric-delta" class="mono"></dd></div></dl></div>
+            <div class="geometry-card"><h3 id="geometry-label">Critical geometry</h3><dl><div><dt>Axis R / R₀</dt><dd data-value="axis-r" class="mono"></dd></div><div><dt>Axis Z / R₀</dt><dd data-value="axis-z" class="mono"></dd></div><div><dt>Elongation κ</dt><dd id="metric-kappa" class="mono"></dd></div><div><dt>Triangle δ<sub>u</sub> / δ<sub>l</sub></dt><dd id="metric-delta" class="mono"></dd></div></dl></div>
             <details class="diagnostic-details"><summary>Versions and conventions</summary><dl><div><dt>Model</dt><dd id="model-name"></dd></div><div><dt>Kernel / service</dt><dd class="mono">1.0.0 / 1.0.0</dd></div><div><dt>Flux</dt><dd>ψ = Φ<sub>p</sub> / 2π</dd></div><div><dt>COCOS</dt><dd class="mono">3</dd></div></dl></details>
           </aside>
         </div>
 
         <section class="result-band section-shell" data-critical>
-          <div class="result-identity"><p class="eyebrow">Result identity</p><h2 id="result-label">No exact result for current inputs</h2><p id="result-id" class="mono hash">e3eb11a4ca79…5a91d83</p><p id="result-time">Generated 16 Jul 2026 · 16:00 CST</p></div>
+          <div class="result-identity"><p class="eyebrow">Result identity</p><h2 id="result-label">No exact result for current inputs</h2><div class="result-id-row"><p id="result-id" class="mono hash">e3eb11a4ca79…5a91d83</p><button id="copy-result-id" class="icon-button" type="button" aria-label="Copy full result ID">⧉</button></div><p id="copy-status" class="copy-status" role="status" aria-live="polite"></p><p id="result-time">Generated 16 Jul 2026 · 16:00 CST</p></div>
           <div class="artifact-list" aria-labelledby="artifact-title"><div><p class="eyebrow">Local exports</p><h2 id="artifact-title">Artifacts</h2></div><button class="artifact-button" type="button" data-export><span><strong>Full case</strong><small>JSON · conventions + evidence</small></span><span aria-hidden="true">↓</span></button><button class="artifact-button" type="button" data-export><span><strong>Flux arrays</strong><small>NPZ · shape (131, 129)</small></span><span aria-hidden="true">↓</span></button><button class="artifact-button" type="button" data-export><span><strong>GEQDSK</strong><small>g-file · COCOS 3 · SI</small></span><span aria-hidden="true">↓</span></button></div>
           <div id="export-note" class="export-note" role="note"><strong>Exact equilibrium required</strong><span>Preview and stale results cannot be exported as equilibrium data.</span></div>
         </section>
