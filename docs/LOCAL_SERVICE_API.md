@@ -140,7 +140,7 @@ that exact origin, uses `Vary: Origin`, and never uses `*`.
 | `POST /v1/auth/login` | binding cookie + login CSRF | Argon2id login and session rotation |
 | `GET /v1/session` | session | refresh session-bound CSRF token |
 | `POST /v1/auth/logout` | session + CSRF | revoke session |
-| `GET /v1/capabilities` | session | accepted Kernel identity and enforceable service limits |
+| `GET /v1/capabilities` | session | accepted Kernel identity, enforceable service limits, and validated first-release interactive request metadata |
 | `POST /v1/preview` | session + CSRF | serialized Kernel `preview`; never equilibrium/export truth |
 | `POST /v1/jobs` | session + CSRF + idempotency key | enqueue strict `exact` or `exact_geqdsk` request |
 | `GET /v1/jobs/{id}` | owner session | job state/result diagnostics |
@@ -157,6 +157,16 @@ API process.
 `POST /v1/jobs` requires `Idempotency-Key` containing 16–128 printable ASCII
 characters.  The same owner/kind/key plus identical canonical request returns
 the existing job.  Different content returns 409 and inserts nothing.
+
+The `interactive` member of `GET /v1/capabilities` is non-scientific request
+metadata: the single accepted case ID, content-addressed current-domain and exact
+anchor IDs, ordered PF group IDs, baseline currents, per-group scales, coupled
+normalized radius, no-clipping policy, and exact-GEQDSK qualification flag. At
+startup the API cross-checks this member against both the accepted domain record
+and trusted zero-preview request and also freezes their IDs/order in code. Any
+drift fails service startup rather than allowing a browser to construct an
+unqualified request. The browser still obtains every field, geometry, and result
+from the Python Kernel; this member contains no response coefficient or solver.
 
 ## Durable job and child-process rules
 

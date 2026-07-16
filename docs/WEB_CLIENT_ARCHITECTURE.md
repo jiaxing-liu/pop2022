@@ -1,0 +1,166 @@
+# Web client architecture
+
+## Purpose and authority boundary
+
+The M11 web application is a static presentation and transport layer around one
+maintained Python scientific Kernel. It does not duplicate scientific
+computation in TypeScript or WebAssembly.
+
+```text
+browser UI
+  -> credentialed, CSRF-protected versioned HTTP contract
+  -> local FastAPI queue/service
+  -> one Python Kernel worker
+  -> schema-valid truth, geometry, diagnostics and immutable identities
+  -> browser runtime validation and display
+```
+
+Only the Python Kernel decides whether a result is an equilibrium, whether it
+is qualified, which LCFS/boundary and critical points are authoritative, and
+whether GEQDSK export is allowed. D3-derived contours are explicitly labelled
+display isolines and are discarded if the display algorithm fails.
+
+## Product routes
+
+| Route | Access | Responsibility |
+|---|---|---|
+| `/` | public | project purpose, one-Kernel architecture and limits |
+| `/model` | public | equations, COCOS 3, signs, normalization and scope |
+| `/guide` | public | preview/exact workflow and failure semantics |
+| `/formats` | public | result identity, formats and provenance |
+| `/login` | public | one-use challenge login; no credential persistence |
+| `/explorer` | authenticated | qualified current editing, preview, exact job and diagnostics |
+
+The first release exposes only `symmetric_baseline`. The disabled case selector
+states that Kernel v1 qualifies one interactive case.
+
+## Contract generation and runtime validation
+
+The Python-owned source is:
+
+- `reference/contracts/kernel/v1/kernel-contracts.ts`;
+- `reference/contracts/kernel/v1/kernel-response.schema.json`.
+
+`web/scripts/sync-contracts.mjs` copies these artifacts byte-for-byte, records
+their SHA-256 values and generates an Ajv standalone validator at build time.
+Ajv is therefore a development dependency rather than a runtime compiler; the
+production Content Security Policy does not need `unsafe-eval`. The standalone
+validator is a lazy chunk loaded only for capabilities, preview and exact-job
+responses.
+
+After schema validation, the adapter additionally enforces operation-specific
+truth and identity invariants. A preview must match its request ID and must have
+both `is_equilibrium=false` and `geqdsk_export_allowed=false`. An exact success
+must match its job request ID and must have both truth flags true. Version,
+schema, identity or truth mismatch fails closed.
+
+## Current-domain transport
+
+The API publishes the accepted case, certificate ID, exact-anchor ID, ordered
+group IDs, signed baseline currents, per-group scales and normalized radius.
+The service validates these values against accepted repository records at
+startup. The browser accepts input only when
+
+```text
+sqrt(sum(((I_i - I0_i) / scale_i)^2)) <= radius
+```
+
+and never clips. Because the qualified perturbations are about `1e-7` while
+some signed totals are about `1e2`, the browser mirrors the Python
+`SupportedCurrentDomain.membership_roundoff_bound`: an eight-epsilon
+subtraction/input bound per normalized coordinate plus the 256-epsilon relative
+radius allowance. This admits a decimal representation of the mathematical
+boundary without expanding the qualified domain in a physically meaningful
+way. A deliberate outside point remains rejected and its original text/value
+is retained.
+
+## Async and truth-state model
+
+- Preview is debounced by 280 ms, carries a random request ID and input revision,
+  and cancels the prior fetch. Reducer identity/revision checks independently
+  reject a late response.
+- Exact submission uses a printable `crypto.randomUUID()` idempotency key.
+- The service queue is polled at 1.2 s while visible and 5 s while hidden.
+- Queue, running, cancellation, cancelled, timeout, interruption, failure,
+  warning and success are distinct accessible states.
+- Changing an input after exact success retains the old record only as labelled
+  prior/stale evidence. It is never displayed or exported as current truth.
+- A 401 clears the in-memory CSRF token and returns to login. Offline and
+  contract failures remove scientific plots and show explicit diagnostics.
+
+## R-Z rendering
+
+The response grid is `(NZ, NR)`, `axis_order=[Z,R]`, and is indexed
+`psi[zIndex][rIndex]`. R is horizontal, increasing Z is upward, and the SVG
+preserves equal physical aspect. Tests use an asymmetric 3-by-5 field
+`psi(R,Z)=R+10Z`, compare at least ten indexed positions and deliberately inject
+a transposition. Kernel-returned boundary/LCFS, magnetic axis and X points are
+overlaid independently of the optional display contours.
+
+## Authentication and client-side data
+
+- Every API call uses the configured exact origin and `credentials: include`.
+- Login first obtains a one-use challenge; the post-login session CSRF value
+  lives only in the `ApiClient` instance.
+- The browser never writes credentials, CSRF values or results to
+  `localStorage` or `sessionStorage`, and production source contains no response
+  logging.
+- Cookies remain Secure, HttpOnly, SameSite Strict service cookies. Browser
+  code cannot read them.
+- Production builds require an HTTPS API origin and substitute that exact
+  origin into `connect-src`. Scripts, styles and fonts are local; the CSP has no
+  unsafe-eval or unsafe-inline permission.
+- M12 may add IndexedDB for non-secret local case history only after defining
+  versioning, integrity and migration behavior. It cannot store authentication
+  material.
+
+## Direct dependency record
+
+All packages are exact-pinned in `web/package-lock.json` and installed from the
+public npm registry. Runtime packages remain isolated from the Python
+scientific environment.
+
+| Package | Version | License | Scope and source |
+|---|---:|---|---|
+| `@fontsource-variable/instrument-sans` | 5.2.8 | OFL-1.1 | bundled runtime font; Fontsource GitHub/npm |
+| `@fontsource-variable/jetbrains-mono` | 5.2.8 | OFL-1.1 | bundled numeric font; Fontsource GitHub/npm |
+| `d3-contour` | 4.0.2 | ISC | display-only isolines; D3 GitHub/npm |
+| `react` | 19.2.7 | MIT | UI runtime; React GitHub/npm |
+| `react-dom` | 19.2.7 | MIT | DOM runtime; React GitHub/npm |
+| `react-router-dom` | 7.18.1 | MIT | local route runtime; Remix GitHub/npm |
+| `@playwright/test` | 1.61.1 | Apache-2.0 | development browser tests; Microsoft GitHub/npm |
+| `@testing-library/react` | 16.3.2 | MIT | development component tests; Testing Library GitHub/npm |
+| `@testing-library/user-event` | 14.6.1 | MIT | development interaction tests; Testing Library GitHub/npm |
+| `@types/d3-contour` | 3.0.6 | MIT | development types; DefinitelyTyped GitHub/npm |
+| `@types/node` | 24.13.3 | MIT | build/test types; DefinitelyTyped GitHub/npm |
+| `@types/react` | 19.2.17 | MIT | development types; DefinitelyTyped GitHub/npm |
+| `@types/react-dom` | 19.2.3 | MIT | development types; DefinitelyTyped GitHub/npm |
+| `@vitejs/plugin-react` | 6.0.3 | MIT | build only; Vite GitHub/npm |
+| `ajv` | 8.20.0 | MIT | build-time standalone schema generation; Ajv GitHub/npm |
+| `axe-core` | 4.12.1 | MPL-2.0 | development accessibility smoke; Deque GitHub/npm |
+| `jsdom` | 29.1.1 | MIT | development unit DOM; jsdom GitHub/npm |
+| `typescript` | 7.0.2 | Apache-2.0 | build/typecheck; Microsoft GitHub/npm |
+| `vite` | 8.1.4 | MIT | build/dev server; Vite GitHub/npm |
+| `vitest` | 4.1.10 | MIT | development unit tests; Vitest GitHub/npm |
+
+On 2026-07-16, both the production-only and complete project-local dependency
+trees returned zero known npm advisory findings. This is time-specific evidence,
+not a permanent security guarantee.
+
+## Verification commands
+
+```bash
+npm --prefix web run contracts:check
+npm --prefix web run test:unit
+npm --prefix web run build
+npm --prefix web run test:e2e
+python3 scripts/check_single_kernel_architecture.py
+python -m pytest tests/service tests/workflow/test_single_kernel_architecture.py -q
+```
+
+The browser suite covers deterministic Chromium screenshots, all truth/job
+terminal states, stale response rejection, no-script behavior, login/session
+failures, API offline, coupled-domain boundary/outside behavior, non-square
+coordinates, contour failure isolation, keyboard/touch targets, responsive
+overflow and serious/critical axe findings. Firefox/WebKit, real-service browser
+golden parity and performance budgets remain M13 work.

@@ -10,6 +10,16 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
+WEB_RUNTIME_DEPENDENCIES = frozenset(
+    {
+        "@fontsource-variable/instrument-sans",
+        "@fontsource-variable/jetbrains-mono",
+        "d3-contour",
+        "react",
+        "react-dom",
+        "react-router-dom",
+    }
+)
 
 
 def _read(relative: str) -> str:
@@ -144,8 +154,61 @@ def validate_documents(
     }
 
 
+def validate_web_client(
+    sources: dict[str, str], *, package: dict[str, object], index_html: str
+) -> dict[str, object]:
+    """Reject a browser-side scientific Kernel, persistence, or CSP regression."""
+
+    errors: list[str] = []
+    dependencies = set(dict(package.get("dependencies", {})))
+    if dependencies != WEB_RUNTIME_DEPENDENCIES:
+        errors.append(
+            "web runtime dependency set must remain the reviewed thin-client set"
+        )
+
+    forbidden_runtime = {
+        "WebAssembly": "browser WebAssembly runtime",
+        "pyodide": "browser Python runtime",
+        "localStorage": "browser credential/result localStorage",
+        "sessionStorage": "browser credential/result sessionStorage",
+        "console.log": "browser response logging",
+        "console.debug": "browser response logging",
+        "console.info": "browser response logging",
+    }
+    forbidden_import = re.compile(
+        r"(?:from\s+|import\s*\()[\"']([^\"']+)[\"']"
+    )
+    for path, source in sources.items():
+        for token, label in forbidden_runtime.items():
+            if token in source:
+                errors.append(f"{label} is forbidden in {path}")
+        for module in forbidden_import.findall(source):
+            if (
+                module.startswith(("solver", "scipy", "numpy", "sympy"))
+                or module.endswith((".py", ".wasm"))
+            ):
+                errors.append(f"scientific/runtime import {module!r} is forbidden in {path}")
+        if "d3-contour" in source and path != "web/src/components/EquilibriumPlot.tsx":
+            errors.append("d3-contour may only exist in the display-only plot component")
+
+    if "unsafe-eval" in index_html or "unsafe-inline" in index_html:
+        errors.append("web CSP must not permit unsafe eval or inline execution")
+    if "Content-Security-Policy" not in index_html:
+        errors.append("web entrypoint must carry a fail-closed CSP")
+    if re.search(r"<(?:script|link)[^>]+(?:src|href)=[\"']https?://", index_html):
+        errors.append("web runtime assets must not load from third-party origins")
+
+    return {
+        "success": not errors,
+        "status": "pass" if not errors else "fail",
+        "runtime_dependencies": sorted(dependencies),
+        "source_file_count": len(sources),
+        "errors": errors,
+    }
+
+
 def validate() -> dict[str, object]:
-    return validate_documents(
+    result = validate_documents(
         {
             "plan": _read("docs/PROGRAM_EXECUTION_PLAN.md"),
             "roadmap": _read("docs/ROADMAP.md"),
@@ -158,6 +221,23 @@ def validate() -> dict[str, object]:
         env_example=_read(".env.example"),
         gitignore=_read(".gitignore"),
     )
+    web_root = ROOT / "web"
+    if web_root.is_dir():
+        sources = {
+            path.relative_to(ROOT).as_posix(): path.read_text(encoding="utf-8")
+            for path in sorted((web_root / "src").rglob("*"))
+            if path.suffix in {".ts", ".tsx", ".js"}
+        }
+        web = validate_web_client(
+            sources,
+            package=json.loads((web_root / "package.json").read_text(encoding="utf-8")),
+            index_html=(web_root / "index.html").read_text(encoding="utf-8"),
+        )
+        result["web_client"] = web
+        result["errors"].extend(web["errors"])
+        result["success"] = not result["errors"]
+        result["status"] = "pass" if result["success"] else "fail"
+    return result
 
 
 def main() -> int:

@@ -26,6 +26,7 @@ from service.database import (
     IdempotencyConflict,
     SCHEMA_VERSION,
 )
+from service.product import load_interactive_capability
 from service.security import SecurityManager, Secrets
 from solver.kernel import CONTRACT_VERSION, KERNEL_VERSION, KernelFacade, KernelRequest
 from solver.kernel.contracts import ContractError, canonical_json_bytes, loads_strict
@@ -138,6 +139,7 @@ def create_app(
     capability = facade.capabilities(request_id="service-startup")
     if not capability.success or capability.kernel_version != KERNEL_VERSION:
         raise ServiceStartupError("accepted Kernel capability identity is unavailable")
+    interactive_capability = load_interactive_capability(settings.repository_root)
     preview_request = loads_strict(
         (
             settings.repository_root
@@ -176,6 +178,7 @@ def create_app(
     app.state.security = security
     app.state.facade = facade
     app.state.owner_id = owner_id
+    app.state.interactive_capability = interactive_capability
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(_request: Request, exception: HTTPException):
@@ -403,6 +406,7 @@ def create_app(
                     "deadline_seconds": settings.job_deadline_seconds,
                 },
             },
+            "interactive": interactive_capability.to_mapping(),
         }
 
     @app.post("/v1/preview")

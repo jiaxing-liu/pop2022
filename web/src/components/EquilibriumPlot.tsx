@@ -1,0 +1,197 @@
+import { contours } from "d3-contour";
+import { useMemo } from "react";
+
+import type { CriticalPointsV1 } from "@/generated/kernel-contracts";
+
+export interface PlotGrid {
+  axis_order: ["Z", "R"];
+  shape: [number, number];
+  R_hat: number[];
+  Z_hat: number[];
+  psi_hat: number[][];
+}
+
+export interface PlotValidation {
+  valid: boolean;
+  error: string | null;
+}
+
+export function validatePlotGrid(grid: PlotGrid): PlotValidation {
+  const [nz, nr] = grid.shape;
+  if (grid.axis_order[0] !== "Z" || grid.axis_order[1] !== "R") {
+    return { valid: false, error: "Grid axis order is not (Z,R)." };
+  }
+  if (!Number.isInteger(nz) || !Number.isInteger(nr) || nz < 2 || nr < 2) {
+    return { valid: false, error: "Grid shape must contain at least two points per axis." };
+  }
+  if (grid.Z_hat.length !== nz || grid.R_hat.length !== nr || grid.psi_hat.length !== nz) {
+    return { valid: false, error: "Grid shape does not match its coordinate arrays." };
+  }
+  if (
+    grid.psi_hat.some((row) => row.length !== nr || row.some((value) => !Number.isFinite(value))) ||
+    grid.R_hat.some((value) => !Number.isFinite(value)) ||
+    grid.Z_hat.some((value) => !Number.isFinite(value))
+  ) {
+    return { valid: false, error: "Grid contains a non-finite or incorrectly sized row." };
+  }
+  if (
+    grid.R_hat.some((value, index) => index > 0 && value <= (grid.R_hat[index - 1] ?? value)) ||
+    grid.Z_hat.some((value, index) => index > 0 && value <= (grid.Z_hat[index - 1] ?? value))
+  ) {
+    return { valid: false, error: "Grid coordinates must increase strictly." };
+  }
+  return { valid: true, error: null };
+}
+
+export function gridValueZR(grid: PlotGrid, zIndex: number, rIndex: number): number {
+  const validation = validatePlotGrid(grid);
+  if (!validation.valid) throw new Error(validation.error ?? "Plot grid is invalid");
+  const value = grid.psi_hat[zIndex]?.[rIndex];
+  if (value === undefined) throw new Error("Grid index is outside (Z,R) shape");
+  return value;
+}
+
+interface PhysicalTransform {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rMin: number;
+  rMax: number;
+  zMin: number;
+  zMax: number;
+}
+
+function fitTransform(grid: PlotGrid): PhysicalTransform {
+  const rMin = grid.R_hat[0] as number;
+  const rMax = grid.R_hat.at(-1) as number;
+  const zMin = grid.Z_hat[0] as number;
+  const zMax = grid.Z_hat.at(-1) as number;
+  const available = 530;
+  const ratio = (rMax - rMin) / (zMax - zMin);
+  const width = ratio >= 1 ? available : available * ratio;
+  const height = ratio >= 1 ? available / ratio : available;
+  return { x: 72 + (available - width) / 2, y: 34 + (available - height) / 2, width, height, rMin, rMax, zMin, zMax };
+}
+
+function point(transform: PhysicalTransform, r: number, z: number): [number, number] {
+  return [
+    transform.x + ((r - transform.rMin) / (transform.rMax - transform.rMin)) * transform.width,
+    transform.y + transform.height - ((z - transform.zMin) / (transform.zMax - transform.zMin)) * transform.height,
+  ];
+}
+
+function linePath(points: number[][], transform: PhysicalTransform, close = false): string {
+  const commands = points
+    .filter((item) => item.length === 2 && Number.isFinite(item[0]) && Number.isFinite(item[1]))
+    .map((item, index) => {
+      const [x, y] = point(transform, item[0] as number, item[1] as number);
+      return `${index === 0 ? "M" : "L"}${x.toFixed(3)},${y.toFixed(3)}`;
+    });
+  return commands.length > 1 ? `${commands.join(" ")}${close ? " Z" : ""}` : "";
+}
+
+function isolinePaths(grid: PlotGrid, transform: PhysicalTransform): string[] {
+  const [nz, nr] = grid.shape;
+  const flat = grid.psi_hat.flat();
+  const minimum = Math.min(...flat);
+  const maximum = Math.max(...flat);
+  if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum <= minimum) return [];
+  const thresholds = Array.from({ length: 11 }, (_, index) => minimum + ((index + 1) / 12) * (maximum - minimum));
+  const generated = contours().size([nr, nz]).thresholds(thresholds)(flat);
+  const dr = ((grid.R_hat.at(-1) as number) - (grid.R_hat[0] as number)) / (nr - 1);
+  const dz = ((grid.Z_hat.at(-1) as number) - (grid.Z_hat[0] as number)) / (nz - 1);
+  const paths: string[] = [];
+  for (const contour of generated) {
+    for (const polygon of contour.coordinates) {
+      for (const ring of polygon) {
+        const physical = ring.map((coordinate) => {
+          const x = coordinate[0] as number;
+          const y = coordinate[1] as number;
+          return [
+            (grid.R_hat[0] as number) + (x - 0.5) * dr,
+            (grid.Z_hat[0] as number) + (y - 0.5) * dz,
+          ];
+        });
+        const path = linePath(physical, transform, true);
+        if (path) paths.push(path);
+      }
+    }
+  }
+  return paths;
+}
+
+function displayIsolines(grid: PlotGrid, transform: PhysicalTransform): string[] {
+  try {
+    return isolinePaths(grid, transform);
+  } catch {
+    // Contours are explicitly display-only. A renderer failure must never
+    // suppress or reinterpret Kernel-returned geometry and truth.
+    return [];
+  }
+}
+
+function ticks(minimum: number, maximum: number): number[] {
+  return Array.from({ length: 5 }, (_, index) => minimum + (index / 4) * (maximum - minimum));
+}
+
+export function EquilibriumPlot({
+  grid,
+  boundary,
+  criticalPoints,
+  label,
+}: {
+  grid: PlotGrid;
+  boundary: number[][];
+  criticalPoints: CriticalPointsV1;
+  label: string;
+}) {
+  const validation = validatePlotGrid(grid);
+  const drawing = useMemo(() => {
+    if (!validation.valid) return null;
+    const transform = fitTransform(grid);
+    return {
+      transform,
+      isolines: displayIsolines(grid, transform),
+      boundary: linePath(boundary, transform, true),
+      rTicks: ticks(transform.rMin, transform.rMax),
+      zTicks: ticks(transform.zMin, transform.zMax),
+    };
+  }, [boundary, grid, validation.valid]);
+
+  if (!validation.valid || drawing === null) {
+    return <div className="plot-error" role="alert"><strong>Plot rejected</strong><p>{validation.error}</p><p>No geometry has been inferred.</p></div>;
+  }
+  const { transform } = drawing;
+  const axis = point(transform, criticalPoints.magnetic_axis.R_hat, criticalPoints.magnetic_axis.Z_hat);
+  const summary = `${label}. R spans ${transform.rMin.toFixed(3)} to ${transform.rMax.toFixed(3)} R-hat; Z spans ${transform.zMin.toFixed(3)} to ${transform.zMax.toFixed(3)} Z-hat. Magnetic axis at R ${criticalPoints.magnetic_axis.R_hat.toPrecision(6)}, Z ${criticalPoints.magnetic_axis.Z_hat.toPrecision(6)}. ${criticalPoints.x_points.length} X points returned by the Kernel.`;
+
+  return (
+    <figure className="equilibrium-frame">
+      <svg className="equilibrium-plot" viewBox="0 0 680 620" role="img" aria-labelledby="equilibrium-title equilibrium-description">
+        <title id="equilibrium-title">{label}</title>
+        <desc id="equilibrium-description">{summary}</desc>
+        <defs><clipPath id="plot-clip"><rect x={transform.x} y={transform.y} width={transform.width} height={transform.height} /></clipPath></defs>
+        <rect className="plot-bg" x={transform.x} y={transform.y} width={transform.width} height={transform.height} />
+        {drawing.rTicks.map((value) => {
+          const [x] = point(transform, value, transform.zMin);
+          return <g key={`r-${value}`}><line className="grid-line" x1={x} x2={x} y1={transform.y} y2={transform.y + transform.height} /><text className="tick-label" x={x} y={transform.y + transform.height + 22} textAnchor="middle">{value.toFixed(2)}</text></g>;
+        })}
+        {drawing.zTicks.map((value) => {
+          const [, y] = point(transform, transform.rMin, value);
+          return <g key={`z-${value}`}><line className="grid-line" x1={transform.x} x2={transform.x + transform.width} y1={y} y2={y} /><text className="tick-label" x={transform.x - 10} y={y + 4} textAnchor="end">{value.toFixed(2)}</text></g>;
+        })}
+        <g clipPath="url(#plot-clip)">
+          {drawing.isolines.map((path, index) => <path className="display-isoline" d={path} key={index} />)}
+          {drawing.boundary ? <path className="returned-boundary" d={drawing.boundary} /> : null}
+        </g>
+        <g className="axis-mark" data-r-hat={criticalPoints.magnetic_axis.R_hat} data-z-hat={criticalPoints.magnetic_axis.Z_hat} transform={`translate(${axis[0]},${axis[1]})`}><path d="M-8 0H8M0-8V8" /><text x="11" y="-9">axis</text></g>
+        <g className="x-marks">{criticalPoints.x_points.map((item, index) => { const [x, y] = point(transform, item.R_hat, item.Z_hat); return <g key={item.id ?? index} data-r-hat={item.R_hat} data-z-hat={item.Z_hat} transform={`translate(${x},${y})`}><path d="M-7-7L7 7M7-7L-7 7" /><text x="11" y="4">X{index + 1}</text></g>; })}</g>
+        <text className="axis-label" x={transform.x + transform.width / 2} y={608} textAnchor="middle">R / R₀</text>
+        <text className="axis-label" transform={`translate(18 ${transform.y + transform.height / 2}) rotate(-90)`} textAnchor="middle">Z / R₀</text>
+      </svg>
+      <figcaption><span><i className="legend-line display" />Display isolines</span><span><i className="legend-line boundary" />Kernel-returned boundary / LCFS</span><span>R horizontal · Z vertical · equal physical aspect</span></figcaption>
+      <p className="plot-summary">{summary}</p>
+    </figure>
+  );
+}

@@ -1,0 +1,304 @@
+import { createRequire } from "node:module";
+
+import { expect, test } from "@playwright/test";
+
+import { installMockService } from "./mockService";
+
+const require = createRequire(import.meta.url);
+const axePath = require.resolve("axe-core/axe.min.js");
+
+test("public routes are local, responsive and scientifically explicit", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (request) => {
+    const host = new URL(request.url()).hostname;
+    if (!["127.0.0.1", "api.openfusionlab.com"].includes(host)) external.push(request.url());
+  });
+  await installMockService(page, { authenticated: false });
+  const routes = [["/", "Shape the field"], ["/model", "Model, conventions and limits"], ["/guide", "From current edit"], ["/formats", "Formats and provenance"]] as const;
+  for (const [path, heading] of routes) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: new RegExp(heading) }).first()).toBeVisible();
+  }
+  await expect(page.locator("body")).toContainText("COCOS 3");
+  expect(external).toEqual([]);
+});
+
+test("login follows one-use challenge and never persists credentials", async ({ page }) => {
+  const log = await installMockService(page, { authenticated: false });
+  await page.goto("/explorer");
+  await expect(page).toHaveURL(/\/login\?next=%2Fexplorer|\/login\?next=\/explorer/);
+  await page.getByLabel("Username").fill("jxliu");
+  await page.getByLabel("Password").fill("temporary-test-secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/explorer");
+  await expect(page.getByRole("heading", { name: "Equilibrium Explorer", exact: true })).toBeVisible();
+  expect(log.loginBodies).toEqual([{ username: "jxliu", passwordPresent: true }]);
+  expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: [], session: [] });
+});
+
+test("login failure is explicit and clears the password field", async ({ page }) => {
+  await installMockService(page, { authenticated: false, rejectLogin: true });
+  await page.goto("/explorer");
+  await page.getByLabel("Username").fill("jxliu");
+  await page.getByLabel("Password").fill("temporary-test-secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Authentication failed.");
+  await expect(page.getByLabel("Password")).toHaveValue("");
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("preview stays non-equilibrium and renders non-square R-Z truth", async ({ page }) => {
+  await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await expect(page.getByText("Frozen-source preview", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("5 R × 3 Z")).toBeVisible();
+  await expect(page.locator(".returned-boundary")).toBeVisible();
+  await expect(page.locator(".axis-mark")).toHaveAttribute("data-r-hat", "1");
+  await expect(page.locator(".x-marks > g")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /Result bundle/ })).toBeDisabled();
+  await expect(page.locator(".polarity-key .negative")).toHaveCount(4);
+  await expect(page.locator(".polarity-key .polarity:not(.negative)")).toHaveCount(3);
+});
+
+test("preview pending, warning and failure states remain non-equilibrium", async ({ browser }) => {
+  const pendingContext = await browser.newContext({ baseURL: "http://127.0.0.1:4184" });
+  const pendingPage = await pendingContext.newPage();
+  await installMockService(pendingPage, { previewDelay: () => 700 });
+  await pendingPage.goto("/explorer");
+  await expect(pendingPage.getByRole("heading", { name: "Updating — not an equilibrium" })).toBeVisible();
+  await expect(pendingPage.getByText("Export blocked", { exact: true }).first()).toBeVisible();
+  await pendingContext.close();
+
+  const warningContext = await browser.newContext({ baseURL: "http://127.0.0.1:4184" });
+  const warningPage = await warningContext.newPage();
+  await installMockService(warningPage, { previewWarning: true });
+  await warningPage.goto("/explorer");
+  await expect(warningPage.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await expect(warningPage.getByText("Preview is near the qualified trust margin.")).toBeVisible();
+  await warningContext.close();
+
+  const failureContext = await browser.newContext({ baseURL: "http://127.0.0.1:4184" });
+  const failurePage = await failureContext.newPage();
+  await installMockService(failurePage, { previewFailure: true });
+  await failurePage.goto("/explorer");
+  await expect(failurePage.getByRole("heading", { name: "No current field response is displayed" })).toBeVisible();
+  await expect(failurePage.locator(".equilibrium-plot")).toHaveCount(0);
+  await failureContext.close();
+});
+
+test("rapid edits cannot let an older preview overwrite the newest request", async ({ page }) => {
+  const log = await installMockService(page, { previewDelay: (index) => index === 2 ? 800 : 0 });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  const input = page.getByLabel("Total Î").first();
+  await input.fill("-9.9999999");
+  await expect.poll(() => log.previewRequests.length).toBe(2);
+  await input.fill("-9.99999985");
+  await expect.poll(() => log.previewRequests.length).toBe(3);
+  const newest = log.previewRequests[2]?.request_id as string;
+  await expect(page.locator(".result-id-row .hash")).toHaveAttribute("title", newest);
+  await page.waitForTimeout(900);
+  await expect(page.locator(".result-id-row .hash")).toHaveAttribute("title", newest);
+});
+
+test("outside-domain input is not clipped or submitted", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  const before = log.previewRequests.length;
+  const input = page.getByLabel("Total Î").first();
+  await input.fill("-9.99");
+  await expect(page.getByRole("heading", { name: /outside the qualified coupled domain/i })).toBeVisible();
+  await expect(input).toHaveValue("-9.99");
+  await expect(page.getByRole("button", { name: "Request exact solve" })).toBeDisabled();
+  await page.waitForTimeout(500);
+  expect(log.previewRequests).toHaveLength(before);
+});
+
+test("a coupled-domain boundary input is accepted without clipping", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  const before = log.previewRequests.length;
+  const input = page.getByLabel("Total Î").first();
+  await input.fill("-9.9999998");
+  await expect.poll(() => log.previewRequests.length).toBe(before + 1);
+  await expect(input).toHaveValue("-9.9999998");
+  await expect(page.getByRole("button", { name: "Request exact solve" })).toBeEnabled();
+});
+
+test("exact queue reaches qualified result, then an edit makes it stale", async ({ page }) => {
+  const log = await installMockService(page, { exactOutcome: "success" });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.getByRole("button", { name: "Request exact solve" }).click();
+  await expect(page.getByRole("heading", { name: /Waiting for the single Python Kernel worker|Re-equilibrating/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Converged inside the accepted current domain" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".plot-summary")).toContainText("Kernel-qualified exact equilibrium");
+  await expect(page.getByText("Kernel says export-eligible")).toBeVisible();
+  expect(log.exactIdempotencyKeys).toHaveLength(1);
+  expect(log.exactIdempotencyKeys[0]).toMatch(/^ofl-[0-9a-f-]{36}$/);
+  await page.getByLabel("Total Î").nth(1).fill("40.0000001");
+  await expect(page.getByText("Retained prior result", { exact: true })).toBeVisible();
+  await expect(page.getByText(/This evidence is stale/)).toBeVisible();
+  await expect(page.getByText("Export blocked", { exact: true }).first()).toBeVisible();
+});
+
+test("exact warning remains qualified but publishes its warning", async ({ page }) => {
+  await installMockService(page, { exactWarning: true });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.getByRole("button", { name: "Request exact solve" }).click();
+  await expect(page.getByRole("heading", { name: "Converged; review the published warning" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/close to a qualification margin/)).toBeVisible();
+  await expect(page.getByText("Kernel says export-eligible")).toBeVisible();
+});
+
+test("queue admission failure cannot publish or reuse an equilibrium", async ({ page }) => {
+  await installMockService(page, { admissionRejected: true });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.getByRole("button", { name: "Request exact solve" }).click();
+  await expect(page.getByRole("heading", { name: "No new equilibrium was published" })).toBeVisible();
+  await expect(page.getByText("The bounded exact queue is full.").first()).toBeVisible();
+  await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
+});
+
+test("exact failure and cancellation never publish a new equilibrium", async ({ page }) => {
+  await installMockService(page, { exactOutcome: "failed" });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.getByRole("button", { name: "Request exact solve" }).click();
+  await expect(page.getByRole("heading", { name: "No new equilibrium was produced" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
+});
+
+test("running exact job can be cancelled explicitly", async ({ page }) => {
+  const log = await installMockService(page, { exactOutcome: "running" });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.getByRole("button", { name: "Request exact solve" }).click();
+  await expect(page.getByRole("heading", { name: /Waiting for the single Python Kernel worker|Re-equilibrating/ })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel exact job" }).click();
+  await expect.poll(() => log.cancelCount).toBe(1);
+  await expect(page.getByRole("heading", { name: "No new equilibrium was produced" })).toBeVisible({ timeout: 8_000 });
+});
+
+for (const terminal of ["timed_out", "interrupted"] as const) {
+  test(`exact ${terminal} is terminal and produces no equilibrium`, async ({ page }) => {
+    await installMockService(page, { exactOutcome: terminal });
+    await page.goto("/explorer");
+    await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+    await page.getByRole("button", { name: "Request exact solve" }).click();
+    await expect(page.getByRole("heading", { name: "No new equilibrium was produced" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
+  });
+}
+
+test("capability mutation fails closed without a plot", async ({ page }) => {
+  await installMockService(page, { capabilityMutation: (value) => { value.interactive.clipping_allowed = true; } });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Explorer is unavailable" })).toBeVisible();
+  await expect(page.locator(".equilibrium-plot")).toHaveCount(0);
+  await expect(page.getByText(/clipping must remain disabled/i)).toBeVisible();
+});
+
+test("an offline API fails closed with a visible diagnostic", async ({ page }) => {
+  await installMockService(page, { capabilityOffline: true });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Explorer is unavailable" })).toBeVisible();
+  await expect(page.getByText("The local compute service is unavailable.")).toBeVisible();
+  await expect(page.locator(".equilibrium-plot")).toHaveCount(0);
+});
+
+test("an expired session fails closed and returns to login", async ({ page }) => {
+  await installMockService(page, { previewUnauthorized: true });
+  await page.goto("/explorer");
+  await expect(page).toHaveURL(/\/login\?next=%2Fexplorer|\/login\?next=\/explorer/);
+  await expect(page.getByRole("heading", { name: "Sign in to Equilibrium Explorer" })).toBeVisible();
+  await expect(page.locator(".equilibrium-plot")).toHaveCount(0);
+});
+
+test("without JavaScript the page states that no calculation ran", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4184",
+    javaScriptEnabled: false,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "JavaScript is required for Equilibrium Explorer" })).toBeVisible();
+  await expect(page.locator("main.boot-status")).toContainText("No calculation has run.");
+  await expect(page.locator("main")).toHaveCount(1);
+  await context.close();
+});
+
+test("result identity copy failure is explicit", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("clipboard denied")) },
+    });
+  });
+  await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.getByRole("button", { name: "Copy full visible result identity" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Copy failed" })).toBeVisible();
+});
+
+for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 1024 }, tablet: { width: 1024, height: 1366 }, mobile: { width: 390, height: 844 }, reflow: { width: 720, height: 900 } })) {
+  test(`preview has no document overflow and keeps truth visible at ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await installMockService(page);
+    await page.goto("/explorer");
+    await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+    const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    expect(width.scroll).toBeLessThanOrEqual(width.client);
+    await expect(page.locator(".plot-summary")).toBeVisible();
+    await expect(page.getByText(/COCOS 3/).last()).toBeVisible();
+  });
+}
+
+test("public and Explorer representative states have no serious axe violations", async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: "http://127.0.0.1:4184", bypassCSP: true, viewport: { width: 1440, height: 1024 } });
+  const page = await context.newPage();
+  await installMockService(page);
+  for (const path of ["/", "/model", "/explorer"]) {
+    await page.goto(path);
+    if (path === "/explorer") await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+    await page.addScriptTag({ path: axePath });
+    const violations = await page.evaluate(async () => {
+      const result = await (window as any).axe.run(document, { resultTypes: ["violations"] });
+      return result.violations.filter((item: any) => ["serious", "critical"].includes(item.impact)).map((item: any) => ({ id: item.id, impact: item.impact, targets: item.nodes.map((node: any) => node.target) }));
+    });
+    expect(violations).toEqual([]);
+  }
+  await context.close();
+});
+
+test("keyboard focus and touch targets remain usable on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip-link")).toBeFocused();
+  const undersized = await page.locator("button, select").evaluateAll((elements) => elements.filter((element) => !(element as HTMLButtonElement).disabled).map((element) => ({ label: element.getAttribute("aria-label") ?? element.textContent, box: element.getBoundingClientRect() })).filter(({ box }) => box.width > 0 && box.height > 0 && (box.width < 44 || box.height < 44)));
+  expect(undersized).toEqual([]);
+});
+
+test("deterministic visual snapshots", async ({ page }) => {
+  await installMockService(page);
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("home-desktop.png", { animations: "disabled", maxDiffPixelRatio: 0 });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("explorer-preview-desktop.png", { animations: "disabled", maxDiffPixelRatio: 0 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/explorer");
+  await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
+  await expect(page).toHaveScreenshot("explorer-preview-mobile.png", { animations: "disabled", maxDiffPixelRatio: 0 });
+});

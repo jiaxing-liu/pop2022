@@ -4,7 +4,11 @@ import copy
 import json
 from pathlib import Path
 
-from scripts.check_single_kernel_architecture import validate, validate_documents
+from scripts.check_single_kernel_architecture import (
+    validate,
+    validate_documents,
+    validate_web_client,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +42,7 @@ def test_single_kernel_architecture_and_remaining_task_crosswalk() -> None:
     assert result["browser_scientific_kernel_rewrite"] is False
     assert result["storage"] == "same_host_sqlite_wal_and_content_addressed_files"
     assert result["exact_worker_concurrency"] == 1
+    assert result["web_client"]["success"] is True
 
 
 def test_architecture_mutations_are_rejected() -> None:
@@ -127,3 +132,30 @@ def test_each_review_repair_is_a_required_architecture_invariant() -> None:
                 gitignore=gitignore,
             )
             assert not result["success"], phrase
+
+
+def test_thin_web_client_mutations_are_rejected() -> None:
+    web_root = ROOT / "web"
+    sources = {
+        path.relative_to(ROOT).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted((web_root / "src").rglob("*"))
+        if path.suffix in {".ts", ".tsx", ".js"}
+    }
+    package = json.loads((web_root / "package.json").read_text(encoding="utf-8"))
+    index_html = (web_root / "index.html").read_text(encoding="utf-8")
+    assert validate_web_client(sources, package=package, index_html=index_html)["success"]
+
+    browser_kernel = copy.deepcopy(sources)
+    browser_kernel["web/src/browser-kernel.ts"] = "WebAssembly.instantiate(new Uint8Array())"
+    assert not validate_web_client(browser_kernel, package=package, index_html=index_html)["success"]
+
+    persisted_secret = copy.deepcopy(sources)
+    persisted_secret["web/src/persist.ts"] = "localStorage.setItem('csrf', token)"
+    assert not validate_web_client(persisted_secret, package=package, index_html=index_html)["success"]
+
+    runtime_math = copy.deepcopy(package)
+    runtime_math["dependencies"]["mathjs"] = "0.0.0-test"
+    assert not validate_web_client(sources, package=runtime_math, index_html=index_html)["success"]
+
+    weak_csp = index_html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
+    assert not validate_web_client(sources, package=package, index_html=weak_csp)["success"]

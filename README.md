@@ -28,9 +28,12 @@ transport-only TypeScript declarations, atomic artifact manifests and live
 goldens. M9 adds a thin authenticated FastAPI adapter, durable one-worker SQLite
 queue, verified content-addressed artifacts, backup/restore tooling and a
 least-privilege local container boundary. M10 freezes the accessible visual and
-product contract through deterministic code-native home/Explorer compositions;
-that prototype is design evidence, not the production web application. The
-first release will not duplicate the Kernel in TypeScript/WebAssembly.
+product contract through deterministic code-native home/Explorer compositions.
+M11 implements that contract as a production static React client with public
+documentation, protected API-driven Explorer, fail-closed runtime schema
+validation, signed coupled-domain controls, truthful preview/exact job states
+and response-only R-Z visualization. The first release does not duplicate the
+Kernel in TypeScript/WebAssembly.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -78,11 +81,29 @@ unresolved critical/major findings cannot pass. See:
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
-The remaining sequence after M10 acceptance is: thin Explorer/API integration,
-server-generated exports and local browser history, browser/visual/security
+The remaining sequence after M11 acceptance is: server-generated exports and
+local browser history, browser/visual/security
 qualification, then Cloudflare deployment and independent release acceptance.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
+
+## Run the production web client
+
+The static application lives under `web/` and contains no scientific solver.
+It obtains all truth, geometry and diagnostics from the local service and one
+Python Kernel.
+
+```bash
+npm ci --prefix web --ignore-scripts --no-audit --no-fund
+npm --prefix web run contracts:check
+npm --prefix web run test:unit
+npm --prefix web run build
+npm --prefix web run test:e2e
+```
+
+See [web/README.md](web/README.md) and
+[WEB_CLIENT_ARCHITECTURE.md](docs/WEB_CLIENT_ARCHITECTURE.md). Scientific
+downloads, case import and IndexedDB history remain disabled until M12.
 
 ## Inspect the accepted product design evidence
 

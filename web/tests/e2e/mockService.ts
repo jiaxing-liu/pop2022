@@ -1,0 +1,158 @@
+import type { Page, Route } from "@playwright/test";
+
+import { exactResponse, job, previewResponse, serviceCapabilities } from "../fixtures";
+import type { ServiceJobV1 } from "@/api/types";
+
+export interface MockOptions {
+  authenticated?: boolean;
+  exactOutcome?: "success" | "failed" | "running" | "timed_out" | "interrupted";
+  exactWarning?: boolean;
+  capabilityMutation?: (value: Record<string, any>) => void;
+  capabilityOffline?: boolean;
+  previewDelay?: (requestNumber: number) => number;
+  previewUnauthorized?: boolean;
+  previewFailure?: boolean;
+  previewWarning?: boolean;
+  rejectLogin?: boolean;
+  admissionRejected?: boolean;
+}
+
+export interface MockLog {
+  previewRequests: Array<Record<string, any>>;
+  exactRequests: Array<Record<string, any>>;
+  exactIdempotencyKeys: string[];
+  loginBodies: Array<{ username: string | null; passwordPresent: boolean }>;
+  pollCount: number;
+  cancelCount: number;
+}
+
+const originHeaders = {
+  "Access-Control-Allow-Origin": "http://127.0.0.1:4184",
+  "Access-Control-Allow-Credentials": "true",
+  "Access-Control-Allow-Headers": "content-type, idempotency-key, x-csrf-token",
+  "Access-Control-Allow-Methods": "GET, POST",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+};
+
+async function fulfill(route: Route, value: unknown, status = 200) {
+  await route.fulfill({ status, headers: originHeaders, body: JSON.stringify(value) });
+}
+
+export async function installMockService(page: Page, options: MockOptions = {}): Promise<MockLog> {
+  const log: MockLog = { previewRequests: [], exactRequests: [], exactIdempotencyKeys: [], loginBodies: [], pollCount: 0, cancelCount: 0 };
+  let authenticated = options.authenticated ?? true;
+  let exactRequestId = "exact-test";
+  let activeJob: ServiceJobV1 = job("queued", exactRequestId);
+
+  await page.route("https://api.openfusionlab.com/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: originHeaders, body: "" });
+      return;
+    }
+    if (url.pathname === "/v1/session") {
+      if (!authenticated) {
+        await fulfill(route, { error: { code: "authentication_required", message: "valid session required" } }, 401);
+      } else {
+        await fulfill(route, { authenticated: true, username: "jxliu", csrf_token: "session-csrf", absolute_expires_at: 9999999999, idle_expires_at: 9999999999 });
+      }
+      return;
+    }
+    if (url.pathname === "/v1/auth/login-csrf") {
+      await fulfill(route, { csrf_token: "login-csrf", expires_in: 300 });
+      return;
+    }
+    if (url.pathname === "/v1/auth/login" && request.method() === "POST") {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      log.loginBodies.push({
+        username: typeof body.username === "string" ? body.username : null,
+        passwordPresent: typeof body.password === "string" && body.password.length > 0,
+      });
+      if (options.rejectLogin) {
+        await fulfill(route, { error: { code: "invalid_credentials", message: "Authentication failed." } }, 401);
+      } else {
+        authenticated = true;
+        await fulfill(route, { authenticated: true, username: "jxliu", csrf_token: "session-csrf" });
+      }
+      return;
+    }
+    if (url.pathname === "/v1/auth/logout") {
+      authenticated = false;
+      await fulfill(route, { authenticated: false });
+      return;
+    }
+    if (!authenticated) {
+      await fulfill(route, { error: { code: "authentication_required", message: "valid session required" } }, 401);
+      return;
+    }
+    if (url.pathname === "/v1/capabilities") {
+      if (options.capabilityOffline) {
+        await route.abort("connectionfailed");
+        return;
+      }
+      const capability = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+      options.capabilityMutation?.(capability);
+      await fulfill(route, capability);
+      return;
+    }
+    if (url.pathname === "/v1/preview" && request.method() === "POST") {
+      if (options.previewUnauthorized) {
+        await fulfill(route, { error: { code: "authentication_required", message: "session expired" } }, 401);
+        return;
+      }
+      const body = request.postDataJSON() as Record<string, any>;
+      log.previewRequests.push(body);
+      if (options.previewFailure) {
+        await fulfill(route, { error: { code: "preview_unavailable", message: "The preview engine rejected the request." } }, 503);
+        return;
+      }
+      const delay = options.previewDelay?.(log.previewRequests.length) ?? 0;
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      const response = previewResponse(body.request_id as string);
+      if (options.previewWarning) response.warnings = ["Preview is near the qualified trust margin."];
+      await fulfill(route, response);
+      return;
+    }
+    if (url.pathname === "/v1/jobs" && request.method() === "POST") {
+      if (options.admissionRejected) {
+        await fulfill(route, { error: { code: "queue_full", message: "The bounded exact queue is full." } }, 429);
+        return;
+      }
+      const body = request.postDataJSON() as Record<string, any>;
+      log.exactRequests.push(body);
+      log.exactIdempotencyKeys.push(request.headers()["idempotency-key"] ?? "");
+      exactRequestId = body.request_id as string;
+      activeJob = job("queued", exactRequestId);
+      await fulfill(route, { job: activeJob, created: true }, 201);
+      return;
+    }
+    if (url.pathname.endsWith("/cancel") && request.method() === "POST") {
+      log.cancelCount += 1;
+      activeJob = { ...activeJob, state: "cancel_requested", updated_at: activeJob.updated_at + 1 };
+      await fulfill(route, { job: activeJob });
+      return;
+    }
+    if (url.pathname.startsWith("/v1/jobs/") && request.method() === "GET") {
+      log.pollCount += 1;
+      if (activeJob.state === "cancel_requested") {
+        activeJob = { ...activeJob, state: "cancelled", finished_at: 4, updated_at: 4, progress: null };
+      } else if (options.exactOutcome === "failed" && log.pollCount >= 2) {
+        activeJob = { ...activeJob, state: "failed", finished_at: 4, updated_at: 4, progress: null, error: { code: "nonlinear_nonconvergence", message: "Residual exceeded the accepted threshold; no result was published." } };
+      } else if ((options.exactOutcome === "timed_out" || options.exactOutcome === "interrupted") && log.pollCount >= 2) {
+        activeJob = { ...activeJob, state: options.exactOutcome, finished_at: 4, updated_at: 4, progress: null, error: { code: options.exactOutcome, message: `The exact job was ${options.exactOutcome.replace("_", " ")}; no result was published.` } };
+      } else if (options.exactOutcome !== "running" && log.pollCount >= 2) {
+        const response = exactResponse(exactRequestId);
+        if (options.exactWarning) response.warnings = ["Exact state is inside the accepted domain but close to a qualification margin."];
+        activeJob = { ...job("succeeded", exactRequestId), id: activeJob.id, result: response };
+      } else {
+        activeJob = { ...activeJob, state: "running", attempt_count: 1, started_at: 2, updated_at: 3, progress: 42 };
+      }
+      await fulfill(route, { job: activeJob });
+      return;
+    }
+    await fulfill(route, { error: { code: "not_found", message: "mock endpoint not found" } }, 404);
+  });
+  return log;
+}
