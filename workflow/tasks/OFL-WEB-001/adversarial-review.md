@@ -61,7 +61,7 @@ source workspace before freezing the implementation.
 
 ## Findings
 
-### OFL-WEB-001-F001 — Major — open
+### OFL-WEB-001-F001 — Major — resolved at `e620b8d`
 
 **Accepted capability identity is not verified end to end.** The service checks
 the stored `certificate_id` field but does not recompute it from baseline/scales
@@ -74,7 +74,7 @@ generate or otherwise freeze the accepted browser capability identity; compare
 certificate, anchor, group order, baseline, scales, radius and definition; add
 stale-content and well-formed-forgery regressions.
 
-### OFL-WEB-001-F002 — Major — open
+### OFL-WEB-001-F002 — Major — resolved at `e620b8d`
 
 **Schema-valid scientific responses are not fully bound to the submitted
 request and published result identity.** Preview accepts mismatched certificate/
@@ -86,7 +86,7 @@ the request; retain the exact request identity through the job state; compare
 exact certificate/anchor/group identity, require consistent state IDs, exact
 job kind and a SHA-256 result identifier; reject every mutation before render.
 
-### OFL-WEB-001-F003 — Major — open
+### OFL-WEB-001-F003 — Major — resolved at `e620b8d`
 
 **Production visual evidence does not cover the required truth/failure matrix.**
 Three snapshots cannot detect layout or hierarchy regressions in exact success,
@@ -98,7 +98,7 @@ screenshots at all four target viewports, inspect them, and keep functional
 overflow/truth assertions. Add reduced-motion behavior evidence while updating
 the production matrix.
 
-### OFL-WEB-001-F004 — Minor — open
+### OFL-WEB-001-F004 — Minor — resolved at `e620b8d`
 
 **A preview request ID is labelled as an immutable result identity.** A request
 ID is useful for correlation but is not the exact state content identifier and
@@ -108,7 +108,7 @@ Required repair: display/copy preview `request_sha256` with a preview-specific
 label, retain the random request ID separately for correlation/stale tests, and
 keep exact state ID semantics explicit.
 
-### OFL-WEB-001-F005 — Minor — open
+### OFL-WEB-001-F005 — Minor — resolved at `e620b8d`
 
 **Structured API error codes are discarded before diagnostics.** Admission and
 preview messages are visible, but their stable `ApiError.code` is replaced by a
@@ -120,9 +120,22 @@ failure codes.
 
 ## Review decision
 
-`CHANGES_REQUIRED`. Open Critical: 0; Major: 3; Minor: 2. M11 cannot be accepted
-until every Major is resolved and the repaired ref is independently re-reviewed.
+The initial decision was `CHANGES_REQUIRED`: open Critical 0, Major 3, Minor 2.
 
 M12-M15 remain out of scope. The absence of a real-service cross-browser run,
 Firefox/WebKit qualification and deployment response headers is not reclassified
 here because the accepted plan assigns them to M13-M14.
+
+## Detached repair re-review
+
+Repair commit `e620b8d95a432e9d9f7c1a5d5fe2bcd75fd33d28` was checked out in a fresh
+detached worktree. A fresh lockfile install, temporary independent attack tests,
+the formal unit/browser/Python suites, production build, architecture audit and
+manual cross-viewport image inspection were replayed. The attack-augmented web
+run reported 26 passing tests, the focused service attack run 8 passing tests,
+the formal browser run 33 passing tests and the Kernel/service/workflow run 120
+passing tests. The detached worktree was clean after temporary attacks were
+removed.
+
+**RE-REVIEW VERDICT: PASS.** OFL-WEB-001-F001 through F005 are resolved. No
+Critical or Major finding remains; no M12-M15 scope entered the repair.
