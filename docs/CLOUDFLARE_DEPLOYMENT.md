@@ -24,7 +24,7 @@ separate migration task.
 | application build source | `229befae44150f01668f43e4d1d165a958fdd514` |
 | cloudflared | `2026.7.2`, image ID/digest `sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d` |
 | Wrangler | `4.111.0`, project-local development dependency |
-| Pages asset bundle | 37 files, SHA-256 `77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3` |
+| Pages asset bundle | 37 files, SHA-256 `2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3` |
 | local exact smoke | 76.90 s, 8/8 artifacts, manifest `b852719fbe021de04f99c10f6e86a46b91bf17990c99d19bde7696073d37b189` |
 | restore exact smoke | 78.96 s, 8/8 artifacts, manifest `69c08b373d938b0266c36c5b3701ebe98f49f707a9d8f1e894dbaa2ffa3ac864` |
 | backup | 37 files; online SQLite snapshot plus SHA-256 manifest verified |
@@ -47,7 +47,9 @@ The Tunnel token file is created atomically with mode `0400`. Before starting
 the connector, the operator must set its owner to UID/GID `65532:65532` without
 reading or echoing the file. Application password material is separate: only an
 Argon2id verifier and a random session pepper are mounted into the API. The raw
-password never enters Compose, `.env`, evidence or browser code.
+password may be kept in the ignored mode-`0600` operator `.env` for automated
+qualification, but never enters Compose, a container, evidence, logs, argv or
+browser code.
 
 ## Required API-token scope
 
@@ -64,14 +66,13 @@ Tunnel and existing Tunnel-configuration endpoints. It does not claim the
 absence of unrelated token permissions when Cloudflare does not expose a full
 policy response.
 
-The 2026-07-16 10:43:02 UTC recheck confirms token verification, Zone read and
-DNS read pass, but Pages read and Tunnel read return HTTP 403. Redacted inventory
-SHA-256 is
-`3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`;
-the blocked plan is
-`0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`.
-No bootstrap or other external write was attempted after that result. Existing
-mail/TXT and `cloud.openfusionlab.com` records remain untouched.
+The replacement account-owned token passed token, Zone, DNS, Pages, Tunnel and
+Tunnel-configuration probes. Final redacted inventory SHA-256 is
+`04281a25b420221fb795b49320708bb72fd468e8f7c434ec31b3d914b4e42ab7`:
+one Pages project, eight DNS records, and the task-created Tunnel is healthy.
+The token was exposed in the operator conversation and has broader permissions
+than the minimum release path; it is not a runtime dependency and must be
+revoked/rotated to the scoped policy above before M15.
 
 ## Preview-first command sequence
 
@@ -172,6 +173,10 @@ in `.env` or secret files must never be added as command-line literals.
    Remote validation downloads and hashes every served bundle file and compares
    SPA fallback, CSP/security/cache/robots headers and TLS. Browser checks must
    also confirm the API-offline state is explicit and no stale success appears.
+   Root HTML must retain `Cache-Control: public, no-transform`. Cloudflare
+   automatic Web Analytics otherwise injects a beacon that violates the frozen
+   foreign-origin/CSP gate; edge request analytics does not require that browser
+   injection.
 
    Run the public preview Chromium gate. It uses no credentials and makes no
    authenticated-compute claim:
@@ -279,6 +284,14 @@ in `.env` or secret files must never be added as command-line literals.
      --output output/deployment/outage-browser.json
    ```
 
+   If a campus resolver retains a negative cache after authoritative DNS is
+   correct, do not change system DNS as part of release qualification. The
+   browser runner may use only an unauthenticated loopback HTTP proxy for that
+   process; the API hostname remains on the direct bypass list and evidence
+   records only the resolution mode. An independent validator may instead use a
+   disposable non-root, read-only, capability-free container with container-only
+   DNS. Final acceptance still requires a later ordinary system-DNS pass.
+
 ## Rollback rehearsal
 
 Every inverse writes its own private `applying` journal before the first external
@@ -326,19 +339,24 @@ captured prior remote Tunnel ingress. It does not delete the local
 SQLite/artifact/backup roots. Restarting and replaying the plan must restore the
 accepted deployment and all final smoke evidence.
 
-## Acceptance blockers
+## Accepted live result
 
-M14 cannot be accepted until all of the following exist as live evidence:
+M14 is accepted with limitations. Final evidence records:
 
-- token preflight and a ready plan;
-- Pages/Tunnel bootstrap and connector health;
-- preview remote qualification and authenticated exact artifact download;
-- production apex/API HTTPS, CORS, security headers and exact smoke;
-- Pages plus Tunnel/DNS rollback rehearsal and restoration;
-- campus-host/connector outage truthfulness;
-- detached deployment review with no open Critical/Major finding (the local
-  F001-F012 repair gate now satisfies this item).
+- preview `ee9eb3f4.openfusionlab.pages.dev`: 34 served assets and Chromium
+  static/offline checks pass;
+- production deployment ID
+  `924c0ad0-2bbc-4110-ae3d-ca5a5078d96a`: bundle hash matches the frozen
+  37-file manifest;
+- apex/API remote validation: HTTPS, headers, protected CORS and Kernel 1.0.0
+  pass;
+- public protocol exact: 8/8 artifacts in 83.71 s;
+- final Chromium: same-site login/exact/verified ZIP/axe/responsive checks pass
+  in 86.48 s;
+- final container evidence: 24/24 checks and apex-only CORS;
+- connector outage and API-DNS outage both expose no stale success;
+- Pages rollback and the complete domain/API inverse were restored and
+  requalified; DNS counts moved 8 → 7 → 6 → 7 → 8 without unrelated change.
 
-Current final status is therefore **blocked before external mutation**, not a
-failed scientific or local deployment. M15 must not begin until these M14 gates
-pass.
+Rotate/narrow the conversation-exposed API token and add a physically separate
+backup/capacity qualification in M15. M15 has not started.

@@ -269,11 +269,88 @@ Tunnel configuration/token/delete references. The documented Pages rollback
 and remote Tunnel endpoints match the repaired requests; the unsupported
 Tunnel delete query was removed.
 
+## Live-apply adversarial findings
+
+The live sequence deliberately kept the repair loop active after the detached
+review. Five further Major findings were reproduced against real Docker,
+Cloudflare Pages/DNS/Tunnel and Chromium behavior and fixed before acceptance.
+
+### OFL-DEPLOY-001-F018 — Major — resolved
+
+**Docker 29 reports `network_mode: none` as a real `none` network attachment.**
+The evidence collector treated any `NetworkSettings.Networks` entry as network
+access and rejected the correctly isolated worker. The repair accepts only an
+absent mapping or exactly the single `none` key and rejects every additional
+network. Real Docker evidence and detached mutations pass.
+
+### OFL-DEPLOY-001-F019 — Major — resolved
+
+**Pages domain activation was awaited before creating the apex CNAME required
+for that activation.** Cloudflare returned `CNAME record not set`, producing a
+transactional deadlock. The repaired transaction journals the domain, creates
+the exact proxied apex CNAME, then polls activation and rechecks canonical Pages
+identity and unrelated DNS. Two real partial associations were rolled back with
+all mail/TXT records intact before the final association succeeded.
+
+### OFL-DEPLOY-001-F020 — Major — resolved
+
+**The campus primary resolver retained a long negative cache after Cloudflare
+DNS became correct.** The backup campus resolver and `1.1.1.1` returned the
+records while the primary returned a negative SOA response. No system resolver
+was changed. The repair permits only an unauthenticated loopback HTTP proxy for
+the Chromium qualification process and records the resolution mode without the
+proxy URL; the independent Python validator used a disposable non-root,
+read-only, capability-free container with container-only DNS. Final host-system
+DNS validation subsequently passed.
+
+### OFL-DEPLOY-001-F021 — Major — resolved
+
+**Cloudflare automatic Web Analytics injected a foreign browser request.** The
+live CSP/foreign-origin gate detected `static.cloudflareinsights.com`; accepting
+that request would silently change the reviewed browser surface. Root HTML now
+sends `Cache-Control: public, no-transform`, which Cloudflare documents as the
+opt-out for automatic transformation. Edge request analytics remains available;
+preview, production, rollback and final bundle hashes all pass without a
+foreign browser origin.
+
+### OFL-DEPLOY-001-F022 — Major — resolved
+
+**The production browser gate rejected an accepted exact result solely because
+it displayed the published warning-qualified heading.** The captured state was
+otherwise exact and export-eligible: `qualified_local_v1`, PDE residual
+`9.314e-10`, verified manifest/files and enabled ZIP. The assertion now accepts
+only the two exact approved headings—clean convergence or convergence with the
+published warning—while retaining all truth, export, ZIP, axe and responsive
+assertions. The final live production run passes in 86.48 s.
+
+### OFL-DEPLOY-001-F023 — Minor — resolved
+
+**One workflow test still asserted the retired `CLOUDFLARE_ZONE_ID` sample key.**
+The strict loader, release tests and repaired `.env.example` consistently use
+`CLOUDFLARE_ZONE`; only the final program-plan test was stale. Commit `4d75dbf`
+aligns that assertion, and the focused workflow/release replay passes 57 tests.
+
+## Live rollback attack and final re-review
+
+- Pages production rollback restored the prior accepted deployment, followed by
+  a final deployment of the same 37-file bundle.
+- Connector-stop outage and task-owned API-DNS deletion each left the static
+  site truthful with 2 Chromium passes and 2 mode-scoped skips.
+- The complete destructive inverse was rehearsed in the required order. DNS
+  counts changed 8 → 7 → 6 → 7 → 8; exact projections proved every unrelated
+  MX/TXT/other record unchanged.
+- API and apex were recreated from fresh journals, CORS was reduced to the exact
+  apex, and final container evidence passed 24/24 checks.
+- Final remote validation verified 34 served assets, TLS, headers, protected
+  CORS and Kernel 1.0.0. The public exact protocol journey verified 8/8
+  artifacts in 83.71 s; final Chromium passed in 86.48 s.
+- The bundle is `2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3`;
+  all 3,618 original checksums and the canonical gfile remain unchanged.
+
 ## Final repair decision
 
-**LOCAL_FIX_PASS.** Open Critical: 0; Major: 0; Minor: 0. All seventeen findings
-are resolved in executable code and regressions. This is not M14 deployment
-acceptance: live Pages/Tunnel/DNS writes, remote apex journeys, outage and
-rollback rehearsal remain blocked until the Cloudflare token passes the exact
-scope probes. The Kernel, scientific output, COCOS, signs, normalization and
-`2*pi` remain unchanged.
+**M14_PASS_WITH_LIMITATIONS.** Open Critical: 0; Major: 0; Minor: 0. All 23
+findings are resolved. The only accepted operational limitations are token
+rotation/least-privilege narrowing and the single-campus-host availability and
+backup domain, both carried into M15. The Kernel, scientific output, COCOS,
+signs, normalization and `2*pi` remain unchanged. M15 has not started.

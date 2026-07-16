@@ -149,11 +149,13 @@ import and versioned browser-local non-secret history after four-Major repair.
 
 ### M14–M15 — Cloudflare deployment and independent release acceptance
 
-State: M13 accepted. M14 local image, exact smoke, backup/restore, asset freeze,
-preconditioned release tooling and detached F001-F012 repair pass with zero open
-Critical/Major finding. External promotion remains blocked before mutation
-because the 2026-07-16 token recheck still lacks effective Pages/Tunnel access.
-M15 waits for live M14 HTTPS/auth/outage/rollback evidence.
+State: M14 is accepted with limitations. The 37-file client is live at
+`openfusionlab.com`; the authenticated API uses a healthy outbound Tunnel with
+no host port. Live preview, exact/verified download, connector/API outage,
+Pages rollback and full domain/API inverse/restore passed with all unrelated DNS
+preserved. All 23 deployment findings are resolved. M15 is the next independent
+release-qualification milestone but has not started; it must rotate/narrow the
+conversation-exposed API token and qualify a separate backup/capacity boundary.
 
 Deploy preview-first with tested rollback and secret hygiene, then configure
 Pages at `openfusionlab.com` and an outbound Tunnel at

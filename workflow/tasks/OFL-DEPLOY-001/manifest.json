@@ -5,7 +5,7 @@
     "title": "Cloudflare Pages and outbound Tunnel deployment",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "b5e645e7e506e3bce838fbd1b3662af0665ce638",
     "goal": "Deploy the accepted static client to Cloudflare Pages and the authenticated single-Python-Kernel service through an outbound-only Cloudflare Tunnel with exact state diffs, tested rollback and no public origin port.",
@@ -13,7 +13,7 @@
       "M13 is frozen at browser-qualification-v1-accepted with one Python scientific Kernel and a qualified thin browser.",
       "The canonical gfile SHA-256 is 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5 and all 3618 original-source checksums are immutable.",
       "ADR-002 selects Cloudflare Pages plus outbound Tunnel to a same-host containerized API, worker, SQLite database and content-addressed artifact store.",
-      "Cloudflare credentials exist only in ignored .env data and have not yet been used for external writes in this milestone."
+      "Cloudflare credentials exist only in ignored .env data; the accepted Pages/Tunnel/DNS deployment and complete rollback/restore are recorded in redacted evidence."
     ],
     "scope_in": [
       "Strict secret loading, active-token/effective-scope probes and redacted before/after inventory of the exact Cloudflare account, openfusionlab.com zone, Pages, DNS, custom-domain and Tunnel resources.",
@@ -33,7 +33,7 @@
       "Direct Upload is chosen for a new Pages project; an existing compatible project is preserved and any incompatible live ownership stops mutation.",
       "Production Compose has no host port, cloudflared has no data/application-secret mounts, and all unmatched ingress returns 404.",
       "Preview and local restore/exact tests precede production; pre-apex browser auth is forbidden by SameSite=Strict and full browser qualification runs only from the final same-site apex.",
-      "Frozen scientific conventions and originals remain unchanged; analytics stays disabled unless its privacy and CSP effects are accepted."
+      "Frozen scientific conventions and originals remain unchanged; root HTML uses no-transform so Cloudflare cannot inject an unreviewed analytics beacon."
     ],
     "done_when": [
       "Secret-safe token/account/zone verification and redacted live-state inventory pass without leakage.",
@@ -106,8 +106,8 @@
       {
         "name": "Cloudflare Web Analytics",
         "kind": "tool",
-        "decision": "skipped",
-        "reason": "Disabled by default because it changes browser requests and CSP; enable only if explicit privacy/CSP evidence passes."
+        "decision": "used",
+        "reason": "Only edge request analytics is accepted; root HTML no-transform prevents the automatic browser beacon and its unreviewed CSP/foreign-origin change."
       },
       {
         "name": "Cloudflare Access",
@@ -137,7 +137,7 @@
     "acceptance": "workflow/tasks/OFL-DEPLOY-001/acceptance.md"
   },
   "implementation": {
-    "commit": "4d7a75179b47c7252a39c32f8f0587e068337ec4",
+    "commit": "4d75dbf57f189d5c1e49856a84e15c2ef218b7e0",
     "tests": [
       {
         "command": "python -m pytest tests/deployment -q",
@@ -159,14 +159,16 @@
   "review": {
     "mode": "detached",
     "reviewer": "Codex deployment-transaction and browser-security adversary",
-    "reviewed_ref": "4d7a75179b47c7252a39c32f8f0587e068337ec4",
+    "reviewed_ref": "4d75dbf57f189d5c1e49856a84e15c2ef218b7e0",
     "adversarial_checks": [
       "Replayed all 61 deployment tests and scanned all 566 tracked files for the active Cloudflare token from a clean detached worktree.",
       "Falsified plan readiness with incompatible Tunnel ownership and a conflicting existing API CNAME.",
       "Injected cross-origin deep-link/asset redirects and a writable Docker-socket bind mount into otherwise accepted evidence.",
       "Compared Compose health semantics, API CORS/cookie behavior and the claimed pages.dev pre-apex browser journey against executable contracts.",
       "Traced every Cloudflare mutation and inverse for pre-write journals, crash recovery, exact DNS ownership and unrelated-record preservation.",
-      "Checked current official Cloudflare Pages, headers, custom-domain, rollback and remotely-managed Tunnel API documentation."
+      "Checked current official Cloudflare Pages, headers, custom-domain, rollback and remotely-managed Tunnel API documentation.",
+      "Attacked the live apply path through Docker none-network projections, partial Pages-domain activation, negative DNS cache, edge analytics injection and warning-qualified exact browser state.",
+      "Executed the full live inverse in strict domain-then-API order, verified DNS counts 8-to-7-to-6, restored both records to 8, and repeated final protocol/browser/container qualification."
     ],
     "findings": [
       {
@@ -280,16 +282,88 @@
         "summary": "The generic list client sent an invalid Pages page size and misclassified working Pages access as unavailable.",
         "evidence": "Cloudflare returned HTTP 400 code 8000024 for per_page 100; the documented endpoint default of 10 succeeds with the same token.",
         "required_action": "Use endpoint-compatible Pages pagination and retain independent Zone/Tunnel pagination behavior."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F015",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Cloudflare injected a disabled warp-routing default into Tunnel configuration read-back and the exact normalizer rejected the otherwise correct ingress.",
+        "evidence": "A real partial bootstrap stored the exact two-rule ingress plus warp-routing.enabled=false and stopped before promotion.",
+        "required_action": "Accept only the semantically inert false default, retain strict ingress checks, roll back the partial bootstrap and replay cleanly."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F016",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The documented remote-browser file entrypoint could not import the repository package.",
+        "evidence": "Direct execution failed with ModuleNotFoundError before Chromium while the package module entrypoint worked.",
+        "required_action": "Use the import-safe python -m module entrypoint in operator documentation and live evidence."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F017",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The operator sample named a non-consumed zone key and local exact smoke lacked a secret-safe noninteractive credential source.",
+        "evidence": "The strict release loader requires CLOUDFLARE_ZONE and the unattended smoke could not receive the protected password without a prompt.",
+        "required_action": "Align the sample key and add strict dotenv credential loading without argv or evidence disclosure."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F018",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Docker 29 represents network_mode none with an explicit none network and the container gate rejected the correctly isolated worker.",
+        "evidence": "Real Docker inspection returned exactly NetworkSettings.Networks={none:...}; no routable network was present.",
+        "required_action": "Accept only absent or exactly none network projections and reject every additional key."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F019",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Pages domain activation was awaited before creating the apex CNAME required to activate it.",
+        "evidence": "Cloudflare returned CNAME record not set and the transaction could not reach active status.",
+        "required_action": "Journal, create the exact apex CNAME, await activation, recheck canonical ownership, and regress partial rollback."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F020",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The campus primary DNS resolver retained negative cache after independent resolvers observed the new production records.",
+        "evidence": "The primary returned a negative SOA response while the backup campus resolver and 1.1.1.1 returned the expected records.",
+        "required_action": "Use process-scoped qualification networking only, never mutate system DNS, and require a later normal system-DNS pass."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F021",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Cloudflare automatic Web Analytics injected an unreviewed foreign browser request.",
+        "evidence": "The live CSP/foreign-origin gate observed static.cloudflareinsights.com despite the frozen static bundle.",
+        "required_action": "Send and validate no-transform on root HTML while retaining only edge request analytics."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F022",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The live browser rejected an accepted exact result only because it displayed the published warning-qualified success heading.",
+        "evidence": "The state was qualified_local_v1 with PDE residual 9.314e-10, verified exact artifacts, export eligibility and ZIP enabled.",
+        "required_action": "Accept only the two published exact-success headings while retaining every truth, export, download, axe and responsive assertion."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F023",
+        "severity": "minor",
+        "status": "resolved",
+        "summary": "One final workflow test still asserted the retired CLOUDFLARE_ZONE_ID sample key.",
+        "evidence": "The strict loader, release tests and sample consistently use CLOUDFLARE_ZONE; only this assertion drifted.",
+        "required_action": "Align the test with the actual strict dotenv contract and replay workflow/release tests."
       }
     ]
   },
   "fix": {
-    "commit": "e9bb7723f80a025011e355c7ceff63f1c4905ca2",
+    "commit": "4d75dbf57f189d5c1e49856a84e15c2ef218b7e0",
     "regression_tests": [
       {
         "command": "python -m pytest tests/deployment tests/service/test_container_contract.py tests/geqdsk/test_output_provenance.py -q",
         "outcome": "passed",
-        "evidence": "104 passed in the clean detached cb1d10c repair worktree."
+        "evidence": "113 passed on the final source tree."
       },
       {
         "command": "focused F001-F012 deployment mutation replay",
@@ -307,21 +381,30 @@
         "evidence": "41 Chromium tests passed on the final source tree; production build remained within the frozen performance budget."
       },
       {
-        "command": "python -m pytest -q",
+        "command": "python -m pytest -q before F023 followed by focused workflow/release replay",
         "outcome": "passed",
-        "evidence": "558 passed with one documented inherited FreeGS environment skip in 614.76 seconds."
+        "evidence": "566 passed, one inherited FreeGS skip and one stale dotenv-key assertion in 620.17 seconds; F023 then passed 57 focused workflow/release tests."
       },
       {
-        "command": "python -m pytest tests/deployment -q after F013/F014",
+        "command": "live Cloudflare preview, production, outage and rollback/restore qualification",
         "outcome": "passed",
-        "evidence": "99 passed; account-token and Pages-pagination repairs were also replayed from detached worktrees."
+        "evidence": "34 assets, exact 8/8 artifacts, production Chromium, connector/API outages, Pages rollback and DNS 8-to-6-to-8 inverse all passed."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 and tracked-secret scan",
+        "outcome": "passed",
+        "evidence": "All 3618 original entries passed; 572 tracked files contained zero active API-token/password values."
       }
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass_with_limitations",
+    "accepted_ref": "4d75dbf57f189d5c1e49856a84e15c2ef218b7e0",
     "accepted_finding_ids": [],
-    "limitations": []
+    "limitations": [
+      "Rotate and narrow the conversation-exposed Cloudflare API token before M15; it is not a runtime dependency.",
+      "The campus desktop, local data disk and one exact worker remain one availability and capacity domain until M15 adds an independent backup and release-capacity gate.",
+      "The existing bounded-current and exact-X QPSI scientific limitations remain unchanged."
+    ]
   }
 }

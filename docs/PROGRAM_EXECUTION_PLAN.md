@@ -73,10 +73,10 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 41 | FROZEN | M12 strict JSON import and bounded non-secret IndexedDB recent history |
 | 42 | FROZEN | M13 live Kernel/API/browser parity, asymmetric grids and signed artifact binding accepted |
 | 43 | FROZEN | M13 three-engine interaction, A/AA, visual and frozen performance budgets accepted |
-| 44 | ACTIVE_BLOCKED_EXTERNAL | M14 local deployment/recovery/tooling and F001-F012 adversarial repair passed; Pages/Tunnel promotion waits for scoped token |
-| 45 | BLOCKED_DEP | M15 independent release qualification waits for deployed M14 evidence |
+| 44 | FROZEN | M14 Pages/Tunnel deployment, live exact/browser qualification, outage and complete rollback/restore accepted with named operational limitations |
+| 45 | ACTIVE_NEXT | M15 independent release qualification is next; token rotation, separate backup/capacity and fresh production attack remain undone |
 
-Tasks 1–43 now have accepted implementations or an explicitly qualified
+Tasks 1–44 now have accepted implementations or an explicitly qualified
 limitation; M10–M12 also freeze the implemented product portions of 43.
 The remaining browser qualification and deployment work is larger than many
 foundation entries.  The local inverse/current-change
@@ -356,16 +356,15 @@ The one-command acceptance reports 456 Python tests, 65 browser unit tests,
 
 ### M14 — Cloudflare preview and production deployment
 
-Maps to 44. Risk: high external state.
+State: accepted with limitations. The immutable 37-file bundle is live at
+`openfusionlab.com`; the authenticated API uses a healthy outbound Tunnel and
+no host port. Preview, same-site exact/verified-download, connector/API outage,
+24/24 container evidence, Pages rollback and full domain/API inverse/restore
+passed. All 23 deployment findings are resolved. The conversation-exposed API
+token must be rotated/narrowed and a physically separate backup/capacity gate
+remains for M15. M15 has not started.
 
-State: active, blocked before external mutation. The Direct Upload/container/
-Tunnel design, pinned dependencies, exact asset manifest, local protected
-exact-GEQDSK smoke, online backup, fresh-root restore drill and detached
-F001-F012 repair gate pass. The preconditioned apply/rollback tooling and remote
-validator are implemented with zero open local Critical/Major finding. The
-2026-07-16 token recheck passes token/Zone/DNS reads but receives HTTP 403 from
-Pages and Tunnel reads, so the plan remains blocked and no Cloudflare write has
-been attempted. M15 remains dependency-blocked.
+Maps to 44. Risk: high external state.
 
 Use Cloudflare Pages for static content and an outbound Cloudflare Tunnel to the
 accepted local API. Before any write:
@@ -378,13 +377,13 @@ accepted local API. Before any write:
   integration;
 - deploy immutable Pages/API previews, run smoke/E2E/security/header/outage and
   exact-job tests, then promote;
-- associate the custom domain through the Pages custom-domain API/workflow before
-  DNS changes, preserve unrelated records, verify HTTPS, redirects, CSP, caching,
-  compression, and rollback;
+- journal the custom domain, create only the exact proxied apex CNAME required
+  for Pages activation, preserve unrelated records, then verify HTTPS, redirects,
+  CSP, caching, compression, canonical identity and rollback;
 - create/protect `api.openfusionlab.com` without opening an origin port; validate
   Tunnel/application-auth behavior and rollback;
-- enable privacy-conscious basic analytics only after documenting the injected
-  beacon/CSP effect.
+- retain `no-transform` on root HTML so automatic browser-beacon injection stays
+  outside the accepted client; edge request analytics may remain enabled.
 
 The intended public routes are `https://openfusionlab.com/` and an Explorer route
 under that Pages origin.  Live compute uses `https://api.openfusionlab.com/` and
@@ -402,6 +401,8 @@ Official deployment references:
 ### M15 — independent release qualification
 
 Maps to 45. Risk: critical; detached scientific, security, and UI reviews.
+
+State: `ACTIVE_NEXT`; specification/implementation has not started in M14.
 
 From clean environments, reproduce Kernel/API/browser-consumed golden cases,
 third-party GEQDSK compatibility, all import/export round trips, restore/migration

@@ -251,7 +251,7 @@ not inject visible branding, analytics widgets or login credentials.
 | Wrangler | used | Official Direct Upload client for prebuilt Pages assets; development-only and exact-version pinned. | Cloudflare npm package; version frozen during implementation |
 | Docker Compose | used | Reproducible local API/worker/connector topology and security inspection. | Compose 2.40.3 |
 | Playwright + axe | used | Remote journeys, outage truth, headers, accessibility and viewport validation. | accepted 1.61.1 / 4.12.1 |
-| Cloudflare Web Analytics | skipped pending evidence | Enabling it changes browser requests/CSP; only enable if privacy/CSP audit passes. | official Cloudflare service |
+| Cloudflare Web Analytics | used at edge only | Root HTML `no-transform` forbids the automatic browser beacon; request-edge analytics remains available without changing the accepted client/CSP. | official Cloudflare service |
 | Cloudflare Access | skipped | Existing application auth/CSRF is accepted and no identity-provider configuration is authorized; Tunnel alone is not treated as auth. | official Cloudflare service |
 | Opendesign/Figma plugins | unavailable and not needed | No callable trusted design plugin is exposed and M14 must not redesign accepted pages. | none |
 | `imagegen` | skipped | Deployment needs no raster asset and scientific visuals must remain response-derived. | system skill |
@@ -269,33 +269,33 @@ not inject visible branding, analytics widgets or login credentials.
 | campus host outage | live compute unavailable | static site remains live and reports explicit API offline/degraded state |
 | single-host data loss | loss of job history/artifacts | verified local backup/restore now; physically separate backup remains an explicit M15 release condition |
 | exact-job capacity abuse | queue starvation | protected beta auth, one worker, bounded queue/rate/body/disk/deadline controls |
-| analytics changes privacy/CSP | undisclosed tracking or broken page | disabled by default; enable only after documented request/CSP test |
+| analytics changes privacy/CSP | undisclosed tracking or broken page | root HTML `no-transform` blocks the browser beacon; retain edge request analytics only |
 
 ## Done when
 
-- [ ] Specification gate passes before product or external-state changes.
-- [ ] Strict `.env` parsing, token verification and a redacted before snapshot
+- [x] Specification gate passes before product or external-state changes.
+- [x] Strict `.env` parsing, token verification and a redacted before snapshot
       succeed without any secret in Git, logs, command text or evidence.
-- [ ] Proposed Pages/domain/DNS/Tunnel operations and exact inverse actions are
+- [x] Proposed Pages/domain/DNS/Tunnel operations and exact inverse actions are
       recorded before writes, and unrelated live resources remain unchanged.
-- [ ] Pinned container images build; fresh data init, secret provision, API/worker
+- [x] Pinned container images build; fresh data init, secret provision, API/worker
       readiness, bounded exact job, backup and fresh-root restore drill pass.
-- [ ] Production Compose has no host port and the connector has only exact API
+- [x] Production Compose has no host port and the connector has only exact API
       ingress plus 404 fallback; an external origin-bypass probe fails.
-- [ ] A hash-bound Pages preview passes remote public/static, CSP/header,
+- [x] A hash-bound Pages preview passes remote public/static, CSP/header,
       accessibility, reflow and truthful API-offline checks; cross-site browser
       authentication is neither attempted nor claimed.
-- [ ] Production `https://openfusionlab.com` and
+- [x] Production `https://openfusionlab.com` and
       `https://api.openfusionlab.com` have valid HTTPS and pass asset, SPA,
       CORS/session/CSRF, preview, exact, artifact and GEQDSK checks.
-- [ ] PSIRZ/order/sign/unit/COCOS/`2*pi` invariants and canonical checksums remain
+- [x] PSIRZ/order/sign/unit/COCOS/`2*pi` invariants and canonical checksums remain
       unchanged; both independent GEQDSK readers pass.
-- [ ] Rollback is rehearsed for Pages and Tunnel/DNS without deleting data, then
+- [x] Rollback is rehearsed for Pages and Tunnel/DNS without deleting data, then
       the accepted deployment is restored and re-smoked.
-- [ ] Detached high-risk review attacks secret leakage, DNS scope, origin bypass,
+- [x] Detached high-risk review attacks secret leakage, DNS scope, origin bypass,
       bad headers/cache/CORS, stale success, outage and rollback; every
       Critical/Major finding is fixed with a regression and re-reviewed.
-- [ ] M14 docs, work log, handoff, manifest and acceptance gate pass; the accepted
+- [x] M14 docs, work log, handoff, manifest and acceptance gate pass; the accepted
       branch is merged/tagged and M15 has not started.
 
 ## Decisions needed

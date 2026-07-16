@@ -695,3 +695,40 @@ command records otherwise.
   M15 has not started. Remaining work is a replacement/reissued scoped token,
   live preview/main/apex/API deployment, remote exact/outage checks, rollback
   rehearsal and acceptance.
+
+## 2026-07-17 - M14 live deployment, adversarial repair and rollback acceptance
+
+- Verified the replacement account-owned token through all six required read
+  probes and created only the task-scoped Direct Upload Pages project, remotely
+  managed `openfusionlab-api` Tunnel, proxied API CNAME and proxied apex CNAME.
+  Final inventory has one Pages project, eight DNS records and a healthy Tunnel;
+  all original MX/TXT and unrelated records are unchanged.
+- Deployed the immutable preview and main bundle. The accepted 37-file manifest
+  is `2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3`;
+  remote validation re-downloaded 34 served assets and checked TLS, SPA,
+  security/cache/robots headers and protected-route CORS.
+- Repaired five live Major findings: Docker 29's exact `none` network
+  projection (F018), apex CNAME-before-activation ordering (F019), safe
+  process-scoped DNS qualification (F020), Cloudflare automatic analytics
+  injection blocked with `no-transform` (F021), and warning-qualified exact
+  browser acceptance (F022). One stale workflow-key assertion became resolved
+  Minor F023.
+- Final public protocol qualification completed login/CSRF, preview,
+  exact-GEQDSK and verified 8/8 artifacts in 83.71 s. Final same-site Chromium
+  completed login, exact, manifest/files/ZIP, axe and responsive checks in
+  86.48 s. Connector outage and API-DNS outage each passed 2 applicable tests
+  with 2 intentional mode skips and exposed no stale success.
+- Rehearsed production Pages rollback, two partial domain recovery paths, and the
+  complete inverse in required order. DNS counts moved 8 → 7 → 6 → 7 → 8 as
+  domain/API were removed and restored. Final no-port, apex-only-CORS container
+  evidence passes 24/24 checks.
+- Local gates pass: 3,618 original checksums; canonical gfile unchanged; 572
+  tracked files contain zero active token/password values; 65 web unit tests;
+  41 Chromium E2E tests; 113 deployment/container/provenance tests. The complete
+  Python run found only the stale F023 assertion after 566 passes and one
+  documented FreeGS skip; the repair passes 57 focused tests and is followed by
+  a final complete rerun before tagging.
+- M14 decision is `PASS_WITH_LIMITATIONS`: rotate/narrow the API token disclosed
+  in the conversation and qualify a physically separate backup plus public
+  capacity in M15. M15 has not started; no scientific convention or original
+  source changed.

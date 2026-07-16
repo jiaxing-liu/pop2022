@@ -12,8 +12,11 @@ Wrangler/Workers tooling can place local secrets or account/deployment state
 there. If another tool introduces a secret-bearing path, add and test its ignore
 rule before the first credential is written.
 
-`.env.example` documents names only. Production/CI secrets use the deployment
-platform or repository secret store, never a tracked dotenv file.
+`.env.example` documents names and non-secret policy values only. This
+single-operator deployment may keep the Cloudflare token and protected password
+in the ignored mode-`0600` `.env`; production containers still receive neither
+raw value. A future CI deployment must use its secret store, never a tracked
+dotenv file.
 
 ## Safe loading
 
@@ -30,14 +33,15 @@ Expected variables:
 
 - `CLOUDFLARE_API_TOKEN`;
 - `CLOUDFLARE_ACCOUNT_ID` when not safely discoverable;
-- `CLOUDFLARE_ZONE_ID` when not safely discoverable;
+- `CLOUDFLARE_ZONE` with the exact expected zone name;
 - `OPENFUSIONLAB_PROTECTED_USERNAME` and
   `OPENFUSIONLAB_PROTECTED_PASSWORD` only if a protected surface is required.
 
-The owner supplied the protected-surface credentials out of band in the task
-conversation. Do not repeat the password in repository files. Use the requested
-username and load the password only from a secret store. The public site should
-not acquire a login merely because credentials are available.
+The owner supplied the protected-surface credentials out of band and explicitly
+authorized the ignored `.env`. Do not repeat the password in tracked files,
+logs, evidence, argv or browser assets. Release runners parse it as literal data
+and pass it only in child-process memory. The public documentation remains
+public; only compute routes require the existing application login.
 
 ## External-change protocol
 
@@ -68,9 +72,9 @@ and repository capabilities.
 
 ADR-002 has already selected the service topology: Pages serves the static site
 and `api.openfusionlab.com` reaches the local Compose API only through an
-outbound Cloudflare Tunnel.  The API container has no public host binding.  M14
-still chooses Pages upload mode and reads/diffs actual account/Tunnel/DNS state
-before any external write.
+outbound Cloudflare Tunnel. The API container has no public host binding. M14
+uses Pages Direct Upload and reads/diffs actual account/Tunnel/DNS state before
+every external write.
 
 M14 has now frozen Direct Upload, Wrangler `4.111.0`, cloudflared `2026.7.2`
 by image digest, exact `api.openfusionlab.com -> http://api:8000` ingress and a
@@ -95,12 +99,13 @@ protocol client. Complete browser authentication and downloads run only after
 the final apex and API are same-site; no temporary DNS host or weaker cookie is
 permitted.
 
-The 2026-07-16 effective-token probe passes token/Zone/DNS reads but receives
-HTTP 403 for Pages and Tunnel reads. Consequently no external write has been
-attempted. Required replacement-token scope is Pages Edit, Tunnel Edit, DNS Edit
-for this zone and Zone Read for this zone. The existing token cannot grant
-itself more authority, and the release tool rejects a blocked plan before
-creating any mutation journal or Tunnel token file.
+The replacement account token passed token/Zone/DNS/Pages/Tunnel/config probes
+and the live M14 sequence completed. The Pages project, healthy Tunnel, apex and
+API records were created, rolled back and restored with unrelated DNS intact.
+The API token was exposed in the operator conversation and is broader than
+least privilege. It is not used by Pages delivery or Tunnel runtime after
+configuration; revoke/rotate it and issue a resource-scoped Pages/Tunnel/DNS/
+Zone token before M15.
 
 ## Authentication
 

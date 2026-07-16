@@ -2,7 +2,7 @@
 
 ## Implemented outcome
 
-M14 has a complete local deployment candidate and a fail-closed Cloudflare
+M14 has a deployed, rollback-tested beta candidate and a fail-closed Cloudflare
 release path. It preserves the accepted architecture: one server-side Python
 scientific Kernel, one bounded worker, a thin static browser and no second
 TypeScript/WebAssembly solver.
@@ -66,7 +66,7 @@ canonical gfile remains
 |---|---|
 | application image | `openfusionlab-equilibrium-service:1.0.0-m14`; ID `sha256:27fd25d70a23920ec474735266105720f3310351e4636cc34f16e9950178adc1`; build source `229befae44150f01668f43e4d1d165a958fdd514` |
 | cloudflared image | `2026.7.2`; ID/digest `sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d` |
-| static bundle | 37 files; `77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3` |
+| static bundle | 37 files; `2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3` |
 | protected local journey | login/CSRF/capabilities/preview/exact-GEQDSK/download; 76.90 s; queued → running → succeeded; 8/8 artifacts |
 | backup | online SQLite plus immutable artifacts; 37 files; complete SHA-256 verification |
 | fresh-root restore | integrity/foreign keys/artifacts pass; new exact journey 78.96 s; 8/8 artifacts |
@@ -81,42 +81,48 @@ live-container record after the connector exists.
 
 | Gate | Result |
 |---|---|
-| deployment, container and GEQDSK provenance tests | 104 passed in final detached repair tree |
+| deployment, container and GEQDSK provenance tests | 113 passed on the final source tree |
 | focused F001-F012 adversarial mutations | 16 passed, 79 deselected |
 | frontend unit / local Chromium | 65 / 41 passed |
 | remote browser gate | TypeScript passes; four preview/production/outage cases enumerate |
-| complete repository | 558 passed, one documented FreeGS environment skip in 614.76 s |
+| complete repository before F023 | 566 passed, one documented FreeGS environment skip and one stale dotenv-key assertion in 620.17 s; the assertion was repaired and 57 focused tests pass |
 | production browser build | 251,570 B raw / 78,969 B gzip eager JavaScript; frozen budget passes |
 | local exact and restore exact | both succeeded and independently verified all artifact bytes |
 | source immutability | raw POP trees/PDF remain untracked and untouched |
-| Cloudflare read-only inventory | 2026-07-16 recheck: token/Zone/DNS pass; Pages/Tunnel reads HTTP 403 |
-| blocked-plan falsification | bootstrap exits before journal, Tunnel-token file or Cloudflare write |
+| Cloudflare final inventory | token/Zone/DNS/Pages/Tunnel/config probes pass; one Pages project, healthy task Tunnel, eight DNS records |
+| live preview/production | 34 assets, TLS/headers/CORS, same-site exact 8/8 artifacts and final Chromium all pass |
+| rollback/restore | Pages rollback, connector outage and full domain/API inverse restored the accepted live state |
 | frozen sources / canonical gfile | all 3,618 checksums pass; gfile remains `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5` |
 
-## External state and blocker
+## External state
 
-No Cloudflare resource has been mutated. The latest redacted 2026-07-16
-inventory has SHA-256
-`3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`;
-its blocked plan is
-`0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`.
-The supplied token cannot read the Pages or Tunnel APIs, so the exact plan is
-blocked. A replacement/reissued token must provide account Pages Edit, account
-Tunnel Edit, zone DNS Edit and zone Read limited to `openfusionlab.com`.
+Cloudflare now serves `https://openfusionlab.com` from the task-created Direct
+Upload Pages project and routes `https://api.openfusionlab.com` through the
+healthy outbound Tunnel. The canonical deployment is
+`924c0ad0-2bbc-4110-ae3d-ca5a5078d96a`. Final redacted inventory SHA-256 is
+`04281a25b420221fb795b49320708bb72fd468e8f7c434ec31b3d914b4e42ab7`:
+one Pages project, eight DNS records, the healthy task Tunnel, and all read
+probes pass. The apex/API CNAMEs are proxied; the original MX/TXT records are
+unchanged.
 
-This permission gap blocks only live bootstrap/preview/promotion/rollback. It is
-not a scientific, local-container or recovery failure, and it is never bypassed
-by broadening tolerances or silently editing live DNS.
+The full inverse was exercised rather than inferred. DNS counts changed 8 → 7
+→ 6 while the domain and API records were removed, then 6 → 7 → 8 as API and
+domain were restored. Static outage behavior, new promotion journals, final
+apex-only CORS, 24/24 container evidence, 34-asset remote validation, an
+83.71-second exact protocol journey and an 86.48-second real Chromium journey
+all pass after restoration.
 
 ## Review outcome
 
-The detached repair cycle resolved all twelve Major findings, including
+The detached and live repair cycles resolved all 22 Major findings, including
 readiness, cookie staging, protected preflight, complete pre-write journals and
 inverses, conflict ownership, executable remote browser/outage gates,
 cross-origin redirects, exact mounts, real CSP enforcement, official Tunnel
 delete shape, canonical Pages identity and post-write canonical races. The local
 workflow fix gate passes with zero open Critical/Major finding.
 
-M14 acceptance remains forbidden until the live Cloudflare sequence, remote
-exact journey, outage behavior and rollback rehearsal also pass. No M15 work has
-started.
+F018–F022 additionally close real Docker-none projection, apex activation
+ordering, process-scoped DNS qualification, Cloudflare analytics injection and
+warning-qualified exact-browser behavior. F023 closes one stale workflow test.
+M14 is accepted with the explicit token-rotation and single-host backup/capacity
+limitations recorded in `acceptance.md`. No M15 work has started.

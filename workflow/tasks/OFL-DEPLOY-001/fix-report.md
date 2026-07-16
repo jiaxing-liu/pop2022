@@ -18,6 +18,13 @@
   `cb160da2d5118faa84d9fec20545840bbfa15aa0`.
 - Secret-safe local-smoke credential repair:
   `4f8b46dee8ff601f4651cf817263576511d7b64b`.
+- Live preflight documentation repair: `8f25001`.
+- Docker 29 isolation evidence repair: `1015e37`.
+- Pages apex activation ordering repair: `2a59f3e`.
+- Process-scoped qualification network repair: `33610d3`.
+- Cloudflare transformation opt-out repair: `1126b4b`.
+- Warning-qualified exact-browser repair: `323ebcc`.
+- Final dotenv-contract test repair: `4d75dbf`.
 
 ## Finding disposition
 
@@ -40,6 +47,12 @@
 | F015 | Tunnel semantic normalization accepts only Cloudflare's injected `warp-routing.enabled=false` default in addition to the exact ingress; enabled routing or any unknown field still fails | false/true/default and ingress-mutation regression; partial bootstrap rollback and clean replay | resolved |
 | F016 | README/runbook invoke the remote browser through the import-safe module entrypoint | direct-path failure reproduction, module `--help`, preview and main Chromium live runs | resolved |
 | F017 | `.env.example` names the actual `CLOUDFLARE_ZONE` key and local exact smoke can load protected credentials through the same strict dotenv boundary as the remote browser | 26 credential/runner tests; missing/duplicate/interpolation and no-secret evidence behavior | resolved |
+| F018 | accept only Docker's absent or exact `none` network projection for the isolated worker | real Docker 29 topology plus extra-network mutation | resolved |
+| F019 | journal domain, create the exact proxied apex CNAME, then await Pages activation and recheck canonical/unrelated state | two live partial rollback exercises plus association regressions | resolved |
+| F020 | add a strict process-scoped loopback-proxy option and disposable container-only DNS qualification without changing system DNS | stale-primary/healthy-independent-resolver reproduction and final system-DNS pass | resolved |
+| F021 | add `Cache-Control: public, no-transform` to root HTML and require it remotely | live Cloudflare analytics-injection reproduction; preview/main/rollback/final foreign-origin gates | resolved |
+| F022 | accept only the two published exact-success headings while retaining export/manifest/ZIP/axe/reflow assertions | captured qualified-warning state plus final 86.48 s production Chromium run | resolved |
+| F023 | replace the stale `CLOUDFLARE_ZONE_ID` workflow assertion with the strict `CLOUDFLARE_ZONE` contract | 57 focused workflow/release tests | resolved |
 
 ## Crash and inverse audit
 
@@ -59,17 +72,20 @@
 
 | Command | Result | Evidence |
 |---|---|---|
-| `python -m pytest tests/deployment tests/service/test_container_contract.py tests/geqdsk/test_output_provenance.py -q` | passed | 104 passed in detached `cb1d10c` worktree |
+| `python -m pytest tests/deployment tests/service/test_container_contract.py tests/geqdsk/test_output_provenance.py -q` | passed | 113 passed on the final source tree |
 | focused F001-F012 adversarial selection | passed | 16 passed, 79 deselected |
 | `npm run test:unit` | passed | 65 passed in detached final worktree |
 | remote TypeScript compile and Playwright `--list` | passed | four preview/production/outage tests enumerated |
 | `npm run test:e2e` | passed | 41 Chromium tests on the final source tree |
 | `npm run build` | passed | 251,570 raw / 78,969 gzip eager bytes |
-| active Cloudflare-token scan | passed | 571 tracked files, zero matches |
-| `python -m pytest -q` | passed | 558 passed, one documented FreeGS environment skip in 614.76 s |
+| active Cloudflare-token/password scan | passed | 572 tracked files, zero matches |
+| `python -m pytest -q` before F023 | qualified failure | 566 passed, one inherited FreeGS skip and one stale dotenv-key assertion in 620.17 s; F023 repaired and focused replay passed |
 | `python -m pytest tests/deployment -q` after F013/F014 | passed | 99 passed; focused fixes also re-reviewed from detached worktrees |
 | latest deployment/container/GEQDSK provenance gate | passed | 109 passed after F015-F017 |
 | original POP checksums | passed | all 3,618 frozen entries |
+| live preview/final remote validation | passed | 34 served assets, TLS/headers/CORS and Kernel 1.0.0; bundle `2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3` |
+| live production protocol/browser | passed | exact 8/8 artifacts in 83.71 s; Chromium 2 passed/2 mode-skipped in 86.48 s |
+| full Pages/domain/API rollback and restore | passed | DNS 8 → 7 → 6 → 7 → 8 with unrelated records unchanged; final container topology 24/24 |
 
 ## Official interface cross-check
 
@@ -89,16 +105,19 @@ The repair was compared with Cloudflare's current primary documentation for:
 The endpoints and Pages rollback semantics match. The undocumented delete query
 found during review was removed.
 
-## Remaining external gate
+## Final external gate
 
-All local Critical/Major findings are resolved. The replacement account-owned
-token is active and its Zone, DNS, Pages and Tunnel read probes pass. The fresh
-plan is ready with zero blockers; no external resource has yet been mutated.
-Live bootstrap, preview, production, remote same-site exact/download, connector
-outage and full rollback rehearsal must still pass before M14 acceptance.
+The account-owned token passed Zone, DNS, Pages, Tunnel and Tunnel-configuration
+probes. The task created one Pages project and one remotely managed Tunnel,
+deployed preview/main, promoted only the exact API/apex CNAMEs, and preserved all
+six pre-existing DNS records. Preview, public API, same-site production,
+connector outage, Pages rollback and the full domain/API inverse-and-restore
+sequence passed. Final inventory contains one Pages project, a healthy task
+Tunnel and eight DNS records.
 
 ## Re-review verdict
 
-**FIX_GATE_PASS; M14_ACCEPTANCE_BLOCKED_EXTERNAL.** The repaired code has zero
-open Critical/Major finding. Do not merge/tag M14 and do not begin M15 until the
-live Cloudflare sequence and acceptance evidence pass.
+**M14_PASS_WITH_LIMITATIONS.** The repaired code and live deployment have zero
+open Critical/Major/Minor findings. Rotate the conversation-exposed API token to
+a narrower non-runtime token and add a physically separate backup/capacity gate
+in M15. Do not begin M15 inside this task.

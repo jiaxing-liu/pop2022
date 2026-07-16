@@ -41,13 +41,14 @@ deterministic complete ZIP, strict case import/export, bounded non-secret
 IndexedDB history, presentation exports and explicit same-state exact-GEQDSK
 recomputation; every scientific byte still originates from the Python Kernel.
 M13 independently qualifies the live Kernel/API/browser path in Chromium,
-Firefox and digest-pinned WebKit. M14 has completed the local container,
-exact-GEQDSK, backup/restore, immutable Pages-bundle and preconditioned
-Cloudflare release implementation, detached adversarial review and F001-F012
-repair with zero open Critical/Major finding. External Pages/Tunnel/DNS writes
-are currently blocked before mutation because the 2026-07-16 token recheck
-still cannot read the Pages or Tunnel APIs; see
-`docs/CLOUDFLARE_DEPLOYMENT.md` for the exact evidence and remaining gate.
+Firefox and digest-pinned WebKit. M14 is accepted with limitations: the frozen
+37-file client is live at `https://openfusionlab.com`, and the authenticated
+single-Python-Kernel service is exposed only through the healthy outbound
+Tunnel at `https://api.openfusionlab.com`. Preview, production exact/download,
+connector/API outage, Pages rollback and the complete domain/API inverse and
+restore all passed with zero open Critical/Major finding. See
+`docs/CLOUDFLARE_DEPLOYMENT.md` for live evidence and the M15 token-rotation,
+backup and capacity limitations.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -97,9 +98,9 @@ unresolved critical/major findings cannot pass. See:
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
 M13 real-service semantic parity, cross-browser, accessibility, visual and
-performance qualification is accepted. M14 local implementation, recovery and
-adversarial fix gate are complete; Cloudflare promotion remains the active
-blocked gate, followed by independent M15 release acceptance.
+performance qualification is accepted. M14 live deployment, recovery,
+adversarial repair and rollback/restore are accepted with limitations.
+Independent M15 release acceptance is next and has not started.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 
@@ -109,14 +110,17 @@ The static application lives under `web/` and contains no scientific solver.
 It obtains all truth, geometry and diagnostics from the local service and one
 Python Kernel.
 
+Run these commands with `web/` as the working directory so the project-local
+Playwright browser path resolves consistently:
+
 ```bash
-npm ci --prefix web --ignore-scripts --no-audit --no-fund
-npm --prefix web run contracts:check
-npm --prefix web run test:unit
-npm --prefix web run build
-npm --prefix web run test:e2e
-npm --prefix web run test:parity
-npm --prefix web run test:qualification:host
+npm ci --ignore-scripts --no-audit --no-fund
+npm run contracts:check
+npm run test:unit
+npm run build
+npm run test:e2e
+npm run test:parity
+npm run test:qualification:host
 ```
 
 Complete M13 release qualification, including live Python evidence, service,
