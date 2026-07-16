@@ -12,6 +12,12 @@
   `a8d0b634da8c7f0e4dc817cf0e3ebfc17a3eeb17`.
 - Pages pagination repair:
   `e9bb7723f80a025011e355c7ceff63f1c4905ca2`.
+- Tunnel default-response repair:
+  `9935139cbf30e9ce2d375afea3526e969f0acfc4`.
+- Portable remote-browser invocation repair:
+  `cb160da2d5118faa84d9fec20545840bbfa15aa0`.
+- Secret-safe local-smoke credential repair:
+  `4f8b46dee8ff601f4651cf817263576511d7b64b`.
 
 ## Finding disposition
 
@@ -31,6 +37,9 @@
 | F012 | API/domain transactions recheck canonical production after their writes and retain a recoverable journal on race | post-write canonical-race mutation | resolved |
 | F013 | account-owned tokens use Cloudflare's account token verification endpoint; user-token fallback is restricted to 401/403 and the configured account must own the discovered zone | account-token, user-token fallback and transport-failure regressions plus live account-token verification | resolved |
 | F014 | Cloudflare Pages list calls use the API's accepted page size 10 while Zone/Tunnel calls retain 100 | endpoint-specific pagination regression plus live Pages list response | resolved |
+| F015 | Tunnel semantic normalization accepts only Cloudflare's injected `warp-routing.enabled=false` default in addition to the exact ingress; enabled routing or any unknown field still fails | false/true/default and ingress-mutation regression; partial bootstrap rollback and clean replay | resolved |
+| F016 | README/runbook invoke the remote browser through the import-safe module entrypoint | direct-path failure reproduction, module `--help`, preview and main Chromium live runs | resolved |
+| F017 | `.env.example` names the actual `CLOUDFLARE_ZONE` key and local exact smoke can load protected credentials through the same strict dotenv boundary as the remote browser | 26 credential/runner tests; missing/duplicate/interpolation and no-secret evidence behavior | resolved |
 
 ## Crash and inverse audit
 
@@ -59,6 +68,8 @@
 | active Cloudflare-token scan | passed | 571 tracked files, zero matches |
 | `python -m pytest -q` | passed | 558 passed, one documented FreeGS environment skip in 614.76 s |
 | `python -m pytest tests/deployment -q` after F013/F014 | passed | 99 passed; focused fixes also re-reviewed from detached worktrees |
+| latest deployment/container/GEQDSK provenance gate | passed | 109 passed after F015-F017 |
+| original POP checksums | passed | all 3,618 frozen entries |
 
 ## Official interface cross-check
 

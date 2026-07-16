@@ -220,14 +220,43 @@ with the endpoint default 10 succeeds. The repair uses 10 only for the exact
 account Pages path and keeps 100 for Zone/Tunnel lists. A regression asserts both
 request shapes and the live Pages inventory now passes.
 
+### OFL-DEPLOY-001-F015 — Major — resolved
+
+**Tunnel configuration normalization rejected Cloudflare's disabled default and
+left a recoverable partial bootstrap.** Cloudflare correctly stored the exact
+two-rule ingress but injected `warp-routing.enabled=false` in the read-back. The
+normalizer now accepts only that semantically inert value; `true`, unknown keys,
+paths or other ingress changes still fail. The first task-created Pages/Tunnel
+pair was removed by `rollback-bootstrap`, all six DNS records were unchanged,
+and a clean bootstrap replay succeeded with a healthy connector.
+
+### OFL-DEPLOY-001-F016 — Major — resolved
+
+**The documented remote-browser file-path entrypoint could not import the
+repository package.** It failed before Chromium with `ModuleNotFoundError`.
+README and the runbook now use `python -m scripts.run_remote_browser_qualification`.
+The module entrypoint passed both the immutable preview and restored-main
+Pages browser gates.
+
+### OFL-DEPLOY-001-F017 — Major — resolved
+
+**The operator sample named the wrong zone variable and local exact smoke lacked
+the remote runner's automation-safe dotenv input.** A copied sample could not
+pass inventory, while a noninteractive release runner had no approved way to
+transport the protected password. The sample now names `CLOUDFLARE_ZONE`; smoke
+adds strict `--env` loading, keeps terminal prompting as fallback, never places
+the password in argv/evidence, and fails with a redacted message. Focused
+credential and browser-runner tests pass.
+
 ## Final detached re-review
 
 - Final repair target:
-  `e9bb7723f80a025011e355c7ceff63f1c4905ca2` (including focused F013/F014
-  preflight repairs after `cb1d10c`).
+  `4f8b46dee8ff601f4651cf817263576511d7b64b` (including focused F013-F017
+  live-preflight repairs after `cb1d10c`).
 - Detached worktree: `/tmp/openfusionlab-m14-final-review-cb1d10c`.
 - Full deployment/container/provenance replay at `cb1d10c`: **104 passed**.
 - Focused F013/F014 detached replay: **99 deployment tests passed**.
+- Focused F015-F017 detached replay plus latest integration gate: **109 passed**.
 - Focused F001-F012 mutation replay: **16 passed**, 79 deselected.
 - Frontend unit replay: **65 passed**; remote TypeScript configuration compiled
   and enumerated four preview/production/outage browser gates.
@@ -242,7 +271,7 @@ Tunnel delete query was removed.
 
 ## Final repair decision
 
-**LOCAL_FIX_PASS.** Open Critical: 0; Major: 0; Minor: 0. All fourteen findings
+**LOCAL_FIX_PASS.** Open Critical: 0; Major: 0; Minor: 0. All seventeen findings
 are resolved in executable code and regressions. This is not M14 deployment
 acceptance: live Pages/Tunnel/DNS writes, remote apex journeys, outage and
 rollback rehearsal remain blocked until the Cloudflare token passes the exact
