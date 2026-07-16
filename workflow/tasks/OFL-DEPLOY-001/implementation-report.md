@@ -23,8 +23,9 @@ The implementation:
   re-downloads every served byte, validates SPA/security/cache/robots/CORS/TLS,
   and binds deployment identity to branch, commit and bundle digest;
 - resolves the preview/API ordering without an ad-hoc hostname: static-only
-  branch preview, noindex main deployment, API pre-apex qualification, then apex
-  association and final CORS reduction;
+  branch preview, noindex main deployment, pre-apex readiness/protected-preflight
+  and Python protocol qualification, then apex association, final CORS reduction
+  and real same-site browser authentication;
 - requires a fresh self-digesting exact smoke and a ten-minute secret-free
   Docker topology record before DNS promotion. The record proves exact image
   IDs/build commit, current API health, zero host ports, worker isolation,
@@ -32,8 +33,13 @@ The implementation:
   the sole CORS origin;
 - protects same-name MX/TXT records during Pages association and changes only
   exact A/AAAA/CNAME or API CNAME projections authorized by the operation;
-- provides official semantic Pages rollback and exact task-owned Tunnel/DNS
-  rollback with live drift checks and unrelated-DNS invariants.
+- now journals every Pages/domain/DNS/Tunnel apply and inverse before its first
+  external write, and provides drift-safe preview/production Pages, domain, API
+  DNS, plan-created project/Tunnel and prior-ingress inverse operations;
+- requires exact API/worker/connector bind-mount allow-lists and verifies mounted
+  secret type, owner and mode without serializing host paths or secret bytes;
+- includes a secret-safe remote Chromium gate for preview, final same-site
+  login/preview/exact/verified-ZIP, accessibility/reflow and connector outage.
 
 ## Immutable implementation lineage
 

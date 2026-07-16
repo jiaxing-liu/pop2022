@@ -12,5 +12,5 @@
     "paths": { "@/*": ["./src/*"] },
     "types": ["node", "@playwright/test"]
   },
-  "include": ["tests/e2e", "tests/fixtures.ts"]
+  "include": ["tests/e2e", "tests/deployment", "tests/fixtures.ts"]
 }

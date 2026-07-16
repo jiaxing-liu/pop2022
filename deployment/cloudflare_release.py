@@ -29,6 +29,7 @@ from urllib.request import Request, urlopen
 API_ROOT = "https://api.cloudflare.com/client/v4"
 EXPECTED_ZONE = "openfusionlab.com"
 EXPECTED_PAGES_PROJECT = "openfusionlab"
+EXPECTED_PAGES_HOST = f"{EXPECTED_PAGES_PROJECT}.pages.dev"
 EXPECTED_TUNNEL = "openfusionlab-api"
 EXPECTED_API_HOST = f"api.{EXPECTED_ZONE}"
 EXPECTED_TUNNEL_CONFIG = {
@@ -651,6 +652,16 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
                 "message": "More than one matching Pages project was returned.",
             }
         )
+    elif matching_pages and not (
+        matching_pages[0].get("production_branch") == "main"
+        and matching_pages[0].get("source_type") is None
+    ):
+        blockers.append(
+            {
+                "id": "pages-project-incompatible",
+                "message": "The matching Pages project is not the accepted Direct Upload/main project.",
+            }
+        )
     tunnels = snapshot.get("tunnels") or []
     matching_tunnels = [item for item in tunnels if item.get("name") == EXPECTED_TUNNEL]
     if len(matching_tunnels) > 1:
@@ -660,6 +671,25 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
                 "message": "More than one matching Tunnel was returned.",
             }
         )
+    tunnel_target = None
+    if len(matching_tunnels) == 1:
+        tunnel = matching_tunnels[0]
+        try:
+            tunnel_id = str(uuid.UUID(str(tunnel.get("id") or "")))
+        except (ValueError, TypeError, AttributeError):
+            tunnel_id = ""
+        if not tunnel_id or not (
+            tunnel.get("config_src") == "cloudflare"
+            or tunnel.get("remote_config") is True
+        ):
+            blockers.append(
+                {
+                    "id": "tunnel-incompatible",
+                    "message": "The matching Tunnel is not a valid remote-managed Tunnel.",
+                }
+            )
+        else:
+            tunnel_target = f"{tunnel_id}.cfargotunnel.com"
     relevant_dns = snapshot.get("dns_relevant") or []
     apex_address_dns = [
         item
@@ -671,7 +701,14 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         len(matching_pages) == 1
         and EXPECTED_ZONE in set(matching_pages[0].get("domains") or [])
     )
-    if apex_address_dns and not pages_already_owns_apex:
+    exact_pages_apex = (
+        len(apex_address_dns) == 1
+        and str(apex_address_dns[0].get("type") or "").upper() == "CNAME"
+        and str(apex_address_dns[0].get("content") or "").rstrip(".").lower()
+        == EXPECTED_PAGES_HOST
+        and apex_address_dns[0].get("proxied") is True
+    )
+    if apex_address_dns and not (pages_already_owns_apex and exact_pages_apex):
         blockers.append(
             {
                 "id": "apex-dns-conflict",
@@ -680,7 +717,15 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         )
     api_name = f"api.{EXPECTED_ZONE}"
     api_dns = [item for item in relevant_dns if item.get("name") == api_name]
-    if len(api_dns) > 1 or any(item.get("type") != "CNAME" for item in api_dns):
+    exact_api_dns = (
+        len(api_dns) == 1
+        and tunnel_target is not None
+        and str(api_dns[0].get("type") or "").upper() == "CNAME"
+        and str(api_dns[0].get("content") or "").rstrip(".").lower()
+        == tunnel_target
+        and api_dns[0].get("proxied") is True
+    )
+    if api_dns and not exact_api_dns:
         blockers.append(
             {
                 "id": "api-dns-conflict",
@@ -884,8 +929,23 @@ def bootstrap_command(args: argparse.Namespace) -> int:
         raise ReleaseError("Cloudflare live state drifted after the approved plan")
     if any(value != "pass" for value in current.get("probes", {}).values()):
         raise ReleaseError("Cloudflare effective access probes are not all passing")
+    fresh_plan = build_release_plan(current)
+    if fresh_plan.get("blockers"):
+        raise ReleaseError("Cloudflare live ownership preconditions failed before bootstrap")
 
     account_id = str(current["account_id"])
+    pages = _matching(current.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    tunnels = _matching(current.get("tunnels") or [], name=EXPECTED_TUNNEL)
+    if len(pages) > 1 or len(tunnels) > 1:
+        raise ReleaseError("Cloudflare bootstrap resource identity is ambiguous")
+    prior_configuration = None
+    tunnel_id: str | None = None
+    if tunnels:
+        tunnel = tunnels[0]
+        tunnel_id = _uuid(tunnel.get("id"), label="Tunnel")
+        prior_configuration = tunnel.get("configuration")
+        if not isinstance(prior_configuration, Mapping):
+            raise ReleaseError("existing Tunnel configuration was not captured")
     journal: dict[str, Any] = {
         "schema_version": "1.0",
         "stage": "bootstrap",
@@ -897,14 +957,16 @@ def bootstrap_command(args: argparse.Namespace) -> int:
         "account_id": account_id,
         "zone_id": current["zone_id"],
         "pages_created": False,
+        "pages_preexisted": bool(pages),
+        "prior_pages_project": dict(pages[0]) if pages else None,
         "tunnel_created": False,
+        "tunnel_preexisted": bool(tunnels),
+        "tunnel_id": tunnel_id,
+        "prior_tunnel_configuration": prior_configuration,
         "tunnel_config_changed": False,
     }
     _write_state(args.state_output, journal)
 
-    pages = _matching(current.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
-    if len(pages) > 1:
-        raise ReleaseError("Pages project identity is ambiguous")
     if pages:
         page = pages[0]
         if page.get("production_branch") != "main" or page.get("source_type") is not None:
@@ -928,18 +990,10 @@ def bootstrap_command(args: argparse.Namespace) -> int:
         journal["pages_project"] = page
         _write_state(args.state_output, journal)
 
-    tunnels = _matching(current.get("tunnels") or [], name=EXPECTED_TUNNEL)
-    if len(tunnels) > 1:
-        raise ReleaseError("Cloudflare Tunnel identity is ambiguous")
-    prior_configuration = None
     if tunnels:
         tunnel = tunnels[0]
-        tunnel_id = _uuid(tunnel.get("id"), label="Tunnel")
         if tunnel.get("config_src") != "cloudflare" and tunnel.get("remote_config") is not True:
             raise ReleaseError("existing Tunnel is not remotely managed")
-        prior_configuration = tunnel.get("configuration")
-        if not isinstance(prior_configuration, Mapping):
-            raise ReleaseError("existing Tunnel configuration was not captured")
     else:
         created = client.request(
             "POST",
@@ -952,10 +1006,11 @@ def bootstrap_command(args: argparse.Namespace) -> int:
         if created.get("name") != EXPECTED_TUNNEL or created.get("config_src") != "cloudflare":
             raise ReleaseError("created Tunnel violates remote-management contract")
         journal["tunnel_created"] = True
+        journal["tunnel_id"] = tunnel_id
         _write_state(args.state_output, journal)
 
+    assert tunnel_id is not None
     journal["tunnel_id"] = tunnel_id
-    journal["prior_tunnel_configuration"] = prior_configuration
     journal["desired_tunnel_config"] = EXPECTED_TUNNEL_CONFIG
     _write_state(args.state_output, journal)
 
@@ -1127,6 +1182,39 @@ def deploy_pages_command(args: argparse.Namespace) -> int:
     before = _pages_deployments(client, account_id)
     before_ids = {str(item.get("id") or "") for item in before}
     prior_production = _latest_successful_production(before)
+    if (
+        args.branch == "main"
+        and prior_production is None
+        and bootstrap.get("pages_created") is not True
+    ):
+        raise ReleaseError(
+            "first production upload to a pre-existing Pages project lacks a safe inverse"
+        )
+
+    state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "pages_deployment",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "branch": args.branch,
+        "git_commit": commit,
+        "asset_bundle_sha256": asset_manifest["bundle_sha256"],
+        "before_deployments": [
+            _deployment_projection(item, private=True) for item in before
+        ],
+        "prior_successful_production": (
+            _deployment_projection(prior_production, private=True)
+            if prior_production is not None
+            else None
+        ),
+        "inverse": (
+            "rollback_to_prior_production"
+            if args.branch == "main" and prior_production is not None
+            else "delete_created_deployment_then_rollback_bootstrap_if_created"
+        ),
+    }
+    _write_state(args.state_output, state)
 
     executable = args.wrangler.resolve(strict=True)
     if not executable.is_file():
@@ -1211,22 +1299,11 @@ def deploy_pages_command(args: argparse.Namespace) -> int:
         raise ReleaseError("Pages deployment success was not observed before timeout")
 
     private_projection = _deployment_projection(selected, private=True)
-    state = {
-        "schema_version": "1.0",
-        "stage": "pages_deployment",
+    state.update({
         "status": "succeeded",
         "completed_at": datetime.now(UTC).isoformat(),
-        "account_id": account_id,
-        "branch": args.branch,
-        "git_commit": commit,
-        "asset_bundle_sha256": asset_manifest["bundle_sha256"],
         "deployment": private_projection,
-        "prior_successful_production": (
-            _deployment_projection(prior_production, private=True)
-            if prior_production is not None
-            else None
-        ),
-    }
+    })
     _write_state(args.state_output, state)
     redacted = {
         **{key: value for key, value in state.items() if key not in {"account_id", "deployment", "prior_successful_production", "state_sha256"}},
@@ -1339,6 +1416,23 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         raise ReleaseError(
             "apex A/AAAA/CNAME exists without matching Pages ownership; domain association is forbidden"
         )
+    journal: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "pages_domain",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "zone_id": before["zone_id"],
+        "domain_created": False,
+        "domain_preexisted": bool(matching),
+        "before_domain": _domain_projection(matching[0]) if matching else None,
+        "before_dns_records": before["dns_records"],
+        "before_state_fingerprint": before["state_fingerprint"],
+        "pre_apex_remote_sha256": digest(remote_evidence),
+        "pre_apex_smoke_sha256": digest(pre_apex_smoke),
+        "inverse": "remove_exact_created_apex_cname_then_domain_association",
+    }
+    _write_state(args.state_output, journal)
     created = False
     if matching:
         domain = matching[0]
@@ -1352,6 +1446,9 @@ def associate_domain_command(args: argparse.Namespace) -> int:
             raise ReleaseError("Pages custom domain creation returned invalid state")
         domain = value
         created = True
+        journal["domain_created"] = True
+        journal["created_domain"] = _domain_projection(domain)
+        _write_state(args.state_output, journal)
     deadline = time.monotonic() + args.timeout_seconds
     while True:
         value = client.request(
@@ -1370,29 +1467,32 @@ def associate_domain_command(args: argparse.Namespace) -> int:
             raise ReleaseError("Pages custom domain did not become active before timeout")
         time.sleep(5)
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
-    apex_mutable = {
-        (EXPECTED_ZONE, "A"),
-        (EXPECTED_ZONE, "AAAA"),
-        (EXPECTED_ZONE, "CNAME"),
-    }
+    apex_mutable = {(EXPECTED_ZONE, "CNAME")}
     if _dns_except(before, apex_mutable) != _dns_except(after, apex_mutable):
         raise ReleaseError("unrelated DNS changed during Pages domain association")
-    state = {
-        "schema_version": "1.0",
-        "stage": "pages_domain",
+    apex_after = _apex_address_records(after)
+    if not (
+        len(apex_after) == 1
+        and str(apex_after[0].get("type") or "").upper() == "CNAME"
+        and str(apex_after[0].get("content") or "").rstrip(".").lower()
+        == EXPECTED_PAGES_HOST
+        and apex_after[0].get("proxied") is True
+    ):
+        raise ReleaseError("Pages apex CNAME postcondition is not exact")
+    if matching and not created:
+        apex_before = _apex_address_records(before)
+        if apex_before != apex_after:
+            raise ReleaseError("pre-existing Pages domain changed apex DNS unexpectedly")
+    state = journal
+    state.update({
         "status": "succeeded",
         "completed_at": datetime.now(UTC).isoformat(),
-        "account_id": account_id,
-        "zone_id": before["zone_id"],
         "domain_created": created,
         "domain": _domain_projection(domain),
-        "before_dns_records": before["dns_records"],
         "after_dns_records": after["dns_records"],
-        "before_state_fingerprint": before["state_fingerprint"],
         "after_state_fingerprint": after["state_fingerprint"],
-        "pre_apex_remote_sha256": digest(remote_evidence),
-        "pre_apex_smoke_sha256": digest(pre_apex_smoke),
-    }
+        "apex_record": dict(apex_after[0]),
+    })
     _write_state(args.state_output, state)
     redacted = {
         "schema_version": "1.0",
@@ -1569,6 +1669,24 @@ def promote_api_command(args: argparse.Namespace) -> int:
     ]
     if len(records) > 1:
         raise ReleaseError("API DNS identity is ambiguous")
+    state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "api_promotion",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "account_id": before["account_id"],
+        "zone_id": before["zone_id"],
+        "tunnel_id": tunnel_id,
+        "dns_created": False,
+        "dns_preexisted": bool(records),
+        "before_dns_records": before["dns_records"],
+        "before_state_fingerprint": before["state_fingerprint"],
+        "dns_target": target,
+        "local_smoke_sha256": digest(smoke),
+        "container_evidence_sha256": digest(container_evidence),
+        "inverse": "remove_exact_created_api_cname",
+    }
+    _write_state(args.state_output, state)
     created = False
     if records:
         record = records[0]
@@ -1595,6 +1713,9 @@ def promote_api_command(args: argparse.Namespace) -> int:
             raise ReleaseError("API DNS creation returned invalid state")
         record = _dns_projection(value, private=True)
         created = True
+        state["dns_created"] = True
+        state["dns_record"] = record
+        _write_state(args.state_output, state)
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
     api_mutable = {(EXPECTED_API_HOST, "CNAME")}
     if _dns_except(before, api_mutable) != _dns_except(after, api_mutable):
@@ -1611,21 +1732,14 @@ def promote_api_command(args: argparse.Namespace) -> int:
         and record.get("proxied") is True
     ):
         raise ReleaseError("API DNS read-back postcondition failed")
-    state = {
-        "schema_version": "1.0",
-        "stage": "api_promotion",
+    state.update({
         "status": "succeeded",
         "completed_at": datetime.now(UTC).isoformat(),
-        "account_id": before["account_id"],
-        "zone_id": before["zone_id"],
-        "tunnel_id": tunnel_id,
         "dns_created": created,
         "dns_record": record,
-        "before_dns_records": before["dns_records"],
         "after_dns_records": after["dns_records"],
-        "local_smoke_sha256": digest(smoke),
-        "container_evidence_sha256": digest(container_evidence),
-    }
+        "after_state_fingerprint": after["state_fingerprint"],
+    })
     _write_state(args.state_output, state)
     redacted = {
         "schema_version": "1.0",
@@ -1650,52 +1764,174 @@ def rollback_pages_command(args: argparse.Namespace) -> int:
         args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
     )
     state = load_private_state(args.deployment_state, stage="pages_deployment")
-    if state.get("status") != "succeeded" or state.get("branch") != "main":
-        raise ReleaseError("only a successful production Pages state can be rolled back")
+    if state.get("status") not in {"applying", "succeeded"} or state.get("branch") not in {
+        "main",
+        "m14-preview",
+    }:
+        raise ReleaseError("task Pages deployment state cannot be rolled back")
     current = state.get("deployment")
     prior = state.get("prior_successful_production")
-    if not isinstance(current, Mapping) or not isinstance(prior, Mapping):
-        raise ReleaseError("Pages rollback target is unavailable")
-    current_id = _uuid(current.get("id"), label="current Pages deployment")
-    target_id = _uuid(prior.get("id"), label="prior Pages deployment")
     account_id = str(state.get("account_id") or "")
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
-    project = client.request(
-        "GET", f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}"
-    ).result
-    if not isinstance(project, Mapping):
-        raise ReleaseError("Pages project read-back returned invalid state")
-    projection = _page_projection(project)
-    if projection.get("canonical_deployment_id") != current_id:
-        raise ReleaseError("Pages production deployment drifted; rollback is forbidden")
-    result = client.request(
-        "POST",
-        f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments/{target_id}/rollback",
-        body={},
-    ).result
-    if not isinstance(result, Mapping):
-        raise ReleaseError("Pages rollback returned invalid state")
-    deadline = time.monotonic() + args.timeout_seconds
-    restored = None
-    while time.monotonic() < deadline:
+    deployments = _pages_deployments(client, account_id)
+    if not isinstance(current, Mapping):
+        before_values = state.get("before_deployments")
+        before_ids = {
+            str(item.get("id") or "")
+            for item in before_values or []
+            if isinstance(item, Mapping)
+        }
+        candidates = [
+            item
+            for item in deployments
+            if str(item.get("id") or "") not in before_ids
+            and _deployment_projection(item, private=True).get("branch")
+            == state.get("branch")
+            and _deployment_projection(item, private=True).get("commit_hash")
+            == state.get("git_commit")
+        ]
+        if len(candidates) > 1:
+            raise ReleaseError("Pages recovery deployment identity is ambiguous")
+        current = (
+            _deployment_projection(candidates[0], private=True) if candidates else None
+        )
+    current_id = (
+        _uuid(current.get("id"), label="current Pages deployment")
+        if isinstance(current, Mapping)
+        else None
+    )
+    target_id = (
+        _uuid(prior.get("id"), label="prior Pages deployment")
+        if isinstance(prior, Mapping)
+        else None
+    )
+    if current_id is None:
+        rollback_state = {
+            "schema_version": "1.0",
+            "stage": "pages_rollback",
+            "status": "succeeded",
+            "started_at": datetime.now(UTC).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
+            "account_id": account_id,
+            "branch": state["branch"],
+            "from_deployment_id": None,
+            "to_deployment_id": target_id,
+            "source_state_sha256": state["state_sha256"],
+            "no_external_change_observed": True,
+        }
+        _write_state(args.state_output, rollback_state)
+        evidence = {
+            "schema_version": "1.0",
+            "stage": "pages_rollback",
+            "status": "succeeded",
+            "completed_at": rollback_state["completed_at"],
+            "branch": state["branch"],
+            "from_deployment_id_sha256": None,
+            "to_deployment_id_sha256": (
+                identifier_digest(target_id) if target_id is not None else None
+            ),
+            "asset_bundle_sha256": state.get("asset_bundle_sha256"),
+            "no_external_change_observed": True,
+        }
+        evidence["evidence_sha256"] = digest(evidence)
+        _write_json(args.redacted_output, evidence, private=False)
+        print("Pages deployment rollback found no external change")
+        return 0
+    live = [item for item in deployments if str(item.get("id") or "") == current_id]
+    if len(live) != 1:
+        raise ReleaseError("Pages deployment drifted; rollback is forbidden")
+    live_projection = _deployment_projection(live[0], private=True)
+    for key in ("id", "branch", "commit_hash", "environment"):
+        if live_projection.get(key) != current.get(key):
+            raise ReleaseError("Pages deployment identity drifted; rollback is forbidden")
+    rollback_state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "pages_rollback",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "branch": state["branch"],
+        "from_deployment_id": current_id,
+        "to_deployment_id": target_id,
+        "source_state_sha256": state["state_sha256"],
+    }
+    _write_state(args.state_output, rollback_state)
+    if state["branch"] == "m14-preview":
+        client.request(
+            "DELETE",
+            f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments/{current_id}",
+        )
+        remaining = _pages_deployments(client, account_id)
+        if any(str(item.get("id") or "") == current_id for item in remaining):
+            raise ReleaseError("Pages preview rollback postcondition failed")
+        restored = None
+    else:
+        if target_id is None:
+            raise ReleaseError(
+                "first production deployment must be reversed with rollback-bootstrap"
+            )
         project = client.request(
             "GET", f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}"
         ).result
-        if isinstance(project, Mapping):
-            restored = _page_projection(project)
-            if restored.get("canonical_deployment_id") == target_id:
-                break
-        time.sleep(2)
-    if restored is None or restored.get("canonical_deployment_id") != target_id:
-        raise ReleaseError("Pages rollback postcondition was not observed")
+        if not isinstance(project, Mapping):
+            raise ReleaseError("Pages project read-back returned invalid state")
+        projection = _page_projection(project)
+        canonical_id = projection.get("canonical_deployment_id")
+        if canonical_id != current_id and state.get("status") == "applying":
+            client.request(
+                "DELETE",
+                f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments/{current_id}",
+            )
+            remaining = _pages_deployments(client, account_id)
+            if any(str(item.get("id") or "") == current_id for item in remaining):
+                raise ReleaseError("unpromoted Pages deployment rollback failed")
+            restored = projection
+        elif canonical_id != current_id:
+            raise ReleaseError("Pages production deployment drifted; rollback is forbidden")
+        else:
+            result = client.request(
+                "POST",
+                f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments/{target_id}/rollback",
+                body={},
+            ).result
+            if not isinstance(result, Mapping):
+                raise ReleaseError("Pages rollback returned invalid state")
+            deadline = time.monotonic() + args.timeout_seconds
+            restored = None
+            while time.monotonic() < deadline:
+                project = client.request(
+                    "GET", f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}"
+                ).result
+                if isinstance(project, Mapping):
+                    restored = _page_projection(project)
+                    if restored.get("canonical_deployment_id") == target_id:
+                        break
+                time.sleep(2)
+            if restored is None or restored.get("canonical_deployment_id") != target_id:
+                raise ReleaseError("Pages rollback postcondition was not observed")
+    rollback_state.update(
+        {
+            "status": "succeeded",
+            "completed_at": datetime.now(UTC).isoformat(),
+            "restored_project": restored,
+        }
+    )
+    _write_state(args.state_output, rollback_state)
     evidence = {
         "schema_version": "1.0",
         "stage": "pages_rollback",
         "status": "succeeded",
         "completed_at": datetime.now(UTC).isoformat(),
+        "branch": state["branch"],
         "from_deployment_id_sha256": identifier_digest(current_id),
-        "to_deployment_id_sha256": identifier_digest(target_id),
-        "asset_bundle_sha256": prior.get("asset_bundle_sha256", state.get("asset_bundle_sha256")),
+        "to_deployment_id_sha256": (
+            identifier_digest(target_id) if target_id is not None else None
+        ),
+        "asset_bundle_sha256": (
+            prior.get("asset_bundle_sha256", state.get("asset_bundle_sha256"))
+            if isinstance(prior, Mapping)
+            else state.get("asset_bundle_sha256")
+        ),
     }
     evidence["evidence_sha256"] = digest(evidence)
     _write_json(args.redacted_output, evidence, private=False)
@@ -1708,42 +1944,347 @@ def rollback_api_command(args: argparse.Namespace) -> int:
         args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
     )
     state = load_private_state(args.promotion_state, stage="api_promotion")
-    if state.get("status") != "succeeded":
-        raise ReleaseError("API promotion state did not succeed")
-    if state.get("dns_created") is not True:
+    if state.get("status") not in {"applying", "succeeded"}:
+        raise ReleaseError("API promotion state cannot be rolled back")
+    task_owned = state.get("dns_preexisted") is False or state.get("dns_created") is True
+    if not task_owned:
         raise ReleaseError("API DNS predated this task and cannot be removed automatically")
     expected = state.get("dns_record")
-    if not isinstance(expected, Mapping):
-        raise ReleaseError("API promotion state omitted its DNS record")
-    record_id = str(expected.get("id") or "")
-    if not record_id:
-        raise ReleaseError("API promotion state omitted DNS identity")
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
     before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
     matching = [
         item for item in before.get("dns_relevant") or [] if item.get("name") == EXPECTED_API_HOST
     ]
-    if len(matching) != 1 or matching[0] != dict(expected):
+    if len(matching) > 1:
         raise ReleaseError("API DNS drifted; automatic rollback is forbidden")
-    client.request("DELETE", f"/zones/{before['zone_id']}/dns_records/{record_id}")
-    after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    if matching:
+        live_record = matching[0]
+        if isinstance(expected, Mapping):
+            if live_record != dict(expected):
+                raise ReleaseError("API DNS drifted; automatic rollback is forbidden")
+        else:
+            target = str(state.get("dns_target") or "").rstrip(".").lower()
+            if not (
+                live_record.get("type") == "CNAME"
+                and str(live_record.get("content") or "").rstrip(".").lower()
+                == target
+                and live_record.get("proxied") is True
+            ):
+                raise ReleaseError("API DNS recovery ownership is not exact")
+        expected = live_record
+        record_id = str(live_record.get("id") or "")
+        if not record_id:
+            raise ReleaseError("API promotion state omitted DNS identity")
+    else:
+        expected = None
+        record_id = ""
+    rollback_state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "api_rollback",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "zone_id": before["zone_id"],
+        "record": dict(expected) if isinstance(expected, Mapping) else None,
+        "before_dns_records": before["dns_records"],
+        "source_state_sha256": state["state_sha256"],
+    }
+    _write_state(args.state_output, rollback_state)
+    if record_id:
+        client.request("DELETE", f"/zones/{before['zone_id']}/dns_records/{record_id}")
+        after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    else:
+        after = before
     if any(item.get("name") == EXPECTED_API_HOST for item in after.get("dns_relevant") or []):
         raise ReleaseError("API DNS rollback postcondition failed")
     if _dns_except(before, {(EXPECTED_API_HOST, "CNAME")}) != _dns_except(
         after, {(EXPECTED_API_HOST, "CNAME")}
     ):
         raise ReleaseError("unrelated DNS changed during API rollback")
+    rollback_state.update(
+        {
+            "status": "succeeded",
+            "completed_at": datetime.now(UTC).isoformat(),
+            "after_dns_records": after["dns_records"],
+        }
+    )
+    _write_state(args.state_output, rollback_state)
     evidence = {
         "schema_version": "1.0",
         "stage": "api_rollback",
         "status": "succeeded",
         "completed_at": datetime.now(UTC).isoformat(),
-        "removed_record_id_sha256": identifier_digest(record_id),
+        "removed_record_id_sha256": identifier_digest(record_id) if record_id else None,
         "unrelated_dns_unchanged": True,
     }
     evidence["evidence_sha256"] = digest(evidence)
     _write_json(args.redacted_output, evidence, private=False)
     print("API Tunnel DNS rollback succeeded")
+    return 0
+
+
+def rollback_domain_command(args: argparse.Namespace) -> int:
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    state = load_private_state(args.domain_state, stage="pages_domain")
+    if state.get("status") not in {"applying", "succeeded"}:
+        raise ReleaseError("Pages domain state cannot be rolled back")
+    task_owned = state.get("domain_preexisted") is False or state.get("domain_created") is True
+    if not task_owned:
+        raise ReleaseError("Pages domain was not created by this task")
+    expected_record = state.get("apex_record")
+    account_id = str(state.get("account_id") or "")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    domains = client.list_all(
+        f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains"
+    )
+    matching = [
+        item
+        for item in domains
+        if isinstance(item, Mapping) and item.get("name") == EXPECTED_ZONE
+    ]
+    if len(matching) > 1:
+        raise ReleaseError("Pages domain drifted; automatic rollback is forbidden")
+    apex = _apex_address_records(before)
+    if len(apex) > 1:
+        raise ReleaseError("Pages apex CNAME drifted; automatic rollback is forbidden")
+    if apex:
+        live_record = apex[0]
+        if isinstance(expected_record, Mapping):
+            if dict(live_record) != dict(expected_record):
+                raise ReleaseError("Pages apex CNAME drifted; automatic rollback is forbidden")
+        elif not (
+            str(live_record.get("type") or "").upper() == "CNAME"
+            and str(live_record.get("content") or "").rstrip(".").lower()
+            == EXPECTED_PAGES_HOST
+            and live_record.get("proxied") is True
+        ):
+            raise ReleaseError("Pages apex recovery ownership is not exact")
+        expected_record = live_record
+        record_id = str(live_record.get("id") or "")
+        if not record_id:
+            raise ReleaseError("Pages apex record identity is missing")
+    else:
+        expected_record = None
+        record_id = ""
+    baseline_records = state.get("after_dns_records")
+    if not isinstance(baseline_records, list):
+        baseline_records = state.get("before_dns_records")
+    expected_after = {"dns_records": baseline_records}
+    if _dns_except(before, {(EXPECTED_ZONE, "CNAME")}) != _dns_except(
+        expected_after, {(EXPECTED_ZONE, "CNAME")}
+    ):
+        raise ReleaseError("unrelated DNS drifted after Pages domain association")
+    rollback_state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "domain_rollback",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "zone_id": before["zone_id"],
+        "record": dict(expected_record) if isinstance(expected_record, Mapping) else None,
+        "source_state_sha256": state["state_sha256"],
+        "dns_removed": False,
+        "domain_removed": False,
+    }
+    _write_state(args.state_output, rollback_state)
+    if record_id:
+        client.request("DELETE", f"/zones/{before['zone_id']}/dns_records/{record_id}")
+        rollback_state["dns_removed"] = True
+        _write_state(args.state_output, rollback_state)
+    if matching:
+        client.request(
+            "DELETE",
+            f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains/{EXPECTED_ZONE}",
+        )
+        rollback_state["domain_removed"] = True
+        _write_state(args.state_output, rollback_state)
+    if record_id or matching:
+        after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    else:
+        after = before
+    domains_after = client.list_all(
+        f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains"
+    )
+    if any(
+        isinstance(item, Mapping) and item.get("name") == EXPECTED_ZONE
+        for item in domains_after
+    ) or _apex_address_records(after):
+        raise ReleaseError("Pages domain rollback postcondition failed")
+    if _dns_except(before, {(EXPECTED_ZONE, "CNAME")}) != _dns_except(
+        after, {(EXPECTED_ZONE, "CNAME")}
+    ):
+        raise ReleaseError("unrelated DNS changed during Pages domain rollback")
+    rollback_state.update(
+        {
+            "status": "succeeded",
+            "completed_at": datetime.now(UTC).isoformat(),
+        }
+    )
+    _write_state(args.state_output, rollback_state)
+    evidence = {
+        "schema_version": "1.0",
+        "stage": "domain_rollback",
+        "status": "succeeded",
+        "completed_at": rollback_state["completed_at"],
+        "record_id_sha256": identifier_digest(record_id) if record_id else None,
+        "unrelated_dns_unchanged": True,
+    }
+    evidence["evidence_sha256"] = digest(evidence)
+    _write_json(args.redacted_output, evidence, private=False)
+    print("Pages custom domain rollback succeeded")
+    return 0
+
+
+def _prior_tunnel_config_body(value: Mapping[str, Any]) -> dict[str, Any]:
+    config = value.get("config") if "config" in value else value
+    if not isinstance(config, Mapping):
+        raise ReleaseError("prior Tunnel configuration is invalid")
+    return {"config": dict(config)}
+
+
+def rollback_bootstrap_command(args: argparse.Namespace) -> int:
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    state = load_private_state(args.bootstrap_state, stage="bootstrap")
+    if state.get("status") not in {"applying", "succeeded"}:
+        raise ReleaseError("bootstrap state cannot be rolled back")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    if any(
+        item.get("name") in {EXPECTED_API_HOST, EXPECTED_ZONE}
+        and str(item.get("type") or "").upper() in {"A", "AAAA", "CNAME"}
+        for item in before.get("dns_records") or []
+    ):
+        raise ReleaseError("public DNS must be rolled back before bootstrap resources")
+    account_id = str(state.get("account_id") or "")
+    pages = _matching(before.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    tunnels = _matching(before.get("tunnels") or [], name=EXPECTED_TUNNEL)
+    pages_was_new = state.get("pages_preexisted") is False
+    tunnel_was_new = state.get("tunnel_preexisted") is False
+    if len(tunnels) > 1:
+        raise ReleaseError("Tunnel drifted; bootstrap rollback is forbidden")
+    if tunnels:
+        live_tunnel_id = _uuid(tunnels[0].get("id"), label="Tunnel")
+        recorded_tunnel_id = state.get("tunnel_id")
+        if recorded_tunnel_id not in (None, "") and _uuid(
+            recorded_tunnel_id, label="Tunnel"
+        ) != live_tunnel_id:
+            raise ReleaseError("Tunnel drifted; bootstrap rollback is forbidden")
+        tunnel_id = live_tunnel_id
+    else:
+        tunnel_id = (
+            _uuid(state.get("tunnel_id"), label="Tunnel")
+            if state.get("tunnel_id")
+            else None
+        )
+    if not tunnel_was_new and len(tunnels) != 1:
+        raise ReleaseError("pre-existing Tunnel is missing")
+    if pages_was_new and pages:
+        if len(pages) != 1 or not (
+            pages[0].get("production_branch") == "main"
+            and pages[0].get("source_type") is None
+        ):
+            raise ReleaseError("Pages project drifted; bootstrap rollback is forbidden")
+        domains = client.list_all(
+            f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains"
+        )
+        if any(
+            isinstance(item, Mapping) and item.get("name") == EXPECTED_ZONE
+            for item in domains
+        ):
+            raise ReleaseError("Pages custom domain must be rolled back first")
+    elif not pages_was_new and len(pages) != 1:
+        raise ReleaseError("pre-existing Pages project is no longer unique")
+    rollback_state: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "bootstrap_rollback",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "tunnel_id": tunnel_id,
+        "source_state_sha256": state["state_sha256"],
+        "tunnel_restored": False,
+        "tunnel_deleted": False,
+        "pages_deleted": False,
+    }
+    _write_state(args.state_output, rollback_state)
+    if tunnel_was_new and tunnels:
+        if tunnels[0].get("status") == "healthy":
+            raise ReleaseError("stop the Tunnel connector before bootstrap rollback")
+        assert tunnel_id is not None
+        client.request(
+            "DELETE",
+            f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}",
+            query={"cascade": "true"},
+        )
+        rollback_state["tunnel_deleted"] = True
+        _write_state(args.state_output, rollback_state)
+    elif not tunnel_was_new and state.get("tunnel_config_changed") is True:
+        prior = state.get("prior_tunnel_configuration")
+        if not isinstance(prior, Mapping):
+            raise ReleaseError("prior Tunnel configuration is unavailable")
+        if _normal_tunnel_config(tunnels[0].get("configuration")) != EXPECTED_TUNNEL_CONFIG:
+            raise ReleaseError("Tunnel ingress drifted; bootstrap rollback is forbidden")
+        result = client.request(
+            "PUT",
+            f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations",
+            body=_prior_tunnel_config_body(prior),
+        ).result
+        if not isinstance(result, Mapping) or _normal_tunnel_config(result) != _normal_tunnel_config(prior):
+            raise ReleaseError("prior Tunnel ingress restore failed")
+        rollback_state["tunnel_restored"] = True
+        _write_state(args.state_output, rollback_state)
+    if pages_was_new and pages:
+        client.request(
+            "DELETE",
+            f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}",
+        )
+        rollback_state["pages_deleted"] = True
+        _write_state(args.state_output, rollback_state)
+    after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    pages_after = _matching(after.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    tunnels_after = _matching(after.get("tunnels") or [], name=EXPECTED_TUNNEL)
+    if pages_was_new and pages_after:
+        raise ReleaseError("Pages project deletion postcondition failed")
+    if tunnel_was_new and tunnels_after:
+        raise ReleaseError("Tunnel deletion postcondition failed")
+    if not tunnel_was_new:
+        if len(tunnels_after) != 1:
+            raise ReleaseError("pre-existing Tunnel disappeared during rollback")
+        prior = state.get("prior_tunnel_configuration")
+        if state.get("tunnel_config_changed") is True and (
+            not isinstance(prior, Mapping)
+            or _normal_tunnel_config(tunnels_after[0].get("configuration"))
+            != _normal_tunnel_config(prior)
+        ):
+            raise ReleaseError("Tunnel configuration restore postcondition failed")
+    if before.get("dns_records") != after.get("dns_records"):
+        raise ReleaseError("DNS changed during bootstrap rollback")
+    rollback_state.update(
+        {
+            "status": "succeeded",
+            "completed_at": datetime.now(UTC).isoformat(),
+            "tunnel_token_revoked": tunnel_was_new and bool(tunnels),
+        }
+    )
+    _write_state(args.state_output, rollback_state)
+    evidence = {
+        "schema_version": "1.0",
+        "stage": "bootstrap_rollback",
+        "status": "succeeded",
+        "completed_at": rollback_state["completed_at"],
+        "pages_deleted": rollback_state["pages_deleted"],
+        "tunnel_deleted": rollback_state["tunnel_deleted"],
+        "tunnel_restored": rollback_state["tunnel_restored"],
+        "tunnel_token_revoked": rollback_state["tunnel_token_revoked"],
+        "dns_unchanged": True,
+    }
+    evidence["evidence_sha256"] = digest(evidence)
+    _write_json(args.redacted_output, evidence, private=False)
+    print("Cloudflare bootstrap rollback succeeded")
     return 0
 
 
@@ -1814,14 +2355,28 @@ def build_parser() -> argparse.ArgumentParser:
     rollback_pages = commands.add_parser("rollback-pages")
     rollback_pages.add_argument("--env", type=Path, default=Path(".env"))
     rollback_pages.add_argument("--deployment-state", type=Path, required=True)
+    rollback_pages.add_argument("--state-output", type=Path, required=True)
     rollback_pages.add_argument("--redacted-output", type=Path, required=True)
     rollback_pages.add_argument("--timeout-seconds", type=int, default=180)
     rollback_pages.set_defaults(handler=rollback_pages_command)
     rollback_api = commands.add_parser("rollback-api")
     rollback_api.add_argument("--env", type=Path, default=Path(".env"))
     rollback_api.add_argument("--promotion-state", type=Path, required=True)
+    rollback_api.add_argument("--state-output", type=Path, required=True)
     rollback_api.add_argument("--redacted-output", type=Path, required=True)
     rollback_api.set_defaults(handler=rollback_api_command)
+    rollback_domain = commands.add_parser("rollback-domain")
+    rollback_domain.add_argument("--env", type=Path, default=Path(".env"))
+    rollback_domain.add_argument("--domain-state", type=Path, required=True)
+    rollback_domain.add_argument("--state-output", type=Path, required=True)
+    rollback_domain.add_argument("--redacted-output", type=Path, required=True)
+    rollback_domain.set_defaults(handler=rollback_domain_command)
+    rollback_bootstrap = commands.add_parser("rollback-bootstrap")
+    rollback_bootstrap.add_argument("--env", type=Path, default=Path(".env"))
+    rollback_bootstrap.add_argument("--bootstrap-state", type=Path, required=True)
+    rollback_bootstrap.add_argument("--state-output", type=Path, required=True)
+    rollback_bootstrap.add_argument("--redacted-output", type=Path, required=True)
+    rollback_bootstrap.set_defaults(handler=rollback_bootstrap_command)
     return parser
 
 

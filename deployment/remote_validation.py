@@ -70,12 +70,21 @@ def exact_api_origin(value: str) -> str:
 
 
 def fetch(
-    url: str, *, origin: str | None = None, timeout_seconds: float = 30.0
+    url: str,
+    *,
+    origin: str | None = None,
+    method: str = "GET",
+    request_headers: Mapping[str, str] | None = None,
+    timeout_seconds: float = 30.0,
 ) -> tuple[bytes, dict[str, str], int, str]:
     headers = {"Accept": "*/*", "User-Agent": "OpenFusionLab-Remote-Validation/1.0"}
     if origin is not None:
         headers["Origin"] = origin
-    request = Request(url, headers=headers)
+    for name, value in (request_headers or {}).items():
+        if "\r" in name or "\n" in name or "\r" in value or "\n" in value:
+            raise RemoteValidationError("remote request header is invalid")
+        headers[name] = value
+    request = Request(url, headers=headers, method=method.upper())
     try:
         with urlopen(
             request, timeout=timeout_seconds, context=ssl.create_default_context()
@@ -94,6 +103,34 @@ def fetch(
     if len(data) > MAX_RESPONSE_BYTES:
         raise RemoteValidationError("remote response exceeds validation limit")
     return data, response_headers, status, final_url
+
+
+def validate_protected_preflight(
+    headers: Mapping[str, str], *, status: int, origin: str
+) -> None:
+    if status != 204:
+        raise RemoteValidationError("protected API preflight returned non-success")
+    if headers.get("access-control-allow-origin") != origin:
+        raise RemoteValidationError("protected API CORS origin differs from the client")
+    if headers.get("access-control-allow-credentials", "").lower() != "true":
+        raise RemoteValidationError("protected API credentialed CORS is missing")
+    methods = {
+        item.strip().upper()
+        for item in headers.get("access-control-allow-methods", "").split(",")
+        if item.strip()
+    }
+    allowed_headers = {
+        item.strip().lower()
+        for item in headers.get("access-control-allow-headers", "").split(",")
+        if item.strip()
+    }
+    vary = {
+        item.strip().lower()
+        for item in headers.get("vary", "").split(",")
+        if item.strip()
+    }
+    if "GET" not in methods or "x-csrf-token" not in allowed_headers or "origin" not in vary:
+        raise RemoteValidationError("protected API preflight policy is incomplete")
 
 
 def validate_static_headers(
@@ -169,8 +206,9 @@ def validate_remote(
     )
     if not isinstance(index_descriptor, dict):
         raise RemoteValidationError("asset manifest omitted index.html")
-    index, headers, status, final_url = fetch(static + "/")
-    if status != 200 or final_url.rstrip("/") != static:
+    root_url = static + "/"
+    index, headers, status, final_url = fetch(root_url)
+    if status != 200 or final_url != root_url:
         raise RemoteValidationError("static root status or redirect target is invalid")
     validate_static_headers(headers, preview=preview)
     if (
@@ -178,8 +216,9 @@ def validate_remote(
         or hashlib.sha256(index).hexdigest() != index_descriptor.get("sha256")
     ):
         raise RemoteValidationError("deployed index differs from the frozen bundle")
-    explorer, explorer_headers, explorer_status, _ = fetch(static + "/explorer")
-    if explorer_status != 200 or explorer != index:
+    explorer_url = static + "/explorer"
+    explorer, explorer_headers, explorer_status, explorer_final = fetch(explorer_url)
+    if explorer_status != 200 or explorer_final != explorer_url or explorer != index:
         raise RemoteValidationError("Pages SPA fallback differs from index.html")
     validate_static_headers(explorer_headers, preview=preview)
 
@@ -193,10 +232,9 @@ def validate_remote(
             raise RemoteValidationError("asset descriptor path is unsafe")
         if relative in CONTROL_FILES or relative == "index.html":
             continue
-        data, item_headers, item_status, _ = fetch(
-            static + "/" + quote(relative, safe="/")
-        )
-        if item_status != 200:
+        item_url = static + "/" + quote(relative, safe="/")
+        data, item_headers, item_status, item_final = fetch(item_url)
+        if item_status != 200 or item_final != item_url:
             raise RemoteValidationError("deployed asset returned non-success")
         if (
             len(data) != descriptor.get("size_bytes")
@@ -209,15 +247,9 @@ def validate_remote(
 
     readiness = None
     if api is not None:
-        readiness_data, api_headers, api_status, api_final = fetch(
-            api + "/health/ready", origin=static
-        )
+        readiness_data, _, api_status, api_final = fetch(api + "/health/ready")
         if api_status != 200 or api_final != api + "/health/ready":
             raise RemoteValidationError("API readiness status or redirect is invalid")
-        if api_headers.get("access-control-allow-origin") != static:
-            raise RemoteValidationError("API CORS origin does not match the deployed client")
-        if api_headers.get("access-control-allow-credentials", "").lower() != "true":
-            raise RemoteValidationError("API credentialed CORS policy is missing")
         try:
             readiness = json.loads(readiness_data)
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -228,6 +260,19 @@ def validate_remote(
             or not all((readiness.get("components") or {}).values())
         ):
             raise RemoteValidationError("API readiness components are incomplete")
+        preflight_url = api + "/v1/capabilities"
+        _, cors_headers, cors_status, cors_final = fetch(
+            preflight_url,
+            origin=static,
+            method="OPTIONS",
+            request_headers={
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "x-csrf-token",
+            },
+        )
+        if cors_final != preflight_url:
+            raise RemoteValidationError("protected API preflight redirected")
+        validate_protected_preflight(cors_headers, status=cors_status, origin=static)
     evidence = {
         "schema_version": "1.0",
         "captured_at": datetime.now(UTC).isoformat(),

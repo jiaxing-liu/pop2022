@@ -163,9 +163,12 @@ Out of scope:
 
 ### Verification and failure semantics
 
-- Remote tests compare deployed asset hashes/headers and execute Home, Explorer,
-  login, preview, exact admission/progress/success/download, GEQDSK and named
-  failure/offline states; no prior cached result may be presented as new success.
+- Remote tests compare deployed asset hashes/headers. Before apex association,
+  they exercise public readiness, the exact protected-route CORS preflight and a
+  Python protocol/exact client; they do not claim browser authentication from a
+  cross-site `pages.dev` document. After apex association, real Chromium executes
+  Home, Explorer, same-site login, preview, exact progress/success and a fully
+  verified ZIP download. No prior cached result may be presented as new success.
 - A bounded exact production job must be identity-bound to the deployed Kernel
   and accepted response schema. Cancellation/outage tests publish no partial
   artifact.
@@ -186,16 +189,20 @@ without weakening that ordering:
 1. the `m14-preview` branch validates the exact static bundle, Pages headers,
    accessibility and truthful API-offline state with no API DNS record;
 2. the `main` bundle is uploaded but remains on its noindex `pages.dev` hostname;
-   only then may the exact healthy-Tunnel CNAME be promoted, the exact main
-   `pages.dev` origin temporarily added to CORS, and the full auth/preview/exact/
-   download journey executed before any apex association;
-3. only after that pre-apex production journey passes is `openfusionlab.com`
-   associated, CORS reduced to the final apex, and final production re-smoked.
+   only then may the exact healthy-Tunnel CNAME be promoted and that exact main
+   origin temporarily added to CORS. Pre-apex qualification is deliberately
+   limited to static hashes/headers, API readiness, an actual protected OPTIONS
+   preflight, and the Python protocol/exact client. The frozen `SameSite=Strict`
+   cookie makes a cross-site `pages.dev` browser login invalid evidence;
+3. only after those non-browser pre-apex gates pass is `openfusionlab.com`
+   associated and CORS reduced to the final apex. The complete real-browser
+   login/preview/exact/download journey then runs same-site, followed by a
+   connector-outage run that must show no stale success.
 
 Thus a production Pages deployment exists before DNS, but it is not promoted to
-the public apex until the same bytes and API have passed the complete remote
-preview. No temporary hostname, Quick Tunnel or additional DNS record is
-invented.
+the public apex until the same bytes and API have passed every gate that is
+valid cross-site. The security cookie is not weakened and no temporary hostname,
+Quick Tunnel or additional DNS record is invented.
 
 Immediately before step 2 promotes DNS, a secret-free Docker inspection must be
 captured outside Git and be no more than ten minutes old. It must bind the live
@@ -229,9 +236,11 @@ frozen contract without reinterpretation:
 No redesign is authorized. The accepted M10–M13 visual system and responsive
 states are deployed byte-for-byte apart from reviewed deployment metadata,
 headers and truthful environment status. Remote Chromium smoke checks cover
-1440x1024 and 390x844, keyboard focus, A/AA automation, offline status and one
-deterministic screenshot comparison. Deployment tooling must not inject visible
-branding, analytics widgets or login credentials.
+1440x1024 and 390x844, serious/critical axe results, reflow, same-site login,
+verified download and offline truth. Credential-bearing remote runs disable
+trace, screenshot and video; frozen asset hashes plus the accepted M13 visual
+matrix prove that the deployed code is the reviewed UI. Deployment tooling must
+not inject visible branding, analytics widgets or login credentials.
 
 ## Capabilities considered
 
@@ -256,7 +265,7 @@ branding, analytics widgets or login credentials.
 | Direct Upload source-mode lock | future migration cost | freeze choice before creation and document new-project migration path |
 | origin bypass or connector overprivilege | API/data exposure | no host port, outbound-only exact ingress, secret/mount inspection and external port probe |
 | stale static/API version pairing | wrong scientific display | immutable asset manifest, Kernel/schema identities, version-mismatch state and production smoke |
-| CSP/cache policy breaks app or hides deploy | blank/stale UI | preview browser run, header assertions, hash-asset-only immutable cache and rollback |
+| CSP/cache policy breaks app or hides deploy | blank/stale UI | preview public-surface run, final same-site browser run, header assertions, hash-asset-only immutable cache and rollback |
 | campus host outage | live compute unavailable | static site remains live and reports explicit API offline/degraded state |
 | single-host data loss | loss of job history/artifacts | verified local backup/restore now; physically separate backup remains an explicit M15 release condition |
 | exact-job capacity abuse | queue starvation | protected beta auth, one worker, bounded queue/rate/body/disk/deadline controls |
@@ -273,8 +282,9 @@ branding, analytics widgets or login credentials.
       readiness, bounded exact job, backup and fresh-root restore drill pass.
 - [ ] Production Compose has no host port and the connector has only exact API
       ingress plus 404 fallback; an external origin-bypass probe fails.
-- [ ] A hash-bound Pages preview passes remote Home/Explorer, auth/API, CSP/header,
-      accessibility, visual, performance and outage tests before production.
+- [ ] A hash-bound Pages preview passes remote public/static, CSP/header,
+      accessibility, reflow and truthful API-offline checks; cross-site browser
+      authentication is neither attempted nor claimed.
 - [ ] Production `https://openfusionlab.com` and
       `https://api.openfusionlab.com` have valid HTTPS and pass asset, SPA,
       CORS/session/CSRF, preview, exact, artifact and GEQDSK checks.

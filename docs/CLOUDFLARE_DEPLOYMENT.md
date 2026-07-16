@@ -169,6 +169,16 @@ in `.env` or secret files must never be added as command-line literals.
    SPA fallback, CSP/security/cache/robots headers and TLS. Browser checks must
    also confirm the API-offline state is explicit and no stale success appears.
 
+   Run the public preview Chromium gate. It uses no credentials and makes no
+   authenticated-compute claim:
+
+   ```bash
+   .venv/bin/python scripts/run_remote_browser_qualification.py \
+     --origin https://<deployment>.openfusionlab.pages.dev \
+     --mode preview \
+     --output output/deployment/preview-browser.json
+   ```
+
 7. Upload `main` but keep it on its noindex immutable `pages.dev` deployment
    origin. Make that exact origin the API's only allowed origin, recreate the
    maintenance API, and re-run the exact smoke from that Origin. The smoke must
@@ -182,11 +192,13 @@ in `.env` or secret files must never be added as command-line literals.
    ```
 
    This evidence fails unless exactly the API, networkless worker and connector
-   are running, the API is healthy, both pinned image IDs/build commit match,
-   no host port exists, only the approved Docker networks exist, and
-   cloudflared mounts only its read-only token. It records only an allow-listed
-   projection; Docker environment values, host paths and credentials are never
-   written.
+   are running, Docker health is based on complete `/health/ready`, both pinned
+   image IDs/build commit match, no host port exists, and every API/worker/
+   connector bind mount and network matches the exact allow-list. It also checks
+   the application secrets as UID/GID `10001:10001`, mode `0600`, and the Tunnel
+   token as UID/GID `65532:65532`, mode `0400`. It records only booleans and an
+   allow-listed projection; Docker environment values, host paths and credentials
+   are never written.
 
    Promote API DNS only after both fresh evidence records pass:
 
@@ -203,13 +215,17 @@ in `.env` or secret files must never be added as command-line literals.
 
    `promote-api` also proves that the exact production deployment URL equals
    both the smoke Origin and the live container's sole CORS origin. Run
-   `deployment.remote_validation` and `run_deployment_smoke.py` against that
-   same `pages.dev` origin and the public API. The smoke prompts for the
-   password with terminal echo disabled and verifies every exact artifact byte.
+   `deployment.remote_validation` against that `pages.dev` origin and public API;
+   it checks public readiness separately from a real OPTIONS preflight on
+   `/v1/capabilities`. Run `run_deployment_smoke.py` as a Python protocol client;
+   it verifies login, exact solve and every artifact byte, but is deliberately
+   not called browser evidence. A browser at `pages.dev` cannot send the frozen
+   `SameSite=Strict` cookie to `api.openfusionlab.com`, and the cookie must not be
+   weakened to make this stage look green.
 
-8. Only after that full journey succeeds, associate the apex, reduce API CORS to
-   `https://openfusionlab.com`, recreate API, and repeat remote validation and
-   authenticated exact smoke at the final origins:
+8. Only after those valid pre-apex protocol gates succeed, associate the apex,
+   reduce API CORS to `https://openfusionlab.com`, recreate API, and repeat remote
+   validation at the final origins:
 
    ```bash
    .venv/bin/python -m deployment.cloudflare_release associate-domain \
@@ -223,26 +239,72 @@ in `.env` or secret files must never be added as command-line literals.
    ```
 
    Domain and DNS operations compare all pre/post DNS projections and stop if
-   any unrelated record changes. Only apex A/AAAA/CNAME records are mutable
-   during Pages association; same-name MX/TXT records remain protected. An
-   unowned pre-existing apex address/alias or different API record is never
-   overwritten automatically.
+   any unrelated record changes. The only accepted address record is one proxied
+   apex CNAME to `openfusionlab.pages.dev`; same-name MX/TXT/CAA records remain
+   protected. An unowned pre-existing address/alias or different API record is
+   never overwritten automatically.
+
+   Then run the complete browser gate from the same-site apex. The protected
+   username/password are loaded from ignored dotenv into the Chromium child
+   environment only; they never appear in the command, report, trace or media:
+
+   ```bash
+   .venv/bin/python scripts/run_remote_browser_qualification.py \
+     --origin https://openfusionlab.com \
+     --mode production \
+     --env .env \
+     --output output/deployment/production-browser.json
+   ```
+
+   This gate performs real login, capability/preview, one exact solve, manifest
+   and per-file verification, a complete ZIP download, axe serious/critical
+   checks and desktop/mobile overflow checks. Stop the connector without
+   changing DNS and run the outage mode; the public site must remain usable and
+   `/explorer` must expose no plot, export eligibility or stale-success action:
+
+   ```bash
+   .venv/bin/python scripts/run_remote_browser_qualification.py \
+     --origin https://openfusionlab.com \
+     --mode outage \
+     --output output/deployment/outage-browser.json
+   ```
 
 ## Rollback rehearsal
 
-Pages rollback is semantic, not byte comparison. Deploy the accepted production
-bundle twice so the second state has a prior successful production target; then
-call `rollback-pages`, re-run static validation, and leave the accepted first
-deployment canonical. This proves the official production rollback endpoint
-without inventing a different application build.
+Every inverse writes its own private `applying` journal before the first external
+write. Pages rollback is semantic, not byte comparison. Deploy the accepted
+production bundle twice so the second state has a prior successful production
+target; then call:
+
+```bash
+.venv/bin/python -m deployment.cloudflare_release rollback-pages \
+  --env .env \
+  --deployment-state /srv/openfusionlab/runtime/cloudflare/pages-main-second.private.json \
+  --state-output /srv/openfusionlab/runtime/cloudflare/pages-rollback.private.json \
+  --redacted-output output/deployment/pages-rollback.redacted.json
+```
+
+Re-run static validation and leave the accepted first deployment canonical. A
+preview deployment uses the same command and is deleted only after exact
+branch/commit/ID drift checks. A first production upload to a task-created
+project is removed through `rollback-bootstrap`; a first production upload to a
+pre-existing project is refused because it has no safe prior target.
 
 For Tunnel/DNS rollback, first call `rollback-api` on the exact task-created
-record, verify the static site remains available and truthfully reports compute
-offline, stop the connector, then restart it and call `promote-api` again. The
-rollback command deletes only the recorded CNAME if its complete live projection
-still matches; any drift stops deletion. Data volumes and scientific artifacts
-are never deleted. A reused pre-existing DNS record is never automatically
-removed.
+record with both `--state-output` and `--redacted-output`, verify the static site
+through the outage Chromium mode, stop/restart the connector, then call
+`promote-api` again. The command deletes only the recorded CNAME if its complete
+live projection still matches; any drift stops deletion. A reused pre-existing
+record is never automatically removed.
+
+To rehearse the full teardown inverse, call `rollback-domain` with the recorded
+domain state. It removes only the recorded proxied apex CNAME and then the
+task-created Pages association, preserving same-name mail/TXT/CAA. After Pages
+deployments and API/domain are reversed and the connector is stopped, call
+`rollback-bootstrap`. It deletes only a task-created Pages project and inactive
+Tunnel, or restores the captured prior remote Tunnel ingress. It does not delete
+the local SQLite/artifact/backup roots. Restarting and replaying the plan must
+restore the accepted deployment and all final smoke evidence.
 
 ## Acceptance blockers
 

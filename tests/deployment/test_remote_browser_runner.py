@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from scripts.run_remote_browser_qualification import (
+    RemoteBrowserError,
+    exact_remote_origin,
+    run_qualification,
+)
+
+
+def test_remote_browser_origins_are_mode_scoped() -> None:
+    assert exact_remote_origin(
+        "https://build.openfusionlab.pages.dev", mode="preview"
+    ) == "https://build.openfusionlab.pages.dev"
+    assert exact_remote_origin(
+        "https://openfusionlab.com", mode="production"
+    ) == "https://openfusionlab.com"
+    assert exact_remote_origin(
+        "https://openfusionlab.com", mode="outage"
+    ) == "https://openfusionlab.com"
+    with pytest.raises(RemoteBrowserError):
+        exact_remote_origin("https://attacker.pages.dev", mode="preview")
+    with pytest.raises(RemoteBrowserError):
+        exact_remote_origin("https://openfusionlab.pages.dev", mode="production")
+
+
+def test_production_credentials_never_enter_command_or_evidence(tmp_path: Path) -> None:
+    dotenv = tmp_path / ".env"
+    password = "dummy-browser-password"
+    dotenv.write_text(
+        "OPENFUSIONLAB_PROTECTED_USERNAME=test-owner\n"
+        f"OPENFUSIONLAB_PROTECTED_PASSWORD={password}\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "evidence" / "result.json"
+
+    def runner(command, *, cwd, env, check):
+        assert check is False and cwd.name == "web"
+        assert password not in " ".join(command)
+        assert env["OFL_REMOTE_PASSWORD"] == password
+        report = Path(env["OFL_REMOTE_REPORT"])
+        report.write_text(
+            json.dumps({"stats": {"expected": 2, "unexpected": 0, "skipped": 2}}),
+            encoding="utf-8",
+        )
+        return SimpleNamespace(returncode=0)
+
+    evidence = run_qualification(
+        origin="https://openfusionlab.com",
+        mode="production",
+        dotenv=dotenv,
+        output=output,
+        runner=runner,
+    )
+    encoded = output.read_text(encoding="utf-8")
+    assert evidence["success"] is True
+    assert password not in encoded
+    assert "test-owner" not in encoded
+
+
+def test_production_requires_credentials_before_browser_start(tmp_path: Path) -> None:
+    with pytest.raises(RemoteBrowserError, match="credentials"):
+        run_qualification(
+            origin="https://openfusionlab.com",
+            mode="production",
+            dotenv=tmp_path / "missing.env",
+            output=tmp_path / "result.json",
+            runner=lambda *_args, **_kwargs: pytest.fail("runner must not start"),
+        )

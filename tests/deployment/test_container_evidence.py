@@ -14,6 +14,7 @@ from deployment.container_evidence import (
     DEFAULT_PROJECT,
     ContainerEvidenceError,
     evaluate_containers,
+    inspect_secret_mount_metadata,
     write_evidence,
 )
 
@@ -31,10 +32,21 @@ def _container(service: str) -> dict:
     state = {"Running": True, "Restarting": False}
     if service == "api":
         state["Health"] = {"Status": "healthy"}
-    mounts = []
-    if connector:
+    if service == "api":
+        mounts = [
+            {"Type": "bind", "Destination": "/var/lib/openfusionlab/db", "RW": True, "Source": "/private/db"},
+            {"Type": "bind", "Destination": "/var/lib/openfusionlab/artifacts", "RW": False, "Source": "/private/artifacts"},
+            {"Type": "bind", "Destination": "/run/openfusionlab/password.verifier", "RW": False, "Source": "/private/password.verifier"},
+            {"Type": "bind", "Destination": "/run/openfusionlab/token.pepper", "RW": False, "Source": "/private/token.pepper"},
+        ]
+    elif worker:
+        mounts = [
+            {"Type": "bind", "Destination": "/var/lib/openfusionlab", "RW": True, "Source": "/private/data"}
+        ]
+    else:
         mounts = [
             {
+                "Type": "bind",
                 "Destination": "/run/secrets/tunnel.token",
                 "RW": False,
                 "Source": "/must-not-be-projected/tunnel.token",
@@ -55,6 +67,18 @@ def _container(service: str) -> dict:
                 "com.docker.compose.project": DEFAULT_PROJECT,
                 "com.docker.compose.service": service,
             },
+            "Healthcheck": (
+                {
+                    "Test": [
+                        "CMD",
+                        "python",
+                        "-c",
+                        "open('http://127.0.0.1:8000/health/ready')",
+                    ]
+                }
+                if service == "api"
+                else None
+            ),
         },
         "State": state,
         "HostConfig": {
@@ -78,6 +102,10 @@ def _evaluate(containers: list[dict]) -> dict:
         build_commit=DEFAULT_BUILD_COMMIT,
         connector_image=DEFAULT_CONNECTOR_IMAGE,
         connector_image_id=DEFAULT_CONNECTOR_IMAGE_ID,
+        secret_mount_checks={
+            "api_secret_files_secure": True,
+            "connector_token_file_secure": True,
+        },
     )
 
 
@@ -109,6 +137,15 @@ def test_evidence_rejects_api_host_port() -> None:
         _evaluate([api, _container("worker"), _container("cloudflared")])
 
 
+def test_evidence_rejects_liveness_only_healthcheck() -> None:
+    api = _container("api")
+    api["Config"]["Healthcheck"]["Test"][-1] = (
+        "open('http://127.0.0.1:8000/health/live')"
+    )
+    with pytest.raises(ContainerEvidenceError, match="api_readiness_healthcheck"):
+        _evaluate([api, _container("worker"), _container("cloudflared")])
+
+
 def test_evidence_rejects_worker_network_access() -> None:
     worker = _container("worker")
     worker["HostConfig"]["NetworkMode"] = f"{DEFAULT_PROJECT}_origin_net"
@@ -122,10 +159,76 @@ def test_evidence_rejects_worker_network_access() -> None:
 def test_evidence_rejects_connector_with_extra_mount() -> None:
     connector = _container("cloudflared")
     connector["Mounts"].append(
-        {"Destination": "/var/lib/openfusionlab", "RW": False}
+        {"Type": "bind", "Destination": "/var/lib/openfusionlab", "RW": False}
     )
-    with pytest.raises(ContainerEvidenceError, match="connector_token_only_mount"):
+    with pytest.raises(ContainerEvidenceError, match="connector_mounts_exact"):
         _evaluate([_container("api"), _container("worker"), connector])
+
+
+@pytest.mark.parametrize("service", ["api", "worker"])
+def test_evidence_rejects_writable_docker_socket_mount(service: str) -> None:
+    changed = _container(service)
+    changed["Mounts"].append(
+        {
+            "Type": "bind",
+            "Destination": "/var/run/docker.sock",
+            "RW": True,
+            "Source": "/var/run/docker.sock",
+        }
+    )
+    containers = [_container("api"), _container("worker"), _container("cloudflared")]
+    containers[0 if service == "api" else 1] = changed
+    with pytest.raises(ContainerEvidenceError, match=f"{service}_mounts_exact"):
+        _evaluate(containers)
+
+
+def test_evidence_rejects_unverified_secret_metadata() -> None:
+    containers = [_container("api"), _container("worker"), _container("cloudflared")]
+    with pytest.raises(ContainerEvidenceError, match="api_secret_files_secure"):
+        evaluate_containers(
+            containers,
+            project=DEFAULT_PROJECT,
+            app_image=DEFAULT_APP_IMAGE,
+            app_image_id=DEFAULT_APP_IMAGE_ID,
+            build_commit=DEFAULT_BUILD_COMMIT,
+            connector_image=DEFAULT_CONNECTOR_IMAGE,
+            connector_image_id=DEFAULT_CONNECTOR_IMAGE_ID,
+            secret_mount_checks={
+                "api_secret_files_secure": False,
+                "connector_token_file_secure": True,
+            },
+        )
+
+
+def test_secret_mount_inspection_does_not_project_paths_or_values(
+    tmp_path: Path, monkeypatch
+) -> None:
+    token = tmp_path / "tunnel.token"
+    token.write_bytes(b"opaque-test-token")
+    token.chmod(0o400)
+    connector = _container("cloudflared")
+    connector["Mounts"][0]["Source"] = str(token)
+
+    class Metadata:
+        st_mode = 0o100400
+        st_uid = 65532
+        st_gid = 65532
+
+    monkeypatch.setattr("deployment.container_evidence.os.lstat", lambda _path: Metadata())
+
+    def fake_run(command, **_kwargs):
+        assert "/private" not in " ".join(command)
+        return type("Result", (), {"stdout": json.dumps([[True, False, 384, 10001, 10001]] * 2)})()
+
+    monkeypatch.setattr("deployment.container_evidence.subprocess.run", fake_run)
+    checks = inspect_secret_mount_metadata(
+        [_container("api"), _container("worker"), connector]
+    )
+    assert checks == {
+        "api_secret_files_secure": True,
+        "connector_token_file_secure": True,
+    }
+    assert "opaque-test-token" not in json.dumps(checks)
 
 
 def test_evidence_rejects_unexpected_project_container() -> None:

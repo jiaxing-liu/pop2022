@@ -16,6 +16,7 @@
     "test:e2e": "npm run build && PLAYWRIGHT_BROWSERS_PATH=../design/.browsers playwright test",
     "test:qualification:host": "npm run build && PLAYWRIGHT_BROWSERS_PATH=../design/.browsers playwright test --config=playwright.qualification.config.ts --project=chromium --project=firefox",
     "test:qualification:webkit": "playwright test --config=playwright.qualification.config.ts --project=webkit",
+    "test:remote": "playwright test --config=playwright.remote.config.ts",
     "test": "npm run test:unit && npm run test:e2e",
     "capture": "PLAYWRIGHT_BROWSERS_PATH=../design/.browsers node scripts/capture.mjs"
   },

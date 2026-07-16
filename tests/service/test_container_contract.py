@@ -76,6 +76,8 @@ def test_compose_production_has_no_host_port_and_is_least_privilege(tmp_path):
         assert "no-new-privileges:true" in service["security_opt"]
         assert service["pids_limit"] == 256
     assert set(services["api"]["networks"]) == {"origin_net"}
+    assert "/health/ready" in " ".join(services["api"]["healthcheck"]["test"])
+    assert "/health/live" not in " ".join(services["api"]["healthcheck"]["test"])
     assert config["networks"]["origin_net"]["internal"] is True
     assert config["networks"]["edge_net"].get("internal", False) is False
     connector = services["cloudflared"]

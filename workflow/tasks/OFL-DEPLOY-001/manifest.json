@@ -32,14 +32,14 @@
       "Every external write requires a redacted before snapshot, exact preconditioned change plan and inverse operation; drift or account ambiguity fails closed.",
       "Direct Upload is chosen for a new Pages project; an existing compatible project is preserved and any incompatible live ownership stops mutation.",
       "Production Compose has no host port, cloudflared has no data/application-secret mounts, and all unmatched ingress returns 404.",
-      "Preview and local restore/exact tests precede production; a failure rolls back and cannot reuse a stale successful result.",
+      "Preview and local restore/exact tests precede production; pre-apex browser auth is forbidden by SameSite=Strict and full browser qualification runs only from the final same-site apex.",
       "Frozen scientific conventions and originals remain unchanged; analytics stays disabled unless its privacy and CSP effects are accepted."
     ],
     "done_when": [
       "Secret-safe token/account/zone verification and redacted live-state inventory pass without leakage.",
       "A proposed and executed exact Pages/domain/DNS/Tunnel diff plus rollback record proves unrelated resources unchanged.",
       "Pinned containers pass init, protected auth, preview, exact, artifact, backup/restore, security and no-public-port checks.",
-      "Pages preview passes remote asset/hash, SPA, header/CSP, accessibility, visual, performance and campus-origin-outage checks.",
+      "Pages preview passes remote asset/hash, SPA, header/CSP and public accessibility/reflow checks; final same-site Chromium passes login, preview, exact, verified download and campus-origin-outage checks.",
       "Production openfusionlab.com and api.openfusionlab.com pass HTTPS, CORS/session/CSRF, exact job, artifact and GEQDSK smoke tests.",
       "Pages and Tunnel/DNS rollback are rehearsed and the accepted production deployment is restored and re-smoked.",
       "Detached review closes every Critical/Major finding, complete relevant tests and checksum gates pass, M14 is merged/tagged, and M15 has not begun."

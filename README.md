@@ -146,6 +146,24 @@ preview ordering, remote validation and rollback are documented in
 [CLOUDFLARE_DEPLOYMENT.md](docs/CLOUDFLARE_DEPLOYMENT.md). `.env` is parsed as
 data and no secret value is accepted on these command lines.
 
+The live browser gate is executable in three explicit modes:
+
+```bash
+.venv/bin/python scripts/run_remote_browser_qualification.py \
+  --origin https://<deployment>.openfusionlab.pages.dev --mode preview \
+  --output output/deployment/preview-browser.json
+.venv/bin/python scripts/run_remote_browser_qualification.py \
+  --origin https://openfusionlab.com --mode production --env .env \
+  --output output/deployment/production-browser.json
+.venv/bin/python scripts/run_remote_browser_qualification.py \
+  --origin https://openfusionlab.com --mode outage \
+  --output output/deployment/outage-browser.json
+```
+
+`SameSite=Strict` is not weakened: the complete authenticated browser journey
+runs only at the final same-site apex. Pre-apex `pages.dev` checks are static,
+readiness/protected-preflight and Python protocol checks.
+
 ## Inspect the accepted product design evidence
 
 M10 is isolated under `design/`: semantic tokens, product rules, display-only

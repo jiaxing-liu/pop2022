@@ -12,6 +12,7 @@ from deployment.remote_validation import (
     exact_https_origin,
     load_manifest,
     validate_remote,
+    validate_protected_preflight,
     validate_static_headers,
 )
 
@@ -78,6 +79,32 @@ def test_header_policy_rejects_unsafe_csp() -> None:
         validate_static_headers(headers, preview=True)
 
 
+def test_protected_preflight_requires_exact_credentialed_policy() -> None:
+    headers = {
+        "access-control-allow-origin": "https://openfusionlab.com",
+        "access-control-allow-credentials": "true",
+        "access-control-allow-methods": "GET, POST",
+        "access-control-allow-headers": "content-type, x-csrf-token",
+        "vary": "Origin",
+    }
+    validate_protected_preflight(
+        headers, status=204, origin="https://openfusionlab.com"
+    )
+    for name in (
+        "access-control-allow-origin",
+        "access-control-allow-credentials",
+        "access-control-allow-methods",
+        "access-control-allow-headers",
+        "vary",
+    ):
+        mutated = dict(headers)
+        mutated.pop(name)
+        with pytest.raises(RemoteValidationError):
+            validate_protected_preflight(
+                mutated, status=204, origin="https://openfusionlab.com"
+            )
+
+
 def test_remote_manifest_loader_verifies_bundle_identity(tmp_path: Path) -> None:
     root = tmp_path / "dist"
     root.mkdir()
@@ -121,3 +148,111 @@ def test_static_only_preview_never_contacts_api(tmp_path: Path, monkeypatch) -> 
     assert evidence["api_origin"] is None
     assert evidence["cors"] is None
     assert all("api.openfusionlab.com" not in url for url, _ in calls)
+
+
+def _remote_fixture(tmp_path: Path) -> tuple[Path, bytes, bytes, str]:
+    root = tmp_path / "dist"
+    assets = root / "assets"
+    assets.mkdir(parents=True)
+    index = b"<html>frozen</html>\n"
+    script = b"export const asymmetric = 'R + 10 Z';\n"
+    (root / "index.html").write_bytes(index)
+    (assets / "app.js").write_bytes(script)
+    manifest_path = tmp_path / "assets.json"
+    manifest_path.write_text(
+        json.dumps(build_asset_manifest(root)), encoding="utf-8"
+    )
+    return manifest_path, index, script, "https://openfusionlab.pages.dev"
+
+
+def test_remote_validation_separates_readiness_and_protected_cors(
+    tmp_path: Path, monkeypatch
+) -> None:
+    manifest_path, index, script, static = _remote_fixture(tmp_path)
+    preview_headers = {**BASE_HEADERS, "x-robots-tag": "noindex"}
+    asset_headers = {
+        **preview_headers,
+        "cache-control": "public, max-age=31556952, immutable",
+    }
+    readiness = json.dumps(
+        {
+            "status": "ready",
+            "components": {"database": True, "kernel": True, "worker": True},
+            "service_version": "1.0.0",
+            "kernel_version": "1.0.0",
+        }
+    ).encode()
+    calls: list[tuple[str, str | None, str]] = []
+
+    def fake_fetch(
+        url: str,
+        *,
+        origin: str | None = None,
+        method: str = "GET",
+        request_headers=None,
+        **_kwargs,
+    ):
+        calls.append((url, origin, method))
+        if url == static + "/":
+            return index, preview_headers, 200, url
+        if url == static + "/explorer":
+            return index, preview_headers, 200, url
+        if url == static + "/assets/app.js":
+            return script, asset_headers, 200, url
+        if url == "https://api.openfusionlab.com/health/ready":
+            assert origin is None
+            return readiness, {}, 200, url
+        assert url == "https://api.openfusionlab.com/v1/capabilities"
+        assert origin == static and method == "OPTIONS"
+        assert request_headers == {
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "x-csrf-token",
+        }
+        return b"", {
+            "access-control-allow-origin": static,
+            "access-control-allow-credentials": "true",
+            "access-control-allow-methods": "GET, POST",
+            "access-control-allow-headers": "content-type, x-csrf-token",
+            "vary": "Origin",
+        }, 204, url
+
+    monkeypatch.setattr("deployment.remote_validation.fetch", fake_fetch)
+    evidence = validate_remote(
+        static_origin=static,
+        api_origin="https://api.openfusionlab.com",
+        asset_manifest=manifest_path,
+        preview=True,
+    )
+    assert evidence["cors"] is True
+    assert calls[-1][2] == "OPTIONS"
+
+
+@pytest.mark.parametrize("redirected_path", ["/explorer", "/assets/app.js"])
+def test_remote_validation_rejects_cross_origin_deep_redirects(
+    tmp_path: Path, monkeypatch, redirected_path: str
+) -> None:
+    manifest_path, index, script, static = _remote_fixture(tmp_path)
+    preview_headers = {**BASE_HEADERS, "x-robots-tag": "noindex"}
+    asset_headers = {
+        **preview_headers,
+        "cache-control": "public, max-age=31556952, immutable",
+    }
+
+    def fake_fetch(url: str, **_kwargs):
+        path = url.removeprefix(static)
+        final = "https://attacker.invalid" + path if path == redirected_path else url
+        if path in {"/", "/explorer"}:
+            return index, preview_headers, 200, final
+        if path == "/assets/app.js":
+            return script, asset_headers, 200, final
+        raise AssertionError(url)
+
+    monkeypatch.setattr("deployment.remote_validation.fetch", fake_fetch)
+    with pytest.raises(RemoteValidationError):
+        validate_remote(
+            static_origin=static,
+            api_origin="https://api.openfusionlab.com",
+            asset_manifest=manifest_path,
+            preview=True,
+            static_only=True,
+        )

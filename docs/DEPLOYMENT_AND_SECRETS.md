@@ -81,12 +81,19 @@ no host port; a separate maintenance override binds only `127.0.0.1` during
 operator drills.
 
 DNS promotion additionally consumes a fresh, self-digesting container evidence
-record from outside Git. It verifies the live image IDs/build commit, API
-health, zero host ports, the networkless worker, exact connector networks and
-token-only mount, and the main immutable Pages deployment as the sole CORS
-origin. A previous smoke or a restarted/different container cannot authorize
-promotion. The executable details and ten-minute/four-hour freshness limits are
-in the Cloudflare runbook.
+record from outside Git. It verifies the live image IDs/build commit, complete
+API readiness, zero host ports, the networkless worker, exact API/worker/
+connector mounts and networks, mounted-secret type/owner/mode, and the main
+immutable Pages deployment as the sole CORS origin. A previous smoke or a
+restarted/different container cannot authorize promotion. The executable details
+and ten-minute/four-hour freshness limits are in the Cloudflare runbook.
+
+`SameSite=Strict` remains frozen. A `pages.dev` document is cross-site to
+`api.openfusionlab.com`, so pre-apex evidence is limited to static validation,
+public readiness, an exact protected-route OPTIONS preflight and a Python
+protocol client. Complete browser authentication and downloads run only after
+the final apex and API are same-site; no temporary DNS host or weaker cookie is
+permitted.
 
 The 2026-07-16 effective-token probe passes token/Zone/DNS reads but receives
 HTTP 403 for Pages and Tunnel reads. Consequently no external write has been
