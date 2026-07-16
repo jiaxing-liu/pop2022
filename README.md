@@ -87,9 +87,10 @@ unresolved critical/major findings cannot pass. See:
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
-The active next milestone is M13 real-service semantic parity, cross-browser,
-accessibility, visual and performance qualification, followed by Cloudflare
-deployment and independent release acceptance.
+M13 real-service semantic parity, cross-browser, accessibility, visual and
+performance qualification is accepted. The active next milestone is M14
+Cloudflare/static/Tunnel deployment, followed by independent M15 release
+acceptance.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 
@@ -105,13 +106,23 @@ npm --prefix web run contracts:check
 npm --prefix web run test:unit
 npm --prefix web run build
 npm --prefix web run test:e2e
+npm --prefix web run test:parity
+npm --prefix web run test:qualification:host
+```
+
+Complete M13 release qualification, including live Python evidence, service,
+two independent GEQDSK readers, Chromium/Firefox, digest-pinned WebKit, source
+checksums and the complete Python repository:
+
+```bash
+.venv/bin/python scripts/run_browser_qualification.py
 ```
 
 See [web/README.md](web/README.md),
 [WEB_CLIENT_ARCHITECTURE.md](docs/WEB_CLIENT_ARCHITECTURE.md) and
 [LOCAL_DATA_WORKFLOWS.md](docs/LOCAL_DATA_WORKFLOWS.md). M12 freezes verified
-downloads, strict import and bounded IndexedDB history; M13 owns full browser
-qualification and performance optimization.
+downloads, strict import and bounded IndexedDB history; M13 freezes live
+semantic parity, three-engine qualification and measured performance budgets.
 
 ## Inspect the accepted product design evidence
 

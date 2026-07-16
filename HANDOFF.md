@@ -2,142 +2,92 @@
 
 ## Current milestone
 
-M12 `OFL-DATA-001` is acceptance-tested after detached adversarial repair.
-Verified downloads, exact-GEQDSK export, strict case import/export and bounded
-browser-local history are frozen. M13 browser parity, cross-browser,
-accessibility, visual and performance qualification is active next. There is
-one Python scientific Kernel; no browser scientific implementation exists.
+M13 `OFL-QA-001` is accepted after detached adversarial repair. Live Python
+Kernel-to-browser parity, service/GEQDSK boundaries, Chromium/Firefox/WebKit,
+accessibility, visual and performance budgets are frozen. M14 Cloudflare/static
+site plus outbound Tunnel deployment is active next. There is one Python
+scientific Kernel and no browser scientific implementation.
 
 ## Branch and refs
 
-- Current development branch: `codex/local-data-m12` (to be fast-forwarded
-  into `main` after this handoff commit).
-- Accepted predecessor/tag: `site-explorer-v1-accepted`
-  (`69c44065f4cbc394e76f7743581805e051303d5c`).
-- M12 specification: `f623ea45958ba440e429533b62406eb46e864579`.
-- Initial reviewed implementation: `0a8e96a3d5d58bbb2c63534a17c96aea44d98fcf`.
-- Initial adversarial findings record: `f4e0bb5`.
-- Repair: `f17a9f437e9b4d6e906b316773e50191c8a51db7`.
-- Repair re-review record: `6a4737e`.
-- Intended acceptance tag: `local-data-v1-accepted`.
+- Development branch: `codex/browser-qualification-m13`.
+- Accepted predecessor: `local-data-v1-accepted` at `9d8f3b9`.
+- M13 spec/amendment: `504f7c7`, `b377b94`.
+- Initial implementation/report: `92df782`, `a39b5db`.
+- Initial review: `e64a5eb`.
+- Repair: `4d130c0`.
+- Re-review record: `55a0e65`.
+- Intended tag: `browser-qualification-v1-accepted`.
 
 ## Completed
 
-- Added an owner-scoped artifact-manifest endpoint that re-verifies job,
-  request, canonical result BLOB/hash, manifest, descriptors and the full
-  content-addressed artifact tree before serving bytes.
-- Added bounded browser streaming with canonical path, media type, signed size,
-  content length and SHA-256 verification before any file is downloadable.
-- Added deterministic complete ZIP packaging with unchanged Kernel bytes,
-  reserved-name protection, code-point path order and fixed ZIP timestamp.
-- Added strict canonical `openfusionlab_case` JSON import/export, explicit “not
-  recomputed” evidence semantics and restoration through normal validation.
-- Added IndexedDB v1 history capped at 20 records, 5 MiB per record and 50 MiB
-  total, with repository-boundary validation, migration failure, load, delete
-  and clear behavior. No session, password, cookie, CSRF or Cloudflare secret is
-  stored.
-- Added presentation-only SVG/PNG and an independent exact-GEQDSK job using the
-  fully disclosed repository-accepted physical preset.
-- Bound exact-GEQDSK response currents to finite ordered request deltas,
-  `baseline + delta` and the retained visible exact result.
-- Hardened strict case schemas against normalized secret aliases and unknown
-  nested fields, and rejected C0/DEL artifact paths.
-- Corrected the per-job browser mock state machine and froze separately
-  inspected GEQDSK progress/success evidence.
-- Kept COCOS 3, signs, normalization, `2*pi`, current domain, Python Kernel,
-  original sources, accepted outputs and canonical gfile unchanged.
+- Regenerate eight live Kernel responses and real artifact bundles; compare 858
+  semantic leaves and ten asymmetric rectangular-grid samples.
+- Strictly bind response artifacts to the signed manifest and verify every byte.
+- Split public/bootstrap, Explorer, validator, data and packaging modules; eager
+  JavaScript is 251,570 B raw / 78,969 B gzip.
+- Qualify actual login, preview, exact, stale, failure, cancel, verified data,
+  import/history and exact-GEQDSK in Chromium, Firefox and WebKit.
+- Run full A/AA axe states, keyboard, touch, reduced motion, 640x512 reflow and
+  manually inspect six project-specific cross-engine images.
+- Freeze cold-context page, preview, exact, cancel, ZIP/import/history and heap
+  budgets with machine-readable PASS/FAIL evidence.
+- Pin WebKit to the official Playwright 1.61.1 image digest and use a read-only
+  repository mount.
+- Keep COCOS 3, signs, normalization, `2*pi`, current domain, source files,
+  accepted outputs and canonical gfile unchanged.
 
 ## Tests
 
 ```text
-Web unit and production build
-63 passed; generated-contract, TypeScript, Vite and strict-CSP checks passed
-Initial JS: 680.23 kB minified / 134.55 kB gzip (M13 performance item)
-
-Complete Chromium product suite
-41 passed in 1.1 minutes; 0 skipped
-
-Detached repair re-review at f17a9f4
-fresh npm ci (131 packages); 67 formal/attack browser tests;
-12 focused service storage/result attacks; 8 M12 browser workflows
-
-Complete repository
-455 passed, 1 skipped in 631.19 s
-
-Original source checksums
-all 3,618 entries PASS
-
-Canonical gfile
-878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
-
-Dependency audit
-0 production vulnerabilities; 0 complete dependency vulnerabilities
-
-Architecture
-one Python Kernel true; browser scientific rewrite false; exact concurrency 1
+python scripts/run_browser_qualification.py: PASS, 12/12 gates
+live parity: 8 responses / 858 leaves
+web unit: 65 passed
+strict Chromium: 41 passed
+Chromium + Firefox qualification: 15 passed
+digest-pinned WebKit: 7 passed
+service / external GEQDSK: 62 / 13 passed
+complete Python: 456 passed, 1 inherited FreeGS environment skip in 618.51 s
+original checksums: all 3,618 passed
+canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
 ```
 
-The one skip is the inherited FreeGS 0.8.2 critical-point environment bound to
-Python 3.12/NumPy 1.26.
+Final cold-context/runtime values: DCL p95 47.5 ms; FCP p95 152 ms; preview
+dispatch p95 200.82 ms; response-visible p95 16.02 ms; exact admission 81.46 ms;
+cancel terminal 353.51 ms; heap growth 2.74 MiB.
 
 ## Adversarial findings
 
-- F001 resolved: exact-GEQDSK current truth is bound to the submitted deltas and
-  visible exact state.
-- F002 resolved: re-hashed secret aliases and unknown nested case fields fail at
-  import and the IndexedDB write boundary.
-- F003 resolved: NUL, C0 and DEL artifact/ZIP paths fail before packaging.
-- F004 resolved: job polling is per admission and progress/success images are
-  byte-distinct (`1d00c5…1220` versus `23c071…c84c`).
-- Open Critical: 0. Open Major: 0. Open Minor: 0.
+- F001 resolved: response and signed manifest descriptor sets are identical.
+- F002 resolved: actual login and all named full A/AA states run in every engine.
+- F003 resolved: each Home timing sample uses a fresh browser context.
+- F004 resolved: WebKit command uses exact tag plus SHA-256 digest.
+- F005 resolved: a failed one-command gate atomically writes the failed step.
+- Open Critical/Major/Minor: 0/0/0.
 
-## Known limitations and release blockers
+## Known limitations
 
-- The service verifies `result_sha256` over the original Python canonical BLOB;
-  JavaScript does not claim byte-equivalent numeric reserialization. Downloaded
-  manifest and artifact hashes are recomputed over actual bytes.
-- Imported record hashes provide integrity, not signatures or service download
-  authorization.
-- Kernel v1 qualifies one interactive case. Other paper cases remain validation
-  evidence, not selectable product claims.
-- Initial route payload, real-service golden parity, Firefox/WebKit,
-  accessibility/manual visual matrix and measured performance are M13 gates.
-- The exact-X GEQDSK Q endpoint remains the documented last-interior hold.
-- Cloudflare Pages/Tunnel/DNS and production `.env` secrets remain untouched;
-  deployment starts only after M13 acceptance.
-- The campus desktop remains one availability domain. M14/M15 require tested
-  backup/restore/migration, secret rotation, rollback and host-loss behavior.
-- Raw POP directories/PDF are expected untracked immutable workspace inputs and
-  must never be staged, moved, edited or deleted.
+- One qualified interactive case and bounded M6 current domain; no unrestricted
+  free-boundary claim.
+- Exact-X GEQDSK Q remains the documented last-interior hold.
+- Imported hashes are integrity evidence, not server authorization.
+- Automated axe is not complete WCAG certification.
+- Campus desktop plus one exact worker remains one availability domain.
+- Raw POP directories/PDF are immutable untracked inputs and must never be
+  staged, edited, moved or deleted.
 
 ## Do not change
 
-- Original POP sources/data, checksum manifest, accepted reference outputs and
-  canonical gfile.
+- Original sources/checksums, accepted outputs and canonical gfile.
 - COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction,
-  `2*pi`, current-domain certificate or failure semantics.
-- The single independently callable Python scientific Kernel without a reviewed
-  ADR and new scientific qualification.
-- Capability/request/result/state binding, preview-versus-equilibrium labels,
-  stale evidence, error-code and verified-data integrity contracts.
-- Secret values: never print, commit, log, embed in browser assets or downloaded
-  cases. Read `.env` only during explicit M14 deployment, with redaction.
+  `2*pi`, domain certificate and failure semantics.
+- Single independently callable Python scientific Kernel.
+- Secret values: never print, commit, log or embed them in browser assets.
 
 ## Next recommended milestone
 
-Start M13 from `local-data-v1-accepted` on a dedicated branch:
-
-1. freeze a field-by-field Python Kernel → service → serialized bytes → browser
-   semantic parity matrix, including failure states and non-square grids;
-2. exercise GEQDSK through the accepted independent readers without copying
-   third-party implementations into browser code;
-3. qualify Chromium, Firefox and WebKit across desktop/tablet/mobile/reflow,
-   keyboard, axe, 200% zoom, reduced motion and deterministic visual states;
-4. measure first-load chunks, memory, preview latency, exact queue/poll/cancel,
-   download/package and history behavior against explicit budgets;
-5. run detached parity/security/aesthetic adversarial review, repair every open
-   Critical/Major finding and repeat the complete repository gate.
-
-M13 must not add or port a scientific solver. After M13 acceptance, M14 may
-containerize the same Python Kernel/service/data boundary and deploy the static
-site through Cloudflare Pages plus outbound Tunnel.
+M14 must first inventory current Cloudflare/account/DNS/Pages/Tunnel state using
+redacted `.env` parsing, freeze rollback and least-privilege scope, then deploy
+immutable static/API previews. Promote only after HTTPS, headers, auth, outage,
+exact-job, backup/restore and rollback evidence passes. M15 performs a separate
+production adversarial release review.

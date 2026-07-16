@@ -631,3 +631,26 @@ command records otherwise.
   convention, Cloudflare resource or public deployment was changed; M13
   browser parity/cross-browser/accessibility/visual/performance qualification
   is active next.
+
+## 2026-07-16 - M13 browser release qualification
+
+- Created `codex/browser-qualification-m13` from `local-data-v1-accepted`,
+  froze critical task `OFL-QA-001`, and added live Python browser evidence,
+  route splitting, strict rectangular transport validation, three-engine
+  journeys, full A/AA state scans, visual baselines and frozen byte/runtime/
+  heap budgets without adding browser scientific code.
+- Initial detached review of `a39b5db` proved a real false-green manifest attack
+  and found incomplete state scans/login, warm-context performance sampling,
+  mutable WebKit tag use and incomplete failed-gate reporting.
+- Repair `4d130c0` binds the complete response/manifest descriptor set, expands
+  every engine's executable state matrix, samples ten cold Home contexts, pins
+  the official WebKit image by digest and atomically records PASS or FAIL.
+- Fresh detached re-review regenerated eight live Kernel entries, rejected the
+  original descriptor-removal attack, passed 65 browser unit tests, 63
+  workflow/service tests, 15 Chromium/Firefox and 7 read-only WebKit scenarios.
+- Final one-command acceptance passed 12/12 gates: 456 Python tests with one
+  inherited FreeGS environment skip, 41 strict Chromium scenarios, all 3,618
+  original checksums, one-Kernel architecture and unchanged canonical gfile.
+- M13 is accepted with no open finding. No Cloudflare resource, DNS, Tunnel,
+  `.env` secret, Python scientific algorithm or physical convention changed;
+  M14 deployment is active next.

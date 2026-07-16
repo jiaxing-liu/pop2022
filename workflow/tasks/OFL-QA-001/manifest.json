@@ -5,7 +5,7 @@
     "title": "Browser parity, cross-browser, accessibility, visual and performance qualification",
     "kind": "browser",
     "risk": "critical",
-    "status": "ready_for_acceptance",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "9d8f3b945687797c1fb0b9fd010b87d122626a9a",
     "goal": "Freeze evidence that the thin browser preserves Python Kernel and service semantics across pinned Chromium, Firefox and WebKit while meeting explicit accessibility, visual and performance budgets before deployment.",
@@ -141,20 +141,52 @@
     "acceptance": "workflow/tasks/OFL-QA-001/acceptance.md"
   },
   "implementation": {
-    "commit": "92df782",
+    "commit": "a39b5db",
     "tests": [
-      "8 live Kernel responses and 858 semantic leaves",
-      "65 browser unit tests",
-      "15 Chromium/Firefox qualification tests",
-      "7 WebKit qualification tests",
-      "41 strict Chromium tests",
-      "62 service tests",
-      "13 external GEQDSK tests",
-      "3618 original checksums"
+      {
+        "command": "python scripts/generate_browser_parity_corpus.py && npm --prefix web run test:parity",
+        "outcome": "passed",
+        "evidence": "Eight live Kernel responses, real bundles and 858 semantic leaves passed schema, artifact and mutation checks."
+      },
+      {
+        "command": "npm --prefix web run test:unit && npm --prefix web run build",
+        "outcome": "passed",
+        "evidence": "65 browser unit tests passed; eager JavaScript is 251570 B raw and 78969 B gzip with every frozen byte budget passing."
+      },
+      {
+        "command": "npx playwright test --config=web/playwright.qualification.config.ts --project=chromium --project=firefox",
+        "outcome": "passed",
+        "evidence": "Fifteen Chromium and Firefox qualification scenarios passed with actual login, live Python preview, A/AA states, visuals and cold-context performance."
+      },
+      {
+        "command": "digest-pinned docker Playwright WebKit qualification",
+        "outcome": "passed",
+        "evidence": "Seven WebKit scenarios passed using the exact tag-plus-digest image and read-only repository mount."
+      },
+      {
+        "command": "npm --prefix web run test:e2e",
+        "outcome": "passed",
+        "evidence": "All 41 strict pinned Chromium interaction and screenshot scenarios passed."
+      },
+      {
+        "command": "python -m pytest tests/service -q",
+        "outcome": "passed",
+        "evidence": "All 62 async service, job, storage, authentication and artifact-boundary tests passed."
+      },
+      {
+        "command": "python -m pytest tests/geqdsk -m external_geqdsk -q",
+        "outcome": "passed",
+        "evidence": "Thirteen FreeQDSK and eqdsk canonical, round-trip and external-fixture checks passed."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256",
+        "outcome": "passed",
+        "evidence": "All 3618 immutable original-source entries passed."
+      }
     ]
   },
   "review": {
-    "mode": "detached_worktree_adversarial",
+    "mode": "detached",
     "reviewer": "Codex adversarial reviewer",
     "reviewed_ref": "a39b5db",
     "adversarial_checks": [
@@ -165,26 +197,81 @@
       "WebKit image reproducibility audit"
     ],
     "findings": [
-      "OFL-QA-001-F001 Major resolved",
-      "OFL-QA-001-F002 Major resolved",
-      "OFL-QA-001-F003 Major resolved",
-      "OFL-QA-001-F004 Major resolved",
-      "OFL-QA-001-F005 Minor resolved"
+      {
+        "id": "OFL-QA-001-F001",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Live parity did not bind the response artifact descriptor set to the content-addressed manifest.",
+        "evidence": "Removing one exact response descriptor and recomputing corpus response hash/size still produced an 8/8 parity pass.",
+        "required_action": "Strictly compare manifest identity and the complete ordered descriptor set with the response, then replay descriptor mutations."
+      },
+      {
+        "id": "OFL-QA-001-F002",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The claimed three-engine authentication and full A/AA state matrix exceeded executable coverage.",
+        "evidence": "Qualification redirected to login without submitting it and did not full-scan warning, stale, invalid-import or failure states.",
+        "required_action": "Execute actual login and full unfiltered A/AA scans for every named state in Chromium, Firefox and WebKit."
+      },
+      {
+        "id": "OFL-QA-001-F003",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Home performance samples reused one warm browser context despite the frozen cold-context definition.",
+        "evidence": "The performance loop called page.goto ten times on the same page and cache.",
+        "required_action": "Create a fresh browser context for every Home timing and resource sample without changing budgets."
+      },
+      {
+        "id": "OFL-QA-001-F004",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The executable WebKit release command used a mutable image tag rather than the recorded digest.",
+        "evidence": "The report recorded a digest while run_browser_qualification.py invoked only mcr.microsoft.com/playwright:v1.61.1-noble.",
+        "required_action": "Execute and report the exact tag-plus-SHA256 digest image reference."
+      },
+      {
+        "id": "OFL-QA-001-F005",
+        "severity": "minor",
+        "status": "resolved",
+        "summary": "A failed one-command gate did not write a top-level failed machine summary.",
+        "evidence": "The script raised before qualification-summary.json was written and could leave only scattered or stale subreports.",
+        "required_action": "Atomically publish PASS or FAIL with completed and failed step evidence."
+      }
     ]
   },
   "fix": {
     "commit": "4d130c0",
     "regression_tests": [
-      "artifact descriptor removal attack fails",
-      "actual cross-browser login and expanded A/AA states",
-      "ten cold browser contexts for Home timings",
-      "digest-pinned read-only WebKit",
-      "atomic failure-summary workflow test"
+      {
+        "command": "OFL_PARITY_CORPUS=/tmp/openfusionlab-m13-corpus-attack node web/scripts/check-live-parity.mjs",
+        "outcome": "passed",
+        "evidence": "The original dropped-descriptor corpus now exits nonzero with manifest/response descriptor-set mismatch."
+      },
+      {
+        "command": "detached Chromium and Firefox qualification",
+        "outcome": "passed",
+        "evidence": "Fifteen repaired scenarios passed with actual login and expanded full A/AA states."
+      },
+      {
+        "command": "detached cold-context performance qualification",
+        "outcome": "passed",
+        "evidence": "Ten fresh Home contexts passed unchanged DCL/FCP and route-loading budgets."
+      },
+      {
+        "command": "detached digest-pinned read-only WebKit qualification",
+        "outcome": "passed",
+        "evidence": "Seven repaired WebKit scenarios passed from immutable ref 4d130c0."
+      },
+      {
+        "command": "python -m pytest tests/workflow/test_browser_qualification_gate.py -q",
+        "outcome": "passed",
+        "evidence": "A forced exit-9 gate atomically recorded success false, failed step and no leftover temporary file."
+      }
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "4d130c0",
     "accepted_finding_ids": [],
     "limitations": []
   }

@@ -71,12 +71,12 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 39 | FROZEN | M11 transported diagnostics, provenance, structured errors and semantic result identities |
 | 40 | FROZEN | M12 server-generated scientific exports plus verified browser download/manifest bundle |
 | 41 | FROZEN | M12 strict JSON import and bounded non-secret IndexedDB recent history |
-| 42 | ACTIVE_NEXT | M13 Kernel/API/golden semantic parity and cross-browser transport/render matrix |
-| 43 | ACTIVE_NEXT | M13 interaction, accessibility, visual and measured performance qualification |
-| 44 | BLOCKED_DEP | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics waits for M13 |
-| 45 | PLANNED | M15 independent release qualification |
+| 42 | FROZEN | M13 live Kernel/API/browser parity, asymmetric grids and signed artifact binding accepted |
+| 43 | FROZEN | M13 three-engine interaction, A/AA, visual and frozen performance budgets accepted |
+| 44 | ACTIVE_NEXT | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics |
+| 45 | BLOCKED_DEP | M15 independent release qualification waits for deployed M14 evidence |
 
-Tasks 1–41 now have accepted implementations or an explicitly qualified
+Tasks 1–43 now have accepted implementations or an explicitly qualified
 limitation; M10–M12 also freeze the implemented product portions of 43.
 The remaining browser qualification and deployment work is larger than many
 foundation entries.  The local inverse/current-change
@@ -336,6 +336,12 @@ metadata/artifacts remain independently backed up.
 ### M13 — browser qualification and visual optimization
 
 Maps to 42–43. Risk: critical for parity, high for UI.
+
+State: accepted after detached review and five-finding repair at `4d130c0`.
+The one-command acceptance reports 456 Python tests, 65 browser unit tests,
+41 strict Chromium scenarios, 15 Chromium/Firefox qualification scenarios and
+7 digest-pinned read-only WebKit scenarios. Eight live Kernel envelopes and
+858 semantic leaves pass. M14 is active next.
 
 - direct Kernel versus API/serialized/browser-consumed golden comparison for
   every field and failure state (there is no second browser Kernel);
