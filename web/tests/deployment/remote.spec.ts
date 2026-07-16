@@ -42,7 +42,14 @@ test.beforeEach(async ({ page }) => {
   const foreign: string[] = [];
   page.on("request", (request) => {
     const value = new URL(request.url());
-    if (["http:", "https:"].includes(value.protocol) && ![staticOrigin, apiOrigin].includes(value.origin)) {
+    const legacyNavigation =
+      (page as any).__allowLegacyOrigin === true &&
+      value.origin === "https://openfusionlab.com";
+    if (
+      ["http:", "https:"].includes(value.protocol) &&
+      ![staticOrigin, apiOrigin].includes(value.origin) &&
+      !legacyNavigation
+    ) {
       foreign.push(value.origin);
     }
   });
@@ -73,6 +80,18 @@ test("preview deployment remains public-static only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in to Equilibrium Explorer" })).toBeVisible();
   await expect(page.locator(".equilibrium-plot")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Download|Request exact solve/ })).toHaveCount(0);
+});
+
+test("legacy apex preserves route, query and fragment while redirecting", async ({ page }) => {
+  test.skip(mode !== "production", "production-only legacy-origin gate");
+  (page as any).__allowLegacyOrigin = true;
+  await page.goto("https://openfusionlab.com/explorer?case=symmetric_baseline#downloads", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page).toHaveURL(
+    "https://equilibrium.openfusionlab.com/explorer?case=symmetric_baseline#downloads",
+  );
+  (page as any).__allowLegacyOrigin = false;
 });
 
 test("connector outage cannot present stale success", async ({ page }) => {
