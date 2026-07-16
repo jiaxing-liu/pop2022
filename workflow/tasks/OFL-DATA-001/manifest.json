@@ -5,7 +5,7 @@
     "title": "Verified downloads, import and local history",
     "kind": "browser",
     "risk": "high",
-    "status": "reviewed",
+    "status": "repaired",
     "owner": "Codex",
     "base_ref": "69c44065f4cbc394e76f7743581805e051303d5c",
     "goal": "Deliver integrity-verified Kernel artifact downloads, explicit exact-GEQDSK export, strict case import and bounded non-secret IndexedDB history without a browser scientific implementation.",
@@ -155,7 +155,7 @@
       {
         "id": "OFL-DATA-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Exact-GEQDSK response currents are not bound to submitted request deltas.",
         "evidence": "A request with PF1 delta 1e-8 and the old same-state/current response was accepted by exactGEQDSKFromJob.",
         "required_action": "Compute baseline plus ordered request deltas and require equality with GEQDSK response and visible exact currents."
@@ -163,7 +163,7 @@
       {
         "id": "OFL-DATA-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Strict case import and history allow unknown and secret-bearing nested fields.",
         "evidence": "A re-hashed request.payload.csrfToken plus unknown request/descriptor fields passed import and IndexedDB save.",
         "required_action": "Normalize secret key aliases and apply exact-key validation to requests, payloads and raw artifact descriptors."
@@ -171,7 +171,7 @@
       {
         "id": "OFL-DATA-001-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "ZIP path validation accepts C0 control characters including NUL.",
         "evidence": "canonicalArtifactPath accepted folder/NULresult.json in the detached attack test.",
         "required_action": "Reject C0 and DEL characters and add NUL/newline package regressions."
@@ -179,7 +179,7 @@
       {
         "id": "OFL-DATA-001-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "GEQDSK progress and success screenshot evidence is byte-identical.",
         "evidence": "Both committed PNGs have SHA-256 23c071536b9da6b79ac7e179f6868071e1cc25ba5e2d7cba9a751f76278dc84c because mock polling is shared across jobs.",
         "required_action": "Use per-job poll state and produce distinct stable, inspected progress and success baselines."
@@ -187,8 +187,29 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "f17a9f437e9b4d6e906b316773e50191c8a51db7",
+    "regression_tests": [
+      {
+        "command": "npm --prefix web run test:unit && npm --prefix web run build",
+        "outcome": "passed",
+        "evidence": "63 unit/regression tests passed; contracts, TypeScript, production Vite and CSP checks passed."
+      },
+      {
+        "command": "PLAYWRIGHT_BROWSERS_PATH=design/.browsers npx playwright test web/tests/e2e/data.spec.ts",
+        "outcome": "passed",
+        "evidence": "All eight M12 Chromium workflows passed; progress/success screenshots are visibly and byte-distinct."
+      },
+      {
+        "command": "detached npm test attacks plus pytest tests/service/test_artifact_manifest.py -q",
+        "outcome": "passed",
+        "evidence": "67 formal/temporary browser tests and 12 service manifest/result/storage attacks passed in a fresh detached worktree."
+      },
+      {
+        "command": "python scripts/check_single_kernel_architecture.py",
+        "outcome": "passed",
+        "evidence": "One Python Kernel remains authoritative and browser scientific rewrite remains false."
+      }
+    ]
   },
   "acceptance": {
     "decision": "",

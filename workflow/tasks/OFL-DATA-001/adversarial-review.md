@@ -66,7 +66,7 @@ that the test oracles were complete.
 
 ## Findings
 
-### OFL-DATA-001-F001 — Major — open
+### OFL-DATA-001-F001 — Major — resolved
 
 **An exact-GEQDSK response is not bound to its submitted current deltas.** In
 `web/src/data/geqdsk.ts`, response currents are compared to `acceptedExact`, but
@@ -75,11 +75,11 @@ computed. A request for a different state can therefore be paired with the old
 visible state and enable verified GEQDSK downloads if the transport response is
 otherwise internally consistent.
 
-Required repair: validate finite ordered request deltas, compute expected
-currents and require equality with both the GEQDSK response and visible exact
-result. Add direct mutation and browser same-state regressions.
+Resolution: `f17a9f4` validates finite ordered request deltas, computes
+`baseline + delta`, and requires the GEQDSK result currents to equal both that
+value and the visible exact result. Direct request mutation now fails closed.
 
-### OFL-DATA-001-F002 — Major — open
+### OFL-DATA-001-F002 — Major — resolved
 
 **Strict case import and the IndexedDB boundary allow unknown and secret-bearing
 fields.** `assertNoSecrets` misses camelCase/separator variants such as
@@ -87,35 +87,37 @@ fields.** `assertNoSecrets` misses camelCase/separator variants such as
 exact-key checks. A re-hashed record containing CSRF-labelled material survives
 both import and `saveHistoryCase`.
 
-Required repair: canonicalize secret-like key names before comparison; apply
-exact-key schemas to request, operation-specific payload and every raw artifact
-descriptor; retain validation at the IndexedDB repository boundary. Regress
-camel/snake/hyphen secret aliases and unknown nested fields.
+Resolution: `f17a9f4` canonicalizes secret-like field names, applies exact-key
+schemas to requests, operation-specific payloads, current maps and raw artifact
+descriptors, and preserves full parsing at the IndexedDB write boundary.
+Re-hashed camel/snake/hyphen secrets and unknown nested fields are regressions.
 
-### OFL-DATA-001-F003 — Major — open
+### OFL-DATA-001-F003 — Major — resolved
 
 **ZIP path validation accepts control characters.** The current canonical POSIX
 checks reject traversal, slash variants, query and fragment forms but accept NUL
 and C0/DEL characters. Such entry names can be truncated or interpreted
 differently by ZIP tools and violate the promised safe portable package.
 
-Required repair: reject C0 and DEL characters before request construction or
-ZIP assembly, and add NUL/newline regressions alongside traversal and reserved
-path tests.
+Resolution: `f17a9f4` rejects all C0 and DEL characters in the shared canonical
+path guard before request construction or ZIP assembly, with NUL, newline, tab
+and DEL regressions.
 
-### OFL-DATA-001-F004 — Major — open
+### OFL-DATA-001-F004 — Major — resolved
 
 **The claimed GEQDSK progress visual evidence is actually a success image.** The
 progress and success baselines are byte-identical because `mockService.ts`
 counts polls globally rather than per active job. Functional status assertions
 do not repair the false visual oracle.
 
-Required repair: reset a per-job poll counter at each admission, keep the
-GEQDSK job pending long enough for a stable progress capture, regenerate and
-manually inspect distinct progress/success images, and assert their hashes are
-not equal.
+Resolution: `f17a9f4` resets a per-job poll counter, keeps GEQDSK pending for a
+stable progress composition, asserts live progress/success bytes differ and
+replaces only the progress baseline. Manual inspection confirms a running and
+a verified-success composition. Their SHA-256 values are respectively
+`1d00c52c61f01fa2c9eedb25e8aefac0b1141c3db0ccfab7922c611593501220`
+and `23c071536b9da6b79ac7e179f6868071e1cc25ba5e2d7cba9a751f76278dc84c`.
 
-## Review decision
+## Initial review decision
 
 **CHANGES_REQUIRED.** Open Critical: 0; Major: 4; Minor: 0.
 
@@ -129,3 +131,22 @@ observed because M12 did not change those surfaces.
 Repair must occur on the feature branch, add regressions for F001–F004, create a
 new immutable fix commit and replay the original detached attacks before M12 can
 be accepted.
+
+## Detached repair re-review
+
+- Immutable repair ref: `f17a9f437e9b4d6e906b316773e50191c8a51db7`.
+- Fresh detached worktree and `npm ci`: 131 exact lockfile packages installed.
+- Formal plus temporary attack tests: 67 passed across 14 Vitest files.
+- Original attacks replayed: request-current mismatch, re-hashed camelCase
+  secret through import and IndexedDB, unknown payload/descriptor fields, NUL
+  path and identical visual-state evidence all failed closed.
+- Service-side attacks: 12 passed, covering manifest, symlink, artifact,
+  descriptor DB, storage path, bundle operation, job request, result body,
+  result SHA and re-hashed result-descriptor mutations.
+- Production build and single-Kernel architecture check passed. The documented
+  680.23 kB initial JS / 134.55 kB gzip M13 performance item remains.
+- All eight M12 Chromium data workflows passed in 22.8 s with the repaired
+  deterministic visual oracle.
+
+Final re-review verdict: **READY_FOR_ACCEPTANCE; no open Critical, Major or
+Minor finding.**
