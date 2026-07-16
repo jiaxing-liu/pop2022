@@ -5,7 +5,7 @@
     "title": "Equilibrium subdomain migration and two-mode production release",
     "kind": "infrastructure",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "bf07ab4317c30fdbd2825ef4fe984f46c371b740",
     "goal": "Release the accepted two-mode Explorer at https://equilibrium.openfusionlab.com using the existing Cloudflare Pages plus outbound-Tunnel architecture, upgrade the local containerized single Python Kernel without losing data, and retain a tested rollback.",
@@ -115,7 +115,36 @@
     "fix": "workflow/tasks/OFL-DOMAIN-002/fix-report.md",
     "acceptance": "workflow/tasks/OFL-DOMAIN-002/acceptance.md"
   },
-  "implementation": {"commit": "", "tests": []},
+  "implementation": {
+    "commit": "965a768",
+    "tests": [
+      {
+        "command": "python -m pytest",
+        "outcome": "passed",
+        "evidence": "600 passed and one inherited FreeGS environment skip in 637.46 seconds"
+      },
+      {
+        "command": "npm run test:unit && npm run test:e2e && npm run build",
+        "outcome": "passed",
+        "evidence": "75 unit tests, 45 local Chromium tests, production build and performance budget passed"
+      },
+      {
+        "command": "deployment.remote_validation and production/outage remote Chromium",
+        "outcome": "passed",
+        "evidence": "34 assets plus API readiness; production 4 applicable passed; outage 2 applicable passed; real current and target workflows"
+      },
+      {
+        "command": "deployment.container_evidence",
+        "outcome": "passed",
+        "evidence": "24 of 24 exact production topology, security, image and origin checks passed"
+      },
+      {
+        "command": "single-Kernel guard, original checksums and canonical gfile SHA-256",
+        "outcome": "passed",
+        "evidence": "one Kernel; all 3618 frozen sources unchanged; gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
+  },
   "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
