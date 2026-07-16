@@ -241,8 +241,8 @@ summary { min-height: var(--ofl-size-touch); display: flex; align-items: center;
 .target-results details { margin-top: var(--ofl-space-4); }
 .target-downloads { display: grid; gap: var(--ofl-space-2); }
 .target-downloads .artifact-button { width: 100%; cursor: pointer; }
-.positive-value { color: var(--ofl-color-coil-positive); }
-.negative-value { color: var(--ofl-color-coil-negative); }
+.positive-value { color: var(--ofl-color-info); }
+.negative-value { color: var(--ofl-color-danger); }
 
 .result-band { margin-bottom: var(--ofl-space-8); padding: var(--ofl-space-6); display: grid; grid-template-columns: minmax(15rem, 0.75fr) minmax(20rem, 1.25fr) minmax(14rem, 0.7fr); align-items: start; gap: var(--ofl-space-8); background: var(--ofl-color-surface); border: var(--ofl-border-hairline) solid var(--ofl-color-line); border-radius: var(--ofl-radius-md); }
 .result-band h2 { margin: 0; font-size: var(--ofl-font-size-lg); }

@@ -15,7 +15,14 @@ async function noSeriousAxeViolations(page: Page): Promise<void> {
     const result = await (window as any).axe.run(document, { resultTypes: ["violations"] });
     return result.violations
       .filter((item: any) => ["serious", "critical"].includes(item.impact))
-      .map((item: any) => ({ id: item.id, impact: item.impact }));
+      .map((item: any) => ({
+        id: item.id,
+        impact: item.impact,
+        nodes: item.nodes.map((node: any) => ({
+          target: node.target,
+          summary: node.failureSummary,
+        })),
+      }));
   });
   expect(violations).toEqual([]);
 }
