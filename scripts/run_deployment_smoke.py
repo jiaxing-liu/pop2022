@@ -14,13 +14,13 @@ import hashlib
 import http.client
 from http.cookies import SimpleCookie
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import ssl
 import secrets
 import sys
 import time
 from typing import Any, Mapping
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 
 MAX_RESPONSE_BYTES = 512 * 1024 * 1024
@@ -171,6 +171,36 @@ def _load_request(path: Path, expected_operation: str) -> dict[str, Any]:
     return value
 
 
+def artifact_descriptor(descriptor: Mapping[str, Any]) -> tuple[str, str, int]:
+    path = descriptor.get("relative_path")
+    expected_sha = descriptor.get("sha256")
+    expected_size = descriptor.get("size_bytes")
+    if not isinstance(path, str) or not path:
+        raise SmokeFailure("artifact descriptor is incomplete")
+    pure = PurePosixPath(path)
+    if pure.is_absolute() or ".." in pure.parts or pure.as_posix() != path:
+        raise SmokeFailure("artifact descriptor path is unsafe")
+    if (
+        not isinstance(expected_sha, str)
+        or len(expected_sha) != 64
+        or any(character not in "0123456789abcdef" for character in expected_sha)
+    ):
+        raise SmokeFailure("artifact descriptor hash is invalid")
+    if isinstance(expected_size, bool) or not isinstance(expected_size, int) or expected_size < 0:
+        raise SmokeFailure("artifact descriptor size is invalid")
+    return path, expected_sha, expected_size
+
+
+def verify_optional_content_hash_header(
+    headers: list[tuple[str, str]], actual_sha: str, *, artifact_path: str
+) -> None:
+    """Validate the download hash header when an endpoint elects to send one."""
+
+    header_sha = {key.lower(): value for key, value in headers}.get("x-content-sha256")
+    if header_sha is not None and header_sha != actual_sha:
+        raise SmokeFailure(f"artifact response hash mismatch: {artifact_path}")
+
+
 def _verify_manifest(api: Api, job_id: str) -> dict[str, Any]:
     data, headers, _ = api.request(
         "GET", f"/v1/jobs/{job_id}/artifact-manifest", raw=True
@@ -185,28 +215,44 @@ def _verify_manifest(api: Api, job_id: str) -> dict[str, Any]:
         raise SmokeFailure("artifact manifest has no descriptors")
     verified: list[dict[str, Any]] = []
     for descriptor in descriptors:
-        path = descriptor.get("path")
-        expected_sha = descriptor.get("sha256")
-        expected_size = descriptor.get("size_bytes")
-        if not isinstance(path, str) or not isinstance(expected_sha, str):
+        if not isinstance(descriptor, Mapping):
             raise SmokeFailure("artifact descriptor is incomplete")
+        path, expected_sha, expected_size = artifact_descriptor(descriptor)
+        encoded_path = quote(path, safe="/")
         artifact, artifact_headers, _ = api.request(
-            "GET", f"/v1/jobs/{job_id}/artifacts/{path}", raw=True
+            "GET", f"/v1/jobs/{job_id}/artifacts/{encoded_path}", raw=True
         )
         actual_sha = hashlib.sha256(artifact).hexdigest()
         if actual_sha != expected_sha or len(artifact) != expected_size:
             raise SmokeFailure(f"artifact verification failed: {path}")
-        header_sha = {key.lower(): value for key, value in artifact_headers}.get(
-            "x-content-sha256"
+        verify_optional_content_hash_header(
+            artifact_headers, actual_sha, artifact_path=path
         )
-        if header_sha != actual_sha:
-            raise SmokeFailure(f"artifact response hash mismatch: {path}")
         verified.append({"path": path, "sha256": actual_sha, "size_bytes": len(artifact)})
     return {
         "manifest_sha256": manifest_sha,
         "artifact_count": len(verified),
         "artifacts": verified,
     }
+
+
+def require_successful_job(job: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Fail closed unless the public job and embedded Kernel result agree."""
+
+    state = job.get("state")
+    if state != "succeeded":
+        raise SmokeFailure(f"exact job ended in non-success state {state}")
+    result = job.get("result")
+    if not isinstance(result, Mapping) or result.get("success") is not True:
+        raise SmokeFailure("succeeded job omitted a successful scientific result")
+    status = result.get("status")
+    if not isinstance(status, str) or job.get("kernel_status") != status:
+        raise SmokeFailure("job and scientific result status disagree")
+    for field in ("result_sha256", "artifact_manifest_sha256"):
+        value = job.get(field)
+        if not isinstance(value, str) or len(value) != 64:
+            raise SmokeFailure(f"succeeded job omitted {field}")
+    return result
 
 
 def run(args: argparse.Namespace, password: str) -> dict[str, Any]:
@@ -271,15 +317,14 @@ def run(args: argparse.Namespace, password: str) -> dict[str, Any]:
             if time.monotonic() >= deadline:
                 raise SmokeFailure("exact job exceeded smoke timeout")
             time.sleep(args.poll_seconds)
-        if state != "succeeded" or job.get("scientific_success") is not True:
-            raise SmokeFailure(f"exact job ended in non-success state {state}")
+        require_successful_job(job)
         bundle = _verify_manifest(api, job["id"])
         evidence["exact"] = {
             "admission_status": status,
             "job_id_sha256": hashlib.sha256(job["id"].encode()).hexdigest(),
             "request_sha256": request_hash,
             "states": states,
-            "attempt": job.get("attempt"),
+            "attempt_count": job.get("attempt_count"),
             "result_sha256": job.get("result_sha256"),
             "artifact_manifest_sha256": job.get("artifact_manifest_sha256"),
             **bundle,

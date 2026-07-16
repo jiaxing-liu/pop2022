@@ -2,7 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.run_deployment_smoke import SmokeFailure, api_target, cookie_value
+from scripts.run_deployment_smoke import (
+    SmokeFailure,
+    api_target,
+    artifact_descriptor,
+    cookie_value,
+    require_successful_job,
+    verify_optional_content_hash_header,
+)
 
 
 @pytest.mark.parametrize(
@@ -43,3 +50,80 @@ def test_cookie_value_extracts_cookie_without_returning_attributes() -> None:
 def test_cookie_value_fails_closed_when_missing() -> None:
     with pytest.raises(SmokeFailure, match="required cookie"):
         cookie_value([], "__Host-ofl_session")
+
+
+def test_artifact_descriptor_uses_frozen_manifest_field_names() -> None:
+    descriptor = {
+        "relative_path": "nested/result.json",
+        "sha256": "a" * 64,
+        "size_bytes": 42,
+    }
+    assert artifact_descriptor(descriptor) == ("nested/result.json", "a" * 64, 42)
+
+
+@pytest.mark.parametrize(
+    "descriptor,match",
+    [
+        ({"path": "old-name", "sha256": "a" * 64, "size_bytes": 1}, "incomplete"),
+        (
+            {"relative_path": "../escape", "sha256": "a" * 64, "size_bytes": 1},
+            "unsafe",
+        ),
+        (
+            {"relative_path": "result", "sha256": "A" * 64, "size_bytes": 1},
+            "hash",
+        ),
+        (
+            {"relative_path": "result", "sha256": "a" * 64, "size_bytes": True},
+            "size",
+        ),
+    ],
+)
+def test_artifact_descriptor_fails_closed(descriptor, match: str) -> None:
+    with pytest.raises(SmokeFailure, match=match):
+        artifact_descriptor(descriptor)
+
+
+def test_download_hash_header_is_optional_but_must_agree_when_present() -> None:
+    verify_optional_content_hash_header([], "a" * 64, artifact_path="result")
+    verify_optional_content_hash_header(
+        [("X-Content-SHA256", "a" * 64)], "a" * 64, artifact_path="result"
+    )
+    with pytest.raises(SmokeFailure, match="response hash mismatch"):
+        verify_optional_content_hash_header(
+            [("X-Content-SHA256", "b" * 64)], "a" * 64, artifact_path="result"
+        )
+
+
+def successful_public_job() -> dict[str, object]:
+    return {
+        "state": "succeeded",
+        "kernel_status": "qualified_exact",
+        "result": {"success": True, "status": "qualified_exact"},
+        "result_sha256": "1" * 64,
+        "artifact_manifest_sha256": "2" * 64,
+    }
+
+
+def test_successful_job_uses_public_api_contract() -> None:
+    job = successful_public_job()
+    assert require_successful_job(job) is job["result"]
+
+
+@pytest.mark.parametrize(
+    "field,value,match",
+    [
+        ("state", "failed", "non-success state"),
+        ("result", None, "successful scientific result"),
+        ("kernel_status", "success", "status disagree"),
+        ("result_sha256", None, "result_sha256"),
+        ("artifact_manifest_sha256", "short", "artifact_manifest_sha256"),
+    ],
+)
+def test_successful_job_fails_closed_on_inconsistent_publication(
+    field: str, value: object, match: str
+) -> None:
+    job = successful_public_job()
+    job[field] = value
+    with pytest.raises(SmokeFailure, match=match):
+        require_successful_job(job)
