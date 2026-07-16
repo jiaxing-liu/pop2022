@@ -11,6 +11,7 @@ import tempfile
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+import re
 from typing import Any
 
 import numpy as np
@@ -31,13 +32,23 @@ def _solver_version() -> str:
 
 
 def _git_commit(repository: Path) -> str:
-    completed = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=repository,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+    packaged = os.environ.get("OFL_BUILD_GIT_COMMIT", "").strip()
+    if packaged:
+        if packaged != "unknown" and re.fullmatch(r"[0-9a-f]{40}", packaged) is None:
+            raise ValueError(
+                "OFL_BUILD_GIT_COMMIT must be unknown or a full lowercase Git SHA"
+            )
+        return packaged
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repository,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return "unknown"
     return completed.stdout.strip() if completed.returncode == 0 else "unknown"
 
 

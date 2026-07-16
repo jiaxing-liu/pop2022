@@ -9,7 +9,7 @@ import pytest
 
 from solver.reference.forward_solver import solve_forward_equilibrium
 from solver.reference.io import case_from_mapping
-from solver.reference.output import write_forward_outputs
+from solver.reference.output import _git_commit, write_forward_outputs
 from tests.regression.test_forward_pipeline import minimal_case_mapping
 
 
@@ -28,6 +28,30 @@ def _small_successful_result():
     mapping["solver"]["pf_relative_residual_failure"] = 0.1
     mapping["solver"]["surface_max_relative_failure"] = 1.0
     return solve_forward_equilibrium(case_from_mapping(mapping))
+
+
+def test_packaged_forward_output_provenance_does_not_require_git(
+    monkeypatch, tmp_path: Path
+) -> None:
+    expected = "b" * 40
+    monkeypatch.setenv("OFL_BUILD_GIT_COMMIT", expected)
+    monkeypatch.setattr(
+        "solver.reference.output.subprocess.run",
+        lambda *_args, **_kwargs: pytest.fail("packaged output must not invoke git"),
+    )
+    assert _git_commit(tmp_path) == expected
+
+
+def test_source_forward_output_survives_a_minimal_image_without_git(
+    monkeypatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("OFL_BUILD_GIT_COMMIT", raising=False)
+
+    def missing(*_args, **_kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr("solver.reference.output.subprocess.run", missing)
+    assert _git_commit(tmp_path) == "unknown"
 
 
 def test_output_bundle_contains_consistent_non_square_machine_data(tmp_path: Path) -> None:

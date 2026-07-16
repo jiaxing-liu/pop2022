@@ -133,8 +133,11 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
 
   await page.getByRole("button", { name: "Solve target shape" }).click();
   await expect(page.getByRole("heading", {
-    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics|No new equilibrium was published)$/,
   })).toBeVisible({ timeout: 10 * 60_000 });
+  await expect(page.getByRole("heading", {
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
+  })).toBeVisible();
   await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
   await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
   await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
