@@ -5,7 +5,7 @@
     "title": "Two-mode Equilibrium Explorer and target-shape design",
     "kind": "browser",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "b4fb70d6ef23f50fe4fe66b4035445553817394c",
     "goal": "Deliver one coherent two-mode Equilibrium Explorer: accepted PF-current response plus controlled target-shape forward design, both served by the single Python Kernel and represented with explicit scientific truth.",
@@ -167,7 +167,7 @@
       {
         "id": "MODE-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Target-design Kernel warnings are hidden behind an unconditional success banner.",
         "evidence": "TargetDesignPage.truthFor receives only a result boolean and the result rail does not render warnings; the real baseline returns success_with_warnings.",
         "required_action": "Publish warning-dominant truth and list every Kernel warning with unit and browser regressions."
@@ -175,7 +175,7 @@
       {
         "id": "MODE-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Target-design artifact downloads do not verify the Kernel descriptor.",
         "evidence": "TargetDesignPage.download creates a Blob directly from ApiClient.artifact bytes and bypasses verifyArtifactDownload.",
         "required_action": "Verify media type, lengths and SHA-256 before download and fail visibly on tampering."
@@ -183,7 +183,7 @@
       {
         "id": "MODE-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "A non-object JSON job request can trigger an unhandled body.get call.",
         "evidence": "submit_job calls body.get before KernelRequest.from_mapping while bounded JSON permits any JSON root.",
         "required_action": "Guard the root type and add array, scalar and null API regressions."
@@ -191,7 +191,7 @@
       {
         "id": "MODE-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Forward artifact installation does not enforce success status and warning consistency.",
         "evidence": "The response schema accepts any lowercase status and the forward service gate checks truth flags only.",
         "required_action": "Accept only success or success_with_warnings with consistent warning presence and add mutation tests."
@@ -199,7 +199,7 @@
       {
         "id": "MODE-F005",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "The input preview hard-codes the protected envelope instead of using the capability.",
         "evidence": "TargetDesignPage draws 0.82/1.18/+/-0.18 while validation uses capability.protected_plasma_envelope.",
         "required_action": "Render the parsed capability envelope and cover its geometry in a unit test."
@@ -207,8 +207,34 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "2209abe",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/service/test_target_design.py tests/service/test_database.py -q",
+        "outcome": "passed",
+        "evidence": "33 passed in 16.35 s including malformed JSON and forward status mutations"
+      },
+      {
+        "command": "npm run test:unit",
+        "outcome": "passed",
+        "evidence": "14 files and 72 tests passed including warning precedence and capability envelope geometry"
+      },
+      {
+        "command": "npm run test:e2e -- --grep target",
+        "outcome": "passed",
+        "evidence": "5 target-design tests passed including warning dominance and same-length wrong-SHA artifact rejection"
+      },
+      {
+        "command": "npm run test:e2e",
+        "outcome": "passed",
+        "evidence": "45 tests passed in 1.6 min without updating snapshots"
+      },
+      {
+        "command": "python3 scripts/check_single_kernel_architecture.py && sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "one Kernel; original sources unchanged; canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
