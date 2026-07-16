@@ -5,7 +5,7 @@
     "title": "Product design system and responsive compositions",
     "kind": "ui",
     "risk": "high",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "2a5a8df7fd55a1716975adc7bbe99407cb97d1fb",
     "goal": "Freeze an accessible, scientifically honest visual and product contract for the OpenFusionLab public site and Equilibrium Explorer before production implementation.",
@@ -168,7 +168,7 @@
       {
         "id": "OFL-UI-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The exact-state plot is a schematic that contradicts frozen geometry and signed coil polarity.",
         "evidence": "Independent mapping of fixture coordinates into the 78..542 by 54..544 plot gives X-point y=218.64/379.36 and LCFS midplane x=245.50/373.07, while index.html draws y=114/483 and x=169/452; it also draws four positive and three negative coils although the fixture has three positive and four negative.",
         "required_action": "Render fixed display geometry from accepted-Kernel coordinates through one explicit R/Z-to-SVG mapping, make every coil sign/count agree, and add coordinate and polarity mutation regressions."
@@ -176,7 +176,7 @@
       {
         "id": "OFL-UI-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Warning and scientific-failure compositions expose state-blind prior diagnostics as if they described the current attempt.",
         "evidence": "The non-convergence banner reports attempted residual 2.78e-3, but the rail still says Diagnostics and Maximum matching error 1.5327286952835162e-9 from the accepted fixture; the warning state says review the warning but exposes only a 1 warning count and no warning code, margin or action.",
         "required_action": "Separate attempted-event diagnostics from explicitly labelled prior-result evidence, render actionable warning detail, and regress both warning and failure provenance."
@@ -184,7 +184,7 @@
       {
         "id": "OFL-UI-001-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The case selector presents three exact-compute choices that Kernel v1 does not support.",
         "evidence": "index.html offers Asymmetric baseline, High elongation and Non-unit triangularity, but solver/kernel/backend.py binds only reference/inputs/symmetric_baseline.json and all kernel v1 goldens have case_id symmetric_baseline.",
         "required_action": "Expose only the qualified selectable case in the first-release Explorer or visibly disable and label reference-only examples; add a contract test against Kernel capabilities."
@@ -192,7 +192,7 @@
       {
         "id": "OFL-UI-001-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Initialization or fixture-load failure produces an empty main region with no loading, error or recovery design.",
         "evidence": "With JavaScript disabled both #home-page and #explorer-page remain hidden and main.innerText is empty; main().catch only logs to the console. This omits the specified loading and failure composition that M11 needs.",
         "required_action": "Add visible baseline loading and noscript/load-failure recovery surfaces with accessible status semantics and browser regressions."
@@ -200,7 +200,7 @@
       {
         "id": "OFL-UI-001-F005",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "The visually truncated result identity has no copy action.",
         "evidence": "PRODUCT_CONTRACT.md requires full accessible value and a copy action, but #result-id only has title and aria-label while no result-ID copy control exists, especially limiting touch and keyboard provenance workflows.",
         "required_action": "Add an accessible 44-pixel copy-result-ID affordance, visible confirmation and keyboard regression without copying secrets or a shortened ID."
@@ -208,8 +208,34 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "06b090b59fcafd3b218b16b3a170f0734113eb92",
+    "regression_tests": [
+      {
+        "command": "npm --prefix design run validate",
+        "outcome": "passed",
+        "evidence": "20 tests passed in 32.8 s, including accepted coordinate/sign truth, diagnostic provenance, Kernel capability, initialization failures, full-ID copy, accessibility, overflow and state semantics."
+      },
+      {
+        "command": "npm --prefix design run capture (twice)",
+        "outcome": "passed",
+        "evidence": "All 18 PNGs plus the manifest were byte-identical across consecutive captures; aggregate digest 28b503e2062bb14986e4d98c9b242cd67a10cb065c4d0c5a201b4a85ef5ab63c."
+      },
+      {
+        "command": "MPLCONFIGDIR=/tmp/openfusionlab-matplotlib .venv/bin/python3 design/scripts/build-plot-fixture.py --check",
+        "outcome": "passed",
+        "evidence": "Generated display coordinates and recorded SHA-256 provenance match the accepted grid, LCFS, matching-surface and canonical-case sources."
+      },
+      {
+        "command": "python3 scripts/check_single_kernel_architecture.py",
+        "outcome": "passed",
+        "evidence": "One Python scientific Kernel remains authoritative, browser scientific rewrite is false, and all 45 roadmap tasks retain their architecture crosswalk."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Original sources are unchanged and the canonical gfile SHA-256 remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
