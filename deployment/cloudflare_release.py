@@ -1494,9 +1494,20 @@ def associate_domain_command(args: argparse.Namespace) -> int:
     matching = [item for item in domains if isinstance(item, Mapping) and item.get("name") == EXPECTED_ZONE]
     if len(matching) > 1:
         raise ReleaseError("Pages custom domain identity is ambiguous")
-    if not matching and _apex_address_records(before):
+    apex_before = _apex_address_records(before)
+    if not matching and apex_before:
         raise ReleaseError(
             "apex A/AAAA/CNAME exists without matching Pages ownership; domain association is forbidden"
+        )
+    if matching and not (
+        len(apex_before) == 1
+        and str(apex_before[0].get("type") or "").upper() == "CNAME"
+        and str(apex_before[0].get("content") or "").rstrip(".").lower()
+        == EXPECTED_PAGES_HOST
+        and apex_before[0].get("proxied") is True
+    ):
+        raise ReleaseError(
+            "pre-existing Pages domain lacks its exact owned apex CNAME"
         )
     journal: dict[str, Any] = {
         "schema_version": "1.0",
@@ -1507,6 +1518,9 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         "zone_id": before["zone_id"],
         "domain_created": False,
         "domain_preexisted": bool(matching),
+        "dns_created": False,
+        "dns_preexisted": bool(apex_before),
+        "dns_target": EXPECTED_PAGES_HOST,
         "before_domain": _domain_projection(matching[0]) if matching else None,
         "before_dns_records": before["dns_records"],
         "before_state_fingerprint": before["state_fingerprint"],
@@ -1530,6 +1544,45 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         created = True
         journal["domain_created"] = True
         journal["created_domain"] = _domain_projection(domain)
+        _write_state(args.state_output, journal)
+    apex_mutable = {(EXPECTED_ZONE, "CNAME")}
+    if created:
+        midpoint, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+        if _dns_except(before, apex_mutable) != _dns_except(midpoint, apex_mutable):
+            raise ReleaseError(
+                "unrelated DNS changed before Pages apex CNAME creation"
+            )
+        apex_midpoint = _apex_address_records(midpoint)
+        if len(apex_midpoint) > 1:
+            raise ReleaseError("Pages apex CNAME became ambiguous")
+        if apex_midpoint:
+            record = apex_midpoint[0]
+        else:
+            value = client.request(
+                "POST",
+                f"/zones/{before['zone_id']}/dns_records",
+                body={
+                    "type": "CNAME",
+                    "name": EXPECTED_ZONE,
+                    "content": EXPECTED_PAGES_HOST,
+                    "ttl": 1,
+                    "proxied": True,
+                    "comment": "Managed by OpenFusionLab OFL-DEPLOY-001",
+                },
+            ).result
+            if not isinstance(value, Mapping):
+                raise ReleaseError("Pages apex DNS creation returned invalid state")
+            record = _dns_projection(value, private=True)
+        if not (
+            str(record.get("type") or "").upper() == "CNAME"
+            and str(record.get("name") or "") == EXPECTED_ZONE
+            and str(record.get("content") or "").rstrip(".").lower()
+            == EXPECTED_PAGES_HOST
+            and record.get("proxied") is True
+        ):
+            raise ReleaseError("Pages apex DNS creation returned a wrong record")
+        journal["dns_created"] = True
+        journal["apex_record"] = dict(record)
         _write_state(args.state_output, journal)
     deadline = time.monotonic() + args.timeout_seconds
     while True:
@@ -1558,7 +1611,6 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         raise ReleaseError(
             "canonical production drifted during Pages domain association"
         )
-    apex_mutable = {(EXPECTED_ZONE, "CNAME")}
     if _dns_except(before, apex_mutable) != _dns_except(after, apex_mutable):
         raise ReleaseError("unrelated DNS changed during Pages domain association")
     apex_after = _apex_address_records(after)
@@ -1590,6 +1642,7 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         "stage": "pages_domain",
         "status": "succeeded",
         "domain_created": created,
+        "dns_created": journal["dns_created"],
         "domain": state["domain"],
         "before_dns_sha256": digest(before["dns_records"]),
         "after_dns_sha256": digest(after["dns_records"]),

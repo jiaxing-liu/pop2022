@@ -1192,7 +1192,7 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
         dns_relevant=[record],
         dns_records=[record],
     )
-    inventories = iter([(before, {}), (after, {})])
+    inventories = iter([(before, {}), (before, {}), (after, {})])
     monkeypatch.setattr(
         "deployment.cloudflare_release.collect_inventory",
         lambda *_args, **_kwargs: next(inventories),
@@ -1200,6 +1200,9 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
     state_path = tmp_path / "domain.private.json"
 
     class Client:
+        def __init__(self):
+            self.posts = []
+
         def list_all(self, path, *, query=None):
             assert path.endswith("/domains")
             return []
@@ -1208,8 +1211,15 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
             if method == "POST":
                 journal = json.loads(state_path.read_text())
                 assert journal["status"] == "applying"
-                assert journal["domain_created"] is False
-                return SimpleNamespace(result={"name": "openfusionlab.com", "status": "pending"})
+                self.posts.append((path, body))
+                if path.endswith("/domains"):
+                    assert journal["domain_created"] is False
+                    assert journal["dns_created"] is False
+                    return SimpleNamespace(result={"name": "openfusionlab.com", "status": "pending"})
+                assert path.endswith("/dns_records")
+                assert journal["domain_created"] is True
+                assert journal["dns_created"] is False
+                return SimpleNamespace(result=record)
             assert method == "GET"
             return SimpleNamespace(result={"name": "openfusionlab.com", "status": "active"})
 
@@ -1230,6 +1240,24 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
     state = json.loads(state_path.read_text())
     assert state["status"] == "succeeded"
     assert state["apex_record"] == record
+    assert state["dns_created"] is True
+    assert client.posts == [
+        (
+            "/accounts/account-id/pages/projects/openfusionlab/domains",
+            {"name": "openfusionlab.com"},
+        ),
+        (
+            "/zones/zone-id/dns_records",
+            {
+                "type": "CNAME",
+                "name": "openfusionlab.com",
+                "content": "openfusionlab.pages.dev",
+                "ttl": 1,
+                "proxied": True,
+                "comment": "Managed by OpenFusionLab OFL-DEPLOY-001",
+            },
+        ),
+    ]
 
 
 def test_preview_rollback_journals_before_delete(tmp_path: Path, monkeypatch) -> None:
