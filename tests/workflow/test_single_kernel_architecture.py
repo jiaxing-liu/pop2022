@@ -163,3 +163,19 @@ def test_thin_web_client_mutations_are_rejected() -> None:
 
     weak_csp = index_html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
     assert not validate_web_client(sources, package=package, index_html=weak_csp)["success"]
+
+    external_stylesheet = index_html.replace(
+        '<link rel="canonical" href="https://equilibrium.openfusionlab.com/" />',
+        '<link href="https://example.invalid/theme.css" rel="stylesheet" />\n'
+        '    <link rel="canonical" href="https://equilibrium.openfusionlab.com/" />',
+    )
+    assert not validate_web_client(
+        sources, package=package, index_html=external_stylesheet
+    )["success"]
+
+    wrong_canonical = index_html.replace(
+        "https://equilibrium.openfusionlab.com/", "https://example.invalid/"
+    )
+    assert not validate_web_client(
+        sources, package=package, index_html=wrong_canonical
+    )["success"]

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sys
@@ -21,6 +22,51 @@ WEB_RUNTIME_DEPENDENCIES = frozenset(
         "react-router-dom",
     }
 )
+
+PRIMARY_WEB_ORIGIN = "https://equilibrium.openfusionlab.com/"
+RESOURCE_URL_ATTRIBUTES = {
+    "script": frozenset({"src"}),
+    "img": frozenset({"src", "srcset"}),
+    "source": frozenset({"src", "srcset"}),
+    "video": frozenset({"src", "poster"}),
+    "audio": frozenset({"src"}),
+    "iframe": frozenset({"src"}),
+    "embed": frozenset({"src"}),
+    "object": frozenset({"data"}),
+}
+RESOURCE_LINK_RELATIONS = frozenset(
+    {"stylesheet", "preload", "modulepreload", "icon", "manifest", "apple-touch-icon"}
+)
+
+
+class _EntrypointLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.external_resources: list[str] = []
+        self.canonical: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name.lower(): value or "" for name, value in attrs}
+        tag = tag.lower()
+        if tag == "link":
+            relations = {item.lower() for item in values.get("rel", "").split()}
+            href = values.get("href", "")
+            if "canonical" in relations:
+                self.canonical.append(href)
+            if relations & RESOURCE_LINK_RELATIONS and href.startswith(("http://", "https://")):
+                self.external_resources.append(href)
+            return
+        for attribute in RESOURCE_URL_ATTRIBUTES.get(tag, ()):
+            value = values.get(attribute, "")
+            if value.startswith(("http://", "https://")):
+                self.external_resources.append(value)
+
+
+def _entrypoint_links(index_html: str) -> _EntrypointLinks:
+    parser = _EntrypointLinks()
+    parser.feed(index_html)
+    parser.close()
+    return parser
 
 
 def _read(relative: str) -> str:
@@ -198,8 +244,11 @@ def validate_web_client(
         errors.append("web CSP must not permit unsafe eval or inline execution")
     if "Content-Security-Policy" not in index_html:
         errors.append("web entrypoint must carry a fail-closed CSP")
-    if re.search(r"<(?:script|link)[^>]+(?:src|href)=[\"']https?://", index_html):
+    entrypoint = _entrypoint_links(index_html)
+    if entrypoint.external_resources:
         errors.append("web runtime assets must not load from third-party origins")
+    if entrypoint.canonical != [PRIMARY_WEB_ORIGIN]:
+        errors.append("web canonical origin must be the exact equilibrium subdomain")
 
     return {
         "success": not errors,
