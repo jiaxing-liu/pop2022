@@ -13,6 +13,10 @@ function formatMinus(value) {
   return String(value).replaceAll("-", "−");
 }
 
+function currentPolarity(currentHat) {
+  return Number(currentHat) < 0 ? "negative" : "positive";
+}
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function svgElement(name, attributes = {}) {
@@ -91,14 +95,15 @@ function renderPlot(fixture, geometry) {
   keyLabel.textContent = "PF sign key · positions outside window";
   coilKey.append(keyLabel);
   fixture.coils.forEach((coil, index) => {
+    const polarity = currentPolarity(coil.current_hat);
     const group = svgElement("g", {
-      class: `coil-key ${coil.polarity}`,
+      class: `coil-key ${polarity}`,
       transform: `translate(${304 + index * 34} 25)`,
       "data-coil-id": coil.id,
-      "data-polarity": coil.polarity,
+      "data-polarity": polarity,
     });
     const title = svgElement("title");
-    title.textContent = `${coil.id}: ${coil.polarity} current; position outside field window`;
+    title.textContent = `${coil.id}: ${polarity} current; position outside field window`;
     group.append(title, svgElement("circle", {cx: 0, cy: 0, r: 7}));
     const number = svgElement("text", {x: 0, y: 20});
     number.textContent = String(index + 1);
@@ -111,6 +116,7 @@ function buildCoils(fixture, stateName) {
   const list = document.querySelector("#coil-list");
   list.replaceChildren();
   fixture.coils.forEach((coil, index) => {
+    const polarity = currentPolarity(coil.current_hat);
     const field = document.createElement("div");
     const invalid = stateName === "validation" && index === 3;
     field.className = `coil-field${invalid ? " invalid" : ""}`;
@@ -119,7 +125,7 @@ function buildCoils(fixture, stateName) {
     const shownValue = invalid ? "-2.300000000000000e+2" : coil.current_hat;
     field.innerHTML = `
       <label class="coil-label" for="${inputId}">
-        <span class="polarity ${coil.polarity}" aria-hidden="true"></span>
+        <span class="polarity ${polarity}" aria-hidden="true"></span>
         <span>${coil.id}</span>
       </label>
       <span class="value-wrap">

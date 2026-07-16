@@ -97,6 +97,9 @@ test("display fixture is anchored to accepted Kernel contracts", async () => {
   expect(Number(fixture.geometry.axis.R_hat)).toBe(exact.data.critical_points.magnetic_axis.R_hat);
   expect(Number(fixture.geometry.axis.Z_hat)).toBe(exact.data.critical_points.magnetic_axis.Z_hat);
   expect(fixture.coils.map((coil) => Number(coil.current_hat))).toEqual(exact.data.currents_hat);
+  expect(fixture.coils.map((coil) => coil.polarity)).toEqual(
+    fixture.coils.map((coil) => Number(coil.current_hat) < 0 ? "negative" : "positive"),
+  );
   expect(Number(fixture.diagnostics.residual)).toBe(exact.data.diagnostics.green_boundary_relative_residual);
   expect(fixture.conventions.two_pi).toContain("No extra");
   expect(canonicalCase.case_id).toBe(fixture.identity.case_id);
@@ -125,7 +128,8 @@ test("accepted geometry uses one R-Z mapping and signed coil truth", async ({pag
   const expectedLcfs = plot.lcfs.points_hat.map((point) => quantizedPlotPoint(plot.plot, point));
   expect(drawnLcfs).toEqual(expectedLcfs);
   const polarity = await page.locator("#coil-polarity-key .coil-key").evaluateAll((nodes) => nodes.map((node) => node.dataset.polarity));
-  expect(polarity).toEqual(fixture.coils.map((coil) => coil.polarity));
+  const polarityFromAcceptedCurrents = fixture.coils.map((coil) => Number(coil.current_hat) < 0 ? "negative" : "positive");
+  expect(polarity).toEqual(polarityFromAcceptedCurrents);
   await expect(page.locator("#coil-polarity-key")).toHaveAttribute("aria-label", /positions are outside/);
 });
 
