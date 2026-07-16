@@ -336,8 +336,34 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 
       expect(width.scroll).toBeLessThanOrEqual(width.client);
     };
     const capture = async (stateName: string, target = page) => {
-      await target.evaluate(() => window.scrollTo(0, 0));
-      await target.evaluate(() => document.fonts.ready);
+      await target.evaluate(async () => {
+        const root = document.documentElement;
+        (document.activeElement as HTMLElement | null)?.blur();
+        root.style.setProperty("scroll-behavior", "auto", "important");
+        root.style.setProperty("overflow-anchor", "none");
+        for (let frame = 0; frame < 3; frame += 1) {
+          window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+          root.scrollTop = 0;
+          document.body.scrollTop = 0;
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        }
+      });
+      expect(await target.evaluate(() => window.scrollY)).toBe(0);
+      await target.evaluate(async () => {
+        await Promise.all([
+          document.fonts.load('400 16px "Instrument Sans Variable"', "OpenFusionLab equilibrium"),
+          document.fonts.load('700 16px "Instrument Sans Variable"', "Exact result stale"),
+          document.fonts.load('400 16px "JetBrains Mono Variable"', "0123456789abcdef"),
+        ]);
+        await document.fonts.ready;
+        if (
+          !document.fonts.check('400 16px "Instrument Sans Variable"') ||
+          !document.fonts.check('700 16px "Instrument Sans Variable"') ||
+          !document.fonts.check('400 16px "JetBrains Mono Variable"')
+        ) {
+          throw new Error("deterministic screenshot fonts did not load");
+        }
+      });
       await expectNoOverflow(target);
       await expect(target).toHaveScreenshot(`matrix-${stateName}-${name}.png`, {
         animations: "disabled",
