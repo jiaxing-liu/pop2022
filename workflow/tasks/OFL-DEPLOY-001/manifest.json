@@ -5,7 +5,7 @@
     "title": "Cloudflare Pages and outbound Tunnel deployment",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "b5e645e7e506e3bce838fbd1b3662af0665ce638",
     "goal": "Deploy the accepted static client to Cloudflare Pages and the authenticated single-Python-Kernel service through an outbound-only Cloudflare Tunnel with exact state diffs, tested rollback and no public origin port.",
@@ -137,8 +137,24 @@
     "acceptance": "workflow/tasks/OFL-DEPLOY-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "4d7a75179b47c7252a39c32f8f0587e068337ec4",
+    "tests": [
+      {
+        "command": "python -m pytest tests/deployment -q",
+        "outcome": "passed",
+        "evidence": "61 passed; release, remote, smoke, header, secret, DNS, evidence-integrity and live-container gates"
+      },
+      {
+        "command": "python -m pytest tests/service/test_container_contract.py tests/geqdsk/test_output_provenance.py -q",
+        "outcome": "passed",
+        "evidence": "9 passed; independent container and accepted-output provenance checks"
+      },
+      {
+        "command": "local protected exact smoke, online backup, fresh-root restore and second exact smoke",
+        "outcome": "passed",
+        "evidence": "76.90 s and 78.96 s exact-GEQDSK journeys; each independently verified all eight artifact bytes"
+      }
+    ]
   },
   "review": {
     "mode": "",
