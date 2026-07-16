@@ -150,13 +150,13 @@ data and no secret value is accepted on these command lines.
 The live browser gate is executable in three explicit modes:
 
 ```bash
-.venv/bin/python scripts/run_remote_browser_qualification.py \
+.venv/bin/python -m scripts.run_remote_browser_qualification \
   --origin https://<deployment>.openfusionlab.pages.dev --mode preview \
   --output output/deployment/preview-browser.json
-.venv/bin/python scripts/run_remote_browser_qualification.py \
+.venv/bin/python -m scripts.run_remote_browser_qualification \
   --origin https://openfusionlab.com --mode production --env .env \
   --output output/deployment/production-browser.json
-.venv/bin/python scripts/run_remote_browser_qualification.py \
+.venv/bin/python -m scripts.run_remote_browser_qualification \
   --origin https://openfusionlab.com --mode outage \
   --output output/deployment/outage-browser.json
 ```

@@ -177,7 +177,7 @@ in `.env` or secret files must never be added as command-line literals.
    authenticated-compute claim:
 
    ```bash
-   .venv/bin/python scripts/run_remote_browser_qualification.py \
+   .venv/bin/python -m scripts.run_remote_browser_qualification \
      --origin https://<deployment>.openfusionlab.pages.dev \
      --mode preview \
      --output output/deployment/preview-browser.json
@@ -259,7 +259,7 @@ in `.env` or secret files must never be added as command-line literals.
    environment only; they never appear in the command, report, trace or media:
 
    ```bash
-   .venv/bin/python scripts/run_remote_browser_qualification.py \
+   .venv/bin/python -m scripts.run_remote_browser_qualification \
      --origin https://openfusionlab.com \
      --mode production \
      --env .env \
@@ -273,7 +273,7 @@ in `.env` or secret files must never be added as command-line literals.
    `/explorer` must expose no plot, export eligibility or stale-success action:
 
    ```bash
-   .venv/bin/python scripts/run_remote_browser_qualification.py \
+   .venv/bin/python -m scripts.run_remote_browser_qualification \
      --origin https://openfusionlab.com \
      --mode outage \
      --output output/deployment/outage-browser.json
