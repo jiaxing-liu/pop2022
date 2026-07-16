@@ -5,7 +5,7 @@
     "title": "Equilibrium subdomain migration and two-mode production release",
     "kind": "infrastructure",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "bf07ab4317c30fdbd2825ef4fe984f46c371b740",
     "goal": "Release the accepted two-mode Explorer at https://equilibrium.openfusionlab.com using the existing Cloudflare Pages plus outbound-Tunnel architecture, upgrade the local containerized single Python Kernel without losing data, and retain a tested rollback.",
@@ -145,7 +145,31 @@
       }
     ]
   },
-  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "review": {
+    "mode": "detached",
+    "reviewer": "Codex detached specification-first adversarial review",
+    "reviewed_ref": "965a768",
+    "adversarial_checks": [
+      "Cloudflare plan ownership canonical identity and unrelated-DNS drift mutations",
+      "failure injection after Pages-domain creation before DNS creation",
+      "partial rollback interruption after DNS removal",
+      "schema migration concurrency lock and WAL preservation",
+      "minimal image without Git and artifact provenance",
+      "legacy origin lookalikes CORS CSP HSTS and canonical origin",
+      "real current-response and target-forward truth artifact and accessibility paths",
+      "secret scan frozen physics path audit and detached focused tests"
+    ],
+    "findings": [
+      {
+        "id": "DOMAIN-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Partial domain apply and rollback mutations cannot be resumed from their durable applying journals.",
+        "evidence": "Injected DNS failure leaves domain_created true and status applying; rollback rejects it as not a completed task-owned migration. A rollback interrupted after DNS removal likewise cannot resume.",
+        "required_action": "Implement idempotent digest-bound recovery for partial apply and partial rollback states and add failure injection at every external write boundary."
+      }
+    ]
+  },
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }
