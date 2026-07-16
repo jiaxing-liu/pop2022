@@ -5,7 +5,7 @@
     "title": "Equilibrium subdomain migration and two-mode production release",
     "kind": "infrastructure",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "bf07ab4317c30fdbd2825ef4fe984f46c371b740",
     "goal": "Release the accepted two-mode Explorer at https://equilibrium.openfusionlab.com using the existing Cloudflare Pages plus outbound-Tunnel architecture, upgrade the local containerized single Python Kernel without losing data, and retain a tested rollback.",
@@ -163,13 +163,27 @@
       {
         "id": "DOMAIN-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Partial domain apply and rollback mutations cannot be resumed from their durable applying journals.",
         "evidence": "Injected DNS failure leaves domain_created true and status applying; rollback rejects it as not a completed task-owned migration. A rollback interrupted after DNS removal likewise cannot resume.",
         "required_action": "Implement idempotent digest-bound recovery for partial apply and partial rollback states and add failure injection at every external write boundary."
       }
     ]
   },
-  "fix": {"commit": "", "regression_tests": []},
+  "fix": {
+    "commit": "dba0602",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/deployment/test_site_domain_migration.py -q",
+        "outcome": "passed",
+        "evidence": "14 tests pass including partial POST/GET/DELETE response-loss recovery and cross-source rejection"
+      },
+      {
+        "command": "python -m pytest tests/deployment tests/workflow/test_single_kernel_architecture.py -q",
+        "outcome": "passed",
+        "evidence": "122 deployment and single-Kernel architecture tests passed"
+      }
+    ]
+  },
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }
