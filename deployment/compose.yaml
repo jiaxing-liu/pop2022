@@ -5,6 +5,8 @@ x-common-security: &common-security
   build:
     context: ..
     dockerfile: deployment/Dockerfile
+    args:
+      OFL_BUILD_GIT_COMMIT: ${OFL_BUILD_GIT_COMMIT:-unknown}
   user: "10001:10001"
   read_only: true
   cap_drop: [ALL]
@@ -88,6 +90,39 @@ services:
         source: ${OFL_DATA_ROOT_HOST:?set OFL_DATA_ROOT_HOST}
         target: /var/lib/openfusionlab
 
+  cloudflared:
+    image: ${OFL_CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.7.2@sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d}
+    profiles: [tunnel]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    init: true
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,uid=65532,gid=65532,mode=1700
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --metrics
+      - 0.0.0.0:2000
+      - run
+      - --token-file
+      - /run/secrets/tunnel.token
+    volumes:
+      - type: bind
+        source: ${OFL_TUNNEL_TOKEN_FILE_HOST:?set OFL_TUNNEL_TOKEN_FILE_HOST}
+        target: /run/secrets/tunnel.token
+        read_only: true
+    networks: [origin_net, edge_net]
+    depends_on:
+      api:
+        condition: service_healthy
+
   backup:
     <<: *common-security
     profiles: [maintenance]
@@ -114,3 +149,5 @@ networks:
   origin_net:
     driver: bridge
     internal: true
+  edge_net:
+    driver: bridge

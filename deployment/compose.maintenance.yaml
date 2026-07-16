@@ -2,3 +2,8 @@ services:
   api:
     ports:
       - "127.0.0.1:8000:8000"
+    networks: [origin_net, maintenance_net]
+
+networks:
+  maintenance_net:
+    driver: bridge

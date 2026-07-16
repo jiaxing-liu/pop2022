@@ -1,0 +1,10 @@
+{
+  "name": "openfusionlab-deployment-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned development-only Cloudflare Pages deployment tooling.",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "wrangler": "4.111.0"
+  }
+}

@@ -9,6 +9,7 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -55,13 +56,21 @@ def _solver_version() -> str:
 
 
 def _git_commit(repository: Path) -> str:
-    process = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=repository,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    packaged = os.environ.get("OFL_BUILD_GIT_COMMIT", "").strip()
+    if packaged:
+        if packaged != "unknown" and re.fullmatch(r"[0-9a-f]{40}", packaged) is None:
+            raise ValueError("OFL_BUILD_GIT_COMMIT must be unknown or a full lowercase Git SHA")
+        return packaged
+    try:
+        process = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repository,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        return "unknown"
     return process.stdout.strip() if process.returncode == 0 else "unknown"
 
 

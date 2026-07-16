@@ -32,11 +32,12 @@ published on `0.0.0.0`; `cloudflared` reaches it by service name on an internal
 Compose network.  In production the API has no public host port.  A local
 maintenance override may bind `127.0.0.1` only.
 
-`origin_net` is an ordinary unexposed bridge joined only by `cloudflared` and
-the API.  It is not marked Docker `internal` because `cloudflared` requires
-outbound internet access; no service publishes a host port.  The worker and
-backup command use `network_mode: none` and reach neither the API nor the
-internet.  They coordinate only through explicitly mounted same-host data.
+`origin_net` is an internal, unexposed bridge joined only by `cloudflared` and
+the API. `cloudflared` alone also joins `edge_net` for outbound internet access;
+the API therefore cannot use the connector's egress network. No service
+publishes a host port. The worker and backup command use `network_mode: none`
+and reach neither the API nor the internet. They coordinate only through
+explicitly mounted same-host data.
 
 ## Services
 
@@ -78,8 +79,12 @@ internet.  They coordinate only through explicitly mounted same-host data.
 
 - outbound connector only; no Docker socket and no data volume;
 - routes only the accepted API hostname to `http://api:8000`;
-- token/credentials are injected as a secret and never appear in Compose files,
+- the remote-management token is mounted from an operator-only file and read
+  with `--token-file`; its value never appears in Compose files, environment,
   logs, screenshots or command arguments;
+- the official `cloudflare/cloudflared` 2026.7.2 multi-architecture image is
+  pinned to digest
+  `sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d`;
 - health distinguishes connector process from externally reachable route;
 - exact hostname/DNS/Access state is read/diffed and applied only in M14.
 
