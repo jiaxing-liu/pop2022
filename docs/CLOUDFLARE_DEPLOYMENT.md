@@ -148,7 +148,9 @@ in `.env` or secret files must never be added as command-line literals.
 
    The tracked worktree must be clean. The token appears only in the child
    environment, Wrangler output is suppressed on failure, and the new deployment
-   must be uniquely identified by branch and Git commit. Because the approved
+   must be uniquely identified by branch, Git commit and its corresponding
+   Cloudflare environment (`preview` for `m14-preview`, `production` for
+   `main`). Because the approved
    ordering forbids API DNS before the production Pages upload, this branch gate
    validates static bytes/headers/accessibility and the truthful API-offline
    state; it does not invent a temporary API hostname.
@@ -213,8 +215,9 @@ in `.env` or secret files must never be added as command-line literals.
      --redacted-output output/deployment/api-promotion.redacted.json
    ```
 
-   `promote-api` also proves that the exact production deployment URL equals
-   both the smoke Origin and the live container's sole CORS origin. Run
+   `promote-api` also proves that the exact production deployment ID remains the
+   Pages project's canonical production, and that its URL equals both the smoke
+   Origin and the live container's sole CORS origin. Run
    `deployment.remote_validation` against that `pages.dev` origin and public API;
    it checks public readiness separately from a real OPTIONS preflight on
    `/v1/capabilities`. Run `run_deployment_smoke.py` as a Python protocol client;
@@ -244,7 +247,9 @@ in `.env` or secret files must never be added as command-line literals.
    protected. An unowned pre-existing address/alias or different API record is
    never overwritten automatically.
 
-   Then run the complete browser gate from the same-site apex. The protected
+   Then run the complete browser gate from the same-site apex. Chromium enforces
+   the deployed CSP during this journey; axe is installed as Playwright test
+   instrumentation without enabling `bypassCSP`. The protected
    username/password are loaded from ignored dotenv into the Chromium child
    environment only; they never appear in the command, report, trace or media:
 

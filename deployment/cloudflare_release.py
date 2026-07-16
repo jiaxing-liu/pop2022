@@ -1272,10 +1272,11 @@ def deploy_pages_command(args: argparse.Namespace) -> int:
         raise ReleaseError("Wrangler Direct Upload failed; captured output was suppressed")
 
     selected: Mapping[str, Any] | None = None
+    expected_environment = "production" if args.branch == "main" else "preview"
     deadline = time.monotonic() + args.verify_timeout_seconds
     while time.monotonic() < deadline:
         after = _pages_deployments(client, account_id)
-        candidates = []
+        matching_identity = []
         for item in after:
             projection = _deployment_projection(item, private=True)
             if (
@@ -1283,7 +1284,14 @@ def deploy_pages_command(args: argparse.Namespace) -> int:
                 and projection["branch"] == args.branch
                 and projection["commit_hash"] == commit
             ):
-                candidates.append(item)
+                matching_identity.append(item)
+        if any(
+            _deployment_projection(item, private=True)["environment"]
+            != expected_environment
+            for item in matching_identity
+        ):
+            raise ReleaseError("Pages deployment environment differs from its branch")
+        candidates = matching_identity
         if len(candidates) > 1:
             raise ReleaseError("Pages deployment postcondition is ambiguous")
         if candidates:
@@ -1384,6 +1392,16 @@ def associate_domain_command(args: argparse.Namespace) -> int:
     if production.get("branch") != "main":
         raise ReleaseError("custom domain requires a production Pages deployment")
     production_deployment = production.get("deployment")
+    if (
+        not isinstance(production_deployment, Mapping)
+        or production_deployment.get("environment") != "production"
+    ):
+        raise ReleaseError(
+            "custom domain requires a production Pages deployment identity"
+        )
+    production_deployment_id = _uuid(
+        production_deployment.get("id"), label="production Pages deployment"
+    )
     production_origin = (
         str(production_deployment.get("url") or "").rstrip("/")
         if isinstance(production_deployment, Mapping)
@@ -1404,8 +1422,13 @@ def associate_domain_command(args: argparse.Namespace) -> int:
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
     before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
     projects = _matching(before.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
-    if len(projects) != 1:
-        raise ReleaseError("Pages project identity is not unique before domain association")
+    if (
+        len(projects) != 1
+        or projects[0].get("canonical_deployment_id") != production_deployment_id
+    ):
+        raise ReleaseError(
+            "Pages project or canonical production identity drifted before domain association"
+        )
     domains = client.list_all(
         f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains"
     )
@@ -1632,7 +1655,12 @@ def promote_api_command(args: argparse.Namespace) -> int:
     ):
         raise ReleaseError("bootstrap and production Pages deployment must succeed before API promotion")
     deployment = production.get("deployment")
-    production_origin = str(deployment.get("url") or "").rstrip("/") if isinstance(deployment, Mapping) else ""
+    if not isinstance(deployment, Mapping) or deployment.get("environment") != "production":
+        raise ReleaseError("API promotion requires a production Pages deployment")
+    production_deployment_id = _uuid(
+        deployment.get("id"), label="production Pages deployment"
+    )
+    production_origin = str(deployment.get("url") or "").rstrip("/")
     parsed_production = urlsplit(production_origin)
     if (
         parsed_production.scheme != "https"
@@ -1654,6 +1682,12 @@ def promote_api_command(args: argparse.Namespace) -> int:
         raise ReleaseError("live API CORS is not restricted to the pre-apex production origin")
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
     before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    pages = _matching(before.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    if (
+        len(pages) != 1
+        or pages[0].get("canonical_deployment_id") != production_deployment_id
+    ):
+        raise ReleaseError("production Pages deployment is no longer canonical")
     tunnels = _matching(before.get("tunnels") or [], name=EXPECTED_TUNNEL)
     if len(tunnels) != 1:
         raise ReleaseError("Tunnel identity is not unique before API promotion")
@@ -2261,7 +2295,6 @@ def rollback_bootstrap_command(args: argparse.Namespace) -> int:
         client.request(
             "DELETE",
             f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}",
-            query={"cascade": "true"},
         )
         rollback_state["tunnel_deleted"] = True
         _write_state(args.state_output, rollback_state)

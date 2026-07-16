@@ -27,7 +27,6 @@ export default defineConfig({
   use: {
     baseURL: origin,
     browserName: "chromium",
-    bypassCSP: true,
     colorScheme: "light",
     locale: "en-US",
     timezoneId: "Asia/Shanghai",

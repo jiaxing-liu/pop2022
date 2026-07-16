@@ -10,8 +10,8 @@ const staticOrigin = process.env.OFL_REMOTE_STATIC_ORIGIN as string;
 const apiOrigin = "https://api.openfusionlab.com";
 
 async function noSeriousAxeViolations(page: Page): Promise<void> {
-  await page.addScriptTag({ path: axePath });
   const violations = await page.evaluate(async () => {
+    if (!(window as any).axe) throw new Error("axe init script is unavailable");
     const result = await (window as any).axe.run(document, { resultTypes: ["violations"] });
     return result.violations
       .filter((item: any) => ["serious", "critical"].includes(item.impact))
@@ -29,6 +29,9 @@ async function noDocumentOverflow(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Playwright init scripts are test instrumentation; unlike bypassCSP they do
+  // not disable enforcement for the deployed application's own resources.
+  await page.addInitScript({ path: axePath });
   const foreign: string[] = [];
   page.on("request", (request) => {
     const value = new URL(request.url());

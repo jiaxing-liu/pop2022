@@ -35,6 +35,9 @@ from deployment.cloudflare_release import (
 )
 
 
+PRODUCTION_DEPLOYMENT_ID = "33333333-3333-4333-8333-333333333333"
+
+
 def test_strict_dotenv_selects_required_without_exposing_unrequested(tmp_path: Path) -> None:
     path = tmp_path / ".env"
     path.write_text(
@@ -597,6 +600,76 @@ def test_pages_deploy_passes_token_only_in_subprocess_environment(
     assert "opaque-api-token" not in evidence
 
 
+def test_pages_deploy_rejects_environment_mismatched_to_branch(
+    tmp_path: Path, monkeypatch
+) -> None:
+    root = tmp_path / "dist"
+    root.mkdir()
+    (root / "index.html").write_text("ok\n", encoding="utf-8")
+    manifest_value = build_asset_manifest(root)
+    manifest = tmp_path / "assets.json"
+    manifest.write_text(json.dumps(manifest_value), encoding="utf-8")
+    bootstrap = _write_private_state(
+        tmp_path / "bootstrap.json",
+        "bootstrap",
+        status="succeeded",
+        account_id="account-id",
+    )
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    deployment = {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "url": "https://wrong.openfusionlab.pages.dev",
+        "environment": "production",
+        "deployment_trigger": {
+            "metadata": {
+                "branch": "m14-preview",
+                "commit_hash": "a" * 40,
+                "commit_dirty": False,
+            }
+        },
+        "latest_stage": {"name": "deploy", "status": "success"},
+    }
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient",
+        lambda _token: FakePagesClient(deployment),
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release._git_identity", lambda: "a" * 40
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.repository_root",
+        lambda: Path(__file__).resolve().parents[2],
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.subprocess.run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            returncode=0, stdout=b"", stderr=b""
+        ),
+    )
+    wrangler = tmp_path / "wrangler"
+    wrangler.write_text("tool\n", encoding="utf-8")
+    with pytest.raises(ReleaseError, match="environment differs"):
+        deploy_pages_command(
+            SimpleNamespace(
+                env=env,
+                bootstrap_state=bootstrap,
+                root=root,
+                asset_manifest=manifest,
+                branch="m14-preview",
+                wrangler=wrangler,
+                xdg_config_home=tmp_path / "wrangler-config",
+                state_output=tmp_path / "pages.private.json",
+                redacted_output=tmp_path / "pages.redacted.json",
+                timeout_seconds=30,
+                verify_timeout_seconds=30,
+            )
+        )
+
+
 def _write_private_state(path: Path, stage: str, **values) -> Path:
     state = {"schema_version": "1.0", "stage": stage, **values}
     state["state_sha256"] = digest(state)
@@ -677,10 +750,23 @@ def test_remote_evidence_rejects_post_capture_mutation(tmp_path: Path) -> None:
         _load_remote_evidence(evidence)
 
 
-def _promotion_inventory(status: str, *, record=None):
+def _promotion_inventory(
+    status: str,
+    *,
+    record=None,
+    canonical_id: str = PRODUCTION_DEPLOYMENT_ID,
+):
     tunnel_id = "11111111-1111-4111-8111-111111111111"
     records = [] if record is None else [record]
     value = _private_snapshot(
+        pages=[
+            {
+                "name": "openfusionlab",
+                "production_branch": "main",
+                "source_type": None,
+                "canonical_deployment_id": canonical_id,
+            }
+        ],
         tunnels=[
             {
                 "id": tunnel_id,
@@ -712,7 +798,11 @@ def test_api_promotion_refuses_dns_write_until_tunnel_is_healthy(
         "pages_deployment",
         status="succeeded",
         branch="main",
-        deployment={"url": "https://build.openfusionlab.pages.dev"},
+        deployment={
+            "id": PRODUCTION_DEPLOYMENT_ID,
+            "url": "https://build.openfusionlab.pages.dev",
+            "environment": "production",
+        },
     )
     smoke = _smoke_evidence(tmp_path / "smoke.json")
     containers = _container_evidence(tmp_path / "containers.json")
@@ -721,6 +811,57 @@ def test_api_promotion_refuses_dns_write_until_tunnel_is_healthy(
         lambda *_args, **_kwargs: (_promotion_inventory("down"), {}),
     )
     with pytest.raises(ReleaseError, match="not healthy"):
+        promote_api_command(
+            SimpleNamespace(
+                env=env,
+                bootstrap_state=bootstrap,
+                production_state=production,
+                local_smoke=smoke,
+                container_evidence=containers,
+                state_output=tmp_path / "promotion.json",
+                redacted_output=tmp_path / "promotion-redacted.json",
+            )
+        )
+
+
+def test_api_promotion_refuses_noncanonical_production(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    bootstrap = _write_private_state(
+        tmp_path / "bootstrap.json",
+        "bootstrap",
+        status="succeeded",
+        account_id="account-id",
+    )
+    production = _write_private_state(
+        tmp_path / "production.json",
+        "pages_deployment",
+        status="succeeded",
+        branch="main",
+        deployment={
+            "id": PRODUCTION_DEPLOYMENT_ID,
+            "url": "https://build.openfusionlab.pages.dev",
+            "environment": "production",
+        },
+    )
+    smoke = _smoke_evidence(tmp_path / "smoke.json")
+    containers = _container_evidence(tmp_path / "containers.json")
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: (
+            _promotion_inventory(
+                "healthy",
+                canonical_id="44444444-4444-4444-8444-444444444444",
+            ),
+            {},
+        ),
+    )
+    with pytest.raises(ReleaseError, match="no longer canonical"):
         promote_api_command(
             SimpleNamespace(
                 env=env,
@@ -750,7 +891,11 @@ def test_api_promotion_creates_only_exact_proxied_tunnel_cname(
         "pages_deployment",
         status="succeeded",
         branch="main",
-        deployment={"url": "https://build.openfusionlab.pages.dev"},
+        deployment={
+            "id": PRODUCTION_DEPLOYMENT_ID,
+            "url": "https://build.openfusionlab.pages.dev",
+            "environment": "production",
+        },
     )
     smoke = _smoke_evidence(tmp_path / "smoke.json")
     containers = _container_evidence(tmp_path / "containers.json")
@@ -859,7 +1004,11 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
         status="succeeded",
         branch="main",
         asset_bundle_sha256="bundle-sha",
-        deployment={"url": "https://build.openfusionlab.pages.dev"},
+        deployment={
+            "id": PRODUCTION_DEPLOYMENT_ID,
+            "url": "https://build.openfusionlab.pages.dev",
+            "environment": "production",
+        },
     )
     smoke = _smoke_evidence(tmp_path / "smoke.json")
     smoke_value = json.loads(smoke.read_text())
@@ -870,12 +1019,27 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
     smoke.write_text(json.dumps(smoke_value), encoding="utf-8")
     remote = _remote_evidence(tmp_path / "remote.json")
     before = _private_snapshot(
-        pages=[{"name": "openfusionlab", "production_branch": "main", "source_type": None}],
+        pages=[
+            {
+                "name": "openfusionlab",
+                "production_branch": "main",
+                "source_type": None,
+                "canonical_deployment_id": PRODUCTION_DEPLOYMENT_ID,
+            }
+        ],
         dns_records=[],
     )
     record = _apex_record()
     after = _private_snapshot(
-        pages=[{"name": "openfusionlab", "production_branch": "main", "source_type": None, "domains": ["openfusionlab.com"]}],
+        pages=[
+            {
+                "name": "openfusionlab",
+                "production_branch": "main",
+                "source_type": None,
+                "canonical_deployment_id": PRODUCTION_DEPLOYMENT_ID,
+                "domains": ["openfusionlab.com"],
+            }
+        ],
         dns_relevant=[record],
         dns_records=[record],
     )
@@ -1266,8 +1430,9 @@ def test_bootstrap_rollback_deletes_only_task_created_resources(tmp_path: Path, 
         def list_all(self, path, *, query=None):
             assert path.endswith("/domains")
             return []
-        def request(self, method, path, **_kwargs):
+        def request(self, method, path, *, query=None, **_kwargs):
             assert method == "DELETE"
+            assert query is None
             assert json.loads(journal.read_text())["status"] == "applying"
             return SimpleNamespace(result={})
 

@@ -13,6 +13,20 @@ from scripts.run_remote_browser_qualification import (
 )
 
 
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_remote_browser_enforces_deployed_csp() -> None:
+    config = (REPOSITORY_ROOT / "web" / "playwright.remote.config.ts").read_text(
+        encoding="utf-8"
+    )
+    spec = (
+        REPOSITORY_ROOT / "web" / "tests" / "deployment" / "remote.spec.ts"
+    ).read_text(encoding="utf-8")
+    assert "bypassCSP" not in config
+    assert "addInitScript({ path: axePath })" in spec
+
+
 def test_remote_browser_origins_are_mode_scoped() -> None:
     assert exact_remote_origin(
         "https://build.openfusionlab.pages.dev", mode="preview"
