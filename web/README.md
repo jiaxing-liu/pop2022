@@ -41,8 +41,11 @@ do not install a system browser for this project.
 
 `npm run contracts` copies the Python-owned TypeScript transport declarations
 and JSON Schema from `reference/contracts/kernel/v1/`, then generates a
-standalone Ajv validator. `npm run contracts:check` is non-mutating and fails if
-any generated file or its SHA-256 manifest drifts.
+standalone Ajv validator and immutable JSON/TypeScript copies of the accepted
+interactive capability. `npm run contracts:check` is non-mutating and fails if
+any generated file or its SHA-256 manifest drifts. The service independently
+recomputes the capability certificate, while the client compares every accepted
+identity/vector/domain field before it enables computation.
 
 The validator is loaded only when a scientific response is requested. This
 keeps public routes smaller while preserving runtime fail-closed validation.

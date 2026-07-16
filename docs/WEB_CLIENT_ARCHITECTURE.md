@@ -42,24 +42,31 @@ The Python-owned source is:
 - `reference/contracts/kernel/v1/kernel-response.schema.json`.
 
 `web/scripts/sync-contracts.mjs` copies these artifacts byte-for-byte, records
-their SHA-256 values and generates an Ajv standalone validator at build time.
+their SHA-256 values, generates an Ajv standalone validator at build time and
+generates JSON/TypeScript copies of the complete accepted interactive capability
+from `supported_current_domain.json`.
 Ajv is therefore a development dependency rather than a runtime compiler; the
 production Content Security Policy does not need `unsafe-eval`. The standalone
 validator is a lazy chunk loaded only for capabilities, preview and exact-job
 responses.
 
 After schema validation, the adapter additionally enforces operation-specific
-truth and identity invariants. A preview must match its request ID and must have
-both `is_equilibrium=false` and `geqdsk_export_allowed=false`. An exact success
-must match its job request ID and must have both truth flags true. Version,
-schema, identity or truth mismatch fails closed.
+truth and identity invariants. A preview must match its request ID, capability,
+case, certificate, anchor, ordered groups, signed deltas, baseline/scales and
+resulting currents, and must have both `is_equilibrium=false` and
+`geqdsk_export_allowed=false`. An exact success must match its retained complete
+request, exact job kind, SHA-256 result identifier, certificate, anchor, ordered
+groups/currents and equal provenance/data state IDs, with both truth flags true.
+Version, schema, identity or truth mismatch fails closed before render.
 
 ## Current-domain transport
 
 The API publishes the accepted case, certificate ID, exact-anchor ID, ordered
 group IDs, signed baseline currents, per-group scales and normalized radius.
-The service validates these values against accepted repository records at
-startup. The browser accepts input only when
+The service recomputes the content-addressed certificate and validates these
+values against accepted repository records at startup. The browser compares the
+complete service capability to its generated accepted record and accepts input
+only when
 
 ```text
 sqrt(sum(((I_i - I0_i) / scale_i)^2)) <= radius
@@ -79,12 +86,17 @@ is retained.
 - Preview is debounced by 280 ms, carries a random request ID and input revision,
   and cancels the prior fetch. Reducer identity/revision checks independently
   reject a late response.
+- Preview displays/copies the content-derived Kernel `request_sha256`; its
+  random request ID remains a separately labelled transport correlation value.
 - Exact submission uses a printable `crypto.randomUUID()` idempotency key.
 - The service queue is polled at 1.2 s while visible and 5 s while hidden.
 - Queue, running, cancellation, cancelled, timeout, interruption, failure,
   warning and success are distinct accessible states.
 - Changing an input after exact success retains the old record only as labelled
   prior/stale evidence. It is never displayed or exported as current truth.
+- Exact display identity is the Kernel state ID, never the job ID or request ID.
+- Stable service/contract error code and human message remain separate through
+  adapter, reducer, truth banner and attempted-run diagnostics.
 - A 401 clears the in-memory CSRF token and returns to login. Offline and
   contract failures remove scientific plots and show explicit diagnostics.
 
@@ -158,9 +170,10 @@ python3 scripts/check_single_kernel_architecture.py
 python -m pytest tests/service tests/workflow/test_single_kernel_architecture.py -q
 ```
 
-The browser suite covers deterministic Chromium screenshots, all truth/job
+The browser suite covers 23 deterministic Chromium screenshots, including home,
+preview, exact, stale and failure across four viewports, all truth/job
 terminal states, stale response rejection, no-script behavior, login/session
 failures, API offline, coupled-domain boundary/outside behavior, non-square
 coordinates, contour failure isolation, keyboard/touch targets, responsive
-overflow and serious/critical axe findings. Firefox/WebKit, real-service browser
+overflow, reduced motion and serious/critical axe findings. Firefox/WebKit, real-service browser
 golden parity and performance budgets remain M13 work.

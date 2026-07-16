@@ -5,7 +5,7 @@
     "title": "API-driven public site and Equilibrium Explorer",
     "kind": "browser",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "24863d581f999ecf524f5509be9c061609cca270",
     "goal": "Deliver a production static public site and authenticated API-driven Equilibrium Explorer that transports and renders only accepted Python Kernel truth.",
@@ -247,8 +247,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "70088e5d9857ac1b37ccd317418ec7417a68178a",
     "accepted_finding_ids": [],
     "limitations": []
   }

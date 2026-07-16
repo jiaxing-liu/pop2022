@@ -571,3 +571,37 @@ command records otherwise.
   `product-design-v1-accepted`.  M11 API-backed thin site/Explorer is active
   next. No production web app, browser solver, Cloudflare resource or deployment
   was started in M10.
+
+## 2026-07-16 - M11 production site and API-backed Explorer
+
+- Created `codex/site-explorer-m11` from accepted M10 ref `24863d5`, froze
+  high-risk task `OFL-WEB-001`, and implemented a static React/TypeScript thin
+  client without changing the Python scientific Kernel or frozen physics.
+- Added public Home/Model/Guide/Formats, Login and protected Explorer routes;
+  strict CSP/local assets; one-use challenge/CSRF-in-memory sessions; seven
+  signed coupled-domain controls; preview and asynchronous exact-job states;
+  response-only non-square R-Z rendering; diagnostics and stale evidence.
+- Initial detached review of `418b3e1` reproduced three Major and two Minor
+  defects: incomplete capability identity, incomplete request/result binding,
+  incomplete visual matrix, preview identity mislabelling and lost structured
+  error codes.
+- Repair `e620b8d` makes the service recompute the domain certificate, freezes
+  the complete capability into browser contract generation, binds preview and
+  exact scientific response identities before render, separates request hash/
+  correlation/state identities, preserves error codes and adds the full
+  four-viewport truth-state matrix plus reduced-motion evidence.
+- Fresh detached re-review installed 129 lockfile packages and rejected the
+  original attacks. It reports 24 formal web unit tests (26 with temporary
+  attacks), 8 focused service attacks, 33 Chromium tests in 53.6 s and 120
+  Kernel/service/workflow tests in 95.94 s; the detached tree returned clean.
+- Manual image review covered exact desktop, failure tablet, exact/stale/failure
+  mobile and preview/stale reflow. A focus-induced mid-page stale screenshot was
+  corrected by deterministic top-scroll normalization before acceptance.
+- Complete repository verification reports `445 passed, 1 skipped in 622.60 s`.
+  Original checksums pass, the one-Python-Kernel architecture remains true and
+  canonical gfile SHA-256 remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- M11 acceptance-tested ref is `70088e5`; the intended tag is
+  `site-explorer-v1-accepted`. M12 integrity-checked downloads/import/history is
+  active next. No browser scientific solver, IndexedDB result store, Cloudflare
+  resource or deployment write was added in M11.

@@ -66,19 +66,19 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 34 | FROZEN | M8 strict versioned Kernel/API schemas, transport types and golden corpus |
 | 35 | FROZEN | M8 single-Python-Kernel facade/API boundary; browser scientific-port choice is retired |
 | 36 | FROZEN | M9 containerized API, exact worker, SQLite queue and artifact service using the same Kernel |
-| 37 | ACTIVE_NEXT | M10 design contract is frozen; M11 main site implementation is active next |
-| 38 | ACTIVE_NEXT | M10 Explorer composition is frozen; M11 API-backed Explorer is active next |
-| 39 | ACTIVE_NEXT | M11 quantitative result panels are active next under the accepted M10 hierarchy |
-| 40 | PLANNED | M12 server-generated scientific exports plus browser download/manifest bundle |
-| 41 | PLANNED | M12 JSON import, IndexedDB recent history and server job/result references |
+| 37 | FROZEN | M11 production static public site and protected one-Kernel Explorer |
+| 38 | FROZEN | M11 signed current controls, response-only R-Z plot and exact/preview/stale/failure states |
+| 39 | FROZEN | M11 transported diagnostics, provenance, structured errors and semantic result identities |
+| 40 | ACTIVE_NEXT | M12 server-generated scientific exports plus browser download/manifest bundle |
+| 41 | ACTIVE_NEXT | M12 JSON import, IndexedDB recent history and server job/result references |
 | 42 | PLANNED | M13 Kernel/API/golden semantic parity and cross-browser transport/render matrix |
 | 43 | BLOCKED_DEP | M10 design evidence is frozen; M13 interaction/visual/performance qualification waits for M11–M12 |
 | 44 | PLANNED | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics |
 | 45 | PLANNED | M15 independent release qualification |
 
-Tasks 1–36 now have accepted implementations or an explicitly qualified
-limitation; M10 also freezes the design portions of 37, 38 and 43.  The remaining
-browser application, local-data experience, qualification and deployment work
+Tasks 1–39 now have accepted implementations or an explicitly qualified
+limitation; M10–M11 also freeze the design and implementation portions of 43.
+The remaining local-data experience, browser qualification and deployment work
 is larger than many foundation entries.  The local inverse/current-change
 solver is accepted only inside its frozen M6 domain; this is not a claim of an
 unrestricted tokamak free-boundary solver.
@@ -290,8 +290,9 @@ scientific-truth review passed after five findings were repaired.
 
 Maps to 37–39. Risk: high.
 
-State: active next, gated by accepted M9 service and M10 product/design
-contracts.
+State: acceptance-tested at `70088e5` after three-Major/two-Minor adversarial
+repair and detached re-review; acceptance tag `site-explorer-v1-accepted` is
+created with final handoff evidence. M12 is active next.
 
 Implement a static OpenFusionLab thin client with:
 
@@ -308,6 +309,13 @@ Implement a static OpenFusionLab thin client with:
 The browser never recomputes scientific fields.  Initial compute is a protected
 single-user beta using the accepted secret boundary; public documentation and
 frozen examples remain public.  Do not add personal-name branding.
+
+Accepted M11 adds complete capability-content validation, request/provenance/
+state identity binding, structured error preservation and deterministic home,
+preview, exact, stale and failure images across desktop/tablet/mobile/reflow.
+The complete repository reports 445 passed and one documented external-oracle
+environment skip. Downloads/import/history remain deliberately absent until
+M12.
 
 ### M12 — local import, export, and history
 
