@@ -26,6 +26,9 @@ def test_remote_browser_enforces_deployed_csp() -> None:
     ).read_text(encoding="utf-8")
     assert "bypassCSP" not in config
     assert "addInitScript({ path: axePath })" in spec
+    assert "Converged; review the published warning" in spec
+    assert "Kernel says export-eligible" in spec
+    assert "Download complete verified ZIP" in spec
 
 
 def test_remote_browser_origins_are_mode_scoped() -> None:

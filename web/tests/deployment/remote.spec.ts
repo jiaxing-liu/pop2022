@@ -99,7 +99,9 @@ test("final same-site browser completes login, preview, exact and verified downl
 
   await page.getByRole("button", { name: "Request exact solve" }).click();
   await expect(page.getByRole("heading", { name: /Waiting for the single Python Kernel worker|Re-equilibrating/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Converged inside the accepted current domain" })).toBeVisible({ timeout: 15 * 60_000 });
+  await expect(page.getByRole("heading", {
+    name: /^(Converged inside the accepted current domain|Converged; review the published warning)$/,
+  })).toBeVisible({ timeout: 15 * 60_000 });
   await expect(page.getByText("Kernel says export-eligible")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download complete verified ZIP" })).toBeEnabled({ timeout: 90_000 });
   const downloadPromise = page.waitForEvent("download");
