@@ -30,7 +30,7 @@ from the specification instead of treating existing green tests as proof.
 
 ## Findings
 
-### OFL-QA-001-F001 — Major — open
+### OFL-QA-001-F001 — Major — resolved
 
 **Live parity does not bind the response artifact descriptor set to the
 content-addressed bundle manifest.** The checker authenticates the manifest
@@ -43,7 +43,7 @@ Repair must parse the manifest strictly, compare its identity and complete
 descriptor array to the response, and add a mutation regression that proves
 removal/reorder/hash/size/path divergence fails.
 
-### OFL-QA-001-F002 — Major — open
+### OFL-QA-001-F002 — Major — resolved
 
 **The claimed cross-browser/A-AA state matrix is wider than the executable
 qualification.** Full axe scans cover public/model/preview/exact only. Warning,
@@ -57,7 +57,7 @@ Repair must run the actual login flow and full A/AA scan of warning, stale,
 invalid-import and failure compositions in every engine, while retaining the
 existing functional authority assertions.
 
-### OFL-QA-001-F003 — Major — open
+### OFL-QA-001-F003 — Major — resolved
 
 **Home performance evidence is warm-context, not the frozen cold-page-context
 measurement.** The ten samples navigate the same `page`, so later samples reuse
@@ -67,7 +67,7 @@ report labels the environment as cold page context.
 Repair must create a fresh browser context for each Home sample, capture the
 resource graph in those contexts, and keep the existing immutable thresholds.
 
-### OFL-QA-001-F004 — Major — open
+### OFL-QA-001-F004 — Major — resolved
 
 **The WebKit release gate is version-tagged but not image-digest pinned.** The
 report records digest
@@ -79,7 +79,7 @@ change the supposedly exact review environment.
 Repair must execute the tag plus digest reference and record that exact
 reference in the machine summary and documentation.
 
-### OFL-QA-001-F005 — Minor — open
+### OFL-QA-001-F005 — Minor — resolved
 
 The one-command gate writes its machine summary only after all commands pass.
 A failed gate leaves scattered tool reports but no top-level failed summary or
@@ -98,3 +98,27 @@ Python algorithm, original source or canonical gfile change was found. Repair
 must occur on the feature branch, add regressions/evidence, create a new
 immutable commit and replay the descriptor-set attack plus the complete
 three-engine matrix before acceptance.
+
+## Detached repair re-review
+
+- Immutable repair ref: `4d130c0`.
+- Fresh detached worktree:
+  `/tmp/openfusionlab-m13-rereview-4d130c0`; fresh lockfile install again added
+  exactly 131 packages.
+- Live Kernel corpus regenerated again: 8 entries in 65.70 s; baseline parity
+  passed all 858 semantic leaves.
+- The original copied descriptor-removal attack now exits nonzero with
+  `artifact manifest/response identity or descriptor set`; it cannot obtain a
+  green report.
+- Browser unit/build passed: 65 tests and 251,570 B raw / 78,969 B gzip eager
+  JavaScript.
+- Workflow failure-summary plus service replay: 63 passed.
+- Immutable detached Chromium/Firefox matrix: 15 passed in 1.1 min, including
+  actual login, expanded full A/AA states and cold-context performance.
+- Immutable detached WebKit matrix: 7 passed in 38.5 s using the exact
+  tag+digest image and read-only repository mount.
+- Cold-context measured p95 remained well within the unchanged budgets; heap,
+  cancellation, ZIP, import and history gates also passed.
+
+All five findings were replayed and are resolved. No new Critical, Major or
+Minor issue was found. Final re-review verdict: **READY_FOR_ACCEPTANCE**.

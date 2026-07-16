@@ -5,7 +5,7 @@
     "title": "Browser parity, cross-browser, accessibility, visual and performance qualification",
     "kind": "browser",
     "risk": "critical",
-    "status": "changes_required",
+    "status": "ready_for_acceptance",
     "owner": "Codex",
     "base_ref": "9d8f3b945687797c1fb0b9fd010b87d122626a9a",
     "goal": "Freeze evidence that the thin browser preserves Python Kernel and service semantics across pinned Chromium, Firefox and WebKit while meeting explicit accessibility, visual and performance budgets before deployment.",
@@ -165,16 +165,22 @@
       "WebKit image reproducibility audit"
     ],
     "findings": [
-      "OFL-QA-001-F001 Major open",
-      "OFL-QA-001-F002 Major open",
-      "OFL-QA-001-F003 Major open",
-      "OFL-QA-001-F004 Major open",
-      "OFL-QA-001-F005 Minor open"
+      "OFL-QA-001-F001 Major resolved",
+      "OFL-QA-001-F002 Major resolved",
+      "OFL-QA-001-F003 Major resolved",
+      "OFL-QA-001-F004 Major resolved",
+      "OFL-QA-001-F005 Minor resolved"
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "4d130c0",
+    "regression_tests": [
+      "artifact descriptor removal attack fails",
+      "actual cross-browser login and expanded A/AA states",
+      "ten cold browser contexts for Home timings",
+      "digest-pinned read-only WebKit",
+      "atomic failure-summary workflow test"
+    ]
   },
   "acceptance": {
     "decision": "",
