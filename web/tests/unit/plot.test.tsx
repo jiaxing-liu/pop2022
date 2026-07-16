@@ -41,4 +41,18 @@ describe("R-Z display transport", () => {
     const lowerY = Number(xs[1]?.getAttribute("transform")?.match(/,([^\)]+)\)/)?.[1]);
     expect(upperY).toBeLessThan(lowerY);
   });
+
+  it("renders all PF filaments in machine view with numeric polarity", () => {
+    const response = previewResponse();
+    const filaments = [
+      { id: "PF1U", group_id: "PF1_pair", R_hat: 0.6, Z_hat: 0.8 },
+      { id: "PF1L", group_id: "PF1_pair", R_hat: 0.6, Z_hat: -0.8 },
+      { id: "PF2U", group_id: "PF2_pair", R_hat: 1.5, Z_hat: 0.7 },
+    ];
+    const { container } = render(<EquilibriumPlot grid={grid()} boundary={response.data.boundary.points_hat} criticalPoints={response.data.critical_points} label="machine" filaments={filaments} currents={{ PF1_pair: -1, PF2_pair: 2 }} view="machine" />);
+    expect(container.querySelectorAll(".pf-filaments > g")).toHaveLength(3);
+    expect(container.querySelectorAll(".pf-filaments > .negative")).toHaveLength(2);
+    expect(container.textContent).toContain("PF2U");
+    expect(container.textContent).toContain("3 PF filaments");
+  });
 });

@@ -8,6 +8,7 @@ describe("runtime contracts", () => {
     expect(parseKernelResponse(previewResponse()).operation).toBe("preview");
     expect(parseKernelResponse(exactResponse()).operation).toBe("exact");
     expect(parseCapabilities(serviceCapabilities).interactive.group_ids).toHaveLength(7);
+    expect(parseCapabilities(serviceCapabilities).target_design.presets).toHaveLength(4);
   });
 
   it("fails closed on truth, version and capability mutations", () => {
@@ -33,6 +34,14 @@ describe("runtime contracts", () => {
     const staleCertificate = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
     staleCertificate.interactive.baseline_currents_hat[0] += 1;
     expect(() => parseCapabilities(staleCertificate)).toThrow(/accepted scientific domain/);
+
+    const badTargetTruth = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    badTargetTruth.target_design.truth.geqdsk_export_allowed = true;
+    expect(() => parseCapabilities(badTargetTruth)).toThrow(/truth policy/);
+
+    const badTargetTopology = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    badTargetTopology.target_design.presets[0].filaments[0].group_id = "unknown";
+    expect(() => parseCapabilities(badTargetTopology)).toThrow(/group topology/);
   });
 
   it("rejects transposed, ragged and non-monotonic scientific transport grids", () => {

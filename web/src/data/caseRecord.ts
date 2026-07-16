@@ -106,12 +106,14 @@ export async function createCaseRecord(input: {
   savedAtUtc?: string;
 }): Promise<CaseRecordV1> {
   if (
+    !["exact", "exact_geqdsk"].includes(input.job.kind) ||
     input.job.state !== "succeeded" ||
     input.job.result_sha256 === null ||
     input.job.artifact_manifest_sha256 === null
   ) {
     throw new ContractValidationError("only a published successful job can create a case record");
   }
+  const exactKind = input.job.kind as "exact" | "exact_geqdsk";
   const base: Omit<CaseRecordV1, "record_sha256"> = {
     format: CASE_FORMAT,
     format_version: CASE_VERSION,
@@ -122,7 +124,7 @@ export async function createCaseRecord(input: {
     request: structuredClone(input.request),
     job: {
       id: input.job.id,
-      kind: input.job.kind,
+      kind: exactKind,
       result_sha256: input.job.result_sha256,
       artifact_manifest_sha256: input.job.artifact_manifest_sha256,
     },

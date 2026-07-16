@@ -3,6 +3,7 @@ import type {
   CapabilitiesSuccessV1,
   ExactGEQDSKSuccessV1,
   ExactSuccessV1,
+  ForwardSuccessV1,
   KernelRequestV1,
   KernelResponseV1,
   PreviewSuccessV1,
@@ -14,6 +15,7 @@ export type {
   ArtifactDescriptorV1,
   ExactGEQDSKSuccessV1,
   ExactSuccessV1,
+  ForwardSuccessV1,
   KernelRequestV1,
   KernelResponseV1,
   PreviewSuccessV1,
@@ -50,6 +52,81 @@ export interface ServiceCapabilitiesV1 {
     };
   };
   interactive: InteractiveCapabilityV1;
+  target_design: TargetDesignCapabilityV1;
+}
+
+export interface HatCoordinateV1 {
+  R_hat: number;
+  Z_hat: number;
+}
+
+export interface TargetDesignFilamentV1 extends HatCoordinateV1 {
+  id: string;
+}
+
+export interface TargetDesignPresetV1 {
+  preset_id: string;
+  label: string;
+  preset_sha256: string;
+  family: string;
+  basis_indices: number[];
+  symmetry: "up_down_mirrored" | "independent";
+  source: { a_hat: number; b_hat: number };
+  magnetic_axis: HatCoordinateV1;
+  x_points: HatCoordinateV1[];
+  limiting_x_point_index: number;
+  inner_midplane_R_hat: number;
+  outer_midplane_R_hat: number;
+  filaments: Array<TargetDesignFilamentV1 & { group_id: string }>;
+  current_group_ids: string[];
+}
+
+export interface TargetDesignCapabilityV1 {
+  contract_version: "1.0.0";
+  operation: "forward";
+  execution: "asynchronous_server_python_kernel";
+  truth: {
+    is_equilibrium: true;
+    qualification_status: "numerically_validated_forward_only";
+    geqdsk_export_allowed: false;
+    free_boundary_qualified: false;
+  };
+  editable_ranges: {
+    source_hat: [number, number];
+    magnetic_axis_R_hat: [number, number];
+    magnetic_axis_Z_hat: [number, number];
+    x_point_R_hat: [number, number];
+    x_point_Z_hat: [number, number];
+    midplane_R_hat: [number, number];
+    coil_R_hat: [number, number];
+    coil_Z_hat: [number, number];
+  };
+  protected_plasma_envelope: {
+    R_min_hat: number;
+    R_max_hat: number;
+    Z_min_hat: number;
+    Z_max_hat: number;
+  };
+  immutable_fields: string[];
+  presets: TargetDesignPresetV1[];
+}
+
+export interface TargetDesignRequestV1 {
+  contract_version: "1.0.0";
+  request_id: string;
+  operation: "forward";
+  payload: {
+    design: {
+      preset_id: string;
+      preset_sha256: string;
+      source: { a_hat: number; b_hat: number };
+      magnetic_axis: HatCoordinateV1;
+      x_points: HatCoordinateV1[];
+      inner_midplane_R_hat: number;
+      outer_midplane_R_hat: number;
+      filaments: TargetDesignFilamentV1[];
+    };
+  };
 }
 
 export type JobState =
@@ -64,7 +141,7 @@ export type JobState =
 
 export interface ServiceJobV1 {
   id: string;
-  kind: "exact" | "exact_geqdsk";
+  kind: "forward" | "exact" | "exact_geqdsk";
   state: JobState;
   attempt_count: number;
   created_at: number;

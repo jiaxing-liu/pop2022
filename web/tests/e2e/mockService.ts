@@ -5,6 +5,10 @@ import {
   exactGEQDSKResponse,
   exactManifestSha256,
   exactResponse,
+  forwardArtifact,
+  forwardJob,
+  forwardManifestSha256,
+  forwardResponse,
   geqdskArtifacts,
   geqdskManifestSha256,
   interactive,
@@ -36,6 +40,7 @@ export interface MockOptions {
 export interface MockLog {
   previewRequests: Array<Record<string, any>>;
   exactRequests: Array<Record<string, any>>;
+  forwardRequests: Array<Record<string, any>>;
   exactIdempotencyKeys: string[];
   loginBodies: Array<{ username: string | null; passwordPresent: boolean }>;
   pollCount: number;
@@ -56,11 +61,11 @@ async function fulfill(route: Route, value: unknown, status = 200) {
 }
 
 export async function installMockService(page: Page, options: MockOptions = {}): Promise<MockLog> {
-  const log: MockLog = { previewRequests: [], exactRequests: [], exactIdempotencyKeys: [], loginBodies: [], pollCount: 0, cancelCount: 0 };
+  const log: MockLog = { previewRequests: [], exactRequests: [], forwardRequests: [], exactIdempotencyKeys: [], loginBodies: [], pollCount: 0, cancelCount: 0 };
   let authenticated = options.authenticated ?? true;
   let exactRequestId = "exact-test";
   let exactDeltas = interactive.group_ids.map(() => 0);
-  let activeOperation: "exact" | "exact_geqdsk" = "exact";
+  let activeOperation: "forward" | "exact" | "exact_geqdsk" = "exact";
   let activeJob: ServiceJobV1 = job("queued", exactRequestId);
   let activePollCount = 0;
   let jobCounter = 0;
@@ -152,16 +157,21 @@ export async function installMockService(page: Page, options: MockOptions = {}):
         return;
       }
       const body = request.postDataJSON() as Record<string, any>;
-      log.exactRequests.push(body);
+      if (body.operation === "forward") log.forwardRequests.push(body);
+      else log.exactRequests.push(body);
       log.exactIdempotencyKeys.push(request.headers()["idempotency-key"] ?? "");
       exactRequestId = body.request_id as string;
-      activeOperation = body.operation as "exact" | "exact_geqdsk";
-      exactDeltas = interactive.group_ids.map(
-        (group) => body.payload.delta_currents_hat[group] as number,
-      );
+      activeOperation = body.operation as "forward" | "exact" | "exact_geqdsk";
+      if (activeOperation !== "forward") {
+        exactDeltas = interactive.group_ids.map(
+          (group) => body.payload.delta_currents_hat[group] as number,
+        );
+      }
       jobCounter += 1;
       activePollCount = 0;
-      activeJob = { ...job("queued", exactRequestId), id: `job-${String(jobCounter).padStart(16, "0")}`, kind: activeOperation };
+      activeJob = activeOperation === "forward"
+        ? { ...forwardJob("queued", exactRequestId), id: `job-${String(jobCounter).padStart(16, "0")}` }
+        : { ...job("queued", exactRequestId), id: `job-${String(jobCounter).padStart(16, "0")}`, kind: activeOperation };
       await fulfill(route, { job: activeJob, created: true }, 201);
       return;
     }
@@ -179,16 +189,17 @@ export async function installMockService(page: Page, options: MockOptions = {}):
         return;
       }
       const geqdsk = published.kind === "exact_geqdsk";
+      const forward = published.kind === "forward";
       const manifest = {
-        artifacts: geqdsk ? [...geqdskArtifacts] : [exactArtifact],
+        artifacts: forward ? [forwardArtifact] : geqdsk ? [...geqdskArtifacts] : [exactArtifact],
         format_version: "1.0.0",
         kernel_version: "1.0.0",
-        operation: geqdsk ? "exact_geqdsk" : "exact",
-        request_sha256: geqdsk ? "e".repeat(64) : "f".repeat(64),
+        operation: forward ? "forward" : geqdsk ? "exact_geqdsk" : "exact",
+        request_sha256: forward ? "d".repeat(64) : geqdsk ? "e".repeat(64) : "f".repeat(64),
       };
       const bytes = prettyJsonBytes(manifest);
       const body = new TextDecoder().decode(options.manifestTampered ? new TextEncoder().encode("{}\n") : bytes);
-      await route.fulfill({ status: 200, headers: { ...originHeaders, "Content-Length": String(new TextEncoder().encode(body).length), "X-Content-SHA256": geqdsk ? geqdskManifestSha256 : exactManifestSha256 }, body });
+      await route.fulfill({ status: 200, headers: { ...originHeaders, "Content-Length": String(new TextEncoder().encode(body).length), "X-Content-SHA256": forward ? forwardManifestSha256 : geqdsk ? geqdskManifestSha256 : exactManifestSha256 }, body });
       return;
     }
     if (url.pathname.includes("/artifacts/") && request.method() === "GET") {
@@ -200,6 +211,7 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       const relative = decodeURIComponent(url.pathname.split("/artifacts/")[1] ?? "");
       const contents: Record<string, { body: string; media: string }> = {
         "result.json": { body: options.artifactTampered ? "[]\n" : "{}\n", media: "application/json" },
+        "forward/result.json": { body: options.artifactTampered ? "[]\n" : "{}\n", media: "application/json" },
         "geqdsk/gfile": { body: options.artifactTampered ? "bad-gfile\n" : "fixture-gfile\n", media: "application/x-geqdsk" },
       };
       const item = contents[relative];
@@ -224,18 +236,28 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       } else if ((options.exactOutcome === "timed_out" || options.exactOutcome === "interrupted") && activePollCount >= completionPollCount) {
         activeJob = { ...activeJob, state: options.exactOutcome, finished_at: 4, updated_at: 4, progress: null, error: { code: options.exactOutcome, message: `The exact job was ${options.exactOutcome.replace("_", " ")}; no result was published.` } };
       } else if (options.exactOutcome !== "running" && activePollCount >= completionPollCount) {
-        const response = activeOperation === "exact_geqdsk" ? exactGEQDSKResponse(exactRequestId) : exactResponse(exactRequestId);
-        response.data.currents_hat = interactive.baseline_currents_hat.map(
-          (baseline, index) => baseline + (exactDeltas[index] as number),
-        );
-        if (options.exactWarning) response.warnings = ["Exact state is inside the accepted domain but close to a qualification margin."];
-        activeJob = {
-          ...job("succeeded", exactRequestId),
-          id: activeJob.id,
-          kind: activeOperation,
-          result: response,
-          artifact_manifest_sha256: response.artifact_manifest_sha256,
-        };
+        if (activeOperation === "forward") {
+          const response = forwardResponse(exactRequestId);
+          const requestedPreset = log.forwardRequests.at(-1)?.payload.design.preset_id as string | undefined;
+          if (requestedPreset) {
+            response.data.case_id = requestedPreset;
+            response.provenance.case_id = requestedPreset;
+          }
+          activeJob = { ...forwardJob("succeeded", exactRequestId), id: activeJob.id, result: response };
+        } else {
+          const response = activeOperation === "exact_geqdsk" ? exactGEQDSKResponse(exactRequestId) : exactResponse(exactRequestId);
+          response.data.currents_hat = interactive.baseline_currents_hat.map(
+            (baseline, index) => baseline + (exactDeltas[index] as number),
+          );
+          if (options.exactWarning) response.warnings = ["Exact state is inside the accepted domain but close to a qualification margin."];
+          activeJob = {
+            ...job("succeeded", exactRequestId),
+            id: activeJob.id,
+            kind: activeOperation,
+            result: response,
+            artifact_manifest_sha256: response.artifact_manifest_sha256,
+          };
+        }
         publishedJobs.set(activeJob.id, activeJob);
       } else {
         activeJob = { ...activeJob, state: "running", attempt_count: 1, started_at: 2, updated_at: 3, progress: 42 };

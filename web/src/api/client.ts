@@ -9,6 +9,8 @@ import type {
   ServiceCapabilitiesV1,
   ServiceJobV1,
   SessionV1,
+  TargetDesignCapabilityV1,
+  TargetDesignRequestV1,
 } from "./types";
 import type { DownloadResponse } from "@/data/artifacts";
 
@@ -59,6 +61,7 @@ function validateCurrentRequest(
 export class ApiClient {
   private csrfToken: string | null = null;
   private interactiveCapability: InteractiveCapabilityV1 | null = null;
+  private targetDesignCapability: TargetDesignCapabilityV1 | null = null;
 
   constructor(
     readonly origin: string,
@@ -68,6 +71,7 @@ export class ApiClient {
   clearSession(): void {
     this.csrfToken = null;
     this.interactiveCapability = null;
+    this.targetDesignCapability = null;
   }
 
   private async json(
@@ -255,10 +259,53 @@ export class ApiClient {
 
   async capabilities(): Promise<ServiceCapabilitiesV1> {
     this.interactiveCapability = null;
+    this.targetDesignCapability = null;
     const { parseCapabilities } = await import("./schema");
     const capabilities = parseCapabilities(await this.json("/v1/capabilities"));
     this.interactiveCapability = capabilities.interactive;
+    this.targetDesignCapability = capabilities.target_design;
     return capabilities;
+  }
+
+  async submitForward(
+    request: TargetDesignRequestV1,
+    idempotencyKey: string,
+  ): Promise<ServiceJobV1> {
+    const capability = this.targetDesignCapability;
+    if (capability === null) {
+      throw new ContractValidationError("target-design capability is unavailable");
+    }
+    const preset = capability.presets.find(
+      (item) => item.preset_id === request.payload.design.preset_id,
+    );
+    const design = request.payload.design;
+    if (
+      preset === undefined ||
+      design.preset_sha256 !== preset.preset_sha256 ||
+      design.filaments.length !== preset.filaments.length ||
+      design.filaments.some((item, index) => item.id !== preset.filaments[index]?.id)
+    ) {
+      throw new ContractValidationError(
+        "target-design request differs from the published preset topology",
+      );
+    }
+    const { parseJobEnvelope } = await import("./schema");
+    const { job } = parseJobEnvelope(
+      await this.json("/v1/jobs", {
+        method: "POST",
+        headers: this.csrfHeaders({
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        }),
+        body: JSON.stringify(request),
+      }),
+    );
+    if (job.kind !== "forward") {
+      throw new ContractValidationError(
+        "target-design request was admitted as the wrong job kind",
+      );
+    }
+    return job;
   }
 
   async preview(request: PreviewRequestV1, signal?: AbortSignal): Promise<PreviewSuccessV1> {
@@ -390,7 +437,7 @@ export class ApiClient {
   }
 }
 
-export function requestId(prefix: "preview" | "exact" | "geqdsk"): string {
+export function requestId(prefix: "preview" | "forward" | "exact" | "geqdsk"): string {
   return `${prefix}-${crypto.randomUUID()}`.slice(0, 64);
 }
 

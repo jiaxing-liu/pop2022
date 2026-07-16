@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiClient } from "@/api/client";
 import type { PreviewRequestV1 } from "@/api/types";
-import { interactive, previewResponse, serviceCapabilities } from "../fixtures";
+import { draftFromPreset, makeForwardRequest } from "@/domain/targetDesign";
+import { forwardJob, interactive, previewResponse, serviceCapabilities, targetDesign } from "../fixtures";
 
 describe("API transport", () => {
   it("invokes a native-style fetch with globalThis rather than the ApiClient receiver", async () => {
@@ -154,5 +155,30 @@ describe("API transport", () => {
       code: "download_too_large",
       status: 413,
     });
+  });
+
+  it("admits only a published target-design topology as a forward job", async () => {
+    const preset = targetDesign.presets[0]!;
+    const request = makeForwardRequest("forward-client-test", draftFromPreset(preset));
+    const calls: string[] = [];
+    const transport = vi.fn((input: URL | RequestInfo) => {
+      const pathname = new URL(String(input)).pathname;
+      calls.push(pathname);
+      const value = pathname === "/v1/session"
+        ? { authenticated: true, username: "jxliu", csrf_token: "csrf" }
+        : pathname === "/v1/capabilities"
+          ? serviceCapabilities
+          : { job: forwardJob("queued", request.request_id), created: true };
+      return Promise.resolve(new Response(JSON.stringify(value), { status: pathname === "/v1/jobs" ? 201 : 200, headers: { "Content-Type": "application/json" } }));
+    });
+    const client = new ApiClient("https://api.openfusionlab.com", transport as typeof fetch);
+    await client.restoreSession();
+    await client.capabilities();
+
+    await expect(client.submitForward(request, "forward-client-key-123")).resolves.toMatchObject({ kind: "forward" });
+    const forged = structuredClone(request);
+    forged.payload.design.filaments[0]!.id = "PF2U";
+    await expect(client.submitForward(forged, "forward-client-key-456")).rejects.toThrow(/topology/);
+    expect(calls.filter((path) => path === "/v1/jobs")).toHaveLength(1);
   });
 });

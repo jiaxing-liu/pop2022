@@ -7,6 +7,8 @@ import type {
   KernelResponseV1,
   ServiceCapabilitiesV1,
   ServiceJobV1,
+  TargetDesignCapabilityV1,
+  TargetDesignPresetV1,
 } from "./types";
 
 export { ContractValidationError } from "./errors";
@@ -52,6 +54,24 @@ function numberArray(value: unknown, label: string): number[] {
     throw new ContractValidationError(`${label} must be a non-empty array`);
   }
   return value.map((item, index) => finite(item, `${label}[${index}]`));
+}
+
+function pair(value: unknown, label: string): [number, number] {
+  const values = numberArray(value, label);
+  const first = values[0];
+  const second = values[1];
+  if (values.length !== 2 || first === undefined || second === undefined || first >= second) {
+    throw new ContractValidationError(`${label} must be an increasing finite pair`);
+  }
+  return [first, second];
+}
+
+function coordinate(value: unknown, label: string): { R_hat: number; Z_hat: number } {
+  const item = object(value, label);
+  return {
+    R_hat: finite(item.R_hat, `${label}.R_hat`),
+    Z_hat: finite(item.Z_hat, `${label}.Z_hat`),
+  };
 }
 
 function identicalArray<T>(actual: readonly T[], accepted: readonly T[]): boolean {
@@ -183,6 +203,151 @@ function parseInteractive(value: unknown): InteractiveCapabilityV1 {
   };
 }
 
+const TARGET_PRESETS = [
+  "symmetric_baseline",
+  "symmetric_high_elongation",
+  "asymmetric_baseline",
+  "nonunit_triangularity",
+] as const;
+
+function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 {
+  const label = `target preset[${index}]`;
+  const preset = object(value, label);
+  const presetId = string(preset.preset_id, `${label}.preset_id`);
+  if (presetId !== TARGET_PRESETS[index]) {
+    throw new ContractValidationError("target-design presets are incomplete or out of order");
+  }
+  const sha = string(preset.preset_sha256, `${label}.preset_sha256`);
+  if (!/^[0-9a-f]{64}$/.test(sha)) {
+    throw new ContractValidationError(`${label} SHA-256 is invalid`);
+  }
+  const source = object(preset.source, `${label}.source`);
+  const symmetry = preset.symmetry;
+  if (symmetry !== "up_down_mirrored" && symmetry !== "independent") {
+    throw new ContractValidationError(`${label} symmetry is invalid`);
+  }
+  if (!Array.isArray(preset.x_points) || preset.x_points.length < 1) {
+    throw new ContractValidationError(`${label} X points are invalid`);
+  }
+  if (!Array.isArray(preset.filaments) || preset.filaments.length < 1) {
+    throw new ContractValidationError(`${label} PF filaments are invalid`);
+  }
+  const filaments = preset.filaments.map((value, filamentIndex) => {
+    const item = object(value, `${label}.filaments[${filamentIndex}]`);
+    return {
+      id: string(item.id, `${label}.filaments[${filamentIndex}].id`),
+      group_id: string(item.group_id, `${label}.filaments[${filamentIndex}].group_id`),
+      ...coordinate(item, `${label}.filaments[${filamentIndex}]`),
+    };
+  });
+  if (new Set(filaments.map((item) => item.id)).size !== filaments.length) {
+    throw new ContractValidationError(`${label} PF filament IDs must be unique`);
+  }
+  const groupIds = stringArray(preset.current_group_ids, `${label}.current_group_ids`);
+  if (
+    new Set(groupIds).size !== groupIds.length ||
+    filaments.some((item) => !groupIds.includes(item.group_id))
+  ) {
+    throw new ContractValidationError(`${label} PF group topology is invalid`);
+  }
+  const basisIndices = numberArray(preset.basis_indices, `${label}.basis_indices`);
+  if (basisIndices.some((item) => !Number.isInteger(item))) {
+    throw new ContractValidationError(`${label} basis indices must be integers`);
+  }
+  const limiting = integer(preset.limiting_x_point_index, `${label}.limiting_x_point_index`);
+  if (limiting < 0 || limiting >= preset.x_points.length) {
+    throw new ContractValidationError(`${label} limiting X-point index is invalid`);
+  }
+  return {
+    preset_id: presetId,
+    label: string(preset.label, `${label}.label`),
+    preset_sha256: sha,
+    family: string(preset.family, `${label}.family`),
+    basis_indices: basisIndices,
+    symmetry,
+    source: {
+      a_hat: finite(source.a_hat, `${label}.source.a_hat`),
+      b_hat: finite(source.b_hat, `${label}.source.b_hat`),
+    },
+    magnetic_axis: coordinate(preset.magnetic_axis, `${label}.magnetic_axis`),
+    x_points: preset.x_points.map((item, pointIndex) =>
+      coordinate(item, `${label}.x_points[${pointIndex}]`),
+    ),
+    limiting_x_point_index: limiting,
+    inner_midplane_R_hat: finite(preset.inner_midplane_R_hat, `${label}.inner_midplane_R_hat`),
+    outer_midplane_R_hat: finite(preset.outer_midplane_R_hat, `${label}.outer_midplane_R_hat`),
+    filaments,
+    current_group_ids: groupIds,
+  };
+}
+
+function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
+  const capability = object(value, "target-design capability");
+  if (
+    capability.contract_version !== "1.0.0" ||
+    capability.operation !== "forward" ||
+    capability.execution !== "asynchronous_server_python_kernel"
+  ) {
+    throw new ContractValidationError("target-design execution contract is invalid");
+  }
+  const truth = object(capability.truth, "target-design truth");
+  if (
+    truth.is_equilibrium !== true ||
+    truth.qualification_status !== "numerically_validated_forward_only" ||
+    truth.geqdsk_export_allowed !== false ||
+    truth.free_boundary_qualified !== false
+  ) {
+    throw new ContractValidationError("target-design truth policy is invalid");
+  }
+  const ranges = object(capability.editable_ranges, "target-design ranges");
+  const envelope = object(capability.protected_plasma_envelope, "protected plasma envelope");
+  const immutable = stringArray(capability.immutable_fields, "target-design immutable fields");
+  for (const required of ["geometry", "integration", "output_grid", "solver", "current_groups"]) {
+    if (!immutable.includes(required)) {
+      throw new ContractValidationError("target-design immutable fields are incomplete");
+    }
+  }
+  if (!Array.isArray(capability.presets) || capability.presets.length !== TARGET_PRESETS.length) {
+    throw new ContractValidationError("target-design must publish four trusted presets");
+  }
+  const parsedEnvelope = {
+    R_min_hat: finite(envelope.R_min_hat, "protected R_min_hat"),
+    R_max_hat: finite(envelope.R_max_hat, "protected R_max_hat"),
+    Z_min_hat: finite(envelope.Z_min_hat, "protected Z_min_hat"),
+    Z_max_hat: finite(envelope.Z_max_hat, "protected Z_max_hat"),
+  };
+  if (
+    parsedEnvelope.R_min_hat >= parsedEnvelope.R_max_hat ||
+    parsedEnvelope.Z_min_hat >= parsedEnvelope.Z_max_hat
+  ) {
+    throw new ContractValidationError("protected plasma envelope is invalid");
+  }
+  return {
+    contract_version: "1.0.0",
+    operation: "forward",
+    execution: "asynchronous_server_python_kernel",
+    truth: {
+      is_equilibrium: true,
+      qualification_status: "numerically_validated_forward_only",
+      geqdsk_export_allowed: false,
+      free_boundary_qualified: false,
+    },
+    editable_ranges: {
+      source_hat: pair(ranges.source_hat, "source range"),
+      magnetic_axis_R_hat: pair(ranges.magnetic_axis_R_hat, "axis R range"),
+      magnetic_axis_Z_hat: pair(ranges.magnetic_axis_Z_hat, "axis Z range"),
+      x_point_R_hat: pair(ranges.x_point_R_hat, "X-point R range"),
+      x_point_Z_hat: pair(ranges.x_point_Z_hat, "X-point Z range"),
+      midplane_R_hat: pair(ranges.midplane_R_hat, "midplane range"),
+      coil_R_hat: pair(ranges.coil_R_hat, "PF coil R range"),
+      coil_Z_hat: pair(ranges.coil_Z_hat, "PF coil Z range"),
+    },
+    protected_plasma_envelope: parsedEnvelope,
+    immutable_fields: immutable,
+    presets: capability.presets.map(parseTargetPreset),
+  };
+}
+
 export function parseCapabilities(value: unknown): ServiceCapabilitiesV1 {
   const envelope = object(value, "capability response");
   const kernel = parseKernelResponse(envelope.kernel);
@@ -214,6 +379,7 @@ export function parseCapabilities(value: unknown): ServiceCapabilitiesV1 {
       limits: parsedLimits,
     },
     interactive: parseInteractive(envelope.interactive),
+    target_design: parseTargetDesign(envelope.target_design),
   };
 }
 
@@ -250,7 +416,7 @@ export function parseJobEnvelope(value: unknown): { job: ServiceJobV1; created?:
     item === null || item === undefined ? null : string(item, label);
   const job: ServiceJobV1 = {
     id: string(raw.id, "job id"),
-    kind: raw.kind === "exact_geqdsk" ? "exact_geqdsk" : raw.kind === "exact" ? "exact" : (() => { throw new ContractValidationError("job kind is unsupported"); })(),
+    kind: raw.kind === "forward" ? "forward" : raw.kind === "exact_geqdsk" ? "exact_geqdsk" : raw.kind === "exact" ? "exact" : (() => { throw new ContractValidationError("job kind is unsupported"); })(),
     state: state as ServiceJobV1["state"],
     attempt_count: integer(raw.attempt_count, "attempt count"),
     created_at: finite(raw.created_at, "created_at"),

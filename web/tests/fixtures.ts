@@ -2,10 +2,12 @@ import type {
   ExactSuccessV1,
   ExactGEQDSKSuccessV1,
   ExactRequestV1,
+  ForwardSuccessV1,
   InteractiveCapabilityV1,
   PreviewSuccessV1,
   ServiceCapabilitiesV1,
   ServiceJobV1,
+  TargetDesignCapabilityV1,
 } from "@/api/types";
 import acceptedInteractiveCapability from "@/generated/product-capability";
 import acceptedGeqdskPreset from "@/generated/accepted-geqdsk-preset";
@@ -24,6 +26,70 @@ export const conventions = {
 export const interactive = structuredClone(
   acceptedInteractiveCapability,
 ) as unknown as InteractiveCapabilityV1;
+
+const filamentCoordinates = [
+  ["PF1", 0.668729, 0.4780712],
+  ["PF2", 0.813997, 0.742514],
+  ["PF3", 0.977938, 0.746766],
+  ["PF4", 1.03905, 0.685809],
+  ["PF5", 1.09054, 0.653204],
+  ["PF6", 1.31997, 0.3766535],
+  ["PF7", 1.43581, 0.2227845],
+] as const;
+
+function targetPreset(
+  presetId: string,
+  label: string,
+  family: string,
+  symmetry: "up_down_mirrored" | "independent",
+  hashDigit: string,
+) {
+  const upper = filamentCoordinates.map(([id, R_hat, Z_hat]) => ({ id: `${id}U`, R_hat, Z_hat, group_id: `${id}_pair` }));
+  const lower = filamentCoordinates.map(([id, R_hat, Z_hat]) => ({ id: `${id}L`, R_hat, Z_hat: -Z_hat, group_id: `${id}_pair` }));
+  return {
+    preset_id: presetId,
+    label,
+    preset_sha256: hashDigit.repeat(64),
+    family,
+    basis_indices: symmetry === "independent" ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4],
+    symmetry,
+    source: { a_hat: 1.2, b_hat: -1 },
+    magnetic_axis: { R_hat: 1, Z_hat: 0 },
+    x_points: symmetry === "independent"
+      ? [{ R_hat: 0.95, Z_hat: -0.06 }, { R_hat: 0.94, Z_hat: 0.07 }]
+      : [{ R_hat: 0.95, Z_hat: 0.06 }, { R_hat: 0.95, Z_hat: -0.06 }],
+    limiting_x_point_index: 0,
+    inner_midplane_R_hat: 0.95,
+    outer_midplane_R_hat: 1.048982,
+    filaments: symmetry === "independent" ? [...upper, ...lower] : upper.flatMap((item, index) => [item, lower[index]!]),
+    current_group_ids: filamentCoordinates.map(([id]) => `${id}_pair`),
+  };
+}
+
+export const targetDesign = {
+  contract_version: "1.0.0",
+  operation: "forward",
+  execution: "asynchronous_server_python_kernel",
+  truth: {
+    is_equilibrium: true,
+    qualification_status: "numerically_validated_forward_only",
+    geqdsk_export_allowed: false,
+    free_boundary_qualified: false,
+  },
+  editable_ranges: {
+    source_hat: [-5, 5], magnetic_axis_R_hat: [0.85, 1.15], magnetic_axis_Z_hat: [-0.12, 0.12],
+    x_point_R_hat: [0.82, 1.18], x_point_Z_hat: [-0.15, 0.15], midplane_R_hat: [0.82, 1.18],
+    coil_R_hat: [0.55, 1.6], coil_Z_hat: [-0.9, 0.9],
+  },
+  protected_plasma_envelope: { R_min_hat: 0.82, R_max_hat: 1.18, Z_min_hat: -0.18, Z_max_hat: 0.18 },
+  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_groups", "geometry", "integration", "output_grid", "solver"],
+  presets: [
+    targetPreset("symmetric_baseline", "Symmetric baseline", "up_down_symmetric_4term", "up_down_mirrored", "3"),
+    targetPreset("symmetric_high_elongation", "Symmetric high elongation", "up_down_symmetric_4term", "up_down_mirrored", "4"),
+    targetPreset("asymmetric_baseline", "Up-down asymmetric baseline", "up_down_asymmetric_7term", "independent", "5"),
+    targetPreset("nonunit_triangularity", "Non-unit triangularity", "up_down_symmetric_triangularity_6term", "up_down_mirrored", "6"),
+  ],
+} as TargetDesignCapabilityV1;
 
 const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
   contract_version: "1.0.0",
@@ -60,12 +126,13 @@ const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
 export const serviceCapabilities: ServiceCapabilitiesV1 = {
   kernel: kernelCapability,
   service: {
-    service_version: "1.0.0",
+    service_version: "1.1.0",
     contract_version: "1.0.0",
-    schema_version: 2,
+    schema_version: 3,
     limits: { request_bytes: 1048576, artifact_bytes: 536870912, queued_jobs: 4, owner_nonterminal_jobs: 2, attempts: 2, deadline_seconds: 900 },
   },
   interactive,
+  target_design: targetDesign,
 };
 
 const R = [0.8, 0.9, 1.0, 1.1, 1.2];
@@ -131,6 +198,41 @@ export function exactResponse(id = "exact-test"): ExactSuccessV1 {
   };
 }
 
+export const forwardArtifact = {
+  relative_path: "forward/result.json",
+  media_type: "application/json",
+  size_bytes: 3,
+  sha256: "7".repeat(64),
+};
+export const forwardManifestSha256 = "8".repeat(64);
+
+export function forwardResponse(id = "forward-test"): ForwardSuccessV1 {
+  const preset = targetDesign.presets[0]!;
+  return {
+    contract_version: "1.0.0", kernel_version: "1.0.0", request_id: id,
+    request_sha256: "d".repeat(64), operation: "forward", model: "solovev_fixed_boundary_green_pf",
+    success: true, status: "success",
+    truth: { is_equilibrium: true, geqdsk_export_allowed: false, qualification_status: "numerically_validated_forward_only" },
+    conventions, provenance: { case_id: preset.preset_id, input_sha256: "9".repeat(64) },
+    data: {
+      case_id: preset.preset_id,
+      coefficients_hat: [1, 2, 3, 4],
+      pf_currents_hat: Object.fromEntries(preset.current_group_ids.map((group, index) => [group, index % 2 ? index + 1 : -(index + 1)])),
+      critical_points: critical,
+      geometry: {
+        lcfs_points_hat: [[0.9, -0.1], [1.1, -0.1], [1.15, 0.05], [1.0, 0.12], [0.85, 0.05]],
+        matching_surface_points_hat: [[0.91, -0.08], [1.08, -0.08], [1.1, 0.04], [1.0, 0.1], [0.88, 0.04]],
+        matching_points_hat: [[0.91, -0.08], [1.08, -0.08], [1.1, 0.04], [1.0, 0.1]],
+        psi_axis_hat: 0, psi_boundary_hat: 1, psi_match_hat: 0.9,
+      },
+      grid: { axis_order: ["Z", "R"], shape: [3, 5], R_hat: R, Z_hat: Z, psi_plasma_hat: Z.map(() => R.map(() => 0.25)), psi_coils_hat: Z.map(() => R.map(() => 0.75)), psi_total_hat: psi },
+      diagnostics: { matrix_rank: 7, condition_number: 10, relative_residual: 1e-10, maximum_matching_error_hat: 2e-10, lcfs_flux_error_hat: 3e-10, maximum_decomposition_error_hat: 4e-15 },
+    },
+    artifacts: [forwardArtifact], artifact_manifest_sha256: forwardManifestSha256,
+    elapsed_time_s: 1.2, warnings: [], errors: [],
+  };
+}
+
 export function exactRequest(
   id = "exact-test",
   deltas: Record<string, number> = Object.fromEntries(
@@ -184,5 +286,19 @@ export function job(state: ServiceJobV1["state"], request = "exact-test"): Servi
     progress: state === "running" ? 40 : state === "succeeded" ? 100 : 0, kernel_status: state === "succeeded" ? "qualified_local_v1" : null,
     error: null, result: state === "succeeded" ? exactResponse(request) : null,
     result_sha256: state === "succeeded" ? "2".repeat(64) : null, artifact_manifest_sha256: state === "succeeded" ? exactManifestSha256 : null,
+  };
+}
+
+export function forwardJob(state: ServiceJobV1["state"], request = "forward-test"): ServiceJobV1 {
+  return {
+    id: "job-forward-00000001", kind: "forward", state,
+    attempt_count: state === "queued" ? 0 : 1,
+    created_at: 1, updated_at: 2, started_at: state === "queued" ? null : 1.5,
+    finished_at: state === "succeeded" ? 2 : null,
+    progress: state === "running" ? 40 : state === "succeeded" ? 100 : 0,
+    kernel_status: state === "succeeded" ? "success" : null,
+    error: null, result: state === "succeeded" ? forwardResponse(request) : null,
+    result_sha256: state === "succeeded" ? "a".repeat(64) : null,
+    artifact_manifest_sha256: state === "succeeded" ? forwardManifestSha256 : null,
   };
 }

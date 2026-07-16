@@ -15,6 +15,7 @@ import {
   isJobActive,
   type ExplorerState,
 } from "./state";
+import { TargetDesignPage } from "./TargetDesignPage";
 
 const DataWorkspace = lazy(() => import("@/components/DataWorkspace").then((module) => ({ default: module.DataWorkspace })));
 
@@ -70,11 +71,12 @@ function truthFor(state: ExplorerState): TruthBannerProps {
   return { tone: "neutral", eyebrow: "Explorer ready", title: "Waiting for a validated preview", detail: "No equilibrium is implied while the field is empty.", badge: "No result" };
 }
 
-export function ExplorerPage() {
+function CurrentResponseMode() {
   const auth = useAuth();
   const navigate = useNavigate();
   const [state, dispatch] = useReducer(explorerReducer, initialExplorerState);
   const [copyStatus, setCopyStatus] = useState("");
+  const [plotView, setPlotView] = useState<"detail" | "machine">("machine");
   const previewAbort = useRef<AbortController | null>(null);
   const pollingWindow = useRef<{ jobId: string; started: number } | null>(null);
 
@@ -230,6 +232,9 @@ export function ExplorerPage() {
   const truth = truthFor(state);
   const currentLocked = isJobActive(state.exact.job);
   const domain = state.capabilities?.interactive ?? null;
+  const baselineGeometry = state.capabilities?.target_design.presets.find(
+    (preset) => preset.preset_id === "symmetric_baseline",
+  ) ?? null;
   const currentValues = state.validation?.values ?? {};
   const identity = exactCurrent?.data.state_id ?? state.preview.response?.request_sha256 ?? null;
   const identityLabel = exactCurrent
@@ -260,7 +265,7 @@ export function ExplorerPage() {
 
   return (
     <>
-      <header className="explorer-top section-shell"><div><p className="eyebrow">Scientific instrument</p><h1>Equilibrium Explorer</h1></div><div className="case-selector"><label htmlFor="case">Qualified case</label><select id="case" value="symmetric_baseline" disabled><option>symmetric_baseline</option></select><p>Kernel v1 qualifies one interactive case.</p></div></header>
+      <section className="mode-context section-shell"><div><p className="eyebrow">Qualified current domain</p><h2>PF current response</h2></div><div className="case-selector"><label htmlFor="case">Qualified case</label><select id="case" value="symmetric_baseline" disabled><option>symmetric_baseline</option></select><p>One accepted anchor; coupled perturbations are never clipped.</p></div></section>
       <TruthBanner {...truth} action={isJobActive(state.exact.job) ? <button className="button button-secondary" type="button" onClick={() => void cancel()}>Cancel exact job</button> : <button className="button button-primary" type="button" disabled={state.validation?.valid !== true || state.phase !== "ready"} onClick={() => void submitExact()}>Request exact solve</button>} />
       <div className="instrument-grid section-shell">
         <section className="control-rail" aria-labelledby="current-heading">
@@ -284,14 +289,15 @@ export function ExplorerPage() {
           <details className="convention-disclosure"><summary>Frozen conventions</summary><dl><div><dt>COCOS</dt><dd>3</dd></div><div><dt>ψ</dt><dd>Φp / (2π)</dd></div><div><dt>2π</dt><dd>No extra factor</dd></div><div><dt>Array</dt><dd>(NZ, NR)</dd></div></dl></details>
         </section>
         <section className="plot-panel" aria-labelledby="plot-heading">
-          <div className="panel-heading plot-heading"><div><p className="eyebrow">R–Z field</p><h2 id="plot-heading">Returned geometry</h2></div><span className="badge">display-only contours</span></div>
+          <div className="panel-heading plot-heading"><div><p className="eyebrow">R–Z field</p><h2 id="plot-heading">Returned geometry</h2></div><div className="plot-tools"><div className="view-switch" aria-label="Plot extent"><button type="button" aria-pressed={plotView === "detail"} onClick={() => setPlotView("detail")}>Plasma detail</button><button type="button" aria-pressed={plotView === "machine"} onClick={() => setPlotView("machine")}>Machine view</button></div><span className="badge">display-only contours</span></div></div>
           <div className="plot-truth-row"><span>{displayed ? `${displayed.model} · ${displayed.status}` : "No validated response"}</span><span>{displayed ? `${displayed.data.grid.shape[1]} R × ${displayed.data.grid.shape[0]} Z` : "—"}</span></div>
-          {plot ? <EquilibriumPlot grid={plot.grid} boundary={plot.boundary} criticalPoints={plot.critical} label={plot.label} /> : <div className="plot-empty" role="status"><span aria-hidden="true">ψ</span><p>Waiting for a schema-valid Kernel response.</p><small>No geometry has been inferred.</small></div>}
+          {plot ? <EquilibriumPlot grid={plot.grid} boundary={plot.boundary} criticalPoints={plot.critical} label={plot.label} filaments={baselineGeometry?.filaments ?? []} currents={currentValues} view={plotView} /> : <div className="plot-empty" role="status"><span aria-hidden="true">ψ</span><p>Waiting for a schema-valid Kernel response.</p><small>No geometry has been inferred.</small></div>}
           {domain ? <div className="polarity-key" aria-label="Current polarity key derived from numeric values">{domain.group_ids.map((id) => <span key={id}><i className={`polarity ${currentValues[id] !== undefined && (currentValues[id] as number) < 0 ? "negative" : ""}`} />{id.replace("_", " ")} {currentValues[id] !== undefined && (currentValues[id] as number) < 0 ? "−" : "+"}</span>)}</div> : null}
         </section>
         <aside className="diagnostic-rail" aria-labelledby="diagnostic-heading">
           <div className="panel-heading"><div><p className="eyebrow">Evidence</p><h2 id="diagnostic-heading">Diagnostics</h2></div><span className="badge">live contract</span></div>
-          {displayed ? <><div className="metric-feature"><span>{displayed.operation === "exact" ? "Exact status" : "Preview trust norm"}</span><strong>{displayed.operation === "exact" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation === "exact" ? `PDE residual ${format(displayed.data.diagnostics.pde_relative_residual, 3)}` : `within trust: ${String(displayed.data.diagnostics.within_linear_trust_region)}`}</small></div><dl className="metric-list"><div><dt>Axis R̂</dt><dd>{format(displayed.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>Axis Ẑ</dt><dd>{format(displayed.data.critical_points.magnetic_axis.Z_hat)}</dd></div><div><dt>X points</dt><dd>{displayed.data.critical_points.x_points.length}</dd></div><div><dt>Area</dt><dd>{format(displayed.data.observables.area_hat2)} R₀²</dd></div><div><dt>Elongation</dt><dd>{format(displayed.data.observables.elongation)}</dd></div><div><dt>Warnings</dt><dd>{displayed.warnings.length}</dd></div></dl></> : <p className="rail-note">Diagnostics appear only after contract validation.</p>}
+          {displayed ? <><div className="metric-feature"><span>{displayed.operation === "exact" ? "Exact status" : "Preview trust norm"}</span><strong>{displayed.operation === "exact" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation === "exact" ? `PDE residual ${format(displayed.data.diagnostics.pde_relative_residual, 3)}` : `within trust: ${String(displayed.data.diagnostics.within_linear_trust_region)}`}</small></div><dl className="metric-list"><div><dt>Axis R̂</dt><dd>{format(displayed.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>Axis Ẑ</dt><dd>{format(displayed.data.critical_points.magnetic_axis.Z_hat)}</dd></div>{displayed.data.critical_points.x_points.flatMap((point, index) => [<div key={`x-${index}-r`}><dt>X{index + 1} R̂</dt><dd>{format(point.R_hat)}</dd></div>, <div key={`x-${index}-z`}><dt>X{index + 1} Ẑ</dt><dd>{format(point.Z_hat)}</dd></div>])}<div><dt>Area</dt><dd>{format(displayed.data.observables.area_hat2)} R₀²</dd></div><div><dt>Elongation</dt><dd>{format(displayed.data.observables.elongation)}</dd></div><div><dt>Warnings</dt><dd>{displayed.warnings.length}</dd></div></dl></> : <p className="rail-note">Diagnostics appear only after contract validation.</p>}
+          {baselineGeometry ? <details className="diagnostic-details"><summary>Read-only PF filament coordinates</summary><dl>{baselineGeometry.filaments.map((filament) => <div key={filament.id}><dt>{filament.id}</dt><dd>R̂ {filament.R_hat.toFixed(6)} · Ẑ {filament.Z_hat.toFixed(6)}</dd></div>)}</dl></details> : null}
           {state.exact.result && state.exact.result.revision !== state.revision ? <div className="state-diagnostic"><p className="eyebrow">Retained prior result</p><h3>{state.exact.result.response.data.state_id}</h3><p>Produced for input revision {state.exact.result.revision}; current revision is {state.revision}. This evidence is stale and not displayed as current.</p></div> : null}
           {state.preview.phase === "failed" ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">Preview diagnostic</p><h3>{state.preview.errorCode ?? "preview_request_failed"}</h3><p>{state.preview.error}</p></div> : null}
           {attemptedExactDiagnostic ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">Attempted-run diagnostic</p><h3>{attemptedExactDiagnostic.code}</h3><p>{attemptedExactDiagnostic.message}</p></div> : null}
@@ -300,6 +306,22 @@ export function ExplorerPage() {
       </div>
       <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? "Exact equilibrium" : displayed ? "Preview response" : "No result"}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? "No validated identity"}</p><button className="icon-button" type="button" disabled={!identity} aria-label={`Copy ${identityLabel}`} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(`${identityLabel} copied.`), () => setCopyStatus("Copy failed; select the visible identity.")); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">Scientific downloads</p><a className={`artifact-button ${exactBundle ? "ready" : "disabled"}`} href={exactBundle ? "#verified-data" : undefined} aria-disabled={!exactBundle}><span><strong>Verified result workspace</strong><small>Kernel files · case JSON · ZIP · GEQDSK</small></span><span>{exactBundle ? "Ready" : "Blocked"}</span></a></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? "Kernel says export-eligible" : "Export blocked"}</strong><span>{exactCurrent ? "The data workspace separately verifies the manifest and every downloaded byte." : "Preview, pending, stale and failed states cannot export an equilibrium."}</span></div></section>
       {exactBundle && domain ? <div id="verified-data"><Suspense fallback={<section className="data-workspace section-shell" role="status"><p className="eyebrow">Verified data</p><h2>Loading integrity tools</h2><p>No download is available until the verifier is ready.</p></section>}><DataWorkspace client={auth.client} capability={domain} exact={exactBundle} maxArtifactBytes={state.capabilities?.service.limits.artifact_bytes ?? 0} onRestoreDeltas={restoreDeltas} onUnauthorized={() => { auth.expireSession(); navigate("/login?next=/explorer", { replace: true }); }} /></Suspense></div> : null}
+    </>
+  );
+}
+
+export function ExplorerPage() {
+  const [mode, setMode] = useState<"current" | "target">("current");
+  return (
+    <>
+      <header className="explorer-top section-shell">
+        <div><p className="eyebrow">Scientific instrument</p><h1>Equilibrium Explorer</h1><p className="explorer-lede">One maintained Python Kernel, two carefully separated scientific workflows.</p></div>
+        <div className="mode-switch" role="tablist" aria-label="Explorer mode">
+          <button type="button" role="tab" aria-selected={mode === "current"} onClick={() => setMode("current")}><span>01</span> PF current response</button>
+          <button type="button" role="tab" aria-selected={mode === "target"} onClick={() => setMode("target")}><span>02</span> Target shape design</button>
+        </div>
+      </header>
+      {mode === "current" ? <CurrentResponseMode /> : <TargetDesignPage />}
     </>
   );
 }

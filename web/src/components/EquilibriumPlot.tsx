@@ -1,5 +1,5 @@
 import { contours } from "d3-contour";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import type { CriticalPointsV1 } from "@/generated/kernel-contracts";
 
@@ -62,11 +62,26 @@ interface PhysicalTransform {
   zMax: number;
 }
 
-function fitTransform(grid: PlotGrid): PhysicalTransform {
-  const rMin = grid.R_hat[0] as number;
-  const rMax = grid.R_hat.at(-1) as number;
-  const zMin = grid.Z_hat[0] as number;
-  const zMax = grid.Z_hat.at(-1) as number;
+function fitTransform(
+  grid: PlotGrid,
+  filaments: PlotFilament[],
+  view: "detail" | "machine",
+): PhysicalTransform {
+  let rMin = grid.R_hat[0] as number;
+  let rMax = grid.R_hat.at(-1) as number;
+  let zMin = grid.Z_hat[0] as number;
+  let zMax = grid.Z_hat.at(-1) as number;
+  if (view === "machine" && filaments.length > 0) {
+    rMin = Math.min(rMin, ...filaments.map((item) => item.R_hat));
+    rMax = Math.max(rMax, ...filaments.map((item) => item.R_hat));
+    zMin = Math.min(zMin, ...filaments.map((item) => item.Z_hat));
+    zMax = Math.max(zMax, ...filaments.map((item) => item.Z_hat));
+    const margin = Math.max(rMax - rMin, zMax - zMin) * 0.06;
+    rMin -= margin;
+    rMax += margin;
+    zMin -= margin;
+    zMax += margin;
+  }
   const available = 530;
   const ratio = (rMax - rMin) / (zMax - zMin);
   const width = ratio >= 1 ? available : available * ratio;
@@ -135,43 +150,70 @@ function ticks(minimum: number, maximum: number): number[] {
   return Array.from({ length: 5 }, (_, index) => minimum + (index / 4) * (maximum - minimum));
 }
 
+function filamentLabel(item: PlotFilament): {
+  x: number;
+  y: number;
+  anchor: "start" | "end";
+} {
+  const number = Number(item.id.match(/\d+/)?.[0] ?? 0);
+  const anchor = item.R_hat > 1.18 ? "end" : "start";
+  const upper = item.Z_hat >= 0;
+  return {
+    x: anchor === "end" ? -10 : 10,
+    y: upper ? -11 - (number % 2) * 9 : 15 + (number % 2) * 9,
+    anchor,
+  };
+}
+
 export function EquilibriumPlot({
   grid,
   boundary,
   criticalPoints,
   label,
+  matchingSurface = [],
+  matchingPoints = [],
+  filaments = [],
+  currents = {},
+  view = "detail",
 }: {
   grid: PlotGrid;
   boundary: number[][];
   criticalPoints: CriticalPointsV1;
   label: string;
+  matchingSurface?: number[][];
+  matchingPoints?: number[][];
+  filaments?: PlotFilament[];
+  currents?: Record<string, number>;
+  view?: "detail" | "machine";
 }) {
+  const clipId = useId().replaceAll(":", "");
   const validation = validatePlotGrid(grid);
   const drawing = useMemo(() => {
     if (!validation.valid) return null;
-    const transform = fitTransform(grid);
+    const transform = fitTransform(grid, filaments, view);
     return {
       transform,
       isolines: displayIsolines(grid, transform),
       boundary: linePath(boundary, transform, true),
+      matching: linePath(matchingSurface, transform, true),
       rTicks: ticks(transform.rMin, transform.rMax),
       zTicks: ticks(transform.zMin, transform.zMax),
     };
-  }, [boundary, grid, validation.valid]);
+  }, [boundary, filaments, grid, matchingSurface, validation.valid, view]);
 
   if (!validation.valid || drawing === null) {
     return <div className="plot-error" role="alert"><strong>Plot rejected</strong><p>{validation.error}</p><p>No geometry has been inferred.</p></div>;
   }
   const { transform } = drawing;
   const axis = point(transform, criticalPoints.magnetic_axis.R_hat, criticalPoints.magnetic_axis.Z_hat);
-  const summary = `${label}. R spans ${transform.rMin.toFixed(3)} to ${transform.rMax.toFixed(3)} R-hat; Z spans ${transform.zMin.toFixed(3)} to ${transform.zMax.toFixed(3)} Z-hat. Magnetic axis at R ${criticalPoints.magnetic_axis.R_hat.toPrecision(6)}, Z ${criticalPoints.magnetic_axis.Z_hat.toPrecision(6)}. ${criticalPoints.x_points.length} X points returned by the Kernel.`;
+  const summary = `${label}. R spans ${transform.rMin.toFixed(3)} to ${transform.rMax.toFixed(3)} R-hat; Z spans ${transform.zMin.toFixed(3)} to ${transform.zMax.toFixed(3)} Z-hat. Magnetic axis at R ${criticalPoints.magnetic_axis.R_hat.toPrecision(6)}, Z ${criticalPoints.magnetic_axis.Z_hat.toPrecision(6)}. ${criticalPoints.x_points.length} X points and ${filaments.length} PF filaments are shown.`;
 
   return (
     <figure className="equilibrium-frame">
       <svg className="equilibrium-plot" viewBox="0 0 680 620" role="img" aria-labelledby="equilibrium-title equilibrium-description">
         <title id="equilibrium-title">{label}</title>
         <desc id="equilibrium-description">{summary}</desc>
-        <defs><clipPath id="plot-clip"><rect x={transform.x} y={transform.y} width={transform.width} height={transform.height} /></clipPath></defs>
+        <defs><clipPath id={clipId}><rect x={transform.x} y={transform.y} width={transform.width} height={transform.height} /></clipPath></defs>
         <rect className="plot-bg" x={transform.x} y={transform.y} width={transform.width} height={transform.height} />
         {drawing.rTicks.map((value) => {
           const [x] = point(transform, value, transform.zMin);
@@ -181,17 +223,36 @@ export function EquilibriumPlot({
           const [, y] = point(transform, transform.rMin, value);
           return <g key={`z-${value}`}><line className="grid-line" x1={transform.x} x2={transform.x + transform.width} y1={y} y2={y} /><text className="tick-label" x={transform.x - 10} y={y + 4} textAnchor="end">{value.toFixed(2)}</text></g>;
         })}
-        <g clipPath="url(#plot-clip)">
+        <g clipPath={`url(#${clipId})`}>
           {drawing.isolines.map((path, index) => <path className="display-isoline" d={path} key={index} />)}
+          {drawing.matching ? <path className="returned-matching" d={drawing.matching} /> : null}
           {drawing.boundary ? <path className="returned-boundary" d={drawing.boundary} /> : null}
+          {matchingPoints.map((item, index) => {
+            const [x, y] = point(transform, item[0] as number, item[1] as number);
+            return <circle className="matching-point" cx={x} cy={y} r="1.6" key={`match-${index}`} />;
+          })}
         </g>
+        <g className="pf-filaments">{filaments.map((item) => {
+          const [x, y] = point(transform, item.R_hat, item.Z_hat);
+          const current = currents[item.group_id];
+          const negative = current !== undefined && current < 0;
+          const placement = filamentLabel(item);
+          return <g key={item.id} className={negative ? "negative" : "positive"} data-filament-id={item.id} data-r-hat={item.R_hat} data-z-hat={item.Z_hat} transform={`translate(${x},${y})`}><circle r="7" /><text x={placement.x} y={placement.y} textAnchor={placement.anchor}>{item.id}</text></g>;
+        })}</g>
         <g className="axis-mark" data-r-hat={criticalPoints.magnetic_axis.R_hat} data-z-hat={criticalPoints.magnetic_axis.Z_hat} transform={`translate(${axis[0]},${axis[1]})`}><path d="M-8 0H8M0-8V8" /><text x="11" y="-9">axis</text></g>
         <g className="x-marks">{criticalPoints.x_points.map((item, index) => { const [x, y] = point(transform, item.R_hat, item.Z_hat); return <g key={item.id ?? index} data-r-hat={item.R_hat} data-z-hat={item.Z_hat} transform={`translate(${x},${y})`}><path d="M-7-7L7 7M7-7L-7 7" /><text x="11" y="4">X{index + 1}</text></g>; })}</g>
         <text className="axis-label" x={transform.x + transform.width / 2} y={608} textAnchor="middle">R / R₀</text>
         <text className="axis-label" transform={`translate(18 ${transform.y + transform.height / 2}) rotate(-90)`} textAnchor="middle">Z / R₀</text>
       </svg>
-      <figcaption><span><i className="legend-line display" />Display isolines</span><span><i className="legend-line boundary" />Kernel-returned boundary / LCFS</span><span>R horizontal · Z vertical · equal physical aspect</span></figcaption>
+      <figcaption><span><i className="legend-line display" />Display isolines</span><span><i className="legend-line boundary" />Kernel LCFS</span>{drawing.matching ? <span><i className="legend-line matching" />Matching surface</span> : null}{filaments.length ? <span><i className="legend-coil" />PF filaments</span> : null}<span>R horizontal · Z vertical · equal physical aspect</span></figcaption>
       <p className="plot-summary">{summary}</p>
     </figure>
   );
+}
+
+export interface PlotFilament {
+  id: string;
+  group_id: string;
+  R_hat: number;
+  Z_hat: number;
 }

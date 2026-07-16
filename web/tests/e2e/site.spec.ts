@@ -63,9 +63,62 @@ test("preview stays non-equilibrium and renders non-square R-Z truth", async ({ 
   await expect(page.locator(".returned-boundary")).toBeVisible();
   await expect(page.locator(".axis-mark")).toHaveAttribute("data-r-hat", "1");
   await expect(page.locator(".x-marks > g")).toHaveCount(2);
+  await expect(page.locator(".pf-filaments > g")).toHaveCount(14);
+  await expect(page.getByRole("button", { name: "Machine view" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("X1 R̂", { exact: true })).toBeVisible();
+  await expect(page.getByText("X2 Ẑ", { exact: true })).toBeVisible();
+  await expect(page.getByText("Read-only PF filament coordinates", { exact: true })).toBeVisible();
   await expect(page.locator(".artifact-list .artifact-button")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".polarity-key .negative")).toHaveCount(4);
   await expect(page.locator(".polarity-key .polarity:not(.negative)")).toHaveCount(3);
+});
+
+test("target shape design edits trusted geometry and publishes only a forward equilibrium", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+
+  await expect(page.getByRole("heading", { name: "Target shape design" })).toBeVisible();
+  await expect(page.getByLabel("Trusted preset family").locator("option")).toHaveCount(4);
+  await expect(page.getByText("Input geometry only", { exact: true })).toBeVisible();
+  await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(14);
+
+  await page.getByLabel("Axis R̂").fill("1.01");
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
+  await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
+  expect(log.forwardRequests).toHaveLength(1);
+  const design = log.forwardRequests[0]?.payload.design;
+  expect(design.magnetic_axis.R_hat).toBe(1.01);
+  expect(design.filaments).toHaveLength(14);
+  expect(design).not.toHaveProperty("output_grid");
+  expect(design).not.toHaveProperty("solver");
+  expect(design).not.toHaveProperty("current_groups");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+  await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
+  await expect(page.getByText("All upper and lower filaments are independent in this family.")).toBeVisible();
+  await expect(page.locator(".coordinate-row").filter({ hasText: "PF7L" })).toHaveCount(1);
+});
+
+test("target shape design has deterministic responsive visual evidence", async ({ page }) => {
+  await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await expect(page.getByText("Input geometry only", { exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator(".target-layout")).toHaveScreenshot("target-design-desktop.png", {
+    animations: "disabled",
+    maxDiffPixelRatio: 0,
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await expect(page.locator(".target-layout")).toHaveScreenshot("target-design-mobile.png", {
+    animations: "disabled",
+    maxDiffPixelRatio: 0,
+  });
 });
 
 test("preview pending, warning and failure states remain non-equilibrium", async ({ browser }) => {
