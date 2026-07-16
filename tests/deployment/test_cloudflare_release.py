@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from deployment.cloudflare_release import (
+    ApiResult,
     CloudflareClient,
     EXPECTED_TUNNEL_CONFIG,
     ReleaseError,
@@ -117,6 +118,22 @@ def test_client_rejects_path_injection_without_network() -> None:
 def test_client_rejects_whitespace_token() -> None:
     with pytest.raises(ReleaseError, match="token shape"):
         CloudflareClient("secret token")
+
+
+def test_client_uses_pages_compatible_pagination(monkeypatch) -> None:
+    client = CloudflareClient("non-secret-test-token")
+    observed: list[tuple[str, dict]] = []
+
+    def request(_method: str, path: str, *, query=None, body=None):
+        del body
+        observed.append((path, dict(query or {})))
+        return ApiResult(result=[], result_info={"total_pages": 0})
+
+    monkeypatch.setattr(client, "request", request)
+    assert client.list_all("/accounts/" + "a" * 32 + "/pages/projects") == []
+    assert observed[-1][1] == {"page": 1, "per_page": 10}
+    assert client.list_all("/zones") == []
+    assert observed[-1][1] == {"page": 1, "per_page": 100}
 
 
 def test_api_failure_text_cannot_embed_resource_identifier(monkeypatch) -> None:

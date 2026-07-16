@@ -216,7 +216,12 @@ class CloudflareClient:
         page = 1
         while True:
             parameters = dict(query or {})
-            parameters.update({"page": page, "per_page": 100})
+            # The Pages API currently rejects list sizes above its documented
+            # response default with error 8000024, while the Zone and Tunnel
+            # list APIs accept 100. Keep the endpoint distinction explicit so
+            # permission failures are not misclassified as unavailable Pages.
+            per_page = 10 if re.match(r"^/accounts/[^/]+/pages/", path) else 100
+            parameters.update({"page": page, "per_page": per_page})
             response = self.request("GET", path, query=parameters)
             if not isinstance(response.result, list):
                 raise ReleaseError(f"Cloudflare list endpoint returned non-list: {path}")
