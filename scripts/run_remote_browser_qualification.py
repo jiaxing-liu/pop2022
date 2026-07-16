@@ -73,7 +73,7 @@ def exact_remote_origin(value: str, *, mode: str) -> str:
         ".openfusionlab.pages.dev"
     )
     if (mode == "preview" and not preview) or (
-        mode != "preview" and host != "openfusionlab.com"
+        mode != "preview" and host != "equilibrium.openfusionlab.com"
     ):
         raise RemoteBrowserError("remote browser origin is outside the accepted host")
     return f"https://{host}"

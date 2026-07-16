@@ -37,13 +37,15 @@ def test_origins_are_exact_and_project_scoped() -> None:
         "https://abc.openfusionlab.pages.dev", allow_pages_preview=True
     ) == "https://abc.openfusionlab.pages.dev"
     assert exact_https_origin(
-        "https://openfusionlab.com/", allow_pages_preview=False
-    ) == "https://openfusionlab.com"
+        "https://equilibrium.openfusionlab.com/", allow_pages_preview=False
+    ) == "https://equilibrium.openfusionlab.com"
     assert exact_api_origin("https://api.openfusionlab.com") == (
         "https://api.openfusionlab.com"
     )
     with pytest.raises(RemoteValidationError):
         exact_https_origin("https://attacker.pages.dev", allow_pages_preview=True)
+    with pytest.raises(RemoteValidationError):
+        exact_https_origin("https://openfusionlab.com", allow_pages_preview=False)
     with pytest.raises(RemoteValidationError):
         exact_api_origin("https://openfusionlab.com")
 
@@ -87,14 +89,14 @@ def test_header_policy_rejects_unsafe_csp() -> None:
 
 def test_protected_preflight_requires_exact_credentialed_policy() -> None:
     headers = {
-        "access-control-allow-origin": "https://openfusionlab.com",
+        "access-control-allow-origin": "https://equilibrium.openfusionlab.com",
         "access-control-allow-credentials": "true",
         "access-control-allow-methods": "GET, POST",
         "access-control-allow-headers": "content-type, x-csrf-token",
         "vary": "Origin",
     }
     validate_protected_preflight(
-        headers, status=204, origin="https://openfusionlab.com"
+        headers, status=204, origin="https://equilibrium.openfusionlab.com"
     )
     for name in (
         "access-control-allow-origin",
@@ -107,7 +109,7 @@ def test_protected_preflight_requires_exact_credentialed_policy() -> None:
         mutated.pop(name)
         with pytest.raises(RemoteValidationError):
             validate_protected_preflight(
-                mutated, status=204, origin="https://openfusionlab.com"
+                mutated, status=204, origin="https://equilibrium.openfusionlab.com"
             )
 
 

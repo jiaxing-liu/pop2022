@@ -14,6 +14,9 @@
 https://openfusionlab.com/*
   Strict-Transport-Security: max-age=31536000
 
+https://equilibrium.openfusionlab.com/*
+  Strict-Transport-Security: max-age=31536000
+
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 

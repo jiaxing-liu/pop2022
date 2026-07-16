@@ -7,6 +7,7 @@ import { BrowserRouter } from "react-router-dom";
 import { ApiClient } from "@/api/client";
 import { App } from "@/app/App";
 import { runtimeConfig } from "@/config";
+import { redirectLegacyOrigin } from "@/legacyOrigin";
 import "./styles/app.css";
 
 function mount() {
@@ -23,7 +24,9 @@ function mount() {
 }
 
 try {
-  mount();
+  if (!redirectLegacyOrigin(window.location, (target) => window.location.replace(target))) {
+    mount();
+  }
 } catch (error) {
   const root = document.getElementById("root");
   if (root) {

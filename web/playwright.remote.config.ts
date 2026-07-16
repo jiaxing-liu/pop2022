@@ -12,7 +12,7 @@ if (!["preview", "production", "outage"].includes(mode)) {
 const parsed = new URL(origin);
 const exactOrigin = parsed.origin === origin && parsed.protocol === "https:" && parsed.port === "";
 const previewHost = parsed.hostname === "openfusionlab.pages.dev" || parsed.hostname.endsWith(".openfusionlab.pages.dev");
-if (!exactOrigin || (mode === "preview" ? !previewHost : parsed.hostname !== "openfusionlab.com")) {
+if (!exactOrigin || (mode === "preview" ? !previewHost : parsed.hostname !== "equilibrium.openfusionlab.com")) {
   throw new Error("remote browser origin is outside the accepted host for this mode");
 }
 if (report === "" || output === "") throw new Error("remote browser evidence paths are required");

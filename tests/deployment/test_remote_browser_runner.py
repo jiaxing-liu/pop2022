@@ -29,6 +29,8 @@ def test_remote_browser_enforces_deployed_csp() -> None:
     assert "Converged; review the published warning" in spec
     assert "Kernel says export-eligible" in spec
     assert "Download complete verified ZIP" in spec
+    assert "Target shape solved by the Python Kernel" in spec
+    assert "GEQDSK blocked" in spec
 
 
 def test_remote_browser_origins_are_mode_scoped() -> None:
@@ -36,15 +38,17 @@ def test_remote_browser_origins_are_mode_scoped() -> None:
         "https://build.openfusionlab.pages.dev", mode="preview"
     ) == "https://build.openfusionlab.pages.dev"
     assert exact_remote_origin(
-        "https://openfusionlab.com", mode="production"
-    ) == "https://openfusionlab.com"
+        "https://equilibrium.openfusionlab.com", mode="production"
+    ) == "https://equilibrium.openfusionlab.com"
     assert exact_remote_origin(
-        "https://openfusionlab.com", mode="outage"
-    ) == "https://openfusionlab.com"
+        "https://equilibrium.openfusionlab.com", mode="outage"
+    ) == "https://equilibrium.openfusionlab.com"
     with pytest.raises(RemoteBrowserError):
         exact_remote_origin("https://attacker.pages.dev", mode="preview")
     with pytest.raises(RemoteBrowserError):
         exact_remote_origin("https://openfusionlab.pages.dev", mode="production")
+    with pytest.raises(RemoteBrowserError):
+        exact_remote_origin("https://openfusionlab.com", mode="production")
 
 
 def test_remote_browser_proxy_is_strictly_loopback() -> None:
@@ -83,7 +87,7 @@ def test_production_credentials_never_enter_command_or_evidence(tmp_path: Path) 
         return SimpleNamespace(returncode=0)
 
     evidence = run_qualification(
-        origin="https://openfusionlab.com",
+        origin="https://equilibrium.openfusionlab.com",
         mode="production",
         dotenv=dotenv,
         output=output,
@@ -98,7 +102,7 @@ def test_production_credentials_never_enter_command_or_evidence(tmp_path: Path) 
 def test_production_requires_credentials_before_browser_start(tmp_path: Path) -> None:
     with pytest.raises(RemoteBrowserError, match="credentials"):
         run_qualification(
-            origin="https://openfusionlab.com",
+            origin="https://equilibrium.openfusionlab.com",
             mode="production",
             dotenv=tmp_path / "missing.env",
             output=tmp_path / "result.json",
@@ -120,7 +124,7 @@ def test_production_accepts_memory_only_credentials(tmp_path: Path) -> None:
         return SimpleNamespace(returncode=0)
 
     evidence = run_qualification(
-        origin="https://openfusionlab.com",
+        origin="https://equilibrium.openfusionlab.com",
         mode="production",
         dotenv=tmp_path / "missing.env",
         output=output,

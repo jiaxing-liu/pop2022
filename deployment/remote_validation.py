@@ -48,8 +48,10 @@ def exact_https_origin(value: str, *, allow_pages_preview: bool) -> str:
             ".openfusionlab.pages.dev"
         ):
             raise RemoteValidationError("preview origin is outside the Pages project")
-    elif host != "openfusionlab.com":
-        raise RemoteValidationError("production origin must be openfusionlab.com")
+    elif host != "equilibrium.openfusionlab.com":
+        raise RemoteValidationError(
+            "production origin must be equilibrium.openfusionlab.com"
+        )
     return f"https://{host}"
 
 

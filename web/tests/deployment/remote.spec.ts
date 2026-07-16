@@ -114,3 +114,40 @@ test("final same-site browser completes login, preview, exact and verified downl
   await noSeriousAxeViolations(page);
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
 });
+
+test("final same-site browser completes the target-shape Python Kernel workflow", async ({ page }) => {
+  test.skip(mode !== "production", "production-only gate");
+  const username = process.env.OFL_REMOTE_USERNAME;
+  const password = process.env.OFL_REMOTE_PASSWORD;
+  expect(username).toBeTruthy();
+  expect(password).toBeTruthy();
+
+  await page.goto("/explorer", { waitUntil: "domcontentloaded" });
+  await page.getByLabel("Username").fill(username as string);
+  await page.getByLabel("Password").fill(password as string);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(staticOrigin + "/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await expect(page.getByLabel("Trusted preset family").locator("option")).toHaveCount(4);
+  await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(14);
+
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", {
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
+  })).toBeVisible({ timeout: 10 * 60_000 });
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
+  await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
+  await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
+  await page.getByText("Artifact downloads", { exact: true }).click();
+  const artifactButton = page.getByRole("button", { name: /forward\/result.json/ });
+  await expect(artifactButton).toBeEnabled();
+  const downloadPromise = page.waitForEvent("download");
+  await artifactButton.click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  expect((await stat(path as string)).size).toBeGreaterThan(0);
+  await expect(page.getByRole("alert").filter({ hasText: "Artifact download blocked" })).toHaveCount(0);
+  await noDocumentOverflow(page);
+  await noSeriousAxeViolations(page);
+});
