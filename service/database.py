@@ -15,7 +15,7 @@ import uuid
 from service.config import Settings
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 NONTERMINAL_STATES = ("queued", "running", "cancel_requested")
 TERMINAL_STATES = (
     "succeeded",
@@ -213,6 +213,45 @@ END;
 """
 
 
+MIGRATION_3 = """
+CREATE TABLE jobs_v3 (
+    id TEXT PRIMARY KEY,
+    owner_id INTEGER NOT NULL REFERENCES users(id),
+    kind TEXT NOT NULL CHECK(kind IN ('forward','exact','exact_geqdsk')),
+    idempotency_key TEXT NOT NULL,
+    request_sha256 TEXT NOT NULL,
+    kernel_request_sha256 TEXT NOT NULL,
+    request_json BLOB NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('queued','running','cancel_requested','succeeded','failed','cancelled','timed_out','interrupted')),
+    version INTEGER NOT NULL DEFAULT 0,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL,
+    started_at REAL,
+    finished_at REAL,
+    lease_owner TEXT,
+    lease_expires_at REAL,
+    heartbeat_at REAL,
+    child_pid INTEGER CHECK(child_pid IS NULL OR child_pid > 0),
+    child_start_ticks INTEGER CHECK(child_start_ticks IS NULL OR child_start_ticks > 0),
+    progress REAL NOT NULL DEFAULT 0.0 CHECK(progress >= 0.0 AND progress <= 1.0),
+    kernel_status TEXT,
+    error_code TEXT,
+    error_message TEXT,
+    result_json BLOB,
+    result_sha256 TEXT,
+    artifact_manifest_sha256 TEXT,
+    UNIQUE(owner_id, kind, idempotency_key)
+) STRICT;
+
+INSERT INTO jobs_v3 SELECT * FROM jobs;
+DROP TABLE jobs;
+ALTER TABLE jobs_v3 RENAME TO jobs;
+CREATE INDEX jobs_queue_idx ON jobs(state, created_at);
+CREATE INDEX jobs_owner_state_idx ON jobs(owner_id, state);
+"""
+
+
 @dataclass(frozen=True)
 class Submission:
     job: dict[str, Any]
@@ -293,6 +332,34 @@ class Database:
                     if connection.in_transaction:
                         connection.rollback()
                     raise
+            versions = [
+                row[0]
+                for row in connection.execute(
+                    "SELECT version FROM schema_migrations ORDER BY version"
+                )
+            ]
+            if versions == [1, 2]:
+                try:
+                    connection.execute("PRAGMA foreign_keys=OFF")
+                    connection.executescript(
+                        "BEGIN IMMEDIATE;\n"
+                        + MIGRATION_3
+                        + "\nINSERT INTO schema_migrations(version,applied_at) "
+                        + f"VALUES(3,{time.time():.9f});\nCOMMIT;\n"
+                    )
+                except Exception:
+                    if connection.in_transaction:
+                        connection.rollback()
+                    raise
+                finally:
+                    connection.execute("PRAGMA foreign_keys=ON")
+                foreign_key_errors = connection.execute(
+                    "PRAGMA foreign_key_check"
+                ).fetchall()
+                if foreign_key_errors:
+                    raise DatabaseError(
+                        "schema migration left invalid foreign keys"
+                    )
             versions = [
                 row[0]
                 for row in connection.execute(

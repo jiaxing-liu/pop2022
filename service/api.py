@@ -30,6 +30,7 @@ from service.database import (
     IdempotencyConflict,
     SCHEMA_VERSION,
 )
+from service.design import TargetDesignError, load_target_design_capability
 from service.product import load_interactive_capability
 from service.security import SecurityManager, Secrets
 from solver.kernel import CONTRACT_VERSION, KERNEL_VERSION, KernelFacade, KernelRequest
@@ -144,6 +145,14 @@ def create_app(
     if not capability.success or capability.kernel_version != KERNEL_VERSION:
         raise ServiceStartupError("accepted Kernel capability identity is unavailable")
     interactive_capability = load_interactive_capability(settings.repository_root)
+    try:
+        target_design_capability = load_target_design_capability(
+            settings.repository_root
+        )
+    except TargetDesignError as error:
+        raise ServiceStartupError(
+            "trusted target-design capability is unavailable"
+        ) from error
     preview_request = loads_strict(
         (
             settings.repository_root
@@ -183,6 +192,7 @@ def create_app(
     app.state.facade = facade
     app.state.owner_id = owner_id
     app.state.interactive_capability = interactive_capability
+    app.state.target_design_capability = target_design_capability
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(_request: Request, exception: HTTPException):
@@ -411,6 +421,7 @@ def create_app(
                 },
             },
             "interactive": interactive_capability.to_mapping(),
+            "target_design": target_design_capability.to_mapping(),
         }
 
     @app.post("/v1/preview")
@@ -444,12 +455,22 @@ def create_app(
         if not admission_limiter.allow(limiter_key):
             raise _error(429, "rate_limited", "job admission rate limit reached", **{"Retry-After": "60"})
         body = await _bounded_json(request, settings.max_request_bytes)
+        kernel_body: Mapping[str, Any] = body
+        if body.get("operation") == "forward":
+            try:
+                kernel_body = target_design_capability.reconstruct_kernel_request(body)
+            except TargetDesignError as error:
+                raise _error(422, error.code, str(error)) from error
         try:
-            parsed = KernelRequest.from_mapping(body)
+            parsed = KernelRequest.from_mapping(kernel_body)
         except ContractError as error:
             raise _error(422, error.code, error.message) from error
-        if parsed.operation not in {"exact", "exact_geqdsk"}:
-            raise _error(422, "unsupported_operation", "job endpoint accepts only exact operations")
+        if parsed.operation not in {"forward", "exact", "exact_geqdsk"}:
+            raise _error(
+                422,
+                "unsupported_operation",
+                "job endpoint accepts forward and exact operations",
+            )
         usage = shutil.disk_usage(settings.artifact_root)
         required_free = max(
             settings.disk_min_free_bytes,
@@ -465,7 +486,7 @@ def create_app(
                 idempotency_key=idempotency_key,
                 request_sha256=request_hash,
                 kernel_request_sha256=parsed.request_sha256,
-                request=body,
+                request=kernel_body,
             )
         except IdempotencyConflict as error:
             raise _error(409, "idempotency_conflict", str(error)) from error

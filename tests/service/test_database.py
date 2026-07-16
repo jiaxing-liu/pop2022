@@ -13,6 +13,7 @@ from service.database import (
     AdmissionLimited,
     Database,
     IdempotencyConflict,
+    SCHEMA_VERSION,
 )
 from solver.kernel import KernelRequest
 from solver.kernel.contracts import canonical_json_bytes
@@ -42,7 +43,7 @@ def test_fresh_schema_enforces_wal_foreign_keys_and_integrity(settings):
         "foreign_key_errors": [],
         "job_state_errors": 0,
         "journal_mode": "wal",
-        "schema_version": 2,
+        "schema_version": SCHEMA_VERSION,
     }
 
 
@@ -220,7 +221,7 @@ def test_version_one_database_is_atomically_upgraded(settings):
         connection.close()
     database = Database(settings)
     database.migrate()
-    assert database.schema_version() == 2
+    assert database.schema_version() == SCHEMA_VERSION
     connection = database.connect()
     try:
         triggers = {
@@ -232,3 +233,49 @@ def test_version_one_database_is_atomically_upgraded(settings):
     finally:
         connection.close()
     assert triggers == {"job_events_no_update", "job_events_no_delete"}
+
+
+def test_version_two_database_preserves_jobs_and_accepts_forward(settings):
+    connection = sqlite3.connect(settings.database_path)
+    try:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.executescript(
+            database_module.MIGRATION_1
+            + "\nINSERT INTO schema_migrations(version,applied_at) VALUES(1,0.0);"
+            + database_module.MIGRATION_2
+            + "\nINSERT INTO schema_migrations(version,applied_at) VALUES(2,0.0);"
+        )
+        connection.execute(
+            "INSERT INTO users(username,verifier_fingerprint,created_at,updated_at) "
+            "VALUES('owner',?,0.0,0.0)",
+            ("a" * 64,),
+        )
+        request = request_document("exact-zero.request.json")
+        parsed = KernelRequest.from_mapping(request)
+        connection.execute(
+            "INSERT INTO jobs(id,owner_id,kind,idempotency_key,request_sha256,"
+            "kernel_request_sha256,request_json,state,created_at,updated_at) "
+            "VALUES('existing',1,'exact','legacy-key',?,?,?,'queued',0.0,0.0)",
+            (
+                hashlib.sha256(canonical_json_bytes(request)).hexdigest(),
+                parsed.request_sha256,
+                canonical_json_bytes(request),
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    database = Database(settings)
+    database.migrate()
+
+    assert database.schema_version() == SCHEMA_VERSION
+    assert database.get_job("existing")["kind"] == "exact"
+    connection = database.connect()
+    try:
+        sql = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='jobs'"
+        ).fetchone()[0]
+    finally:
+        connection.close()
+    assert "'forward'" in sql

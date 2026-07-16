@@ -1,0 +1,454 @@
+"""Trusted target-design capability and request reconstruction.
+
+This module performs product-boundary validation only.  It never evaluates a
+field, a basis function, a Green function, or a matching system.  Editable
+values are applied to a tracked preset and the resulting complete document is
+then validated and executed by the single :mod:`solver.kernel` implementation.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+
+TARGET_DESIGN_CONTRACT_VERSION = "1.0.0"
+PRESET_IDS = (
+    "symmetric_baseline",
+    "symmetric_high_elongation",
+    "asymmetric_baseline",
+    "nonunit_triangularity",
+)
+CASE_FIELDS = (
+    "format_version",
+    "model",
+    "case_id",
+    "source",
+    "shape",
+    "coils",
+    "geometry",
+    "integration",
+    "output_grid",
+    "solver",
+)
+SOURCE_RANGE = (-5.0, 5.0)
+AXIS_R_RANGE = (0.85, 1.15)
+AXIS_Z_RANGE = (-0.12, 0.12)
+X_R_RANGE = (0.82, 1.18)
+X_Z_RANGE = (-0.15, 0.15)
+MIDPLANE_R_RANGE = (0.82, 1.18)
+COIL_R_RANGE = (0.55, 1.60)
+COIL_Z_RANGE = (-0.90, 0.90)
+PROTECTED_PLASMA_ENVELOPE = {
+    "R_min_hat": 0.82,
+    "R_max_hat": 1.18,
+    "Z_min_hat": -0.18,
+    "Z_max_hat": 0.18,
+}
+
+
+class TargetDesignError(ValueError):
+    """A compact design request violates the published product capability."""
+
+    code = "invalid_design_request"
+
+
+def _object(value: Any, label: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise TargetDesignError(f"{label} must be an object")
+    return value
+
+
+def _exact(
+    value: Any,
+    *,
+    label: str,
+    required: Sequence[str],
+) -> Mapping[str, Any]:
+    mapping = _object(value, label)
+    missing = sorted(set(required) - set(mapping))
+    unknown = sorted(set(mapping) - set(required))
+    if missing:
+        raise TargetDesignError(f"{label} missing fields: {missing}")
+    if unknown:
+        raise TargetDesignError(f"{label} unknown fields: {unknown}")
+    return mapping
+
+
+def _string(mapping: Mapping[str, Any], field: str, label: str) -> str:
+    value = mapping[field]
+    if not isinstance(value, str) or not value:
+        raise TargetDesignError(f"{label}.{field} must be a nonempty string")
+    return value
+
+
+def _finite(
+    mapping: Mapping[str, Any],
+    field: str,
+    label: str,
+    bounds: tuple[float, float],
+) -> float:
+    value = mapping[field]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TargetDesignError(f"{label}.{field} must be a finite number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise TargetDesignError(f"{label}.{field} must be a finite number")
+    if number < bounds[0] or number > bounds[1]:
+        raise TargetDesignError(
+            f"{label}.{field} is outside [{bounds[0]}, {bounds[1]}]"
+        )
+    return number
+
+
+def _coordinate(
+    value: Any,
+    label: str,
+    *,
+    r_bounds: tuple[float, float],
+    z_bounds: tuple[float, float],
+) -> dict[str, float]:
+    coordinate = _exact(
+        value, label=label, required=("R_hat", "Z_hat")
+    )
+    return {
+        "R_hat": _finite(coordinate, "R_hat", label, r_bounds),
+        "Z_hat": _finite(coordinate, "Z_hat", label, z_bounds),
+    }
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _group_for_filaments(case: Mapping[str, Any]) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for group in case["coils"]["current_groups"]:
+        for member in group["members"]:
+            filament_id = str(member["filament_id"])
+            if filament_id in result:
+                raise TargetDesignError(
+                    f"trusted preset repeats filament membership: {filament_id}"
+                )
+            result[filament_id] = str(group["id"])
+    return result
+
+
+@dataclass(frozen=True)
+class TargetPreset:
+    preset_id: str
+    label: str
+    preset_sha256: str
+    path: Path
+    case: Mapping[str, Any]
+
+    @property
+    def symmetric(self) -> bool:
+        return self.case["shape"]["family"] != "up_down_asymmetric_7term"
+
+    def to_mapping(self) -> dict[str, Any]:
+        shape = self.case["shape"]
+        groups = _group_for_filaments(self.case)
+        return {
+            "preset_id": self.preset_id,
+            "label": self.label,
+            "preset_sha256": self.preset_sha256,
+            "family": shape["family"],
+            "basis_indices": list(shape["basis_indices"]),
+            "symmetry": "up_down_mirrored" if self.symmetric else "independent",
+            "source": deepcopy(self.case["source"]),
+            "magnetic_axis": deepcopy(shape["magnetic_axis"]),
+            "x_points": deepcopy(shape["x_points"]),
+            "limiting_x_point_index": shape["limiting_x_point_index"],
+            "inner_midplane_R_hat": shape["inner_midplane_R_hat"],
+            "outer_midplane_R_hat": shape["outer_midplane_R_hat"],
+            "filaments": [
+                {
+                    **deepcopy(filament),
+                    "group_id": groups[str(filament["id"])],
+                }
+                for filament in self.case["coils"]["filaments"]
+            ],
+            "current_group_ids": [
+                str(group["id"])
+                for group in self.case["coils"]["current_groups"]
+            ],
+        }
+
+
+@dataclass(frozen=True)
+class TargetDesignCapability:
+    presets: tuple[TargetPreset, ...]
+
+    def to_mapping(self) -> dict[str, Any]:
+        return {
+            "contract_version": TARGET_DESIGN_CONTRACT_VERSION,
+            "operation": "forward",
+            "execution": "asynchronous_server_python_kernel",
+            "truth": {
+                "is_equilibrium": True,
+                "qualification_status": "numerically_validated_forward_only",
+                "geqdsk_export_allowed": False,
+                "free_boundary_qualified": False,
+            },
+            "editable_ranges": {
+                "source_hat": list(SOURCE_RANGE),
+                "magnetic_axis_R_hat": list(AXIS_R_RANGE),
+                "magnetic_axis_Z_hat": list(AXIS_Z_RANGE),
+                "x_point_R_hat": list(X_R_RANGE),
+                "x_point_Z_hat": list(X_Z_RANGE),
+                "midplane_R_hat": list(MIDPLANE_R_RANGE),
+                "coil_R_hat": list(COIL_R_RANGE),
+                "coil_Z_hat": list(COIL_Z_RANGE),
+            },
+            "protected_plasma_envelope": dict(PROTECTED_PLASMA_ENVELOPE),
+            "immutable_fields": [
+                "model",
+                "family",
+                "basis_indices",
+                "flux_gauge",
+                "limiting_x_point_index",
+                "current_groups",
+                "geometry",
+                "integration",
+                "output_grid",
+                "solver",
+            ],
+            "presets": [preset.to_mapping() for preset in self.presets],
+        }
+
+    def _preset(self, preset_id: str) -> TargetPreset:
+        for preset in self.presets:
+            if preset.preset_id == preset_id:
+                return preset
+        raise TargetDesignError(f"unsupported target-design preset: {preset_id}")
+
+    def reconstruct_kernel_request(
+        self, document: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        request = _exact(
+            document,
+            label="request",
+            required=("contract_version", "request_id", "operation", "payload"),
+        )
+        if request["contract_version"] != TARGET_DESIGN_CONTRACT_VERSION:
+            raise TargetDesignError("target-design contract version mismatch")
+        if request["operation"] != "forward":
+            raise TargetDesignError("target-design operation must be forward")
+        request_id = _string(request, "request_id", "request")
+        payload = _exact(request["payload"], label="payload", required=("design",))
+        design = _exact(
+            payload["design"],
+            label="payload.design",
+            required=(
+                "preset_id",
+                "preset_sha256",
+                "source",
+                "magnetic_axis",
+                "x_points",
+                "inner_midplane_R_hat",
+                "outer_midplane_R_hat",
+                "filaments",
+            ),
+        )
+        preset = self._preset(_string(design, "preset_id", "payload.design"))
+        if _string(design, "preset_sha256", "payload.design") != preset.preset_sha256:
+            raise TargetDesignError("target-design preset SHA-256 mismatch")
+
+        source = _exact(
+            design["source"],
+            label="payload.design.source",
+            required=("a_hat", "b_hat"),
+        )
+        source_values = {
+            "a_hat": _finite(source, "a_hat", "payload.design.source", SOURCE_RANGE),
+            "b_hat": _finite(source, "b_hat", "payload.design.source", SOURCE_RANGE),
+        }
+        axis = _coordinate(
+            design["magnetic_axis"],
+            "payload.design.magnetic_axis",
+            r_bounds=AXIS_R_RANGE,
+            z_bounds=AXIS_Z_RANGE,
+        )
+        x_values = design["x_points"]
+        expected_x = len(preset.case["shape"]["x_points"])
+        if not isinstance(x_values, list) or len(x_values) != expected_x:
+            raise TargetDesignError(
+                f"payload.design.x_points must contain exactly {expected_x} points"
+            )
+        x_points = [
+            _coordinate(
+                value,
+                f"payload.design.x_points[{index}]",
+                r_bounds=X_R_RANGE,
+                z_bounds=X_Z_RANGE,
+            )
+            for index, value in enumerate(x_values)
+        ]
+        inner = _finite(
+            design,
+            "inner_midplane_R_hat",
+            "payload.design",
+            MIDPLANE_R_RANGE,
+        )
+        outer = _finite(
+            design,
+            "outer_midplane_R_hat",
+            "payload.design",
+            MIDPLANE_R_RANGE,
+        )
+        if not inner < axis["R_hat"] < outer or min(
+            axis["R_hat"] - inner, outer - axis["R_hat"]
+        ) < 0.005:
+            raise TargetDesignError(
+                "midplane constraints must bracket the magnetic axis by at least 0.005"
+            )
+        if all(
+            math.hypot(
+                point["R_hat"] - axis["R_hat"],
+                point["Z_hat"] - axis["Z_hat"],
+            )
+            < 0.01
+            for point in x_points
+        ):
+            raise TargetDesignError("X points cannot all coincide with the magnetic axis")
+
+        trusted_filaments = preset.case["coils"]["filaments"]
+        filament_values = design["filaments"]
+        if not isinstance(filament_values, list) or len(filament_values) != len(
+            trusted_filaments
+        ):
+            raise TargetDesignError(
+                "payload.design.filaments length differs from the trusted topology"
+            )
+        filaments: list[dict[str, Any]] = []
+        for index, (value, trusted) in enumerate(
+            zip(filament_values, trusted_filaments, strict=True)
+        ):
+            item = _exact(
+                value,
+                label=f"payload.design.filaments[{index}]",
+                required=("id", "R_hat", "Z_hat"),
+            )
+            if (
+                _string(item, "id", f"payload.design.filaments[{index}]")
+                != trusted["id"]
+            ):
+                raise TargetDesignError(
+                    "PF filament IDs or order differ from the trusted preset"
+                )
+            coordinate = {
+                "id": str(trusted["id"]),
+                "R_hat": _finite(
+                    item,
+                    "R_hat",
+                    f"payload.design.filaments[{index}]",
+                    COIL_R_RANGE,
+                ),
+                "Z_hat": _finite(
+                    item,
+                    "Z_hat",
+                    f"payload.design.filaments[{index}]",
+                    COIL_Z_RANGE,
+                ),
+            }
+            envelope = PROTECTED_PLASMA_ENVELOPE
+            if (
+                envelope["R_min_hat"] <= coordinate["R_hat"] <= envelope["R_max_hat"]
+                and envelope["Z_min_hat"] <= coordinate["Z_hat"] <= envelope["Z_max_hat"]
+            ):
+                raise TargetDesignError(
+                    f"PF filament {coordinate['id']} enters the protected plasma envelope"
+                )
+            filaments.append(coordinate)
+        for index, first in enumerate(filaments):
+            for second in filaments[index + 1 :]:
+                if math.hypot(
+                    first["R_hat"] - second["R_hat"],
+                    first["Z_hat"] - second["Z_hat"],
+                ) < 1.0e-4:
+                    raise TargetDesignError("PF filament coordinates must remain distinct")
+
+        if preset.symmetric:
+            tolerance = 1.0e-12
+            if abs(axis["Z_hat"]) > tolerance:
+                raise TargetDesignError("symmetric-family magnetic-axis Z_hat must remain zero")
+            if (
+                len(x_points) != 2
+                or x_points[0]["Z_hat"] <= 0.0
+                or x_points[1]["Z_hat"] >= 0.0
+                or abs(x_points[0]["R_hat"] - x_points[1]["R_hat"]) > tolerance
+                or abs(x_points[0]["Z_hat"] + x_points[1]["Z_hat"]) > tolerance
+            ):
+                raise TargetDesignError("symmetric-family X points must remain mirrored")
+            by_id = {item["id"]: item for item in filaments}
+            for upper in (item for item in filaments if item["id"].endswith("U")):
+                lower = by_id.get(upper["id"][:-1] + "L")
+                if (
+                    lower is None
+                    or upper["Z_hat"] <= 0.0
+                    or lower["Z_hat"] >= 0.0
+                    or abs(upper["R_hat"] - lower["R_hat"]) > tolerance
+                    or abs(upper["Z_hat"] + lower["Z_hat"]) > tolerance
+                ):
+                    raise TargetDesignError(
+                        "symmetric-family PF filaments must remain mirrored U/L pairs"
+                    )
+
+        case = {field: deepcopy(preset.case[field]) for field in CASE_FIELDS}
+        case["source"] = source_values
+        case["shape"]["magnetic_axis"] = axis
+        case["shape"]["x_points"] = x_points
+        case["shape"]["inner_midplane_R_hat"] = inner
+        case["shape"]["outer_midplane_R_hat"] = outer
+        case["coils"]["filaments"] = filaments
+        return {
+            "contract_version": TARGET_DESIGN_CONTRACT_VERSION,
+            "request_id": request_id,
+            "operation": "forward",
+            "payload": {"case": case},
+        }
+
+
+def load_target_design_capability(repository_root: Path) -> TargetDesignCapability:
+    labels = {
+        "symmetric_baseline": "Symmetric baseline",
+        "symmetric_high_elongation": "Symmetric high elongation",
+        "asymmetric_baseline": "Up-down asymmetric baseline",
+        "nonunit_triangularity": "Non-unit triangularity",
+    }
+    presets: list[TargetPreset] = []
+    root = repository_root.resolve()
+    for preset_id in PRESET_IDS:
+        path = root / "reference" / "inputs" / f"{preset_id}.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise TargetDesignError(f"cannot read trusted target preset: {preset_id}") from error
+        if not isinstance(data, Mapping) or data.get("case_id") != preset_id:
+            raise TargetDesignError(f"trusted target preset identity is invalid: {preset_id}")
+        missing = sorted(set(CASE_FIELDS) - set(data))
+        if missing:
+            raise TargetDesignError(
+                f"trusted target preset {preset_id} is incomplete: {missing}"
+            )
+        case = {field: deepcopy(data[field]) for field in CASE_FIELDS}
+        if case["model"] != "solovev_fixed_boundary_green_pf":
+            raise TargetDesignError(
+                f"trusted target preset model is invalid: {preset_id}"
+            )
+        presets.append(
+            TargetPreset(
+                preset_id=preset_id,
+                label=labels[preset_id],
+                preset_sha256=_sha256(path),
+                path=path,
+                case=case,
+            )
+        )
+    return TargetDesignCapability(tuple(presets))

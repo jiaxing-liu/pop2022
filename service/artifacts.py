@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 from typing import Any, BinaryIO, Mapping, Protocol
 
@@ -64,22 +65,40 @@ def load_and_validate_response(
     if not response.get("success"):
         return dict(response), hashlib.sha256(canonical_json_bytes(response)).hexdigest()
     truth = response.get("truth", {})
-    if not truth.get("is_equilibrium") or not truth.get("geqdsk_export_allowed"):
-        raise ArtifactIntegrityError("exact success lacks equilibrium/export truth")
+    if expected_operation == "forward":
+        if (
+            not truth.get("is_equilibrium")
+            or truth.get("geqdsk_export_allowed")
+            or truth.get("qualification_status")
+            != "numerically_validated_forward_only"
+        ):
+            raise ArtifactIntegrityError("forward success has invalid truth policy")
+        provenance = response.get("provenance", {})
+        data = response.get("data", {})
+        if (
+            provenance.get("case_id") != data.get("case_id")
+            or not isinstance(provenance.get("input_sha256"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", provenance["input_sha256"]) is None
+        ):
+            raise ArtifactIntegrityError("forward result identity is inconsistent")
+    else:
+        if not truth.get("is_equilibrium") or not truth.get("geqdsk_export_allowed"):
+            raise ArtifactIntegrityError("exact success lacks equilibrium/export truth")
     if not response.get("artifact_manifest_sha256") or not response.get("artifacts"):
-        raise ArtifactIntegrityError("exact success lacks artifact identity")
-    if response.get("status") != "qualified_exact" or truth.get(
-        "qualification_status"
-    ) != "qualified_local_v1":
-        raise ArtifactIntegrityError("exact success lacks frozen qualification")
-    provenance = response.get("provenance", {})
-    data = response.get("data", {})
-    if provenance.get("state_id") != data.get("state_id"):
-        raise ArtifactIntegrityError("exact state identity is internally inconsistent")
-    if expected_operation == "exact_geqdsk" and not data.get("geqdsk", {}).get(
-        "production_ready"
-    ):
-        raise ArtifactIntegrityError("GEQDSK success is not production-ready")
+        raise ArtifactIntegrityError("successful response lacks artifact identity")
+    if expected_operation != "forward":
+        if response.get("status") != "qualified_exact" or truth.get(
+            "qualification_status"
+        ) != "qualified_local_v1":
+            raise ArtifactIntegrityError("exact success lacks frozen qualification")
+        provenance = response.get("provenance", {})
+        data = response.get("data", {})
+        if provenance.get("state_id") != data.get("state_id"):
+            raise ArtifactIntegrityError("exact state identity is internally inconsistent")
+        if expected_operation == "exact_geqdsk" and not data.get("geqdsk", {}).get(
+            "production_ready"
+        ):
+            raise ArtifactIntegrityError("GEQDSK success is not production-ready")
     return dict(response), hashlib.sha256(canonical_json_bytes(response)).hexdigest()
 
 
