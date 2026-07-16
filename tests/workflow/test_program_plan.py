@@ -42,7 +42,7 @@ def test_dotenv_is_ignored_and_example_contains_no_secret_values() -> None:
         values[key] = value
     assert values["CLOUDFLARE_API_TOKEN"] == ""
     assert values["CLOUDFLARE_ACCOUNT_ID"] == ""
-    assert values["CLOUDFLARE_ZONE_ID"] == ""
+    assert values["CLOUDFLARE_ZONE"] == "openfusionlab.com"
     assert values["OPENFUSIONLAB_PROTECTED_PASSWORD"] == ""
     assert values["OPENFUSIONLAB_PROTECTED_USERNAME"] == "jxliu"
 
