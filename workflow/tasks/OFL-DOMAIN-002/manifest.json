@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-DOMAIN-002",
+    "title": "Equilibrium subdomain migration and two-mode production release",
+    "kind": "infrastructure",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "bf07ab4317c30fdbd2825ef4fe984f46c371b740",
+    "goal": "Release the accepted two-mode Explorer at https://equilibrium.openfusionlab.com using the existing Cloudflare Pages plus outbound-Tunnel architecture, upgrade the local containerized single Python Kernel without losing data, and retain a tested rollback.",
+    "context": [
+      "OFL-MODE-001 is accepted and tagged two-mode-explorer-accepted; the existing M14 site is live at openfusionlab.com with API at api.openfusionlab.com.",
+      "The campus desktop runs one API, one networkless worker and cloudflared; SQLite, artifacts, secrets and backups are bind-mounted outside Git.",
+      "The requested primary product address is equilibrium.openfusionlab.com and both Explorer modes must be qualified there."
+    ],
+    "scope_in": [
+      "Secret-safe read/diff/apply/rollback for the exact equilibrium.openfusionlab.com Pages custom domain and proxied CNAME while preserving every unrelated DNS record and the existing root alias.",
+      "Versioned Pages bundle with canonical subdomain, legacy-root client redirect, HSTS/CSP/cache headers and target-domain remote validators.",
+      "Online backup, service image rebuild, schema-v3 migration, API/worker rolling replacement, exact CORS allowlist and unchanged outbound Tunnel ingress.",
+      "Live Home/login/current-response/target-design/artifact/GEQDSK/outage/responsive/accessibility validation, adversarial review, repair, acceptance, merge, tag and handoff."
+    ],
+    "scope_out": [
+      "Registration, multiple accounts, browser scientific code, TypeScript/WASM Kernel, a second Python Kernel, arbitrary free-boundary solving or reverse-LCFS expansion.",
+      "Changes to equations, signs, normalization, COCOS, 2*pi, QPSI, accepted current domain, original inputs or canonical Stage-2.5 gfile.",
+      "Deletion of the root Pages domain, unrelated DNS/mail records, user data, artifact history, backups or historical deployments."
+    ],
+    "constraints": [
+      "Never print/source/commit .env or secret values; external IDs and rollback state remain outside Git and repository evidence is redacted and hash-bound.",
+      "Every Cloudflare write follows a fresh inventory, exact plan and pre-write private journal; drift fails closed and the inverse deletes only task-created equilibrium-domain state.",
+      "The root host remains a compatibility alias and redirects in the accepted client to the equilibrium host; final CORS is an exact two-origin allowlist for those two trusted Pages hosts.",
+      "Production has no public origin port, one worker only, networkless scientific execution, immutable artifacts and the unchanged api.openfusionlab.com Tunnel ingress.",
+      "A fresh online backup and database integrity check precede schema migration; failed readiness restores the prior image/env without deleting migrated data."
+    ],
+    "done_when": [
+      "equilibrium.openfusionlab.com is an active Pages domain with exact proxied CNAME and valid HTTPS, headers, assets, SPA routing and no unrelated DNS change.",
+      "The deployed service reports version 1.1.0/schema 3, one Python Kernel, target-design capability with four presets, healthy worker/storage and no host port.",
+      "Real Chromium completes login, PF-current workflow, target-shape forward workflow, verified artifact downloads, exact GEQDSK, responsive and accessibility checks at the new same-site origin.",
+      "The old root redirects to the same path/query on the new host and connector outage exposes no stale equilibrium or export success.",
+      "Rollback of the new domain/DNS and Pages deployment is rehearsed and the accepted production state is restored and requalified.",
+      "No Critical/Major review finding remains; complete tests, source checksums, canonical gfile and one-Kernel guard pass before merge/tag."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [
+      "Deployment transports the accepted current-response and target-design Kernel contracts without reinterpreting their physics.",
+      "Target design remains fixed-boundary forward-only and GEQDSK-ineligible; only the accepted exact current-response path may export production GEQDSK."
+    ],
+    "normalization": [
+      "R_hat=R/R0, Z_hat=Z/R0, psi_hat=psi/(R0^2*B0), current_hat=mu0*I/(R0*B0).",
+      "SI flux remains Wb/rad and no extra 2*pi is introduced by service, browser, Pages or Tunnel."
+    ],
+    "sign_conventions": [
+      "COCOS 3; psi=Phi_p/(2*pi); BR=-(1/R)dpsi/dZ; BZ=(1/R)dpsi/dR.",
+      "PF current signs, BCENTR, FPOL, CURRENT and QPSI remain unchanged; internal arrays are (Z,R) and GEQDSK PSIRZ is R-fastest."
+    ],
+    "independent_validation": [
+      "Re-run complete Python/service/browser suites, single-Kernel guard, source checksums and canonical gfile hash after the image build.",
+      "Exercise remote protocol and real Chromium journeys against live Pages/API, including target forward truth and exact GEQDSK byte verification.",
+      "Stop the connector for an outage attack and replay domain/Pages rollback before final restoration."
+    ]
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Critical deployment requires specification, implementation, fresh-context attack, repair and acceptance gates."
+      },
+      {
+        "name": "Cloudflare REST API and Wrangler",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Official Pages custom-domain, DNS, inventory and Direct Upload interfaces."
+      },
+      {
+        "name": "Docker Compose",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Migration-friendly local API, worker, Tunnel, persistent data and backup deployment."
+      },
+      {
+        "name": "Playwright and axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Real same-site login, both scientific modes, downloads, outage, responsive and accessibility release checks."
+      },
+      {
+        "name": "Figma design evidence",
+        "kind": "plugin",
+        "decision": "used",
+        "reason": "OFL-MODE-001 already froze the two-mode visual design; this migration must preserve it rather than redesign it."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "No new raster asset is required and scientific plots remain deterministic code-native output."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-DOMAIN-002/task-spec.md",
+    "implementation": "workflow/tasks/OFL-DOMAIN-002/implementation-report.md",
+    "review": "workflow/tasks/OFL-DOMAIN-002/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-DOMAIN-002/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-DOMAIN-002/acceptance.md"
+  },
+  "implementation": {"commit": "", "tests": []},
+  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "fix": {"commit": "", "regression_tests": []},
+  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+}
