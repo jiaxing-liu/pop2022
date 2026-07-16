@@ -154,8 +154,11 @@ test("deterministic verified-data visual states", async ({ page }) => {
   await page.getByRole("button", { name: "Compute exact GEQDSK" }).click();
   await expect(page.getByRole("button", { name: /GEQDSK (queued|running)/ })).toBeVisible();
   await expect(page.locator(".geqdsk-card")).toHaveScreenshot("data-geqdsk-progress.png", { animations: "disabled", maxDiffPixelRatio: 0 });
+  const progressImage = await page.locator(".geqdsk-card").screenshot({ animations: "disabled" });
   await expect(page.getByText(/Same exact state verified/)).toBeVisible({ timeout: 10_000 });
   await expect(page.locator(".geqdsk-card")).toHaveScreenshot("data-geqdsk-success.png", { animations: "disabled", maxDiffPixelRatio: 0 });
+  const successImage = await page.locator(".geqdsk-card").screenshot({ animations: "disabled" });
+  expect(progressImage.equals(successImage)).toBe(false);
   await expect(page.locator(".history-card")).toHaveScreenshot("data-history.png", {
     animations: "disabled",
     mask: [page.locator(".history-list span")],

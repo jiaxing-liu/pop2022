@@ -24,8 +24,11 @@ export function makeExactGEQDSKRequest(
   capability: InteractiveCapabilityV1,
   deltas: Record<string, number>,
 ): ExactGEQDSKRequestV1 {
-  if (!sameArray(Object.keys(deltas), capability.group_ids)) {
-    throw new ContractValidationError("GEQDSK request PF group order is invalid");
+  if (
+    !sameArray(Object.keys(deltas), capability.group_ids) ||
+    capability.group_ids.some((group) => !Number.isFinite(deltas[group]))
+  ) {
+    throw new ContractValidationError("GEQDSK request PF group order or current values are invalid");
   }
   return {
     contract_version: "1.0.0",
@@ -58,11 +61,17 @@ export function exactGEQDSKFromJob(
   const configActual = canonicalJsonBytes(request.payload.physical_config);
   const configAccepted = canonicalJsonBytes(acceptedPhysicalConfig);
   const gfile = response.artifacts.find((item) => item.relative_path === "geqdsk/gfile");
+  const deltaKeys = Object.keys(request.payload.delta_currents_hat);
+  const deltas = capability.group_ids.map((group) => request.payload.delta_currents_hat[group]);
+  const expectedCurrents = capability.baseline_currents_hat.map(
+    (baseline, index) => baseline + (deltas[index] as number),
+  );
   if (
     request.request_id !== response.request_id ||
     request.payload.domain_certificate_id !== capability.domain_certificate_id ||
     request.payload.exact_anchor_id !== capability.exact_anchor_id ||
-    !sameArray(Object.keys(request.payload.delta_currents_hat), capability.group_ids) ||
+    !sameArray(deltaKeys, capability.group_ids) ||
+    deltas.some((item) => typeof item !== "number" || !Number.isFinite(item)) ||
     configActual.length !== configAccepted.length || configActual.some((item, index) => item !== configAccepted[index]) ||
     response.provenance.domain_certificate_id !== capability.domain_certificate_id ||
     response.provenance.exact_anchor_id !== capability.exact_anchor_id ||
@@ -70,6 +79,7 @@ export function exactGEQDSKFromJob(
     response.provenance.state_id !== response.data.state_id ||
     response.data.state_id !== acceptedExact.data.state_id ||
     !sameArray(response.data.group_ids, capability.group_ids) ||
+    !sameArray(response.data.currents_hat, expectedCurrents) ||
     !sameArray(response.data.currents_hat, acceptedExact.data.currents_hat) ||
     response.artifact_manifest_sha256 !== job.artifact_manifest_sha256 ||
     response.artifacts.length === 0 ||

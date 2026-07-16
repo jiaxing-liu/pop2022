@@ -75,7 +75,12 @@ function assertNoSecrets(value: unknown, path = "record"): void {
   }
   if (value === null || typeof value !== "object") return;
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    if (["password", "cookie", "csrf_token", "session_token", "authorization", "cloudflare_api_token"].includes(key.toLowerCase())) {
+    const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if ([
+      "password", "passwd", "cookie", "csrftoken", "xsrftoken", "sessiontoken",
+      "authorization", "cloudflareapitoken", "apitoken", "accesstoken",
+      "refreshtoken", "clientsecret", "tokensecret",
+    ].includes(normalized)) {
       throw new ContractValidationError(`case record contains forbidden secret field ${path}.${key}`);
     }
     assertNoSecrets(item, `${path}.${key}`);
@@ -181,7 +186,20 @@ export function validateCaseRecord(value: unknown, capability: InteractiveCapabi
   ) {
     throw new ContractValidationError("case record capability differs from the accepted browser capability");
   }
-  const request = asObject(raw.request, "case request") as unknown as ExactRequestV1 | ExactGEQDSKRequestV1;
+  const requestRaw = asObject(raw.request, "case request");
+  exactKeys(requestRaw, ["contract_version", "operation", "payload", "request_id"], "case request");
+  const payloadRaw = asObject(requestRaw.payload, "case request payload");
+  const operation = requestRaw.operation;
+  exactKeys(
+    payloadRaw,
+    operation === "exact_geqdsk"
+      ? ["delta_currents_hat", "domain_certificate_id", "exact_anchor_id", "physical_config"]
+      : ["delta_currents_hat", "domain_certificate_id", "exact_anchor_id"],
+    "case request payload",
+  );
+  const deltaRaw = asObject(payloadRaw.delta_currents_hat, "case request current deltas");
+  exactKeys(deltaRaw, capability.group_ids, "case request current deltas");
+  const request = requestRaw as unknown as ExactRequestV1 | ExactGEQDSKRequestV1;
   if (
     request.contract_version !== "1.0.0" ||
     !["exact", "exact_geqdsk"].includes(request.operation) ||
@@ -238,7 +256,11 @@ export function validateCaseRecord(value: unknown, capability: InteractiveCapabi
   if (!Array.isArray(raw.artifacts) || raw.artifacts.length === 0 || raw.artifacts.length !== response.artifacts.length) {
     throw new ContractValidationError("case artifact list is missing or incomplete");
   }
-  const artifacts = raw.artifacts as ArtifactDescriptorV1[];
+  const artifacts = raw.artifacts.map((value, index) => {
+    const item = asObject(value, `case artifact descriptor ${index}`);
+    exactKeys(item, ["media_type", "relative_path", "sha256", "size_bytes"], `case artifact descriptor ${index}`);
+    return item as unknown as ArtifactDescriptorV1;
+  });
   if (new Set(artifacts.map((item) => item.relative_path)).size !== artifacts.length) {
     throw new ContractValidationError("case artifact descriptors contain duplicate paths");
   }

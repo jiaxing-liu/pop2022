@@ -2,6 +2,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { expect, test } from "vitest";
 
 import { createCaseRecord } from "@/data/caseRecord";
+import { canonicalSha256 } from "@/data/json";
 import {
   clearHistoryCases,
   deleteHistoryCase,
@@ -54,6 +55,17 @@ test("IndexedDB repository rejects a forged record before opening a write transa
   const database = await openCaseHistory(new IDBFactory());
   const forged = structuredClone(await makeRecord(1)) as any;
   forged.password = "must-not-be-stored";
+  await expect(saveHistoryCase(database, forged, interactive)).rejects.toThrow("forbidden secret");
+  expect(await listHistoryCases(database)).toHaveLength(0);
+  database.close();
+});
+
+test("IndexedDB repository rejects a re-hashed nested secret before writing", async () => {
+  const database = await openCaseHistory(new IDBFactory());
+  const forged = structuredClone(await makeRecord(1)) as any;
+  forged.request.payload.csrfToken = "must-not-be-stored";
+  const { record_sha256: _ignored, ...body } = forged;
+  forged.record_sha256 = await canonicalSha256(body);
   await expect(saveHistoryCase(database, forged, interactive)).rejects.toThrow("forbidden secret");
   expect(await listHistoryCases(database)).toHaveLength(0);
   database.close();

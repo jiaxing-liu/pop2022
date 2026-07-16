@@ -61,6 +61,7 @@ export async function installMockService(page: Page, options: MockOptions = {}):
   let exactDeltas = interactive.group_ids.map(() => 0);
   let activeOperation: "exact" | "exact_geqdsk" = "exact";
   let activeJob: ServiceJobV1 = job("queued", exactRequestId);
+  let activePollCount = 0;
   let jobCounter = 0;
   const publishedJobs = new Map<string, ServiceJobV1>();
 
@@ -155,6 +156,7 @@ export async function installMockService(page: Page, options: MockOptions = {}):
         (group) => body.payload.delta_currents_hat[group] as number,
       );
       jobCounter += 1;
+      activePollCount = 0;
       activeJob = { ...job("queued", exactRequestId), id: `job-${String(jobCounter).padStart(16, "0")}`, kind: activeOperation };
       await fulfill(route, { job: activeJob, created: true }, 201);
       return;
@@ -209,13 +211,15 @@ export async function installMockService(page: Page, options: MockOptions = {}):
     }
     if (url.pathname.startsWith("/v1/jobs/") && request.method() === "GET") {
       log.pollCount += 1;
+      activePollCount += 1;
+      const completionPollCount = activeOperation === "exact_geqdsk" ? 3 : 2;
       if (activeJob.state === "cancel_requested") {
         activeJob = { ...activeJob, state: "cancelled", finished_at: 4, updated_at: 4, progress: null };
-      } else if (options.exactOutcome === "failed" && log.pollCount >= 2) {
+      } else if (options.exactOutcome === "failed" && activePollCount >= completionPollCount) {
         activeJob = { ...activeJob, state: "failed", finished_at: 4, updated_at: 4, progress: null, error: { code: "nonlinear_nonconvergence", message: "Residual exceeded the accepted threshold; no result was published." } };
-      } else if ((options.exactOutcome === "timed_out" || options.exactOutcome === "interrupted") && log.pollCount >= 2) {
+      } else if ((options.exactOutcome === "timed_out" || options.exactOutcome === "interrupted") && activePollCount >= completionPollCount) {
         activeJob = { ...activeJob, state: options.exactOutcome, finished_at: 4, updated_at: 4, progress: null, error: { code: options.exactOutcome, message: `The exact job was ${options.exactOutcome.replace("_", " ")}; no result was published.` } };
-      } else if (options.exactOutcome !== "running" && log.pollCount >= 2) {
+      } else if (options.exactOutcome !== "running" && activePollCount >= completionPollCount) {
         const response = activeOperation === "exact_geqdsk" ? exactGEQDSKResponse(exactRequestId) : exactResponse(exactRequestId);
         response.data.currents_hat = interactive.baseline_currents_hat.map(
           (baseline, index) => baseline + (exactDeltas[index] as number),

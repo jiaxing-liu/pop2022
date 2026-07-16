@@ -48,6 +48,10 @@ test.each([
   ["/result.json", "relative"],
   ["folder\\result.json", "canonical"],
   ["folder//result.json", "unsafe segment"],
+  ["folder/\0result.json", "canonical"],
+  ["folder/result\n.json", "canonical"],
+  ["folder/result\t.json", "canonical"],
+  ["folder/result\u007f.json", "canonical"],
 ])("rejects unsafe artifact path %s", (path, message) => {
   expect(() => canonicalArtifactPath(path)).toThrow(message);
 });

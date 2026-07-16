@@ -49,7 +49,8 @@ export function canonicalArtifactPath(path: string): string {
     path.startsWith("/") ||
     path.includes("\\") ||
     path.includes("?") ||
-    path.includes("#")
+    path.includes("#") ||
+    /[\u0000-\u001f\u007f]/.test(path)
   ) {
     throw new ContractValidationError("artifact path is not canonical POSIX relative form");
   }
