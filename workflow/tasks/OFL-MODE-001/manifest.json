@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-MODE-001",
+    "title": "Two-mode Equilibrium Explorer and target-shape design",
+    "kind": "browser",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "b4fb70d6ef23f50fe4fe66b4035445553817394c",
+    "goal": "Deliver one coherent two-mode Equilibrium Explorer: accepted PF-current response plus controlled target-shape forward design, both served by the single Python Kernel and represented with explicit scientific truth.",
+    "context": [
+      "The accepted site exposes only the qualified symmetric current-response case and does not list all axis/X coordinates or PF filament positions.",
+      "The existing Python Kernel already implements a validated forward Solov'ev pipeline for tracked paper cases; the browser must remain a thin client.",
+      "A dedicated Figma Draft at https://www.figma.com/design/lGpKXJV786RujFreVfBMei is design evidence, while repository tokens and tests remain authoritative."
+    ],
+    "scope_in": [
+      "Mode switch, four controlled target-design presets, editable supported source/shape constraints and PF filament coordinates, asynchronous forward jobs, result diagnostics and artifacts.",
+      "Numeric and plotted magnetic axis, X points, matching surface, LCFS and PF filament geometry in detail and machine-overview views.",
+      "Responsive accessible Figma evidence, React implementation, server validation, contract/unit/browser tests and detached adversarial review."
+    ],
+    "scope_out": [
+      "Browser scientific solver, TypeScript/WASM/Pyodide Kernel, arbitrary case upload, general free-boundary solving or target-design GEQDSK export.",
+      "Registration, multi-user account management, server-side user history, analytics, DNS and production deployment.",
+      "Changes to equations, normalization, signs, COCOS, 2*pi, original sources, accepted current domain or canonical output."
+    ],
+    "constraints": [
+      "Current-response truth and export gates remain byte-for-byte compatible with the accepted capability.",
+      "Target-design requests are reconstructed from trusted preset hashes and a strict editable-field allowlist; grid, solver, family and group topology cannot be client-modified.",
+      "Target-design results are labelled forward-design validated and GEQDSK-ineligible; failures and stale results never look successful.",
+      "R is horizontal, Z vertical, physical aspect is equal, arrays remain (NZ,NR), signs and normalized units stay explicit, and every coil/critical point is available numerically.",
+      "Figma is evidence only; the single server-side Python Kernel remains the only scientific implementation."
+    ],
+    "done_when": [
+      "Both modes and their physical meanings are unambiguous in capabilities, controls, status, results and export eligibility.",
+      "All four tracked target-design presets pass strict server reconstruction and asynchronous Kernel forward-job tests.",
+      "Axis, X points, LCFS, matching surface and PF filaments are correctly listed and plotted with editable roles enforced.",
+      "Responsive WCAG 2.2 AA interaction and visual regressions pass at desktop, tablet, mobile and 200-percent reflow.",
+      "Detached adversarial review leaves no open critical or major finding and frozen checksum/gfile/architecture evidence remains unchanged."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [
+      "The tracked forward cases remain within the validated paper-reproduction Solov'ev model and do not imply the accepted free-boundary current-response qualification.",
+      "Symmetric and triangular families retain mirrored X-point and paired-filament topology; asymmetric inputs expose only their tracked independent constraints."
+    ],
+    "normalization": [
+      "All target-design controls and forward outputs remain dimensionless R_hat, Z_hat, psi_hat and I_hat unless an explicit accepted artifact says otherwise.",
+      "No SI or 2*pi conversion is performed in the browser."
+    ],
+    "sign_conventions": [
+      "COCOS 3; psi=Phi_p/(2*pi); no extra 2*pi; BR=-(1/R)dpsi/dZ; BZ=(1/R)dpsi/dR.",
+      "Signed PF current and source parameters pass through the Python Kernel without magnitude normalization."
+    ],
+    "independent_validation": [
+      "Compare service forward jobs with direct Kernel forward responses for the same reconstructed request.",
+      "Attack the request allowlist, family symmetry/topology, non-square grid order, physical coordinate mapping, signs and truth/export state independently of browser happy paths.",
+      "Re-run original source checksums, canonical gfile hash and the single-Kernel architecture guard."
+    ]
+  },
+  "design": {
+    "design_system": [
+      "Accepted repository semantic tokens and Instrument Sans/JetBrains Mono typography.",
+      "Figma Foundations, Components, Current response desktop, Target design desktop and Target design mobile pages.",
+      "Plot grammar with solid LCFS, dashed matching surface, labelled axis/X marks and signed labelled PF filament markers."
+    ],
+    "states": [
+      "mode and preset switching, pristine and invalid target inputs",
+      "preview, queued, running, cancel-requested, failed, stale and exact-success current response",
+      "queued, running, cancelled, failed, stale and forward-design-success target result",
+      "detail and machine-overview plot views, offline/auth/version/schema/integrity failures"
+    ],
+    "viewports": [
+      "1440x1024 desktop",
+      "1024x1366 tablet",
+      "390x844 mobile",
+      "720x900 reflow representing 200-percent zoom"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA with 44px targets, visible focus, logical landmarks/tab order, reduced motion, non-color chart cues, plot summaries and no horizontal document scroll.",
+    "visual_validation": [
+      "Incremental Figma metadata and screenshots for foundations/components and both modes.",
+      "Pinned Playwright screenshots and manual inspection of desktop/mobile current, target, error and stale states.",
+      "Coordinate-to-pixel, aspect, off-window coil, sign, long-value, 200-percent reflow and forced-colors attacks."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Required specification, implementation, detached review, repair and acceptance workflow."
+      },
+      {
+        "name": "Figma plugin and figma-create-new-file",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "The authenticated connector created the isolated project Draft and provides design evidence."
+      },
+      {
+        "name": "figma-use and figma-generate-design",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Incremental Figma variables, components, screens and visual validation for both Explorer modes."
+      },
+      {
+        "name": "Playwright Vitest pytest and axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Pinned deterministic contract, scientific, interaction, accessibility and visual validation."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "Deterministic scientific geometry and code-native UI marks require no raster generation."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-MODE-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-MODE-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-MODE-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-MODE-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-MODE-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
