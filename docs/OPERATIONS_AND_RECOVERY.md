@@ -122,3 +122,32 @@ scientific arrays and environment dumps.
 - stale/partial result can be returned as success;
 - migrations cannot be replayed from empty and accepted prior data;
 - Cloudflare rollback/diff or campus outage UX is untested.
+
+## M14 local deployment drill (2026-07-16)
+
+The pinned M14 application image and cloudflared image were pulled/built and
+inspected successfully. A maintenance-only API bind on `127.0.0.1:8000` ran the
+real protected login/CSRF flow, preview, one `exact_geqdsk` job and all eight
+artifact downloads. It completed in 76.90 seconds with state
+`queued -> running -> succeeded`; every size, descriptor, manifest and SHA-256
+matched.
+
+An online backup then verified 37 files. It was restored to a fresh outside-Git
+data root, passed SQLite/foreign-key/artifact integrity, started as a separate
+API/worker project, and completed a new 78.96-second exact-GEQDSK/download smoke.
+The drill project was removed without deleting its data. The real project was
+recreated from the base production Compose file and has no host port; its worker
+has `network_mode: none`.
+
+Before any future API DNS promotion, the release command requires a fresh
+allow-listed Docker inspection: exactly API/worker/cloudflared, pinned image
+IDs and application build commit, healthy API, no bound ports, worker network
+none, exact connector networks/mount and the immutable production Pages Origin
+as the sole CORS origin. It also requires a new self-digesting exact smoke using
+that Origin. Historical drill evidence cannot substitute for current topology.
+
+Runtime evidence, private state, backups, restore roots and application secrets
+remain outside Git. The same-device backup proves software recovery mechanics,
+not disaster recovery; a physically separate/off-host verified target remains
+an M15 blocker. Cloudflare external rollback/outage rehearsal also remains
+blocked until the Pages/Tunnel-capable token is supplied.

@@ -8,6 +8,7 @@ from scripts.run_deployment_smoke import (
     artifact_descriptor,
     cookie_value,
     require_successful_job,
+    seal_evidence,
     verify_optional_content_hash_header,
 )
 
@@ -93,6 +94,15 @@ def test_download_hash_header_is_optional_but_must_agree_when_present() -> None:
         verify_optional_content_hash_header(
             [("X-Content-SHA256", "b" * 64)], "a" * 64, artifact_path="result"
         )
+
+
+def test_smoke_evidence_is_sealed_before_publication() -> None:
+    value = {"schema_version": "1.0", "success": True}
+    sealed = seal_evidence(value)
+    assert "evidence_sha256" not in value
+    assert len(sealed["evidence_sha256"]) == 64
+    with pytest.raises(SmokeFailure, match="already sealed"):
+        seal_evidence(sealed)
 
 
 def successful_public_job() -> dict[str, object]:

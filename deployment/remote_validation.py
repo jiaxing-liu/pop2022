@@ -158,9 +158,10 @@ def validate_remote(
     api_origin: str,
     asset_manifest: Path,
     preview: bool,
+    static_only: bool = False,
 ) -> dict[str, Any]:
     static = exact_https_origin(static_origin, allow_pages_preview=preview)
-    api = exact_api_origin(api_origin)
+    api = None if static_only else exact_api_origin(api_origin)
     manifest = load_manifest(asset_manifest)
     index_descriptor = next(
         (item for item in manifest["files"] if item.get("relative_path") == "index.html"),
@@ -206,40 +207,43 @@ def validate_remote(
             validate_static_headers(item_headers, preview=preview, asset=True)
         verified += 1
 
-    readiness_data, api_headers, api_status, api_final = fetch(
-        api + "/health/ready", origin=static
-    )
-    if api_status != 200 or api_final != api + "/health/ready":
-        raise RemoteValidationError("API readiness status or redirect is invalid")
-    if api_headers.get("access-control-allow-origin") != static:
-        raise RemoteValidationError("API CORS origin does not match the deployed client")
-    if api_headers.get("access-control-allow-credentials", "").lower() != "true":
-        raise RemoteValidationError("API credentialed CORS policy is missing")
-    try:
-        readiness = json.loads(readiness_data)
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise RemoteValidationError("API readiness returned invalid JSON") from error
-    if (
-        not isinstance(readiness, dict)
-        or readiness.get("status") != "ready"
-        or not all((readiness.get("components") or {}).values())
-    ):
-        raise RemoteValidationError("API readiness components are incomplete")
+    readiness = None
+    if api is not None:
+        readiness_data, api_headers, api_status, api_final = fetch(
+            api + "/health/ready", origin=static
+        )
+        if api_status != 200 or api_final != api + "/health/ready":
+            raise RemoteValidationError("API readiness status or redirect is invalid")
+        if api_headers.get("access-control-allow-origin") != static:
+            raise RemoteValidationError("API CORS origin does not match the deployed client")
+        if api_headers.get("access-control-allow-credentials", "").lower() != "true":
+            raise RemoteValidationError("API credentialed CORS policy is missing")
+        try:
+            readiness = json.loads(readiness_data)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise RemoteValidationError("API readiness returned invalid JSON") from error
+        if (
+            not isinstance(readiness, dict)
+            or readiness.get("status") != "ready"
+            or not all((readiness.get("components") or {}).values())
+        ):
+            raise RemoteValidationError("API readiness components are incomplete")
     evidence = {
         "schema_version": "1.0",
         "captured_at": datetime.now(UTC).isoformat(),
         "static_origin": static,
         "api_origin": api,
         "preview": preview,
+        "static_only": static_only,
         "asset_bundle_sha256": manifest["bundle_sha256"],
         "remote_asset_count": verified,
         "index_sha256": hashlib.sha256(index).hexdigest(),
         "spa_fallback": True,
         "security_headers": True,
-        "cors": True,
-        "readiness": readiness.get("components"),
-        "service_version": readiness.get("service_version"),
-        "kernel_version": readiness.get("kernel_version"),
+        "cors": None if readiness is None else True,
+        "readiness": None if readiness is None else readiness.get("components"),
+        "service_version": None if readiness is None else readiness.get("service_version"),
+        "kernel_version": None if readiness is None else readiness.get("kernel_version"),
         "success": True,
     }
     evidence["evidence_sha256"] = canonical_digest(evidence)
@@ -259,6 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-origin", default="https://api.openfusionlab.com")
     parser.add_argument("--asset-manifest", type=Path, required=True)
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--static-only", action="store_true")
     parser.add_argument("--evidence", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -267,6 +272,7 @@ def main(argv: list[str] | None = None) -> int:
             api_origin=args.api_origin,
             asset_manifest=args.asset_manifest,
             preview=args.preview,
+            static_only=args.static_only,
         )
         write_evidence(args.evidence, evidence)
     except RemoteValidationError as error:

@@ -73,7 +73,7 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 41 | FROZEN | M12 strict JSON import and bounded non-secret IndexedDB recent history |
 | 42 | FROZEN | M13 live Kernel/API/browser parity, asymmetric grids and signed artifact binding accepted |
 | 43 | FROZEN | M13 three-engine interaction, A/AA, visual and frozen performance budgets accepted |
-| 44 | ACTIVE_NEXT | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics |
+| 44 | ACTIVE_BLOCKED_EXTERNAL | M14 local deployment/recovery/tooling passed; Pages/Tunnel promotion waits for scoped token |
 | 45 | BLOCKED_DEP | M15 independent release qualification waits for deployed M14 evidence |
 
 Tasks 1–43 now have accepted implementations or an explicitly qualified
@@ -357,6 +357,14 @@ The one-command acceptance reports 456 Python tests, 65 browser unit tests,
 ### M14 — Cloudflare preview and production deployment
 
 Maps to 44. Risk: high external state.
+
+State: active, blocked before external mutation. The Direct Upload/container/
+Tunnel design, pinned dependencies, exact asset manifest, local protected
+exact-GEQDSK smoke, online backup and fresh-root restore drill pass. The
+preconditioned apply/rollback tooling and remote validator are implemented. The
+current token passes token/Zone/DNS reads but receives HTTP 403 from Pages and
+Tunnel reads, so the plan remains blocked and no Cloudflare write has been
+attempted. M15 remains dependency-blocked.
 
 Use Cloudflare Pages for static content and an outbound Cloudflare Tunnel to the
 accepted local API. Before any write:

@@ -34,6 +34,16 @@ def canonical_bytes(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+def seal_evidence(value: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a self-digesting copy so promotion can detect later mutation."""
+
+    if "evidence_sha256" in value:
+        raise SmokeFailure("deployment smoke evidence was already sealed")
+    sealed = dict(value)
+    sealed["evidence_sha256"] = hashlib.sha256(canonical_bytes(sealed)).hexdigest()
+    return sealed
+
+
 def api_target(value: str) -> tuple[str, str, int]:
     parsed = urlsplit(value.rstrip("/"))
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
@@ -336,7 +346,7 @@ def run(args: argparse.Namespace, password: str) -> dict[str, Any]:
     )
     evidence["elapsed_seconds"] = time.monotonic() - started
     evidence["success"] = True
-    return evidence
+    return seal_evidence(evidence)
 
 
 def _write_evidence(path: Path, value: Mapping[str, Any]) -> None:

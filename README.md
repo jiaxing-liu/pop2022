@@ -40,6 +40,13 @@ TypeScript/WebAssembly. M12 adds verified server-generated downloads, a
 deterministic complete ZIP, strict case import/export, bounded non-secret
 IndexedDB history, presentation exports and explicit same-state exact-GEQDSK
 recomputation; every scientific byte still originates from the Python Kernel.
+M13 independently qualifies the live Kernel/API/browser path in Chromium,
+Firefox and digest-pinned WebKit. M14 has completed the local container,
+exact-GEQDSK, backup/restore, immutable Pages-bundle and preconditioned
+Cloudflare release implementation. External Pages/Tunnel/DNS writes are
+currently blocked before mutation because the supplied token cannot read the
+Pages or Tunnel APIs; see `docs/CLOUDFLARE_DEPLOYMENT.md` for the exact evidence
+and remaining gate.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -84,13 +91,14 @@ unresolved critical/major findings cannot pass. See:
 - [ADR-002-SINGLE-PYTHON-KERNEL.md](docs/ADR-002-SINGLE-PYTHON-KERNEL.md)
 - [LOCAL_CONTAINER_ARCHITECTURE.md](docs/LOCAL_CONTAINER_ARCHITECTURE.md)
 - [OPERATIONS_AND_RECOVERY.md](docs/OPERATIONS_AND_RECOVERY.md)
+- [CLOUDFLARE_DEPLOYMENT.md](docs/CLOUDFLARE_DEPLOYMENT.md)
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
 M13 real-service semantic parity, cross-browser, accessibility, visual and
-performance qualification is accepted. The active next milestone is M14
-Cloudflare/static/Tunnel deployment, followed by independent M15 release
-acceptance.
+performance qualification is accepted. M14 local deployment implementation and
+recovery evidence are complete; Cloudflare promotion remains the active blocked
+gate, followed by independent M15 release acceptance.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 
@@ -123,6 +131,20 @@ See [web/README.md](web/README.md),
 [LOCAL_DATA_WORKFLOWS.md](docs/LOCAL_DATA_WORKFLOWS.md). M12 freezes verified
 downloads, strict import and bounded IndexedDB history; M13 freezes live
 semantic parity, three-engine qualification and measured performance budgets.
+
+Freeze and verify the exact Pages bundle without exposing credentials:
+
+```bash
+.venv/bin/python -m deployment.cloudflare_release assets \
+  --root web/dist --output output/deployment/web-dist-manifest.json
+.venv/bin/python -m deployment.cloudflare_release verify-assets \
+  --root web/dist --manifest output/deployment/web-dist-manifest.json
+```
+
+Cloudflare inventory/plan/apply commands, required token permissions, staged
+preview ordering, remote validation and rollback are documented in
+[CLOUDFLARE_DEPLOYMENT.md](docs/CLOUDFLARE_DEPLOYMENT.md). `.env` is parsed as
+data and no secret value is accepted on these command lines.
 
 ## Inspect the accepted product design evidence
 

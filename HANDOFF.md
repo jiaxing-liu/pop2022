@@ -2,6 +2,96 @@
 
 ## Current milestone
 
+M14 `OFL-DEPLOY-001` has a complete local container/recovery candidate and a
+preconditioned Cloudflare Pages/Tunnel/DNS release implementation. External
+mutation is blocked before the first write because the current token cannot
+read Pages or Tunnel APIs. M14 is not accepted; M15 has not started. The product
+still has one server-side Python scientific Kernel and no browser scientific
+solver.
+
+## Branch and refs
+
+- Active branch: `codex/cloudflare-deployment-m14`.
+- Accepted base/tag: `b5e645e`, `browser-qualification-v1-accepted`.
+- M14 spec: `176a189`.
+- M14 implementation lineage: `229befa`, `bc839fc`, `3a27721`, plus the
+  implementation/report commit recorded by `OFL-DEPLOY-001/manifest.json`.
+- Cloudflare writes performed: none.
+
+## Completed locally
+
+- Pinned application and cloudflared images; API/worker read-only and non-root;
+  production API has no host port and worker has no network.
+- Real protected login/CSRF/preview/exact-GEQDSK/download smoke: 76.90 s, eight
+  artifacts, all sizes/hashes/manifest fields verified.
+- Online 37-file backup and fresh-root restore; a new 78.96-second exact smoke
+  independently verified all eight restored artifacts.
+- Frozen 37-file Pages bundle, secret-safe inventory/plan/bootstrap/deploy/
+  domain/API/rollback commands, independent remote byte/header/TLS validator.
+- Static-only branch preview, noindex main/API pre-apex journey and final apex
+  ordering without a temporary DNS hostname.
+- Fresh self-digesting smoke and current-container promotion evidence: image/
+  build identity, CORS, health, no port, network isolation and connector mount.
+- Exact apex/API DNS ownership checks preserve unrelated and same-name MX/TXT
+  records; mutation and rollback fail closed on drift.
+
+## Tests and evidence
+
+```text
+tests/deployment: 61 passed
+service container + GEQDSK provenance: 9 passed
+local exact smoke: PASS, 76.90 s, 8/8 artifacts
+backup/restore exact smoke: PASS, 78.96 s, 8/8 artifacts
+web eager JS: 251,570 B raw / 78,969 B gzip
+asset bundle: 77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3
+canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
+```
+
+## External blocker
+
+- Current token probes: token verify, Zone read and DNS read pass; Pages read
+  and Tunnel read return HTTP 403.
+- Required replacement scope: account Pages Edit, account Tunnel Edit (possibly
+  labelled Cloudflare One Connector/cloudflared Write), zone DNS Edit and zone
+  Read, restricted to `openfusionlab.com`.
+- Redacted snapshot:
+  `e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`.
+- A blocked bootstrap was falsified: it created no journal, Tunnel token or
+  external write. Existing mail/TXT/`cloud.openfusionlab.com` DNS is unchanged.
+
+## Remaining M14 work
+
+1. supply/reissue the scoped token and regenerate a ready inventory/plan;
+2. bootstrap Direct Upload Pages and exact remote-managed Tunnel;
+3. run static-only branch preview, upload main, configure exact temporary CORS,
+   rerun fresh local exact smoke, capture fresh no-port container evidence;
+4. promote API, run full pages.dev/API journey, then associate apex and reduce
+   CORS to the final origin;
+5. run final HTTPS/auth/exact/download/outage checks and Pages plus DNS/Tunnel
+   rollback/restore rehearsal;
+6. close detached M14 review findings, pass acceptance, tag/merge, then stop.
+
+## Do not change
+
+- Original sources/checksums, accepted outputs and canonical gfile.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction,
+  `2*pi`, current-domain certificate and failure semantics.
+- Single independently callable Python scientific Kernel.
+- Secret values: never print, commit, log, pass as command literals or embed in
+  static/browser artifacts.
+
+## Next recommended action
+
+Complete the detached local M14 adversarial review and repairs now. Live
+promotion remains fail-closed until a token with the four exact scopes is
+available; do not start M15 or any new product feature.
+
+---
+
+# Previous M13 handoff
+
+## Current milestone
+
 M13 `OFL-QA-001` is accepted after detached adversarial repair. Live Python
 Kernel-to-browser parity, service/GEQDSK boundaries, Chromium/Firefox/WebKit,
 accessibility, visual and performance budgets are frozen. M14 Cloudflare/static

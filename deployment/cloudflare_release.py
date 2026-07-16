@@ -22,7 +22,7 @@ import time
 from typing import Any, Iterable, Mapping
 import uuid
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
@@ -37,6 +37,8 @@ EXPECTED_TUNNEL_CONFIG = {
         {"service": "http_status:404"},
     ]
 }
+MAX_CONTAINER_EVIDENCE_AGE_SECONDS = 600
+MAX_SMOKE_EVIDENCE_AGE_SECONDS = 4 * 60 * 60
 ENV_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 SAFE_VALUE_RE = re.compile(r"^[^\x00\r\n]*$")
 SECRET_NAMES = frozenset(
@@ -296,6 +298,8 @@ def _write_json(path: Path, value: Mapping[str, Any], *, private: bool) -> None:
     if private:
         require_outside_repository(resolved, label="private Cloudflare state")
     resolved.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if private:
+        os.chmod(resolved.parent, 0o700)
     temporary = resolved.with_name(f".{resolved.name}.tmp-{os.getpid()}")
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     descriptor = os.open(temporary, flags, 0o600 if private else 0o644)
@@ -319,6 +323,7 @@ def _write_secret(path: Path, value: str) -> str:
         raise ReleaseError("Cloudflare Tunnel token shape is invalid")
     resolved = require_outside_repository(path, label="Tunnel token")
     resolved.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(resolved.parent, 0o700)
     if resolved.exists() or resolved.is_symlink():
         if resolved.is_symlink() or not resolved.is_file():
             raise ReleaseError("Tunnel token path is unsafe")
@@ -656,6 +661,23 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
             }
         )
     relevant_dns = snapshot.get("dns_relevant") or []
+    apex_address_dns = [
+        item
+        for item in relevant_dns
+        if item.get("name") == EXPECTED_ZONE
+        and str(item.get("type") or "").upper() in {"A", "AAAA", "CNAME"}
+    ]
+    pages_already_owns_apex = (
+        len(matching_pages) == 1
+        and EXPECTED_ZONE in set(matching_pages[0].get("domains") or [])
+    )
+    if apex_address_dns and not pages_already_owns_apex:
+        blockers.append(
+            {
+                "id": "apex-dns-conflict",
+                "message": "openfusionlab.com has an existing A/AAAA/CNAME not owned by the matching Pages project.",
+            }
+        )
     api_name = f"api.{EXPECTED_ZONE}"
     api_dns = [item for item in relevant_dns if item.get("name") == api_name]
     if len(api_dns) > 1 or any(item.get("type") != "CNAME" for item in api_dns):
@@ -695,7 +717,7 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
             "action": "wrangler_pages_deploy",
             "resource": "m14-preview",
             "precondition": "hash-bound web/dist and bootstrap success",
-            "postcondition": "immutable preview alias passes remote qualification",
+            "postcondition": "immutable preview alias passes static, header, accessibility and API-offline qualification",
             "rollback": "delete the preview deployment; no production/DNS effect",
         },
         {
@@ -703,24 +725,24 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
             "action": "wrangler_pages_deploy",
             "resource": "main",
             "precondition": "preview qualification passed",
-            "postcondition": "successful production deployment",
+            "postcondition": "successful noindex pages.dev production deployment before apex promotion",
             "rollback": "rollback to captured prior successful production deployment, or delete plan-created project",
-        },
-        {
-            "stage": "promotion",
-            "action": "associate_pages_domain",
-            "resource": EXPECTED_ZONE,
-            "precondition": "production deployment passed and no existing apex A/AAAA/CNAME conflict",
-            "postcondition": "active Pages custom domain and Cloudflare-managed apex target",
-            "rollback": "remove only plan-created domain association and its exact generated apex record",
         },
         {
             "stage": "promotion",
             "action": "create_or_verify_tunnel_cname",
             "resource": api_name,
-            "precondition": "local API healthy, connector token provisioned and no DNS conflict",
-            "postcondition": "proxied CNAME to exact tunnel UUID.cfargotunnel.com",
+            "precondition": "main Pages deployment exists, local API and connector are healthy, and no DNS conflict exists",
+            "postcondition": "proxied CNAME plus complete pre-apex auth/exact/download qualification",
             "rollback": "restore captured prior CNAME or delete only the plan-created record",
+        },
+        {
+            "stage": "promotion",
+            "action": "associate_pages_domain",
+            "resource": EXPECTED_ZONE,
+            "precondition": "pre-apex production/API journey passed and no existing apex A/AAAA/CNAME conflict",
+            "postcondition": "active Pages custom domain and Cloudflare-managed apex target",
+            "rollback": "remove only plan-created domain association and its exact generated apex record",
         },
         {
             "stage": "rollback_rehearsal",
@@ -1111,6 +1133,7 @@ def deploy_pages_command(args: argparse.Namespace) -> int:
         raise ReleaseError("pinned Wrangler executable is unavailable")
     config_home = require_outside_repository(args.xdg_config_home, label="Wrangler config")
     config_home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(config_home, 0o700)
     environment = {
         "PATH": os.environ.get("PATH", ""),
         "CLOUDFLARE_API_TOKEN": values["CLOUDFLARE_API_TOKEN"],
@@ -1239,11 +1262,34 @@ def _domain_projection(domain: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _dns_except(snapshot: Mapping[str, Any], names: set[str]) -> list[dict[str, Any]]:
+def _dns_except(
+    snapshot: Mapping[str, Any], allowed_changes: set[tuple[str, str]]
+) -> list[dict[str, Any]]:
     records = snapshot.get("dns_records")
     if not isinstance(records, list):
         raise ReleaseError("private inventory omitted complete DNS state")
-    return [dict(item) for item in records if item.get("name") not in names]
+    return [
+        dict(item)
+        for item in records
+        if (
+            str(item.get("name") or ""),
+            str(item.get("type") or "").upper(),
+        )
+        not in allowed_changes
+    ]
+
+
+def _apex_address_records(snapshot: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    records = snapshot.get("dns_records")
+    if not isinstance(records, list):
+        raise ReleaseError("private inventory omitted complete DNS state")
+    return [
+        item
+        for item in records
+        if isinstance(item, Mapping)
+        and item.get("name") == EXPECTED_ZONE
+        and str(item.get("type") or "").upper() in {"A", "AAAA", "CNAME"}
+    ]
 
 
 def associate_domain_command(args: argparse.Namespace) -> int:
@@ -1254,10 +1300,29 @@ def associate_domain_command(args: argparse.Namespace) -> int:
     )
     bootstrap = load_private_state(args.bootstrap_state, stage="bootstrap")
     production = load_private_state(args.production_state, stage="pages_deployment")
+    remote_evidence = _load_remote_evidence(args.pre_apex_remote)
+    pre_apex_smoke = _load_smoke_evidence(args.pre_apex_smoke)
     if bootstrap.get("status") != "succeeded" or production.get("status") != "succeeded":
         raise ReleaseError("bootstrap and production Pages deployment must succeed first")
     if production.get("branch") != "main":
         raise ReleaseError("custom domain requires a production Pages deployment")
+    production_deployment = production.get("deployment")
+    production_origin = (
+        str(production_deployment.get("url") or "").rstrip("/")
+        if isinstance(production_deployment, Mapping)
+        else ""
+    )
+    if remote_evidence.get("static_origin") != production_origin:
+        raise ReleaseError("pre-apex remote evidence is not for the production deployment")
+    if remote_evidence.get("asset_bundle_sha256") != production.get(
+        "asset_bundle_sha256"
+    ):
+        raise ReleaseError("pre-apex remote evidence does not match the production bundle")
+    if (
+        pre_apex_smoke.get("api_origin") != "https://api.openfusionlab.com"
+        or pre_apex_smoke.get("browser_origin") != remote_evidence.get("static_origin")
+    ):
+        raise ReleaseError("pre-apex smoke origins do not match the qualified deployment")
     account_id = str(bootstrap.get("account_id") or "")
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
     before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
@@ -1270,6 +1335,10 @@ def associate_domain_command(args: argparse.Namespace) -> int:
     matching = [item for item in domains if isinstance(item, Mapping) and item.get("name") == EXPECTED_ZONE]
     if len(matching) > 1:
         raise ReleaseError("Pages custom domain identity is ambiguous")
+    if not matching and _apex_address_records(before):
+        raise ReleaseError(
+            "apex A/AAAA/CNAME exists without matching Pages ownership; domain association is forbidden"
+        )
     created = False
     if matching:
         domain = matching[0]
@@ -1301,7 +1370,12 @@ def associate_domain_command(args: argparse.Namespace) -> int:
             raise ReleaseError("Pages custom domain did not become active before timeout")
         time.sleep(5)
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
-    if _dns_except(before, {EXPECTED_ZONE}) != _dns_except(after, {EXPECTED_ZONE}):
+    apex_mutable = {
+        (EXPECTED_ZONE, "A"),
+        (EXPECTED_ZONE, "AAAA"),
+        (EXPECTED_ZONE, "CNAME"),
+    }
+    if _dns_except(before, apex_mutable) != _dns_except(after, apex_mutable):
         raise ReleaseError("unrelated DNS changed during Pages domain association")
     state = {
         "schema_version": "1.0",
@@ -1316,6 +1390,8 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         "after_dns_records": after["dns_records"],
         "before_state_fingerprint": before["state_fingerprint"],
         "after_state_fingerprint": after["state_fingerprint"],
+        "pre_apex_remote_sha256": digest(remote_evidence),
+        "pre_apex_smoke_sha256": digest(pre_apex_smoke),
     }
     _write_state(args.state_output, state)
     redacted = {
@@ -1327,6 +1403,8 @@ def associate_domain_command(args: argparse.Namespace) -> int:
         "before_dns_sha256": digest(before["dns_records"]),
         "after_dns_sha256": digest(after["dns_records"]),
         "unrelated_dns_unchanged": True,
+        "pre_apex_remote_sha256": state["pre_apex_remote_sha256"],
+        "pre_apex_smoke_sha256": state["pre_apex_smoke_sha256"],
     }
     redacted["evidence_sha256"] = digest(redacted)
     _write_json(args.redacted_output, redacted, private=False)
@@ -1339,14 +1417,103 @@ def _load_smoke_evidence(path: Path) -> dict[str, Any]:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ReleaseError("cannot read local deployment smoke evidence") from error
-    if not isinstance(value, dict) or value.get("success") is not True:
+    if (
+        not isinstance(value, dict)
+        or value.get("schema_version") != "1.0"
+        or value.get("success") is not True
+    ):
         raise ReleaseError("local deployment smoke did not succeed")
+    expected = value.get("evidence_sha256")
+    payload = {key: item for key, item in value.items() if key != "evidence_sha256"}
+    if not isinstance(expected, str) or digest(payload) != expected:
+        raise ReleaseError("local deployment smoke evidence integrity failed")
     readiness = value.get("readiness")
     if not isinstance(readiness, dict) or not readiness or not all(readiness.values()):
         raise ReleaseError("local deployment smoke readiness is incomplete")
     exact = value.get("exact")
     if not isinstance(exact, dict) or exact.get("artifact_count", 0) <= 0:
         raise ReleaseError("local deployment smoke omitted exact artifact verification")
+    if not all(
+        isinstance(value.get(name), str) and value.get(name)
+        for name in ("api_origin", "browser_origin", "service_version", "kernel_version")
+    ):
+        raise ReleaseError("local deployment smoke identity is incomplete")
+    try:
+        captured_at = datetime.fromisoformat(str(value.get("captured_at") or ""))
+    except ValueError as error:
+        raise ReleaseError("local deployment smoke timestamp is invalid") from error
+    if captured_at.tzinfo is None:
+        raise ReleaseError("local deployment smoke timestamp lacks timezone")
+    age = (datetime.now(UTC) - captured_at.astimezone(UTC)).total_seconds()
+    if age < -30 or age > MAX_SMOKE_EVIDENCE_AGE_SECONDS:
+        raise ReleaseError("local deployment smoke evidence is stale")
+    return value
+
+
+def _load_remote_evidence(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read remote deployment evidence") from error
+    static_origin = str(value.get("static_origin") or "") if isinstance(value, dict) else ""
+    static_host = urlsplit(static_origin).hostname
+    expected = value.get("evidence_sha256") if isinstance(value, dict) else None
+    payload = (
+        {key: item for key, item in value.items() if key != "evidence_sha256"}
+        if isinstance(value, dict)
+        else {}
+    )
+    if (
+        not isinstance(value, dict)
+        or not isinstance(expected, str)
+        or digest(payload) != expected
+        or value.get("success") is not True
+        or value.get("static_only") is not False
+        or value.get("cors") is not True
+        or static_host is None
+        or not (
+            static_host == "openfusionlab.pages.dev"
+            or static_host.endswith(".openfusionlab.pages.dev")
+        )
+    ):
+        raise ReleaseError("pre-apex remote deployment evidence is incomplete")
+    return value
+
+
+def _load_container_evidence(path: Path) -> dict[str, Any]:
+    require_outside_repository(path, label="container deployment evidence")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read container deployment evidence") from error
+    if not isinstance(value, dict) or value.get("schema_version") != "1.0":
+        raise ReleaseError("container deployment evidence schema is invalid")
+    expected = value.get("evidence_sha256")
+    payload = {key: item for key, item in value.items() if key != "evidence_sha256"}
+    if not isinstance(expected, str) or digest(payload) != expected:
+        raise ReleaseError("container deployment evidence integrity failed")
+    if value.get("success") is not True:
+        raise ReleaseError("container deployment evidence did not succeed")
+    checks = value.get("checks")
+    if not isinstance(checks, dict) or not checks or not all(checks.values()):
+        raise ReleaseError("container deployment evidence checks are incomplete")
+    allowed_origins = value.get("allowed_origins")
+    if (
+        not isinstance(allowed_origins, list)
+        or not allowed_origins
+        or not all(isinstance(item, str) and item for item in allowed_origins)
+        or len(allowed_origins) != len(set(allowed_origins))
+    ):
+        raise ReleaseError("container deployment evidence allowed origins are invalid")
+    try:
+        captured_at = datetime.fromisoformat(str(value.get("captured_at") or ""))
+    except ValueError as error:
+        raise ReleaseError("container deployment evidence timestamp is invalid") from error
+    if captured_at.tzinfo is None:
+        raise ReleaseError("container deployment evidence timestamp lacks timezone")
+    age = (datetime.now(UTC) - captured_at.astimezone(UTC)).total_seconds()
+    if age < -30 or age > MAX_CONTAINER_EVIDENCE_AGE_SECONDS:
+        raise ReleaseError("container deployment evidence is stale")
     return value
 
 
@@ -1355,10 +1522,36 @@ def promote_api_command(args: argparse.Namespace) -> int:
         args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
     )
     bootstrap = load_private_state(args.bootstrap_state, stage="bootstrap")
-    domain_state = load_private_state(args.domain_state, stage="pages_domain")
+    production = load_private_state(args.production_state, stage="pages_deployment")
     smoke = _load_smoke_evidence(args.local_smoke)
-    if bootstrap.get("status") != "succeeded" or domain_state.get("status") != "succeeded":
-        raise ReleaseError("bootstrap and Pages domain must succeed before API promotion")
+    container_evidence = _load_container_evidence(args.container_evidence)
+    if (
+        bootstrap.get("status") != "succeeded"
+        or production.get("status") != "succeeded"
+        or production.get("branch") != "main"
+    ):
+        raise ReleaseError("bootstrap and production Pages deployment must succeed before API promotion")
+    deployment = production.get("deployment")
+    production_origin = str(deployment.get("url") or "").rstrip("/") if isinstance(deployment, Mapping) else ""
+    parsed_production = urlsplit(production_origin)
+    if (
+        parsed_production.scheme != "https"
+        or parsed_production.hostname is None
+        or not parsed_production.hostname.endswith(".openfusionlab.pages.dev")
+        or parsed_production.path
+        or parsed_production.query
+        or parsed_production.fragment
+    ):
+        raise ReleaseError("production Pages deployment origin is invalid")
+    if (
+        smoke.get("api_origin") != "http://127.0.0.1:8000"
+        or smoke.get("browser_origin") != production_origin
+    ):
+        raise ReleaseError(
+            "API promotion requires a local exact smoke using the production Pages Origin"
+        )
+    if container_evidence.get("allowed_origins") != [production_origin]:
+        raise ReleaseError("live API CORS is not restricted to the pre-apex production origin")
     client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
     before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
     tunnels = _matching(before.get("tunnels") or [], name=EXPECTED_TUNNEL)
@@ -1403,7 +1596,8 @@ def promote_api_command(args: argparse.Namespace) -> int:
         record = _dns_projection(value, private=True)
         created = True
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
-    if _dns_except(before, {EXPECTED_API_HOST}) != _dns_except(after, {EXPECTED_API_HOST}):
+    api_mutable = {(EXPECTED_API_HOST, "CNAME")}
+    if _dns_except(before, api_mutable) != _dns_except(after, api_mutable):
         raise ReleaseError("unrelated DNS changed during API promotion")
     matching_after = [
         item for item in after.get("dns_relevant") or [] if item.get("name") == EXPECTED_API_HOST
@@ -1430,6 +1624,7 @@ def promote_api_command(args: argparse.Namespace) -> int:
         "before_dns_records": before["dns_records"],
         "after_dns_records": after["dns_records"],
         "local_smoke_sha256": digest(smoke),
+        "container_evidence_sha256": digest(container_evidence),
     }
     _write_state(args.state_output, state)
     redacted = {
@@ -1441,6 +1636,7 @@ def promote_api_command(args: argparse.Namespace) -> int:
         "dns_target_sha256": digest(target),
         "tunnel_id_sha256": identifier_digest(tunnel_id),
         "local_smoke_sha256": state["local_smoke_sha256"],
+        "container_evidence_sha256": state["container_evidence_sha256"],
         "unrelated_dns_unchanged": True,
     }
     redacted["evidence_sha256"] = digest(redacted)
@@ -1533,7 +1729,9 @@ def rollback_api_command(args: argparse.Namespace) -> int:
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
     if any(item.get("name") == EXPECTED_API_HOST for item in after.get("dns_relevant") or []):
         raise ReleaseError("API DNS rollback postcondition failed")
-    if _dns_except(before, {EXPECTED_API_HOST}) != _dns_except(after, {EXPECTED_API_HOST}):
+    if _dns_except(before, {(EXPECTED_API_HOST, "CNAME")}) != _dns_except(
+        after, {(EXPECTED_API_HOST, "CNAME")}
+    ):
         raise ReleaseError("unrelated DNS changed during API rollback")
     evidence = {
         "schema_version": "1.0",
@@ -1598,6 +1796,8 @@ def build_parser() -> argparse.ArgumentParser:
     domain.add_argument("--env", type=Path, default=Path(".env"))
     domain.add_argument("--bootstrap-state", type=Path, required=True)
     domain.add_argument("--production-state", type=Path, required=True)
+    domain.add_argument("--pre-apex-remote", type=Path, required=True)
+    domain.add_argument("--pre-apex-smoke", type=Path, required=True)
     domain.add_argument("--state-output", type=Path, required=True)
     domain.add_argument("--redacted-output", type=Path, required=True)
     domain.add_argument("--timeout-seconds", type=int, default=600)
@@ -1605,8 +1805,9 @@ def build_parser() -> argparse.ArgumentParser:
     promote_api = commands.add_parser("promote-api")
     promote_api.add_argument("--env", type=Path, default=Path(".env"))
     promote_api.add_argument("--bootstrap-state", type=Path, required=True)
-    promote_api.add_argument("--domain-state", type=Path, required=True)
+    promote_api.add_argument("--production-state", type=Path, required=True)
     promote_api.add_argument("--local-smoke", type=Path, required=True)
+    promote_api.add_argument("--container-evidence", type=Path, required=True)
     promote_api.add_argument("--state-output", type=Path, required=True)
     promote_api.add_argument("--redacted-output", type=Path, required=True)
     promote_api.set_defaults(handler=promote_api_command)

@@ -654,3 +654,36 @@ command records otherwise.
 - M13 is accepted with no open finding. No Cloudflare resource, DNS, Tunnel,
   `.env` secret, Python scientific algorithm or physical convention changed;
   M14 deployment is active next.
+
+## 2026-07-16 - M14 local deployment candidate and external permission gate
+
+- Created `codex/cloudflare-deployment-m14` from accepted M13 ref `b5e645e7`,
+  froze high-risk task `OFL-DEPLOY-001`, selected Pages Direct Upload and one
+  outbound remote-managed Tunnel without adding a browser scientific Kernel.
+- Added strict dotenv parsing, redacted/private inventory, hash-bound live-state
+  plans and journals, exact Pages/Tunnel/domain/DNS preconditions, pinned
+  Wrangler 4.111.0, semantic Pages/API rollback and an independent remote
+  asset/header/TLS/CORS verifier. Analytics remains disabled.
+- Built application image
+  `sha256:27fd25d70a23920ec474735266105720f3310351e4636cc34f16e9950178adc1`
+  and pulled cloudflared 2026.7.2 at exact digest
+  `sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d`.
+  Production API has no host port and worker network is none.
+- A real protected local journey completed login/CSRF, preview and
+  `exact_geqdsk` in 76.90 s, then downloaded and independently verified all
+  eight artifacts. An online 37-file backup verified; fresh restore passed
+  integrity and completed a new 78.96-second exact/download journey.
+- Deployment review tests currently report 61 passed, including fail-closed
+  current-container/CORS/evidence-integrity gates; the independent service
+  container/output-provenance checks add nine passes. The production web build
+  remains 251,570 B raw / 78,969
+  B gzip eager, and its 37-file manifest is
+  `77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3`.
+- Read-only Cloudflare evidence proves token/Zone/DNS reads but Pages and Tunnel
+  reads return HTTP 403. Redacted snapshot is
+  `e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`;
+  the plan is blocked and a bootstrap attempt failed before journal, token-file
+  creation or external write. Existing DNS remains unchanged.
+- M14 is not accepted and M15 has not started. Remaining work is replacement
+  token scope, preview/main/apex/API deployment, remote exact/outage checks,
+  rollback rehearsal, detached review/repair and acceptance.

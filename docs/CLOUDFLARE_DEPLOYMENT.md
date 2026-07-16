@@ -1,0 +1,261 @@
+# Cloudflare deployment runbook and validation state
+
+## Architecture and current decision
+
+OpenFusionLab uses one maintainable Python scientific Kernel. The browser is a
+thin static client; it does not contain a TypeScript/WebAssembly scientific
+solver. Cloudflare Pages serves the client, while a remotely managed outbound
+Cloudflare Tunnel carries only `api.openfusionlab.com` traffic to the local
+`api:8000` container. The worker has no network and production Compose publishes
+no host port. SQLite, immutable artifacts, credentials, backups and restore
+drills remain on explicit campus-host paths outside Git and container layers.
+
+M14 selected Pages Direct Upload before project creation. This avoids a
+Git-provider OAuth/CI secret boundary and deploys the already-qualified local
+bundle. A future switch to Git integration requires a new Pages project and a
+separate migration task.
+
+## Frozen local candidate
+
+| Item | Accepted local value |
+|---|---|
+| application image | `openfusionlab-equilibrium-service:1.0.0-m14` |
+| application image ID | `sha256:27fd25d70a23920ec474735266105720f3310351e4636cc34f16e9950178adc1` |
+| application build source | `229befae44150f01668f43e4d1d165a958fdd514` |
+| cloudflared | `2026.7.2`, image ID/digest `sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d` |
+| Wrangler | `4.111.0`, project-local development dependency |
+| Pages asset bundle | 37 files, SHA-256 `77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3` |
+| local exact smoke | 76.90 s, 8/8 artifacts, manifest `b852719fbe021de04f99c10f6e86a46b91bf17990c99d19bde7696073d37b189` |
+| restore exact smoke | 78.96 s, 8/8 artifacts, manifest `69c08b373d938b0266c36c5b3701ebe98f49f707a9d8f1e894dbaa2ffa3ac864` |
+| backup | 37 files; online SQLite snapshot plus SHA-256 manifest verified |
+| production origin port | none |
+
+The repeated exact operations intentionally use fresh idempotency identities.
+Their generated metadata timestamps make content-addressed bundle identities
+different; each bundle is independently complete and hash-verified.
+
+## Secret and state locations
+
+The repository `.env` is parsed as literal data by
+`deployment.cloudflare_release`; it is never sourced. Private Cloudflare IDs,
+rollback configurations, Wrangler state, the Tunnel token, application secret
+files and runtime evidence stay below the operator-controlled runtime root
+outside Git. Public evidence contains only names needed for review, one-way ID
+hashes, status and content hashes.
+
+The Tunnel token file is created atomically with mode `0400`. Before starting
+the connector, the operator must set its owner to UID/GID `65532:65532` without
+reading or echoing the file. Application password material is separate: only an
+Argon2id verifier and a random session pepper are mounted into the API. The raw
+password never enters Compose, `.env`, evidence or browser code.
+
+## Required API-token scope
+
+The token must be restricted to the OpenFusionLab account and zone, with:
+
+- Account / Cloudflare Pages / Edit;
+- Account / Cloudflare Tunnel / Edit (the current API may label this
+  Cloudflare One Connector: cloudflared Write);
+- Zone / DNS / Edit, limited to `openfusionlab.com`;
+- Zone / Zone / Read, limited to `openfusionlab.com`.
+
+The effective preflight also requires read access to the exact Pages, DNS,
+Tunnel and existing Tunnel-configuration endpoints. It does not claim the
+absence of unrelated token permissions when Cloudflare does not expose a full
+policy response.
+
+As captured on 2026-07-16, token verification, Zone read and DNS read pass, but
+Pages read and Tunnel read return HTTP 403. Redacted inventory SHA-256 is
+`e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`.
+The generated plan is therefore `blocked`; a live bootstrap attempt fails before
+creating a journal, token file or any Cloudflare mutation. Existing mail/TXT and
+`cloud.openfusionlab.com` records remain untouched.
+
+## Preview-first command sequence
+
+All commands run from the repository root using the project environment. Values
+in `.env` or secret files must never be added as command-line literals.
+
+1. Build and freeze the exact static bundle:
+
+   ```bash
+   npm --prefix web run build
+   .venv/bin/python -m deployment.cloudflare_release assets \
+     --root web/dist \
+     --output output/deployment/web-dist-manifest.json
+   .venv/bin/python -m deployment.cloudflare_release verify-assets \
+     --root web/dist \
+     --manifest output/deployment/web-dist-manifest.json
+   ```
+
+2. Capture current state and generate the exact plan:
+
+   ```bash
+   .venv/bin/python -m deployment.cloudflare_release inventory \
+     --env .env \
+     --private-output /srv/openfusionlab/runtime/cloudflare/before.private.json \
+     --redacted-output output/deployment/cloudflare-before.redacted.json
+   .venv/bin/python -m deployment.cloudflare_release plan \
+     --private-snapshot /srv/openfusionlab/runtime/cloudflare/before.private.json \
+     --output output/deployment/cloudflare-plan.redacted.json
+   ```
+
+3. Only when the plan is `ready`, create/reuse the Direct Upload project and
+   remote-managed Tunnel, install the exact ingress and retrieve the connector
+   credential:
+
+   ```bash
+   .venv/bin/python -m deployment.cloudflare_release bootstrap \
+     --env .env \
+     --private-snapshot /srv/openfusionlab/runtime/cloudflare/before.private.json \
+     --plan output/deployment/cloudflare-plan.redacted.json \
+     --state-output /srv/openfusionlab/runtime/cloudflare/bootstrap.private.json \
+     --redacted-output output/deployment/cloudflare-bootstrap.redacted.json \
+     --tunnel-token-file /srv/openfusionlab/runtime/cloudflare/tunnel.token
+   ```
+
+   Bootstrap re-reads live state and compares the state fingerprint immediately
+   before its first write. Every mutation is atomically journaled. The only
+   accepted ingress is:
+
+   ```json
+   {
+     "ingress": [
+       {"hostname": "api.openfusionlab.com", "service": "http://api:8000"},
+       {"service": "http_status:404"}
+     ]
+   }
+   ```
+
+4. Set Tunnel-token ownership, point the outside-Git runtime environment at that
+   file, and start the connector profile. Production API/worker are already
+   running without host ports. Confirm Cloudflare reports the connector healthy
+   before DNS promotion.
+
+5. Upload the immutable preview branch:
+
+   ```bash
+   .venv/bin/python -m deployment.cloudflare_release deploy-pages \
+     --env .env \
+     --bootstrap-state /srv/openfusionlab/runtime/cloudflare/bootstrap.private.json \
+     --root web/dist \
+     --asset-manifest output/deployment/web-dist-manifest.json \
+     --branch m14-preview \
+     --xdg-config-home /srv/openfusionlab/runtime/wrangler \
+     --state-output /srv/openfusionlab/runtime/cloudflare/pages-preview.private.json \
+     --redacted-output output/deployment/pages-preview.redacted.json
+   ```
+
+   The tracked worktree must be clean. The token appears only in the child
+   environment, Wrangler output is suppressed on failure, and the new deployment
+   must be uniquely identified by branch and Git commit. Because the approved
+   ordering forbids API DNS before the production Pages upload, this branch gate
+   validates static bytes/headers/accessibility and the truthful API-offline
+   state; it does not invent a temporary API hostname.
+
+6. Run branch-preview asset/header validation in static-only mode:
+
+   ```bash
+   .venv/bin/python -m deployment.remote_validation \
+     --static-origin https://<deployment>.openfusionlab.pages.dev \
+     --api-origin https://api.openfusionlab.com \
+     --asset-manifest output/deployment/web-dist-manifest.json \
+     --preview \
+     --static-only \
+     --evidence output/deployment/preview-remote-validation.json
+   ```
+
+   Remote validation downloads and hashes every served bundle file and compares
+   SPA fallback, CSP/security/cache/robots headers and TLS. Browser checks must
+   also confirm the API-offline state is explicit and no stale success appears.
+
+7. Upload `main` but keep it on its noindex immutable `pages.dev` deployment
+   origin. Make that exact origin the API's only allowed origin, recreate the
+   maintenance API, and re-run the exact smoke from that Origin. The smoke must
+   be less than four hours old. Recreate the base no-port API/worker, start the
+   connector, and capture the current production topology no more than ten
+   minutes before DNS promotion:
+
+   ```bash
+   .venv/bin/python -m deployment.container_evidence \
+     --evidence /srv/openfusionlab/runtime/evidence/m14-containers.json
+   ```
+
+   This evidence fails unless exactly the API, networkless worker and connector
+   are running, the API is healthy, both pinned image IDs/build commit match,
+   no host port exists, only the approved Docker networks exist, and
+   cloudflared mounts only its read-only token. It records only an allow-listed
+   projection; Docker environment values, host paths and credentials are never
+   written.
+
+   Promote API DNS only after both fresh evidence records pass:
+
+   ```bash
+   .venv/bin/python -m deployment.cloudflare_release promote-api \
+     --env .env \
+     --bootstrap-state /srv/openfusionlab/runtime/cloudflare/bootstrap.private.json \
+     --production-state /srv/openfusionlab/runtime/cloudflare/pages-main.private.json \
+     --local-smoke /srv/openfusionlab/runtime/evidence/m14-local-smoke.json \
+     --container-evidence /srv/openfusionlab/runtime/evidence/m14-containers.json \
+     --state-output /srv/openfusionlab/runtime/cloudflare/api-promotion.private.json \
+     --redacted-output output/deployment/api-promotion.redacted.json
+   ```
+
+   `promote-api` also proves that the exact production deployment URL equals
+   both the smoke Origin and the live container's sole CORS origin. Run
+   `deployment.remote_validation` and `run_deployment_smoke.py` against that
+   same `pages.dev` origin and the public API. The smoke prompts for the
+   password with terminal echo disabled and verifies every exact artifact byte.
+
+8. Only after that full journey succeeds, associate the apex, reduce API CORS to
+   `https://openfusionlab.com`, recreate API, and repeat remote validation and
+   authenticated exact smoke at the final origins:
+
+   ```bash
+   .venv/bin/python -m deployment.cloudflare_release associate-domain \
+     --env .env \
+     --bootstrap-state /srv/openfusionlab/runtime/cloudflare/bootstrap.private.json \
+     --production-state /srv/openfusionlab/runtime/cloudflare/pages-main.private.json \
+     --pre-apex-remote output/deployment/main-pages-remote-validation.json \
+     --pre-apex-smoke output/deployment/main-pages-api-smoke.json \
+     --state-output /srv/openfusionlab/runtime/cloudflare/domain.private.json \
+     --redacted-output output/deployment/domain.redacted.json
+   ```
+
+   Domain and DNS operations compare all pre/post DNS projections and stop if
+   any unrelated record changes. Only apex A/AAAA/CNAME records are mutable
+   during Pages association; same-name MX/TXT records remain protected. An
+   unowned pre-existing apex address/alias or different API record is never
+   overwritten automatically.
+
+## Rollback rehearsal
+
+Pages rollback is semantic, not byte comparison. Deploy the accepted production
+bundle twice so the second state has a prior successful production target; then
+call `rollback-pages`, re-run static validation, and leave the accepted first
+deployment canonical. This proves the official production rollback endpoint
+without inventing a different application build.
+
+For Tunnel/DNS rollback, first call `rollback-api` on the exact task-created
+record, verify the static site remains available and truthfully reports compute
+offline, stop the connector, then restart it and call `promote-api` again. The
+rollback command deletes only the recorded CNAME if its complete live projection
+still matches; any drift stops deletion. Data volumes and scientific artifacts
+are never deleted. A reused pre-existing DNS record is never automatically
+removed.
+
+## Acceptance blockers
+
+M14 cannot be accepted until all of the following exist as live evidence:
+
+- token preflight and a ready plan;
+- Pages/Tunnel bootstrap and connector health;
+- preview remote qualification and authenticated exact artifact download;
+- production apex/API HTTPS, CORS, security headers and exact smoke;
+- Pages plus Tunnel/DNS rollback rehearsal and restoration;
+- campus-host/connector outage truthfulness;
+- detached deployment review with no open Critical/Major finding.
+
+Current final status is therefore **blocked before external mutation**, not a
+failed scientific or local deployment. M15 must not begin until these M14 gates
+pass.

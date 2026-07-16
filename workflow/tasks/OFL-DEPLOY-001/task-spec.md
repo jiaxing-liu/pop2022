@@ -176,6 +176,35 @@ Out of scope:
   applied change causes failure.
 - All network polling has explicit timeouts and bounded retries.
 
+### Staged-hostname clarification (implementation amendment)
+
+The frozen ordering requirements otherwise create a circular preview dependency:
+the branch preview cannot exercise the public API before its DNS record exists,
+while production must precede DNS promotion. M14 therefore uses three gates
+without weakening that ordering:
+
+1. the `m14-preview` branch validates the exact static bundle, Pages headers,
+   accessibility and truthful API-offline state with no API DNS record;
+2. the `main` bundle is uploaded but remains on its noindex `pages.dev` hostname;
+   only then may the exact healthy-Tunnel CNAME be promoted, the exact main
+   `pages.dev` origin temporarily added to CORS, and the full auth/preview/exact/
+   download journey executed before any apex association;
+3. only after that pre-apex production journey passes is `openfusionlab.com`
+   associated, CORS reduced to the final apex, and final production re-smoked.
+
+Thus a production Pages deployment exists before DNS, but it is not promoted to
+the public apex until the same bytes and API have passed the complete remote
+preview. No temporary hostname, Quick Tunnel or additional DNS record is
+invented.
+
+Immediately before step 2 promotes DNS, a secret-free Docker inspection must be
+captured outside Git and be no more than ten minutes old. It must bind the live
+API/worker/connector to the pinned image IDs and build commit, prove no host
+port, prove worker network isolation and exact connector mounts/networks, and
+prove the deployment URL is the API's sole allowed CORS origin. The local exact
+smoke must use that same Origin and be no more than four hours old. Historical
+green evidence cannot authorize a changed or restarted live topology.
+
 ## Physics/numerical contract
 
 No scientific implementation change is permitted. Deployment transports the

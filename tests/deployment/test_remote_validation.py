@@ -11,6 +11,7 @@ from deployment.remote_validation import (
     exact_api_origin,
     exact_https_origin,
     load_manifest,
+    validate_remote,
     validate_static_headers,
 )
 
@@ -89,3 +90,34 @@ def test_remote_manifest_loader_verifies_bundle_identity(tmp_path: Path) -> None
     path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(RemoteValidationError, match="file count"):
         load_manifest(path)
+
+
+def test_static_only_preview_never_contacts_api(tmp_path: Path, monkeypatch) -> None:
+    root = tmp_path / "dist"
+    root.mkdir()
+    index = b"<html>frozen</html>\n"
+    (root / "index.html").write_bytes(index)
+    manifest = build_asset_manifest(root)
+    manifest_path = tmp_path / "assets.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    static_origin = "https://build.openfusionlab.pages.dev"
+    preview_headers = {**BASE_HEADERS, "x-robots-tag": "noindex"}
+    calls: list[tuple[str, str | None]] = []
+
+    def fake_fetch(url: str, *, origin: str | None = None, **_kwargs):
+        calls.append((url, origin))
+        assert url in {f"{static_origin}/", f"{static_origin}/explorer"}
+        return index, preview_headers, 200, url
+
+    monkeypatch.setattr("deployment.remote_validation.fetch", fake_fetch)
+    evidence = validate_remote(
+        static_origin=static_origin,
+        api_origin="https://api.openfusionlab.com",
+        asset_manifest=manifest_path,
+        preview=True,
+        static_only=True,
+    )
+    assert evidence["static_only"] is True
+    assert evidence["api_origin"] is None
+    assert evidence["cors"] is None
+    assert all("api.openfusionlab.com" not in url for url, _ in calls)

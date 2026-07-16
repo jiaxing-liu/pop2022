@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,7 +12,11 @@ from deployment.cloudflare_release import (
     EXPECTED_TUNNEL_CONFIG,
     ReleaseError,
     _dns_projection,
+    _load_container_evidence,
+    _load_remote_evidence,
+    _load_smoke_evidence,
     _normal_tunnel_config,
+    _write_secret,
     bootstrap_command,
     build_asset_manifest,
     build_release_plan,
@@ -66,6 +71,15 @@ def test_strict_dotenv_error_never_contains_secret(tmp_path: Path) -> None:
     with pytest.raises(ReleaseError) as caught:
         strict_dotenv(path, required=("TOKEN",))
     assert secret not in str(caught.value)
+
+
+def test_secret_writer_restricts_existing_parent_directory(tmp_path: Path) -> None:
+    parent = tmp_path / "cloudflare"
+    parent.mkdir(mode=0o755)
+    token = parent / "tunnel.token"
+    _write_secret(token, "opaque-test-token")
+    assert parent.stat().st_mode & 0o777 == 0o700
+    assert token.stat().st_mode & 0o777 == 0o400
 
 
 def test_dns_redaction_keeps_shape_but_hashes_identifier_and_content() -> None:
@@ -169,6 +183,46 @@ def test_release_plan_blocks_preexisting_api_non_cname() -> None:
     )
     assert plan["status"] == "blocked"
     assert any(item["id"] == "api-dns-conflict" for item in plan["blockers"])
+
+
+def test_release_plan_blocks_unowned_apex_address_record() -> None:
+    plan = build_release_plan(
+        _snapshot(
+            dns_relevant=[
+                {
+                    "id": "apex-id",
+                    "type": "A",
+                    "name": "openfusionlab.com",
+                    "content": "192.0.2.10",
+                }
+            ]
+        )
+    )
+    assert plan["status"] == "blocked"
+    assert any(item["id"] == "apex-dns-conflict" for item in plan["blockers"])
+
+
+def test_release_plan_allows_apex_record_owned_by_matching_pages_project() -> None:
+    plan = build_release_plan(
+        _snapshot(
+            pages=[
+                {
+                    "name": "openfusionlab",
+                    "production_branch": "main",
+                    "domains": ["openfusionlab.com", "openfusionlab.pages.dev"],
+                }
+            ],
+            dns_relevant=[
+                {
+                    "id": "pages-apex-id",
+                    "type": "CNAME",
+                    "name": "openfusionlab.com",
+                    "content": "openfusionlab.pages.dev",
+                }
+            ],
+        )
+    )
+    assert plan["status"] == "ready"
 
 
 def test_asset_manifest_is_deterministic_and_detects_mutation(tmp_path: Path) -> None:
@@ -434,17 +488,76 @@ def _write_private_state(path: Path, stage: str, **values) -> Path:
 
 
 def _smoke_evidence(path: Path) -> Path:
-    path.write_text(
-        json.dumps(
-            {
-                "success": True,
-                "readiness": {"database": True, "kernel": True, "worker": True},
-                "exact": {"artifact_count": 8},
-            }
-        ),
-        encoding="utf-8",
-    )
+    value = {
+        "schema_version": "1.0",
+        "captured_at": datetime.now(UTC).isoformat(),
+        "api_origin": "http://127.0.0.1:8000",
+        "browser_origin": "https://build.openfusionlab.pages.dev",
+        "service_version": "1.0.0",
+        "kernel_version": "1.0.0",
+        "success": True,
+        "readiness": {"database": True, "kernel": True, "worker": True},
+        "exact": {"artifact_count": 8},
+    }
+    value["evidence_sha256"] = digest(value)
+    path.write_text(json.dumps(value), encoding="utf-8")
     return path
+
+
+def _container_evidence(path: Path, *, captured_at: datetime | None = None) -> Path:
+    value = {
+        "schema_version": "1.0",
+        "captured_at": (captured_at or datetime.now(UTC)).isoformat(),
+        "compose_project": "openfusionlab-equilibrium",
+        "success": True,
+        "allowed_origins": ["https://build.openfusionlab.pages.dev"],
+        "checks": {
+            "api_healthy": True,
+            "api_no_public_ports": True,
+            "worker_network_none": True,
+            "connector_running": True,
+            "connector_token_only_mount": True,
+        },
+    }
+    value["evidence_sha256"] = digest(value)
+    path.write_text(json.dumps(value), encoding="utf-8")
+    return path
+
+
+def test_container_evidence_rejects_stale_capture(tmp_path: Path) -> None:
+    evidence = _container_evidence(
+        tmp_path / "container.json",
+        captured_at=datetime.now(UTC) - timedelta(minutes=11),
+    )
+    with pytest.raises(ReleaseError, match="stale"):
+        _load_container_evidence(evidence)
+
+
+def test_smoke_evidence_rejects_post_capture_mutation(tmp_path: Path) -> None:
+    evidence = _smoke_evidence(tmp_path / "smoke.json")
+    value = json.loads(evidence.read_text())
+    value["exact"]["artifact_count"] = 9
+    evidence.write_text(json.dumps(value), encoding="utf-8")
+    with pytest.raises(ReleaseError, match="integrity"):
+        _load_smoke_evidence(evidence)
+
+
+def test_remote_evidence_rejects_post_capture_mutation(tmp_path: Path) -> None:
+    value = {
+        "schema_version": "1.0",
+        "static_origin": "https://build.openfusionlab.pages.dev",
+        "api_origin": "https://api.openfusionlab.com",
+        "static_only": False,
+        "cors": True,
+        "success": True,
+    }
+    value["evidence_sha256"] = digest(value)
+    evidence = tmp_path / "remote.json"
+    evidence.write_text(json.dumps(value), encoding="utf-8")
+    value["cors"] = False
+    evidence.write_text(json.dumps(value), encoding="utf-8")
+    with pytest.raises(ReleaseError, match="incomplete"):
+        _load_remote_evidence(evidence)
 
 
 def _promotion_inventory(status: str, *, record=None):
@@ -477,10 +590,15 @@ def test_api_promotion_refuses_dns_write_until_tunnel_is_healthy(
     bootstrap = _write_private_state(
         tmp_path / "bootstrap.json", "bootstrap", status="succeeded", account_id="account-id"
     )
-    domain = _write_private_state(
-        tmp_path / "domain.json", "pages_domain", status="succeeded"
+    production = _write_private_state(
+        tmp_path / "production.json",
+        "pages_deployment",
+        status="succeeded",
+        branch="main",
+        deployment={"url": "https://build.openfusionlab.pages.dev"},
     )
     smoke = _smoke_evidence(tmp_path / "smoke.json")
+    containers = _container_evidence(tmp_path / "containers.json")
     monkeypatch.setattr(
         "deployment.cloudflare_release.collect_inventory",
         lambda *_args, **_kwargs: (_promotion_inventory("down"), {}),
@@ -490,8 +608,9 @@ def test_api_promotion_refuses_dns_write_until_tunnel_is_healthy(
             SimpleNamespace(
                 env=env,
                 bootstrap_state=bootstrap,
-                domain_state=domain,
+                production_state=production,
                 local_smoke=smoke,
+                container_evidence=containers,
                 state_output=tmp_path / "promotion.json",
                 redacted_output=tmp_path / "promotion-redacted.json",
             )
@@ -509,10 +628,15 @@ def test_api_promotion_creates_only_exact_proxied_tunnel_cname(
     bootstrap = _write_private_state(
         tmp_path / "bootstrap.json", "bootstrap", status="succeeded", account_id="account-id"
     )
-    domain = _write_private_state(
-        tmp_path / "domain.json", "pages_domain", status="succeeded"
+    production = _write_private_state(
+        tmp_path / "production.json",
+        "pages_deployment",
+        status="succeeded",
+        branch="main",
+        deployment={"url": "https://build.openfusionlab.pages.dev"},
     )
     smoke = _smoke_evidence(tmp_path / "smoke.json")
+    containers = _container_evidence(tmp_path / "containers.json")
     target = "11111111-1111-4111-8111-111111111111.cfargotunnel.com"
     record = {
         "id": "record-id",
@@ -551,8 +675,9 @@ def test_api_promotion_creates_only_exact_proxied_tunnel_cname(
         SimpleNamespace(
             env=env,
             bootstrap_state=bootstrap,
-            domain_state=domain,
+            production_state=production,
             local_smoke=smoke,
+            container_evidence=containers,
             state_output=tmp_path / "promotion.json",
             redacted_output=tmp_path / "promotion-redacted.json",
         )

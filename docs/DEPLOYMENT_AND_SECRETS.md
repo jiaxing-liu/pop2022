@@ -72,6 +72,29 @@ outbound Cloudflare Tunnel.  The API container has no public host binding.  M14
 still chooses Pages upload mode and reads/diffs actual account/Tunnel/DNS state
 before any external write.
 
+M14 has now frozen Direct Upload, Wrangler `4.111.0`, cloudflared `2026.7.2`
+by image digest, exact `api.openfusionlab.com -> http://api:8000` ingress and a
+404 catch-all. The executable runbook is
+[`CLOUDFLARE_DEPLOYMENT.md`](CLOUDFLARE_DEPLOYMENT.md). Private before/apply/
+rollback state is hash-bound and must stay outside Git. Production Compose has
+no host port; a separate maintenance override binds only `127.0.0.1` during
+operator drills.
+
+DNS promotion additionally consumes a fresh, self-digesting container evidence
+record from outside Git. It verifies the live image IDs/build commit, API
+health, zero host ports, the networkless worker, exact connector networks and
+token-only mount, and the main immutable Pages deployment as the sole CORS
+origin. A previous smoke or a restarted/different container cannot authorize
+promotion. The executable details and ten-minute/four-hour freshness limits are
+in the Cloudflare runbook.
+
+The 2026-07-16 effective-token probe passes token/Zone/DNS reads but receives
+HTTP 403 for Pages and Tunnel reads. Consequently no external write has been
+attempted. Required replacement-token scope is Pages Edit, Tunnel Edit, DNS Edit
+for this zone and Zone Read for this zone. The existing token cannot grant
+itself more authority, and the release tool rejects a blocked plan before
+creating any mutation journal or Tunnel token file.
+
 ## Authentication
 
 - Production documentation/static examples are public.  Initial live compute is
