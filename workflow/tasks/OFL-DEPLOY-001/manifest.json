@@ -5,7 +5,7 @@
     "title": "Cloudflare Pages and outbound Tunnel deployment",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "b5e645e7e506e3bce838fbd1b3662af0665ce638",
     "goal": "Deploy the accepted static client to Cloudflare Pages and the authenticated single-Python-Kernel service through an outbound-only Cloudflare Tunnel with exact state diffs, tested rollback and no public origin port.",
@@ -157,11 +157,83 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex deployment-transaction and browser-security adversary",
+    "reviewed_ref": "4d7a75179b47c7252a39c32f8f0587e068337ec4",
+    "adversarial_checks": [
+      "Replayed all 61 deployment tests and scanned all 566 tracked files for the active Cloudflare token from a clean detached worktree.",
+      "Falsified plan readiness with incompatible Tunnel ownership and a conflicting existing API CNAME.",
+      "Injected cross-origin deep-link/asset redirects and a writable Docker-socket bind mount into otherwise accepted evidence.",
+      "Compared Compose health semantics, API CORS/cookie behavior and the claimed pages.dev pre-apex browser journey against executable contracts.",
+      "Traced every Cloudflare mutation and inverse for pre-write journals, crash recovery, exact DNS ownership and unrelated-record preservation.",
+      "Checked current official Cloudflare Pages, headers, custom-domain, rollback and remotely-managed Tunnel API documentation."
+    ],
+    "findings": [
+      {
+        "id": "OFL-DEPLOY-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Production container health and connector dependency prove only process liveness, not complete API readiness.",
+        "evidence": "Compose probes /health/live while /health/ready separately covers database, Kernel, prepared preview, worker and storage; container evidence trusts Docker healthy.",
+        "required_action": "Use /health/ready for production health and regress not-ready worker/Kernel/storage against promotion evidence."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "A full authenticated pages.dev-to-api.openfusionlab.com browser journey cannot use the frozen SameSite=Strict session cookie.",
+        "evidence": "The sites differ, browser fetch uses credentials include, and Strict cookies are not sent cross-site; Python smoke does not emulate SameSite.",
+        "required_action": "Keep Strict cookies, use non-browser protocol checks pre-apex, and run full browser authentication only from the final same-site apex."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "Remote validation requires CORS on public readiness and never tests the protected-route preflight where CORS is defined.",
+        "evidence": "A real allowed-Origin /health/ready response has no CORS headers by contract, while middleware applies credentialed CORS only to /v1 paths.",
+        "required_action": "Separate readiness from a real protected OPTIONS preflight and add success/mutation tests."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "Most external mutations lack a durable pre-write journal and several promised inverse operations do not exist.",
+        "evidence": "Pages deploy, domain/API promotion and both rollbacks write before evidence; no bootstrap or domain inverse restores created project/Tunnel/config/domain.",
+        "required_action": "Journal every mutation first and implement drift-safe bootstrap/domain/Pages/API inverse commands."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F005",
+        "severity": "major",
+        "status": "open",
+        "summary": "Known Pages/Tunnel/API/apex ownership conflicts can survive the release plan until after earlier writes.",
+        "evidence": "Detached incompatible-Tunnel and unrelated-CNAME snapshots both produced ready plans; reused apex membership does not require the exact Pages CNAME target.",
+        "required_action": "Move all compatibility and exact DNS ownership checks into the pre-write plan and enforce exact postconditions."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F006",
+        "severity": "major",
+        "status": "open",
+        "summary": "Remote browser authentication, accessibility and outage acceptance has no executable machine gate.",
+        "evidence": "Only local Playwright suites, Python smoke and runbook prose exist; no runner targets actual Pages/final origins or emits strict remote PASS/FAIL evidence.",
+        "required_action": "Add a secret-safe remote Chromium runner for offline static and final same-site authenticated/outage journeys."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F007",
+        "severity": "major",
+        "status": "open",
+        "summary": "Remote validation accepts cross-origin final redirects for deep links and frozen assets.",
+        "evidence": "A detached attacker.invalid redirect mutation returned success because only the root final URL is checked.",
+        "required_action": "Require every deep-link and asset final URL to equal its exact requested URL and retain the reproduced attack."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F008",
+        "severity": "major",
+        "status": "open",
+        "summary": "Current-container evidence ignores unexpected API and worker bind mounts.",
+        "evidence": "An additional writable /var/run/docker.sock mount passed the detached current-container evaluator.",
+        "required_action": "Allow-list exact API/worker mount destinations and modes, verify secret-file metadata, and reject all extras."
+      }
+    ]
   },
   "fix": {
     "commit": "",
