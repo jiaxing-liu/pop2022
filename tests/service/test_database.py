@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import threading
 import time
 
 import pytest
@@ -45,6 +46,33 @@ def test_fresh_schema_enforces_wal_foreign_keys_and_integrity(settings):
         "journal_mode": "wal",
         "schema_version": SCHEMA_VERSION,
     }
+
+
+def test_concurrent_migrations_are_serialized_across_database_instances(
+    settings, monkeypatch
+):
+    active = 0
+    maximum = 0
+    guard = threading.Lock()
+    original = Database._migrate_locked
+
+    def observed(self):
+        nonlocal active, maximum
+        with guard:
+            active += 1
+            maximum = max(maximum, active)
+        try:
+            time.sleep(0.02)
+            return original(self)
+        finally:
+            with guard:
+                active -= 1
+
+    monkeypatch.setattr(Database, "_migrate_locked", observed)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda _: Database(settings).migrate(), range(8)))
+    assert maximum == 1
+    assert Database(settings).schema_version() == SCHEMA_VERSION
 
 
 def test_job_events_are_append_only_at_database_boundary(settings):

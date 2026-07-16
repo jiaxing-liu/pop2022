@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass
+import fcntl
 import json
 import os
 from pathlib import Path
 import sqlite3
+import stat
 import time
 from typing import Any, Iterator, Mapping
 import uuid
@@ -290,6 +292,28 @@ class Database:
         if not self.settings.db_dir.is_dir() or self.settings.db_dir.is_symlink():
             raise DatabaseError("database directory must be pre-created and real")
         ensure_local_filesystem(self.settings.db_dir)
+        lock_path = self.settings.db_dir / ".schema-migration.lock"
+        flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(lock_path, flags, 0o600)
+        except OSError as error:
+            raise DatabaseError("cannot open the schema migration lock") from error
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise DatabaseError("schema migration lock is not a regular file")
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+            self._migrate_locked()
+        except OSError as error:
+            raise DatabaseError("cannot acquire the schema migration lock") from error
+        finally:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_UN)
+            finally:
+                os.close(descriptor)
+
+    def _migrate_locked(self) -> None:
+        """Apply migrations while holding the data-root process lock."""
+
         connection = self.connect()
         try:
             mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
