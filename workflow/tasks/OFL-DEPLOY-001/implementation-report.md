@@ -85,7 +85,7 @@ live-container record after the connector exists.
 | focused F001-F012 adversarial mutations | 16 passed, 79 deselected |
 | frontend unit / local Chromium | 65 / 41 passed |
 | remote browser gate | TypeScript passes; four preview/production/outage cases enumerate |
-| complete repository before F023 | 566 passed, one documented FreeGS environment skip and one stale dotenv-key assertion in 620.17 s; the assertion was repaired and 57 focused tests pass |
+| complete repository | final run: 567 passed and one documented FreeGS environment skip in 624.32 s |
 | production browser build | 251,570 B raw / 78,969 B gzip eager JavaScript; frozen budget passes |
 | local exact and restore exact | both succeeded and independently verified all artifact bytes |
 | source immutability | raw POP trees/PDF remain untracked and untouched |

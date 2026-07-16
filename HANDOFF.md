@@ -2,90 +2,76 @@
 
 ## Current milestone
 
-M14 `OFL-DEPLOY-001` has completed its local implementation, detached
-adversarial review and F001-F012 repair cycle with zero open Critical/Major
-finding. External mutation is still blocked before the first write because the
-current token cannot read Pages or Tunnel APIs. M14 is not accepted; M15 has not
-started. The product still has one server-side Python scientific Kernel and no
-browser scientific solver.
+M14 `OFL-DEPLOY-001` is accepted with limitations. The immutable static client
+is live at `https://openfusionlab.com`; protected compute reaches the same
+server-side Python scientific Kernel through the outbound-only Tunnel at
+`https://api.openfusionlab.com`. Preview, final exact/download, connector/API
+outage, Pages rollback and the complete domain/API inverse/restore passed. There
+is no browser scientific solver and M15 has not started.
 
 ## Branch and refs
 
-- Active branch: `codex/cloudflare-deployment-m14`.
+- Acceptance branch: `codex/cloudflare-deployment-m14` (to be fast-forwarded
+  into `main` after this handoff commit).
 - Accepted base/tag: `b5e645e`, `browser-qualification-v1-accepted`.
-- M14 spec: `176a189`.
-- M14 implementation/review: `4d7a751`, `d5731dd`.
-- M14 repair lineage: `8efac5e`, `4d7342e`, `ec3f759`, final code repair
-  `cb1d10cea585c30121afe61fc74811c1645fdfbd`.
-- Cloudflare writes performed: none.
+- Final accepted code/evidence ref:
+  `ae1414b8bb81af627b8c568388d2a90db80ad125`.
+- Final dotenv-contract repair: `4d75dbf57f189d5c1e49856a84e15c2ef218b7e0`.
+- Acceptance tag: `cloudflare-deployment-v1-accepted`.
 
-## Completed locally
+## Completed
 
 - Pinned application and cloudflared images; API/worker read-only and non-root;
   production API has no host port and worker has no network.
-- Real protected login/CSRF/preview/exact-GEQDSK/download smoke: 76.90 s, eight
-  artifacts, all sizes/hashes/manifest fields verified.
 - Online 37-file backup and fresh-root restore; a new 78.96-second exact smoke
   independently verified all eight restored artifacts.
-- Frozen 37-file Pages bundle, secret-safe inventory/plan/bootstrap/deploy/
-  domain/API/rollback commands, independent remote byte/header/TLS validator.
-- Static-only branch preview, noindex main/API pre-apex journey and final apex
-  ordering without a temporary DNS hostname.
-- Fresh self-digesting smoke and current-container promotion evidence: image/
-  build identity, CORS, health, no port, network isolation and connector mount.
-- Exact apex/API DNS ownership checks preserve unrelated and same-name MX/TXT
-  records; mutation and rollback fail closed on drift.
-- Complete `/health/ready`, protected OPTIONS preflight, exact mount allow-list,
-  transaction journals/crash replay and documented inverse ordering.
-- Secret-safe remote Chromium preview/production/outage runner with deployed CSP
-  enforcement, final same-site auth/exact/download and stale-success rejection.
-- Exact Pages environment and canonical deployment checks both before and after
-  API/domain writes.
+- One task-created Direct Upload Pages project; canonical deployment
+  `924c0ad0-2bbc-4110-ae3d-ca5a5078d96a`; 37-file bundle
+  `2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3`.
+- One healthy remotely managed `openfusionlab-api` Tunnel with exact API ingress
+  then 404; final inventory has eight DNS records and all original MX/TXT and
+  unrelated records are unchanged.
+- Final no-port/apex-only-CORS container evidence passes 24/24 checks. Remote
+  HTTPS/assets/headers/CORS validates 34 served files and Kernel 1.0.0.
+- Public exact protocol smoke completes login/CSRF/preview/exact-GEQDSK and
+  verifies 8/8 artifact bytes in 83.71 s. Final same-site Chromium completes
+  exact/manifest/files/ZIP/axe/responsive qualification in 86.48 s.
+- Connector outage and API-DNS outage remain truthful with no stale success.
+- Pages rollback, two partial domain recoveries and the full strict inverse were
+  exercised. DNS moved 8 → 7 → 6 → 7 → 8, then final live qualification passed.
+- Findings F001–F022 Major and F023 Minor are all resolved. No science/original
+  source, COCOS, sign, normalization, `2*pi`, QPSI or accepted domain changed.
 
 ## Tests and evidence
 
 ```text
-deployment + container + GEQDSK provenance: 104 passed
+complete Python: 567 passed, 1 documented FreeGS environment skip in 624.32 s
+deployment + container + GEQDSK provenance: 113 passed
 focused F001-F012 mutations: 16 passed, 79 deselected
 web unit: 65 passed
 local Chromium: 41 passed
-workflow fix gate: PASS; 13 workflow tests passed
-complete Python: 558 passed, 1 documented FreeGS environment skip in 614.76 s
-local exact smoke: PASS, 76.90 s, 8/8 artifacts
-backup/restore exact smoke: PASS, 78.96 s, 8/8 artifacts
+workflow acceptance gate: PASS; 36 workflow tests passed
+production remote validation: PASS, 34 assets, Kernel 1.0.0
+production protocol smoke: PASS, 83.71 s, 8/8 artifacts
+production Chromium: PASS, 2 applicable passed / 2 mode-skipped, 86.48 s
+connector/API-DNS outage: PASS
+full domain/API rollback and restoration: PASS
 web eager JS: 251,570 B raw / 78,969 B gzip
-asset bundle: 77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3
+asset bundle: 2df7abb1f28decf4af99b6738ac8fce457a3162321f6230f13dca09b49f54ae3
+original checksums: all 3,618 passed
+tracked API-token/password values: zero matches in 572 files
 canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
 ```
 
-## External blocker
+## Known limitations
 
-- Current token probes: token verify, Zone read and DNS read pass; Pages read
-  and Tunnel read return HTTP 403.
-- Required replacement scope: account Pages Edit, account Tunnel Edit (possibly
-  labelled Cloudflare One Connector/cloudflared Write), zone DNS Edit and zone
-  Read, restricted to `openfusionlab.com`.
-- Latest read-only recheck: 2026-07-16 10:43:02 UTC; six DNS records observed;
-  no writes.
-- Redacted snapshot:
-  `3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`.
-- Blocked plan:
-  `0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`;
-  missing probes are exactly `pages_read` and `tunnel_read`.
-- A blocked bootstrap was falsified: it created no journal, Tunnel token or
-  external write. Existing mail/TXT/`cloud.openfusionlab.com` DNS is unchanged.
-
-## Remaining M14 work
-
-1. supply/reissue the scoped token and regenerate a ready inventory/plan;
-2. bootstrap Direct Upload Pages and exact remote-managed Tunnel;
-3. run static-only branch preview, upload main, configure exact temporary CORS,
-   rerun fresh local exact smoke, capture fresh no-port container evidence;
-4. promote API, run full pages.dev/API journey, then associate apex and reduce
-   CORS to the final origin;
-5. run final HTTPS/auth/exact/download/outage checks and Pages plus DNS/Tunnel
-   rollback/restore rehearsal;
-6. record live evidence, pass M14 acceptance, tag/merge, then stop.
+- Revoke/rotate the Cloudflare API token disclosed in the operator conversation
+  and replace it with a narrower account/zone-scoped token before M15. Runtime
+  Pages delivery and the Tunnel connector do not depend on that API token.
+- The campus desktop, local disk and one exact worker are one availability and
+  capacity domain. M15 must qualify a physically separate encrypted backup and
+  the intended beta/public capacity boundary.
+- Existing bounded-current and exact-X QPSI scientific limitations remain.
 
 ## Do not change
 
@@ -96,12 +82,13 @@ canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b
 - Secret values: never print, commit, log, pass as command literals or embed in
   static/browser artifacts.
 
-## Next recommended action
+## Next recommended milestone
 
-Supply/reissue a token with the four exact scopes, then execute the already
-frozen live runbook. Local adversarial review and repair are complete. Live
-promotion remains fail-closed until both Pages and Tunnel probes pass; do not
-start M15 or any new product feature.
+Perform an independent M15 release review from clean environments. Begin by
+rotating/narrowing the API token and establishing a physically separate backup,
+then replay science, restore/migration, cross-browser, security, capacity,
+licenses, live domain/auth/TLS/headers and rollback. Do not add product features
+or a second scientific Kernel during that review.
 
 ---
 

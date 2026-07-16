@@ -724,10 +724,9 @@ command records otherwise.
   evidence passes 24/24 checks.
 - Local gates pass: 3,618 original checksums; canonical gfile unchanged; 572
   tracked files contain zero active token/password values; 65 web unit tests;
-  41 Chromium E2E tests; 113 deployment/container/provenance tests. The complete
-  Python run found only the stale F023 assertion after 566 passes and one
-  documented FreeGS skip; the repair passes 57 focused tests and is followed by
-  a final complete rerun before tagging.
+  41 Chromium E2E tests; 113 deployment/container/provenance tests. The final
+  complete Python run reports 567 passed and one documented FreeGS environment
+  skip in 624.32 s.
 - M14 decision is `PASS_WITH_LIMITATIONS`: rotate/narrow the API token disclosed
   in the conversation and qualify a physically separate backup plus public
   capacity in M15. M15 has not started; no scientific convention or original

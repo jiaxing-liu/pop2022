@@ -79,7 +79,7 @@
 | `npm run test:e2e` | passed | 41 Chromium tests on the final source tree |
 | `npm run build` | passed | 251,570 raw / 78,969 gzip eager bytes |
 | active Cloudflare-token/password scan | passed | 572 tracked files, zero matches |
-| `python -m pytest -q` before F023 | qualified failure | 566 passed, one inherited FreeGS skip and one stale dotenv-key assertion in 620.17 s; F023 repaired and focused replay passed |
+| `python -m pytest -q` | passed | final run: 567 passed and one documented inherited FreeGS environment skip in 624.32 s |
 | `python -m pytest tests/deployment -q` after F013/F014 | passed | 99 passed; focused fixes also re-reviewed from detached worktrees |
 | latest deployment/container/GEQDSK provenance gate | passed | 109 passed after F015-F017 |
 | original POP checksums | passed | all 3,618 frozen entries |

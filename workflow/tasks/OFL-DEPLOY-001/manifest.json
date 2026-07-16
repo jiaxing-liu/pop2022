@@ -381,9 +381,9 @@
         "evidence": "41 Chromium tests passed on the final source tree; production build remained within the frozen performance budget."
       },
       {
-        "command": "python -m pytest -q before F023 followed by focused workflow/release replay",
+        "command": "python -m pytest -q",
         "outcome": "passed",
-        "evidence": "566 passed, one inherited FreeGS skip and one stale dotenv-key assertion in 620.17 seconds; F023 then passed 57 focused workflow/release tests."
+        "evidence": "Final run: 567 passed with one documented inherited FreeGS environment skip in 624.32 seconds."
       },
       {
         "command": "live Cloudflare preview, production, outage and rollback/restore qualification",
@@ -399,7 +399,7 @@
   },
   "acceptance": {
     "decision": "pass_with_limitations",
-    "accepted_ref": "4d75dbf57f189d5c1e49856a84e15c2ef218b7e0",
+    "accepted_ref": "ae1414b8bb81af627b8c568388d2a90db80ad125",
     "accepted_finding_ids": [],
     "limitations": [
       "Rotate and narrow the conversation-exposed Cloudflare API token before M15; it is not a runtime dependency.",

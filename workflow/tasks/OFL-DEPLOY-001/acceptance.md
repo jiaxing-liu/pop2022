@@ -45,10 +45,9 @@ Accepted code/ref: `4d75dbf57f189d5c1e49856a84e15c2ef218b7e0`.
 The complete Python run before the final one-line dotenv-test repair reported
 566 passed, one documented FreeGS environment skip and one stale test assertion
 in 620.17 s. The stale assertion expected `CLOUDFLARE_ZONE_ID` although the
-strict release interface uses `CLOUDFLARE_ZONE`; commit `4d75dbf` repairs it and
-57 focused workflow/release tests pass. A final complete run is required before
-the acceptance tag is created and its result is recorded in the manifest and
-handoff.
+strict release interface uses `CLOUDFLARE_ZONE`; commit `4d75dbf` repairs it.
+The final complete repository run reports 567 passed and the same one documented
+FreeGS environment skip in 624.32 s.
 
 ## Rollback and restoration
 
