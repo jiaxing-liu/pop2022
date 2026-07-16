@@ -6,7 +6,8 @@ import {
   makeForwardRequest,
   validateTargetDesign,
 } from "@/domain/targetDesign";
-import { forwardJob, targetDesign } from "../fixtures";
+import { targetTruthFor } from "@/explorer/TargetDesignPage";
+import { forwardJob, forwardResponse, serviceCapabilities, targetDesign } from "../fixtures";
 
 describe("target-design boundary", () => {
   it("builds only the compact editable request from a trusted preset", () => {
@@ -58,5 +59,25 @@ describe("target-design boundary", () => {
       wrongCase.result.data.case_id = "other";
     }
     expect(() => forwardFromJob(wrongCase, request, preset)).toThrow(/case|topology/);
+  });
+
+  it("makes a Kernel warning dominant over the success presentation", () => {
+    const result = forwardResponse("warning-target-test");
+    result.status = "success_with_warnings";
+    result.warnings = ["PF matching condition number exceeds the preferred review threshold."];
+
+    const truth = targetTruthFor(
+      serviceCapabilities,
+      null,
+      [],
+      null,
+      result,
+      false,
+      null,
+    );
+
+    expect(truth.tone).toBe("warning");
+    expect(truth.title).toMatch(/Review/);
+    expect(truth.detail).toContain("condition number");
   });
 });

@@ -29,6 +29,7 @@ export interface MockOptions {
   previewUnauthorized?: boolean;
   previewFailure?: boolean;
   previewWarning?: boolean;
+  forwardWarning?: boolean;
   rejectLogin?: boolean;
   admissionRejected?: boolean;
   manifestTampered?: boolean;
@@ -242,6 +243,10 @@ export async function installMockService(page: Page, options: MockOptions = {}):
           if (requestedPreset) {
             response.data.case_id = requestedPreset;
             response.provenance.case_id = requestedPreset;
+          }
+          if (options.forwardWarning) {
+            response.status = "success_with_warnings";
+            response.warnings = ["PF matching condition number exceeds the preferred review threshold."];
           }
           activeJob = { ...forwardJob("succeeded", exactRequestId), id: activeJob.id, result: response };
         } else {

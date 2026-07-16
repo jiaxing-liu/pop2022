@@ -202,7 +202,7 @@ export const forwardArtifact = {
   relative_path: "forward/result.json",
   media_type: "application/json",
   size_bytes: 3,
-  sha256: "7".repeat(64),
+  sha256: "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
 };
 export const forwardManifestSha256 = "8".repeat(64);
 

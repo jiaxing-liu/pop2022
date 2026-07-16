@@ -456,7 +456,7 @@ def create_app(
             raise _error(429, "rate_limited", "job admission rate limit reached", **{"Retry-After": "60"})
         body = await _bounded_json(request, settings.max_request_bytes)
         kernel_body: Mapping[str, Any] = body
-        if body.get("operation") == "forward":
+        if isinstance(body, Mapping) and body.get("operation") == "forward":
             try:
                 kernel_body = target_design_capability.reconstruct_kernel_request(body)
             except TargetDesignError as error:

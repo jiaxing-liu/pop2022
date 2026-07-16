@@ -102,6 +102,31 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   await expect(page.locator(".coordinate-row").filter({ hasText: "PF7L" })).toHaveCount(1);
 });
 
+test("target Kernel warnings remain visible and warning-dominant", async ({ page }) => {
+  await installMockService(page, { forwardWarning: true });
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+
+  await expect(page.getByRole("heading", { name: "Review the Kernel diagnostics" })).toBeVisible();
+  await expect(page.getByText("Review warnings", { exact: true })).toBeVisible();
+  await expect(page.locator(".state-diagnostic").filter({ hasText: "Kernel warnings" })).toContainText("condition number");
+  await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
+});
+
+test("target artifact tampering is blocked without invalidating the equilibrium", async ({ page }) => {
+  await installMockService(page, { artifactTampered: true });
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+
+  await page.getByText("Artifact downloads", { exact: true }).click();
+  await page.getByRole("button", { name: /forward\/result.json/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Artifact download blocked" })).toContainText("SHA-256 mismatch");
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+});
+
 test("target shape design has deterministic responsive visual evidence", async ({ page }) => {
   await installMockService(page);
   await page.goto("/explorer");

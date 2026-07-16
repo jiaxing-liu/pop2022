@@ -2,7 +2,9 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { EquilibriumPlot, gridValueZR, validatePlotGrid, type PlotGrid } from "@/components/EquilibriumPlot";
-import { previewResponse } from "../fixtures";
+import { draftFromPreset } from "@/domain/targetDesign";
+import { InputGeometryPreview } from "@/explorer/TargetDesignPage";
+import { previewResponse, targetDesign } from "../fixtures";
 
 function grid(): PlotGrid {
   const response = previewResponse();
@@ -54,5 +56,27 @@ describe("R-Z display transport", () => {
     expect(container.querySelectorAll(".pf-filaments > .negative")).toHaveLength(2);
     expect(container.textContent).toContain("PF2U");
     expect(container.textContent).toContain("3 PF filaments");
+  });
+
+  it("draws the protected envelope from the published capability", () => {
+    const preset = targetDesign.presets[0]!;
+    const envelope = {
+      R_min_hat: 0.72,
+      R_max_hat: 1.26,
+      Z_min_hat: -0.24,
+      Z_max_hat: 0.21,
+    };
+    const { container } = render(
+      <InputGeometryPreview draft={draftFromPreset(preset)} envelope={envelope} />,
+    );
+    const element = container.querySelector(".protected-envelope") as SVGRectElement;
+    expect(element.dataset).toMatchObject({
+      rMinHat: "0.72",
+      rMaxHat: "1.26",
+      zMinHat: "-0.24",
+      zMaxHat: "0.21",
+    });
+    expect(Number(element.getAttribute("width"))).toBeGreaterThan(0);
+    expect(Number(element.getAttribute("height"))).toBeGreaterThan(0);
   });
 });

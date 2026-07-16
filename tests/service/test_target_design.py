@@ -211,6 +211,27 @@ async def test_target_design_is_published_and_admitted_as_full_kernel_job(
     assert "output_grid" not in compact["payload"]["design"]
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize("body", [[], "forward", 1, None])
+async def test_job_admission_rejects_non_object_json_without_server_error(
+    client, body
+) -> None:
+    csrf = await login(client)
+    response = await client.post(
+        "/v1/jobs",
+        headers={
+            "Origin": ORIGIN,
+            "X-CSRF-Token": csrf,
+            "Idempotency-Key": f"non-object-{type(body).__name__}-123456",
+            "Content-Type": "application/json",
+        },
+        content=json.dumps(body),
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "invalid_request"
+
+
 def test_real_forward_kernel_artifact_passes_service_truth_gate(
     settings, tmp_path: Path
 ) -> None:
@@ -235,6 +256,23 @@ def test_real_forward_kernel_artifact_passes_service_truth_gate(
     assert validated["truth"]["geqdsk_export_allowed"] is False
     assert validated["data"]["case_id"] == "symmetric_baseline"
     assert len(response_sha256) == 64
+
+    for status, warnings in (
+        ("failed_numerics", []),
+        ("success", ["hidden numerical warning"]),
+        ("success_with_warnings", []),
+    ):
+        tampered = response.to_mapping()
+        tampered["status"] = status
+        tampered["warnings"] = warnings
+        response_path.write_bytes(canonical_json_bytes(tampered))
+        with pytest.raises(ArtifactIntegrityError, match="status and warnings"):
+            load_and_validate_response(
+                response_path,
+                settings=settings,
+                expected_operation="forward",
+                expected_request_sha256=response.request_sha256,
+            )
 
     tampered = response.to_mapping()
     tampered["provenance"]["input_sha256"] = "g" * 64

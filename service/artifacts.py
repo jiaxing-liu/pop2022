@@ -66,6 +66,8 @@ def load_and_validate_response(
         return dict(response), hashlib.sha256(canonical_json_bytes(response)).hexdigest()
     truth = response.get("truth", {})
     if expected_operation == "forward":
+        status = response.get("status")
+        warnings = response.get("warnings", [])
         if (
             not truth.get("is_equilibrium")
             or truth.get("geqdsk_export_allowed")
@@ -73,6 +75,14 @@ def load_and_validate_response(
             != "numerically_validated_forward_only"
         ):
             raise ArtifactIntegrityError("forward success has invalid truth policy")
+        if (
+            status not in {"success", "success_with_warnings"}
+            or (status == "success" and bool(warnings))
+            or (status == "success_with_warnings" and not warnings)
+        ):
+            raise ArtifactIntegrityError(
+                "forward success status and warnings are inconsistent"
+            )
         provenance = response.get("provenance", {})
         data = response.get("data", {})
         if (

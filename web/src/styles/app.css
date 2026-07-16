@@ -213,6 +213,7 @@ summary { min-height: var(--ofl-size-touch); display: flex; align-items: center;
 .state-diagnostic[data-tone="danger"] { color: var(--ofl-color-danger); background: var(--ofl-color-danger-soft); border-color: var(--ofl-color-danger); }
 .state-diagnostic h3 { margin: 0; max-height: 4.2em; overflow: hidden; font: var(--ofl-font-size-sm) var(--ofl-font-mono); }
 .state-diagnostic p:last-child { margin-bottom: 0; font-size: var(--ofl-font-size-xs); }
+.state-diagnostic ul { margin: var(--ofl-space-2) 0 0; padding-left: var(--ofl-space-5); font-size: var(--ofl-font-size-xs); }
 .diagnostic-details { margin-top: var(--ofl-space-4); }
 
 .target-layout { padding-block: var(--ofl-space-6) var(--ofl-space-16); display: grid; grid-template-columns: minmax(22rem, 0.8fr) minmax(34rem, 1.45fr) minmax(19rem, 0.72fr); align-items: start; gap: var(--ofl-space-4); }
