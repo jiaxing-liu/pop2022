@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import UTC, datetime
+from getpass import getpass
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from typing import Mapping
 import uuid
 from urllib.parse import urlsplit
 
@@ -25,6 +27,30 @@ MODES = frozenset({"preview", "production", "outage"})
 
 class RemoteBrowserError(RuntimeError):
     pass
+
+
+def loopback_proxy(value: str) -> str:
+    """Accept only an unauthenticated process-local HTTP CONNECT proxy."""
+
+    parsed = urlsplit(value.strip())
+    try:
+        port = parsed.port
+    except ValueError as error:
+        raise RemoteBrowserError(
+            "remote browser proxy must be an exact loopback HTTP origin"
+        ) from error
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname not in {"127.0.0.1", "localhost"}
+        or port is None
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+        or parsed.username
+        or parsed.password
+    ):
+        raise RemoteBrowserError("remote browser proxy must be an exact loopback HTTP origin")
+    return f"http://{parsed.hostname}:{port}"
 
 
 def exact_remote_origin(value: str, *, mode: str) -> str:
@@ -67,21 +93,36 @@ def run_qualification(
     mode: str,
     dotenv: Path,
     output: Path,
+    credentials_override: Mapping[str, str] | None = None,
     runner=subprocess.run,
 ) -> dict[str, object]:
     exact_origin = exact_remote_origin(origin, mode=mode)
     credentials: dict[str, str] = {}
     if mode == "production":
-        try:
-            credentials = strict_dotenv(
-                dotenv,
-                required=(
-                    "OPENFUSIONLAB_PROTECTED_USERNAME",
-                    "OPENFUSIONLAB_PROTECTED_PASSWORD",
+        if credentials_override is not None:
+            credentials = {
+                "OPENFUSIONLAB_PROTECTED_USERNAME": credentials_override.get(
+                    "OPENFUSIONLAB_PROTECTED_USERNAME", ""
                 ),
-            )
-        except ReleaseError as error:
-            raise RemoteBrowserError("protected browser credentials are unavailable") from error
+                "OPENFUSIONLAB_PROTECTED_PASSWORD": credentials_override.get(
+                    "OPENFUSIONLAB_PROTECTED_PASSWORD", ""
+                ),
+            }
+            if not all(credentials.values()) or any(
+                "\n" in value or "\r" in value for value in credentials.values()
+            ):
+                raise RemoteBrowserError("protected browser credentials are unavailable")
+        else:
+            try:
+                credentials = strict_dotenv(
+                    dotenv,
+                    required=(
+                        "OPENFUSIONLAB_PROTECTED_USERNAME",
+                        "OPENFUSIONLAB_PROTECTED_PASSWORD",
+                    ),
+                )
+            except ReleaseError as error:
+                raise RemoteBrowserError("protected browser credentials are unavailable") from error
     evidence_path = output.expanduser().resolve()
     evidence_path.parent.mkdir(parents=True, exist_ok=True)
     nonce = uuid.uuid4().hex
@@ -100,6 +141,9 @@ def run_qualification(
         "OFL_REMOTE_REPORT": str(report_path),
         "OFL_REMOTE_OUTPUT": str(artifact_dir),
     }
+    proxy = os.environ.get("OFL_REMOTE_PROXY_SERVER", "").strip()
+    if proxy:
+        environment["OFL_REMOTE_PROXY_SERVER"] = loopback_proxy(proxy)
     if credentials:
         environment["OFL_REMOTE_USERNAME"] = credentials[
             "OPENFUSIONLAB_PROTECTED_USERNAME"
@@ -138,6 +182,7 @@ def run_qualification(
         "browser": "chromium",
         "playwright_version": "1.61.1",
         "credentials_transport": "dotenv_to_child_environment_only" if credentials else None,
+        "network_resolution": "loopback_connect_proxy" if proxy else "system_dns",
         "elapsed_time_s": elapsed,
         "returncode": returncode,
         "stats": stats if isinstance(stats, dict) else None,
@@ -156,14 +201,33 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--origin", required=True)
     parser.add_argument("--mode", choices=sorted(MODES), required=True)
     parser.add_argument("--env", type=Path, default=ROOT / ".env")
+    parser.add_argument(
+        "--prompt-credentials",
+        action="store_true",
+        help="read production credentials from the hidden terminal instead of dotenv",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        credentials_override = None
+        if args.prompt_credentials:
+            if args.mode != "production":
+                raise RemoteBrowserError(
+                    "interactive credentials are valid only in production mode"
+                )
+            username = input("Protected-surface username [jxliu]: ").strip() or "jxliu"
+            credentials_override = {
+                "OPENFUSIONLAB_PROTECTED_USERNAME": username,
+                "OPENFUSIONLAB_PROTECTED_PASSWORD": getpass(
+                    "Protected-surface password: "
+                ),
+            }
         evidence = run_qualification(
             origin=args.origin,
             mode=args.mode,
             dotenv=args.env,
             output=args.output,
+            credentials_override=credentials_override,
         )
     except RemoteBrowserError as error:
         print(f"remote browser qualification failed: {error}", file=sys.stderr)

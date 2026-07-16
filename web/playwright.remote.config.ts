@@ -4,6 +4,7 @@ const origin = process.env.OFL_REMOTE_STATIC_ORIGIN ?? "";
 const mode = process.env.OFL_REMOTE_MODE ?? "";
 const report = process.env.OFL_REMOTE_REPORT ?? "";
 const output = process.env.OFL_REMOTE_OUTPUT ?? "";
+const proxyServer = process.env.OFL_REMOTE_PROXY_SERVER ?? "";
 
 if (!["preview", "production", "outage"].includes(mode)) {
   throw new Error("OFL_REMOTE_MODE must be preview, production or outage");
@@ -15,6 +16,13 @@ if (!exactOrigin || (mode === "preview" ? !previewHost : parsed.hostname !== "op
   throw new Error("remote browser origin is outside the accepted host for this mode");
 }
 if (report === "" || output === "") throw new Error("remote browser evidence paths are required");
+if (proxyServer !== "") {
+  const proxy = new URL(proxyServer);
+  const loopback = proxy.hostname === "127.0.0.1" || proxy.hostname === "localhost";
+  if (proxy.protocol !== "http:" || !loopback || proxy.port === "" || proxy.pathname !== "/" || proxy.search !== "" || proxy.hash !== "" || proxy.username !== "" || proxy.password !== "") {
+    throw new Error("OFL_REMOTE_PROXY_SERVER must be an exact loopback HTTP origin");
+  }
+}
 
 export default defineConfig({
   testDir: "./tests/deployment",
@@ -35,5 +43,9 @@ export default defineConfig({
     trace: "off",
     screenshot: "off",
     video: "off",
+    proxy: proxyServer === "" ? undefined : {
+      server: proxyServer,
+      bypass: "api.openfusionlab.com",
+    },
   },
 });
