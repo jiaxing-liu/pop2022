@@ -137,3 +137,21 @@ Commit repairs and executable regressions, then review that new immutable ref
 in a new detached worktree.  Re-run each original failing attack, inspect the
 new screenshots rather than auto-accepting hashes, confirm no browser science
 was introduced, and recheck original checksums plus canonical gfile.
+
+## Repair re-review result
+
+The final detached re-review of
+`2857438c4a7b9c4f26036997bff5353846e53f45` satisfied those requirements.
+All 20 design tests passed in 32.6 s, the five original attacks are now direct
+regressions, accepted plot-source hashes and the single-Kernel architecture
+passed, and all 18 screenshots retained aggregate digest
+`28b503e2062bb14986e4d98c9b242cd67a10cb065c4d0c5a201b4a85ef5ab63c`.
+
+A deliberate negative-current/positive-label mutation failed before the final
+pass, closing the common-source polarity loophole found during re-review.  The
+review worktree had no tracked change after restoration.  Original source
+checksums and canonical gfile were rechecked in the authoritative main
+workspace because those ignored source/output trees are intentionally absent
+from a detached Git checkout; both remained unchanged.
+
+Final re-review verdict: **READY_FOR_ACCEPTANCE; no open finding.**

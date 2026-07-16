@@ -208,12 +208,12 @@
     ]
   },
   "fix": {
-    "commit": "06b090b59fcafd3b218b16b3a170f0734113eb92",
+    "commit": "2857438c4a7b9c4f26036997bff5353846e53f45",
     "regression_tests": [
       {
         "command": "npm --prefix design run validate",
         "outcome": "passed",
-        "evidence": "20 tests passed in 32.8 s, including accepted coordinate/sign truth, diagnostic provenance, Kernel capability, initialization failures, full-ID copy, accessibility, overflow and state semantics."
+        "evidence": "20 tests passed in 32.8 s locally and 32.6 s in the final detached worktree, including accepted coordinate/sign truth, diagnostic provenance, Kernel capability, initialization failures, full-ID copy, accessibility, overflow and state semantics. A deliberate PF1 polarity-label mutation failed the source-truth regression."
       },
       {
         "command": "npm --prefix design run capture (twice)",
