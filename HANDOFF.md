@@ -11,8 +11,8 @@ is no browser scientific solver and M15 has not started.
 
 ## Branch and refs
 
-- Acceptance branch: `codex/cloudflare-deployment-m14` (to be fast-forwarded
-  into `main` after this handoff commit).
+- Merged branch: `codex/cloudflare-deployment-m14`; fast-forward merge into
+  `main` completed on 2026-07-17.
 - Accepted base/tag: `b5e645e`, `browser-qualification-v1-accepted`.
 - Final accepted code/evidence ref:
   `ae1414b8bb81af627b8c568388d2a90db80ad125`.
