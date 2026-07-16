@@ -5,7 +5,7 @@
     "title": "Cloudflare Pages and outbound Tunnel deployment",
     "kind": "infrastructure",
     "risk": "high",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "b5e645e7e506e3bce838fbd1b3662af0665ce638",
     "goal": "Deploy the accepted static client to Cloudflare Pages and the authenticated single-Python-Kernel service through an outbound-only Cloudflare Tunnel with exact state diffs, tested rollback and no public origin port.",
@@ -172,7 +172,7 @@
       {
         "id": "OFL-DEPLOY-001-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Production container health and connector dependency prove only process liveness, not complete API readiness.",
         "evidence": "Compose probes /health/live while /health/ready separately covers database, Kernel, prepared preview, worker and storage; container evidence trusts Docker healthy.",
         "required_action": "Use /health/ready for production health and regress not-ready worker/Kernel/storage against promotion evidence."
@@ -180,7 +180,7 @@
       {
         "id": "OFL-DEPLOY-001-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "A full authenticated pages.dev-to-api.openfusionlab.com browser journey cannot use the frozen SameSite=Strict session cookie.",
         "evidence": "The sites differ, browser fetch uses credentials include, and Strict cookies are not sent cross-site; Python smoke does not emulate SameSite.",
         "required_action": "Keep Strict cookies, use non-browser protocol checks pre-apex, and run full browser authentication only from the final same-site apex."
@@ -188,7 +188,7 @@
       {
         "id": "OFL-DEPLOY-001-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Remote validation requires CORS on public readiness and never tests the protected-route preflight where CORS is defined.",
         "evidence": "A real allowed-Origin /health/ready response has no CORS headers by contract, while middleware applies credentialed CORS only to /v1 paths.",
         "required_action": "Separate readiness from a real protected OPTIONS preflight and add success/mutation tests."
@@ -196,7 +196,7 @@
       {
         "id": "OFL-DEPLOY-001-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Most external mutations lack a durable pre-write journal and several promised inverse operations do not exist.",
         "evidence": "Pages deploy, domain/API promotion and both rollbacks write before evidence; no bootstrap or domain inverse restores created project/Tunnel/config/domain.",
         "required_action": "Journal every mutation first and implement drift-safe bootstrap/domain/Pages/API inverse commands."
@@ -204,7 +204,7 @@
       {
         "id": "OFL-DEPLOY-001-F005",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Known Pages/Tunnel/API/apex ownership conflicts can survive the release plan until after earlier writes.",
         "evidence": "Detached incompatible-Tunnel and unrelated-CNAME snapshots both produced ready plans; reused apex membership does not require the exact Pages CNAME target.",
         "required_action": "Move all compatibility and exact DNS ownership checks into the pre-write plan and enforce exact postconditions."
@@ -212,7 +212,7 @@
       {
         "id": "OFL-DEPLOY-001-F006",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Remote browser authentication, accessibility and outage acceptance has no executable machine gate.",
         "evidence": "Only local Playwright suites, Python smoke and runbook prose exist; no runner targets actual Pages/final origins or emits strict remote PASS/FAIL evidence.",
         "required_action": "Add a secret-safe remote Chromium runner for offline static and final same-site authenticated/outage journeys."
@@ -220,7 +220,7 @@
       {
         "id": "OFL-DEPLOY-001-F007",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Remote validation accepts cross-origin final redirects for deep links and frozen assets.",
         "evidence": "A detached attacker.invalid redirect mutation returned success because only the root final URL is checked.",
         "required_action": "Require every deep-link and asset final URL to equal its exact requested URL and retain the reproduced attack."
@@ -228,16 +228,69 @@
       {
         "id": "OFL-DEPLOY-001-F008",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Current-container evidence ignores unexpected API and worker bind mounts.",
         "evidence": "An additional writable /var/run/docker.sock mount passed the detached current-container evaluator.",
         "required_action": "Allow-list exact API/worker mount destinations and modes, verify secret-file metadata, and reject all extras."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F009",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The remote Chromium acceptance disabled the deployed CSP.",
+        "evidence": "bypassCSP allowed the browser journey to succeed even if real application resources would be blocked.",
+        "required_action": "Enforce deployed CSP and inject axe only as privileged test instrumentation."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F010",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Tunnel rollback sent an undocumented cascade delete query.",
+        "evidence": "Current official Tunnel delete parameters declare only account and tunnel identity.",
+        "required_action": "Use the documented bare DELETE request and regress its exact shape."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F011",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Pages branch identity did not enforce environment or canonical production ownership.",
+        "evidence": "A wrong-environment deployment or later project rollback could reach DNS promotion.",
+        "required_action": "Bind branch to environment and require the exact deployment ID to remain canonical before writes."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F012",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Promotion did not detect a concurrent canonical Pages rollback during its external write.",
+        "evidence": "DNS postconditions were exact but did not re-read canonical production after mutation.",
+        "required_action": "Recheck canonical identity after API/domain writes and retain a recoverable applying journal on drift."
       }
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "cb1d10cea585c30121afe61fc74811c1645fdfbd",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/deployment tests/service/test_container_contract.py tests/geqdsk/test_output_provenance.py -q",
+        "outcome": "passed",
+        "evidence": "104 passed in the clean detached cb1d10c repair worktree."
+      },
+      {
+        "command": "focused F001-F012 deployment mutation replay",
+        "outcome": "passed",
+        "evidence": "16 passed and 79 deselected; readiness, redirects, mounts, journals, crash replay, CSP and canonical identity attacks all fail closed."
+      },
+      {
+        "command": "npm run test:unit and remote TypeScript/Playwright enumeration",
+        "outcome": "passed",
+        "evidence": "65 unit tests passed; remote config compiled and enumerated four preview/production/outage gates."
+      },
+      {
+        "command": "npm run test:e2e",
+        "outcome": "passed",
+        "evidence": "41 Chromium tests passed on the final source tree; production build remained within the frozen performance budget."
+      }
+    ]
   },
   "acceptance": {
     "decision": "",

@@ -45,7 +45,7 @@ parts. Relevant primary references:
 
 ## Findings
 
-### OFL-DEPLOY-001-F001 — Major — open
+### OFL-DEPLOY-001-F001 — Major — resolved
 
 **The promotion topology treats process liveness as complete service
 readiness.** Compose marks the API healthy using `/health/live`, and
@@ -58,7 +58,7 @@ Repair must make the production health check use `/health/ready`, retain a
 separate liveness endpoint for restart diagnosis, and add a regression proving
 not-ready worker/Kernel/storage cannot authorize connector start or evidence.
 
-### OFL-DEPLOY-001-F002 — Major — open
+### OFL-DEPLOY-001-F002 — Major — resolved
 
 **The claimed full authenticated pre-apex browser journey is impossible under
 the frozen cookie policy.** A `*.pages.dev` document and
@@ -74,7 +74,7 @@ readiness/preflight and Python protocol/exact checks, associate the apex only
 after those pass, then run the complete real-browser auth/preview/exact/download
 journey from the same-site final apex. Do not invent a temporary DNS hostname.
 
-### OFL-DEPLOY-001-F003 — Major — open
+### OFL-DEPLOY-001-F003 — Major — resolved
 
 **Remote CORS validation checks the wrong endpoint.** The service intentionally
 applies credentialed CORS only to protected `/v1/*`; `/health/ready` is public.
@@ -86,7 +86,7 @@ Repair must validate readiness semantics independently, issue a real OPTIONS
 preflight to a protected endpoint with the exact Origin/method/headers, and
 check its credentialed CORS response. Add success and mutation regressions.
 
-### OFL-DEPLOY-001-F004 — Major — open
+### OFL-DEPLOY-001-F004 — Major — resolved
 
 **The advertised mutation journal and inverse-operation coverage is incomplete.**
 `deploy-pages`, `promote-api`, `associate-domain`, `rollback-pages` and
@@ -100,7 +100,7 @@ update the same private state after verification, implement fail-closed
 bootstrap and domain inverses, and journal rollback attempts themselves. Every
 inverse must refuse drift and preserve unrelated DNS/data.
 
-### OFL-DEPLOY-001-F005 — Major — open
+### OFL-DEPLOY-001-F005 — Major — resolved
 
 **Several known live conflicts are detected only after earlier writes, or not
 owned exactly.** `build_release_plan` returned `ready` for an incompatible
@@ -115,7 +115,7 @@ exact existing API CNAME target and exact reused Pages apex CNAME before any
 write. Domain postconditions must require the single expected proxied CNAME and
 must keep MX/TXT/CAA and all unrelated records unchanged.
 
-### OFL-DEPLOY-001-F006 — Major — open
+### OFL-DEPLOY-001-F006 — Major — resolved
 
 **Remote browser and outage acceptance is prose, not an executable gate.** The
 repository has local mocked/live browser qualification and Python deployment
@@ -130,7 +130,7 @@ secret-safe password input, final same-site authenticated journey, static-only
 offline journey, accessibility/reflow assertions and atomic evidence. Live
 execution remains blocked until Cloudflare scope is available.
 
-### OFL-DEPLOY-001-F007 — Major — open
+### OFL-DEPLOY-001-F007 — Major — resolved
 
 **The remote static validator accepts cross-origin redirects for deep links and
 assets.** A detached mutation returned the frozen bytes and accepted headers
@@ -140,7 +140,7 @@ validator still returned success because only the root final URL was checked.
 Repair must require every deep-link and asset final URL to equal the exact
 requested Pages URL, and add the reproduced cross-origin redirect regression.
 
-### OFL-DEPLOY-001-F008 — Major — open
+### OFL-DEPLOY-001-F008 — Major — resolved
 
 **Live-container evidence validates the connector mount but not API/worker
 mounts.** A container with an additional writable Docker-socket mount passed all
@@ -161,3 +161,68 @@ normalization, `2*pi`, canonical gfile, local exact result and recovery evidence
 remain intact. No finding authorizes a science change or broader cookie/CORS/DNS
 policy. M14 cannot perform live external writes or pass acceptance until all
 eight findings are repaired and re-reviewed from a new immutable commit.
+
+## Repair-cycle findings
+
+The first repair target exposed four additional blocking paths. They were
+recorded instead of being folded silently into the original findings.
+
+### OFL-DEPLOY-001-F009 — Major — resolved
+
+**The remote Chromium gate disabled the deployed CSP.** `bypassCSP: true`
+allowed the accepted browser journey to succeed even if the site's own scripts,
+styles or requests would be blocked for a real user. The repair removes the
+bypass and injects axe as Playwright init instrumentation. A regression rejects
+any return of `bypassCSP`; the final local Chromium suite passes with normal CSP
+behavior.
+
+### OFL-DEPLOY-001-F010 — Major — resolved
+
+**The Tunnel inverse used an undocumented delete query.** The current official
+Cloudflare Tunnel delete API declares no `cascade` parameter. The inverse now
+uses the documented bare DELETE endpoint, only after connector/DNS/domain
+preconditions pass, and a request-shape regression forbids query parameters.
+
+### OFL-DEPLOY-001-F011 — Major — resolved
+
+**Pages promotion did not prove production identity.** A branch/commit match
+with the wrong Cloudflare environment could be accepted, and API/domain
+promotion did not prove that the recorded deployment was still canonical. The
+repair binds `m14-preview` to `preview`, `main` to `production`, and requires the
+exact deployment ID to be canonical before either promotion write. Wrong-
+environment and noncanonical mutations now fail before DNS changes.
+
+### OFL-DEPLOY-001-F012 — Major — resolved
+
+**A concurrent Pages rollback during DNS/domain writes was not detected by the
+transaction postcondition.** Both promotion paths now re-read and compare the
+canonical deployment after their write. A race leaves the pre-write private
+journal in recoverable `applying` state and blocks promotion; the reproduced API
+race has a regression.
+
+## Final detached re-review
+
+- Final repair target:
+  `cb1d10cea585c30121afe61fc74811c1645fdfbd`.
+- Detached worktree: `/tmp/openfusionlab-m14-final-review-cb1d10c`.
+- Full deployment/container/provenance replay: **104 passed**.
+- Focused F001-F012 mutation replay: **16 passed**, 79 deselected.
+- Frontend unit replay: **65 passed**; remote TypeScript configuration compiled
+  and enumerated four preview/production/outage browser gates.
+- Builder-side final-source Chromium journey: **41 passed**.
+- Production bundle budget stayed at 251,570 raw / 78,969 gzip eager bytes.
+- Active-token scan: 571 tracked files, zero matches.
+
+The reviewer also checked the current official Cloudflare Pages rollback and
+Tunnel configuration/token/delete references. The documented Pages rollback
+and remote Tunnel endpoints match the repaired requests; the unsupported
+Tunnel delete query was removed.
+
+## Final repair decision
+
+**LOCAL_FIX_PASS.** Open Critical: 0; Major: 0; Minor: 0. All twelve findings
+are resolved in executable code and regressions. This is not M14 deployment
+acceptance: live Pages/Tunnel/DNS writes, remote apex journeys, outage and
+rollback rehearsal remain blocked until the Cloudflare token passes the exact
+scope probes. The Kernel, scientific output, COCOS, signs, normalization and
+`2*pi` remain unchanged.

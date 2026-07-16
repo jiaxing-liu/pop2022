@@ -43,10 +43,11 @@ recomputation; every scientific byte still originates from the Python Kernel.
 M13 independently qualifies the live Kernel/API/browser path in Chromium,
 Firefox and digest-pinned WebKit. M14 has completed the local container,
 exact-GEQDSK, backup/restore, immutable Pages-bundle and preconditioned
-Cloudflare release implementation. External Pages/Tunnel/DNS writes are
-currently blocked before mutation because the supplied token cannot read the
-Pages or Tunnel APIs; see `docs/CLOUDFLARE_DEPLOYMENT.md` for the exact evidence
-and remaining gate.
+Cloudflare release implementation, detached adversarial review and F001-F012
+repair with zero open Critical/Major finding. External Pages/Tunnel/DNS writes
+are currently blocked before mutation because the 2026-07-16 token recheck
+still cannot read the Pages or Tunnel APIs; see
+`docs/CLOUDFLARE_DEPLOYMENT.md` for the exact evidence and remaining gate.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -96,9 +97,9 @@ unresolved critical/major findings cannot pass. See:
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
 M13 real-service semantic parity, cross-browser, accessibility, visual and
-performance qualification is accepted. M14 local deployment implementation and
-recovery evidence are complete; Cloudflare promotion remains the active blocked
-gate, followed by independent M15 release acceptance.
+performance qualification is accepted. M14 local implementation, recovery and
+adversarial fix gate are complete; Cloudflare promotion remains the active
+blocked gate, followed by independent M15 release acceptance.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 

@@ -673,17 +673,23 @@ command records otherwise.
   `exact_geqdsk` in 76.90 s, then downloaded and independently verified all
   eight artifacts. An online 37-file backup verified; fresh restore passed
   integrity and completed a new 78.96-second exact/download journey.
-- Deployment review tests currently report 61 passed, including fail-closed
-  current-container/CORS/evidence-integrity gates; the independent service
-  container/output-provenance checks add nine passes. The production web build
+- Initial detached review found eight Major issues in readiness, SameSite
+  staging, CORS, mutation journals/inverses, resource ownership, executable
+  remote browser evidence, redirect ownership and mounts. The repair review
+  found four more Major CSP/API-shape/canonical-identity race paths. Final code
+  ref `cb1d10c` resolves F001-F012; a clean detached tree reports 104 full and
+  16 focused passes, plus 65 frontend unit and 41 local Chromium passes. The
+  production web build
   remains 251,570 B raw / 78,969
   B gzip eager, and its 37-file manifest is
   `77fb6020f65145c05b09f2ab0e654f5e8f91d290c3c549b92ffb05a0a347a9e3`.
-- Read-only Cloudflare evidence proves token/Zone/DNS reads but Pages and Tunnel
-  reads return HTTP 403. Redacted snapshot is
-  `e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`;
-  the plan is blocked and a bootstrap attempt failed before journal, token-file
-  creation or external write. Existing DNS remains unchanged.
-- M14 is not accepted and M15 has not started. Remaining work is replacement
-  token scope, preview/main/apex/API deployment, remote exact/outage checks,
-  rollback rehearsal, detached review/repair and acceptance.
+- The 10:43:02 UTC read-only Cloudflare recheck proves token/Zone/DNS reads but
+  Pages and Tunnel reads remain HTTP 403. Redacted snapshot is
+  `3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`;
+  the blocked plan is
+  `0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`
+  and names only `pages_read` plus `tunnel_read`. No external write occurred.
+- M14 local fix gate passes, original checksums pass and the canonical gfile is
+  unchanged. M14 is not accepted and M15 has not started. Remaining work is a
+  replacement/reissued scoped token, live preview/main/apex/API deployment,
+  remote exact/outage checks, rollback rehearsal and acceptance.

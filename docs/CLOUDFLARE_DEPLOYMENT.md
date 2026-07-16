@@ -64,12 +64,14 @@ Tunnel and existing Tunnel-configuration endpoints. It does not claim the
 absence of unrelated token permissions when Cloudflare does not expose a full
 policy response.
 
-As captured on 2026-07-16, token verification, Zone read and DNS read pass, but
-Pages read and Tunnel read return HTTP 403. Redacted inventory SHA-256 is
-`e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`.
-The generated plan is therefore `blocked`; a live bootstrap attempt fails before
-creating a journal, token file or any Cloudflare mutation. Existing mail/TXT and
-`cloud.openfusionlab.com` records remain untouched.
+The 2026-07-16 10:43:02 UTC recheck confirms token verification, Zone read and
+DNS read pass, but Pages read and Tunnel read return HTTP 403. Redacted inventory
+SHA-256 is
+`3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`;
+the blocked plan is
+`0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`.
+No bootstrap or other external write was attempted after that result. Existing
+mail/TXT and `cloud.openfusionlab.com` records remain untouched.
 
 ## Preview-first command sequence
 
@@ -334,7 +336,8 @@ M14 cannot be accepted until all of the following exist as live evidence:
 - production apex/API HTTPS, CORS, security headers and exact smoke;
 - Pages plus Tunnel/DNS rollback rehearsal and restoration;
 - campus-host/connector outage truthfulness;
-- detached deployment review with no open Critical/Major finding.
+- detached deployment review with no open Critical/Major finding (the local
+  F001-F012 repair gate now satisfies this item).
 
 Current final status is therefore **blocked before external mutation**, not a
 failed scientific or local deployment. M15 must not begin until these M14 gates

@@ -48,6 +48,9 @@ The implementation:
 - Container, secret and release foundation: `229befa`.
 - Live smoke contract repair: `bc839fc`.
 - Preconditioned Cloudflare release workflow: `3a27721`.
+- Initial detached review: `d5731dd` (eight Major findings).
+- Repair lineage: `8efac5e`, `4d7342e`, `ec3f759` and final code repair
+  `cb1d10cea585c30121afe61fc74811c1645fdfbd`.
 - The immutable implementation review target is the commit containing this
   report; its full object ID is recorded in `manifest.json` after this commit is
   created.
@@ -78,19 +81,23 @@ live-container record after the connector exists.
 
 | Gate | Result |
 |---|---|
-| deployment release/remote/smoke/container tests | 61 passed |
-| independent container and GEQDSK provenance tests | 9 passed |
+| deployment, container and GEQDSK provenance tests | 104 passed in final detached repair tree |
+| focused F001-F012 adversarial mutations | 16 passed, 79 deselected |
+| frontend unit / local Chromium | 65 / 41 passed |
+| remote browser gate | TypeScript passes; four preview/production/outage cases enumerate |
 | production browser build | 251,570 B raw / 78,969 B gzip eager JavaScript; frozen budget passes |
 | local exact and restore exact | both succeeded and independently verified all artifact bytes |
 | source immutability | raw POP trees/PDF remain untracked and untouched |
-| Cloudflare read-only inventory | token/Zone/DNS pass; Pages/Tunnel reads HTTP 403 |
+| Cloudflare read-only inventory | 2026-07-16 recheck: token/Zone/DNS pass; Pages/Tunnel reads HTTP 403 |
 | blocked-plan falsification | bootstrap exits before journal, Tunnel-token file or Cloudflare write |
 
 ## External state and blocker
 
-No Cloudflare resource has been mutated. The redacted 2026-07-16 inventory has
-SHA-256
-`e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`.
+No Cloudflare resource has been mutated. The latest redacted 2026-07-16
+inventory has SHA-256
+`3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`;
+its blocked plan is
+`0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`.
 The supplied token cannot read the Pages or Tunnel APIs, so the exact plan is
 blocked. A replacement/reissued token must provide account Pages Edit, account
 Tunnel Edit, zone DNS Edit and zone Read limited to `openfusionlab.com`.
@@ -99,13 +106,15 @@ This permission gap blocks only live bootstrap/preview/promotion/rollback. It is
 not a scientific, local-container or recovery failure, and it is never bypassed
 by broadening tolerances or silently editing live DNS.
 
-## Review handoff
+## Review outcome
 
-Review from a detached immutable worktree. Attack secret-bearing error paths,
-parent/file permissions, Cloudflare API projection assumptions, plan drift,
-apex/API DNS ownership, exact mutation scope, Direct Upload identity, evidence
-tampering/freshness, CORS/hostname staging, current-container topology, origin
-bypass, cache/CSP/noindex/HSTS, stale success during outage, rollback drift and
-the truth of every local/runtime claim. M14 acceptance remains forbidden until
-the live Cloudflare sequence, remote exact journey, outage behavior and rollback
-rehearsal also pass.
+The detached repair cycle resolved all twelve Major findings, including
+readiness, cookie staging, protected preflight, complete pre-write journals and
+inverses, conflict ownership, executable remote browser/outage gates,
+cross-origin redirects, exact mounts, real CSP enforcement, official Tunnel
+delete shape, canonical Pages identity and post-write canonical races. The local
+workflow fix gate passes with zero open Critical/Major finding.
+
+M14 acceptance remains forbidden until the live Cloudflare sequence, remote
+exact journey, outage behavior and rollback rehearsal also pass. No M15 work has
+started.

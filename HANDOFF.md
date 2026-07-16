@@ -2,20 +2,21 @@
 
 ## Current milestone
 
-M14 `OFL-DEPLOY-001` has a complete local container/recovery candidate and a
-preconditioned Cloudflare Pages/Tunnel/DNS release implementation. External
-mutation is blocked before the first write because the current token cannot
-read Pages or Tunnel APIs. M14 is not accepted; M15 has not started. The product
-still has one server-side Python scientific Kernel and no browser scientific
-solver.
+M14 `OFL-DEPLOY-001` has completed its local implementation, detached
+adversarial review and F001-F012 repair cycle with zero open Critical/Major
+finding. External mutation is still blocked before the first write because the
+current token cannot read Pages or Tunnel APIs. M14 is not accepted; M15 has not
+started. The product still has one server-side Python scientific Kernel and no
+browser scientific solver.
 
 ## Branch and refs
 
 - Active branch: `codex/cloudflare-deployment-m14`.
 - Accepted base/tag: `b5e645e`, `browser-qualification-v1-accepted`.
 - M14 spec: `176a189`.
-- M14 implementation lineage: `229befa`, `bc839fc`, `3a27721`, plus the
-  implementation/report commit recorded by `OFL-DEPLOY-001/manifest.json`.
+- M14 implementation/review: `4d7a751`, `d5731dd`.
+- M14 repair lineage: `8efac5e`, `4d7342e`, `ec3f759`, final code repair
+  `cb1d10cea585c30121afe61fc74811c1645fdfbd`.
 - Cloudflare writes performed: none.
 
 ## Completed locally
@@ -34,12 +35,21 @@ solver.
   build identity, CORS, health, no port, network isolation and connector mount.
 - Exact apex/API DNS ownership checks preserve unrelated and same-name MX/TXT
   records; mutation and rollback fail closed on drift.
+- Complete `/health/ready`, protected OPTIONS preflight, exact mount allow-list,
+  transaction journals/crash replay and documented inverse ordering.
+- Secret-safe remote Chromium preview/production/outage runner with deployed CSP
+  enforcement, final same-site auth/exact/download and stale-success rejection.
+- Exact Pages environment and canonical deployment checks both before and after
+  API/domain writes.
 
 ## Tests and evidence
 
 ```text
-tests/deployment: 61 passed
-service container + GEQDSK provenance: 9 passed
+deployment + container + GEQDSK provenance: 104 passed
+focused F001-F012 mutations: 16 passed, 79 deselected
+web unit: 65 passed
+local Chromium: 41 passed
+workflow fix gate: PASS; 13 workflow tests passed
 local exact smoke: PASS, 76.90 s, 8/8 artifacts
 backup/restore exact smoke: PASS, 78.96 s, 8/8 artifacts
 web eager JS: 251,570 B raw / 78,969 B gzip
@@ -54,8 +64,13 @@ canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b
 - Required replacement scope: account Pages Edit, account Tunnel Edit (possibly
   labelled Cloudflare One Connector/cloudflared Write), zone DNS Edit and zone
   Read, restricted to `openfusionlab.com`.
+- Latest read-only recheck: 2026-07-16 10:43:02 UTC; six DNS records observed;
+  no writes.
 - Redacted snapshot:
-  `e76ebf6e064a9304be1cffa8790ccb4f2d80fba3bb5a3758ba234acefc00f5dc`.
+  `3f082d38a653310c43e0f0699b78d418d502f9542d7d345a43dc8ddf41595442`.
+- Blocked plan:
+  `0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`;
+  missing probes are exactly `pages_read` and `tunnel_read`.
 - A blocked bootstrap was falsified: it created no journal, Tunnel token or
   external write. Existing mail/TXT/`cloud.openfusionlab.com` DNS is unchanged.
 
@@ -69,7 +84,7 @@ canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b
    CORS to the final origin;
 5. run final HTTPS/auth/exact/download/outage checks and Pages plus DNS/Tunnel
    rollback/restore rehearsal;
-6. close detached M14 review findings, pass acceptance, tag/merge, then stop.
+6. record live evidence, pass M14 acceptance, tag/merge, then stop.
 
 ## Do not change
 
@@ -82,9 +97,10 @@ canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b
 
 ## Next recommended action
 
-Complete the detached local M14 adversarial review and repairs now. Live
-promotion remains fail-closed until a token with the four exact scopes is
-available; do not start M15 or any new product feature.
+Supply/reissue a token with the four exact scopes, then execute the already
+frozen live runbook. Local adversarial review and repair are complete. Live
+promotion remains fail-closed until both Pages and Tunnel probes pass; do not
+start M15 or any new product feature.
 
 ---
 
