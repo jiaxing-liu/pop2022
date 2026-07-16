@@ -690,6 +690,8 @@ command records otherwise.
   `0cc2340748c4cfae628ba5589bb26c9ec4a100a31f3b07d9e4cdf25574e08e18`
   and names only `pages_read` plus `tunnel_read`. No external write occurred.
 - M14 local fix gate passes, original checksums pass and the canonical gfile is
-  unchanged. M14 is not accepted and M15 has not started. Remaining work is a
-  replacement/reissued scoped token, live preview/main/apex/API deployment,
-  remote exact/outage checks, rollback rehearsal and acceptance.
+  unchanged. The final complete repository run reports `558 passed, 1`
+  documented FreeGS environment skip in 614.76 seconds. M14 is not accepted and
+  M15 has not started. Remaining work is a replacement/reissued scoped token,
+  live preview/main/apex/API deployment, remote exact/outage checks, rollback
+  rehearsal and acceptance.

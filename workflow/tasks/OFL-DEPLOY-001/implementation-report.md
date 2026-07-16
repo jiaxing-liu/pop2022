@@ -85,11 +85,13 @@ live-container record after the connector exists.
 | focused F001-F012 adversarial mutations | 16 passed, 79 deselected |
 | frontend unit / local Chromium | 65 / 41 passed |
 | remote browser gate | TypeScript passes; four preview/production/outage cases enumerate |
+| complete repository | 558 passed, one documented FreeGS environment skip in 614.76 s |
 | production browser build | 251,570 B raw / 78,969 B gzip eager JavaScript; frozen budget passes |
 | local exact and restore exact | both succeeded and independently verified all artifact bytes |
 | source immutability | raw POP trees/PDF remain untracked and untouched |
 | Cloudflare read-only inventory | 2026-07-16 recheck: token/Zone/DNS pass; Pages/Tunnel reads HTTP 403 |
 | blocked-plan falsification | bootstrap exits before journal, Tunnel-token file or Cloudflare write |
+| frozen sources / canonical gfile | all 3,618 checksums pass; gfile remains `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5` |
 
 ## External state and blocker
 

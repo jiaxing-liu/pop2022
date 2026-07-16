@@ -51,6 +51,7 @@
 | `npm run test:e2e` | passed | 41 Chromium tests on the final source tree |
 | `npm run build` | passed | 251,570 raw / 78,969 gzip eager bytes |
 | active Cloudflare-token scan | passed | 571 tracked files, zero matches |
+| `python -m pytest -q` | passed | 558 passed, one documented FreeGS environment skip in 614.76 s |
 
 ## Official interface cross-check
 

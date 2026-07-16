@@ -50,6 +50,7 @@ focused F001-F012 mutations: 16 passed, 79 deselected
 web unit: 65 passed
 local Chromium: 41 passed
 workflow fix gate: PASS; 13 workflow tests passed
+complete Python: 558 passed, 1 documented FreeGS environment skip in 614.76 s
 local exact smoke: PASS, 76.90 s, 8/8 artifacts
 backup/restore exact smoke: PASS, 78.96 s, 8/8 artifacts
 web eager JS: 251,570 B raw / 78,969 B gzip

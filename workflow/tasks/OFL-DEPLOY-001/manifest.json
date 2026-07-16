@@ -289,6 +289,11 @@
         "command": "npm run test:e2e",
         "outcome": "passed",
         "evidence": "41 Chromium tests passed on the final source tree; production build remained within the frozen performance budget."
+      },
+      {
+        "command": "python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "558 passed with one documented inherited FreeGS environment skip in 614.76 seconds."
       }
     ]
   },
