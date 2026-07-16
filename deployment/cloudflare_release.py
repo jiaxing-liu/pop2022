@@ -14,11 +14,13 @@ from datetime import UTC, datetime
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import time
 from typing import Any, Iterable, Mapping
+import uuid
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -28,6 +30,13 @@ API_ROOT = "https://api.cloudflare.com/client/v4"
 EXPECTED_ZONE = "openfusionlab.com"
 EXPECTED_PAGES_PROJECT = "openfusionlab"
 EXPECTED_TUNNEL = "openfusionlab-api"
+EXPECTED_API_HOST = f"api.{EXPECTED_ZONE}"
+EXPECTED_TUNNEL_CONFIG = {
+    "ingress": [
+        {"hostname": EXPECTED_API_HOST, "service": "http://api:8000"},
+        {"service": "http_status:404"},
+    ]
+}
 ENV_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 SAFE_VALUE_RE = re.compile(r"^[^\x00\r\n]*$")
 SECRET_NAMES = frozenset(
@@ -57,6 +66,28 @@ def digest(value: Any) -> str:
 
 def identifier_digest(value: str) -> str:
     return f"sha256:{hashlib.sha256(value.encode('utf-8')).hexdigest()}"
+
+
+def repository_root() -> Path:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ReleaseError("cannot identify Git repository") from error
+    return Path(result.stdout.strip()).resolve()
+
+
+def require_outside_repository(path: Path, *, label: str) -> Path:
+    resolved = path.expanduser().resolve()
+    try:
+        resolved.relative_to(repository_root())
+    except ValueError:
+        return resolved
+    raise ReleaseError(f"{label} must stay outside Git")
 
 
 def strict_dotenv(path: Path, *, required: Iterable[str]) -> dict[str, str]:
@@ -89,7 +120,7 @@ def strict_dotenv(path: Path, *, required: Iterable[str]) -> dict[str, str]:
             value = value[1:-1]
         if not SAFE_VALUE_RE.fullmatch(value):
             raise ReleaseError(f"invalid dotenv value for {key}")
-        if any(marker in value for marker in ("$(`", "${", "$(", "`")):
+        if any(marker in value for marker in ("${", "$(", "`")):
             raise ReleaseError(f"dotenv interpolation is forbidden for {key}")
         parsed[key] = value
     selected: dict[str, str] = {}
@@ -244,7 +275,15 @@ def _tunnel_projection(tunnel: Mapping[str, Any], *, private: bool) -> dict[str,
     tunnel_id = str(tunnel.get("id") or "")
     result = _select(
         tunnel,
-        ("id", "name", "status", "remote_config", "created_at", "deleted_at"),
+        (
+            "id",
+            "name",
+            "status",
+            "config_src",
+            "remote_config",
+            "created_at",
+            "deleted_at",
+        ),
     )
     result["id"] = tunnel_id if private else identifier_digest(tunnel_id)
     connections = tunnel.get("connections")
@@ -255,20 +294,7 @@ def _tunnel_projection(tunnel: Mapping[str, Any], *, private: bool) -> dict[str,
 def _write_json(path: Path, value: Mapping[str, Any], *, private: bool) -> None:
     resolved = path.expanduser().resolve()
     if private:
-        repository = Path(
-            subprocess.run(
-                ["git", "rev-parse", "--show-toplevel"],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout.strip()
-        ).resolve()
-        try:
-            resolved.relative_to(repository)
-        except ValueError:
-            pass
-        else:
-            raise ReleaseError("private Cloudflare state must stay outside Git")
+        require_outside_repository(resolved, label="private Cloudflare state")
     resolved.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     temporary = resolved.with_name(f".{resolved.name}.tmp-{os.getpid()}")
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
@@ -286,11 +312,109 @@ def _write_json(path: Path, value: Mapping[str, Any], *, private: bool) -> None:
             temporary.unlink()
 
 
+def _write_secret(path: Path, value: str) -> str:
+    """Create or verify a mode-0400 secret file outside Git without logging it."""
+
+    if not value or any(character.isspace() for character in value):
+        raise ReleaseError("Cloudflare Tunnel token shape is invalid")
+    resolved = require_outside_repository(path, label="Tunnel token")
+    resolved.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if resolved.exists() or resolved.is_symlink():
+        if resolved.is_symlink() or not resolved.is_file():
+            raise ReleaseError("Tunnel token path is unsafe")
+        if resolved.stat().st_mode & 0o777 != 0o400:
+            raise ReleaseError("existing Tunnel token file must have mode 0400")
+        if resolved.read_text(encoding="ascii") != value:
+            raise ReleaseError("existing Tunnel token differs; explicit rotation is required")
+        return hashlib.sha256(value.encode("ascii")).hexdigest()
+    descriptor = os.open(resolved, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
+    try:
+        with os.fdopen(descriptor, "w", encoding="ascii") as stream:
+            stream.write(value)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except Exception:
+        resolved.unlink(missing_ok=True)
+        raise
+    return hashlib.sha256(value.encode("ascii")).hexdigest()
+
+
+def build_asset_manifest(root: Path) -> dict[str, Any]:
+    """Hash every deployable file and reject links or ambiguous paths."""
+
+    resolved = root.resolve(strict=True)
+    if not resolved.is_dir() or resolved.is_symlink():
+        raise ReleaseError("asset root must be a real directory")
+    files: list[dict[str, Any]] = []
+    for directory, directories, filenames in os.walk(resolved, followlinks=False):
+        current = Path(directory)
+        for name in directories:
+            candidate = current / name
+            if candidate.is_symlink():
+                raise ReleaseError("asset tree contains a symlink")
+        for name in filenames:
+            candidate = current / name
+            if candidate.is_symlink():
+                raise ReleaseError("asset tree contains a symlink")
+            if not candidate.is_file():
+                raise ReleaseError("asset tree contains a non-regular file")
+            relative = candidate.relative_to(resolved).as_posix()
+            pure = PurePosixPath(relative)
+            if pure.is_absolute() or ".." in pure.parts or pure.as_posix() != relative:
+                raise ReleaseError("asset tree contains an unsafe path")
+            content = candidate.read_bytes()
+            files.append(
+                {
+                    "relative_path": relative,
+                    "size_bytes": len(content),
+                    "sha256": hashlib.sha256(content).hexdigest(),
+                }
+            )
+    files.sort(key=lambda item: item["relative_path"])
+    if not files or not any(item["relative_path"] == "index.html" for item in files):
+        raise ReleaseError("asset bundle must contain index.html")
+    identity = {
+        "format_version": "1.0",
+        "file_count": len(files),
+        "files": files,
+    }
+    return {**identity, "bundle_sha256": digest(identity)}
+
+
+def verify_asset_manifest(root: Path, manifest: Mapping[str, Any]) -> None:
+    actual = build_asset_manifest(root)
+    if dict(manifest) != actual:
+        raise ReleaseError("asset bundle differs from its frozen manifest")
+
+
+def assets_command(args: argparse.Namespace) -> int:
+    manifest = build_asset_manifest(args.root)
+    _write_json(args.output, manifest, private=False)
+    print(
+        f"asset manifest created: files={manifest['file_count']} "
+        f"sha256={manifest['bundle_sha256']}"
+    )
+    return 0
+
+
+def verify_assets_command(args: argparse.Namespace) -> int:
+    try:
+        value = json.loads(args.manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read asset manifest") from error
+    if not isinstance(value, dict):
+        raise ReleaseError("asset manifest schema is invalid")
+    verify_asset_manifest(args.root, value)
+    print(f"asset manifest verified: sha256={value.get('bundle_sha256')}")
+    return 0
+
+
 def _snapshot_payload(snapshot: Mapping[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in snapshot.items() if key != "snapshot_sha256"}
 
 
 def load_private_snapshot(path: Path) -> dict[str, Any]:
+    require_outside_repository(path, label="private Cloudflare snapshot")
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -355,6 +479,21 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
         probes[label] = "pass"
         return values
 
+    def optional_get(label: str, path: str) -> Any:
+        try:
+            value = client.request("GET", path).result
+        except ReleaseError as error:
+            message = str(error)
+            if "HTTP 403" in message:
+                probes[label] = "forbidden"
+            elif "HTTP 401" in message:
+                probes[label] = "unauthorized"
+            else:
+                probes[label] = "unavailable"
+            return None
+        probes[label] = "pass"
+        return value
+
     pages_raw = optional_list("pages_read", f"/accounts/{account_id}/pages/projects")
     dns_raw = optional_list("dns_read", f"/zones/{zone_id}/dns_records")
     tunnels_raw = optional_list(
@@ -385,6 +524,26 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
         (_tunnel_projection(item, private=False) for item in tunnels_raw if isinstance(item, dict)),
         key=lambda item: str(item.get("name")),
     )
+    matching_tunnel_raw = [
+        item
+        for item in tunnels_raw
+        if isinstance(item, dict) and item.get("name") == EXPECTED_TUNNEL
+    ]
+    tunnel_configuration = None
+    if len(matching_tunnel_raw) == 1:
+        tunnel_id = str(matching_tunnel_raw[0].get("id") or "")
+        if tunnel_id:
+            tunnel_configuration = optional_get(
+                "tunnel_config_read",
+                f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations",
+            )
+    if tunnel_configuration is not None:
+        for item in tunnels_private:
+            if item.get("name") == EXPECTED_TUNNEL:
+                item["configuration"] = tunnel_configuration
+        for item in tunnels_redacted:
+            if item.get("name") == EXPECTED_TUNNEL:
+                item["configuration_sha256"] = digest(tunnel_configuration)
 
     relevant_names = {EXPECTED_ZONE, f"www.{EXPECTED_ZONE}", f"api.{EXPECTED_ZONE}"}
     relevant_private = [item for item in dns_private_all if item.get("name") in relevant_names]
@@ -398,6 +557,7 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
         "probes": probes,
         "pages": pages,
         "dns_relevant": relevant_private,
+        "dns_records": dns_private_all,
         "dns_all_digest": digest(dns_private_all),
         "dns_all_count": len(dns_private_all),
         "tunnels": tunnels_private,
@@ -459,6 +619,8 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(probes, dict):
         raise ReleaseError("private Cloudflare snapshot omitted probes")
     required_probes = ("token_verify", "zone_read", "dns_read", "pages_read", "tunnel_read")
+    if any(item.get("name") == EXPECTED_TUNNEL for item in snapshot.get("tunnels") or []):
+        required_probes += ("tunnel_config_read",)
     missing = [name for name in required_probes if probes.get(name) != "pass"]
     blockers: list[dict[str, Any]] = []
     if missing:
@@ -569,7 +731,7 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
             "rollback": "stop and preserve last known-good state on any failed restore",
         },
     ]
-    return {
+    plan = {
         "schema_version": "1.0",
         "created_at": datetime.now(UTC).isoformat(),
         "zone": EXPECTED_ZONE,
@@ -583,6 +745,29 @@ def build_release_plan(snapshot: Mapping[str, Any]) -> dict[str, Any]:
             "reason": "No analytics beacon is permitted until CSP/privacy effects are accepted.",
         },
     }
+    plan["plan_sha256"] = digest(plan)
+    return plan
+
+
+def load_release_plan(path: Path, snapshot: Mapping[str, Any]) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read Cloudflare release plan") from error
+    if not isinstance(value, dict) or value.get("schema_version") != "1.0":
+        raise ReleaseError("Cloudflare release plan schema is invalid")
+    expected = value.get("plan_sha256")
+    payload = {key: item for key, item in value.items() if key != "plan_sha256"}
+    if not isinstance(expected, str) or digest(payload) != expected:
+        raise ReleaseError("Cloudflare release plan integrity failed")
+    if value.get("status") != "ready" or value.get("blockers"):
+        raise ReleaseError("Cloudflare release plan is not ready")
+    if (
+        value.get("expected_state_fingerprint") != snapshot.get("state_fingerprint")
+        or value.get("private_snapshot_sha256") != snapshot.get("snapshot_sha256")
+    ):
+        raise ReleaseError("Cloudflare release plan does not match its before snapshot")
+    return value
 
 
 def plan_command(args: argparse.Namespace) -> int:
@@ -594,6 +779,774 @@ def plan_command(args: argparse.Namespace) -> int:
         f"operations={len(plan['operations'])} blockers={len(plan['blockers'])}"
     )
     return 0 if plan["status"] == "ready" else 2
+
+
+def _state_payload(state: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in state.items() if key != "state_sha256"}
+
+
+def _write_state(path: Path, state: dict[str, Any]) -> None:
+    state.pop("state_sha256", None)
+    state["state_sha256"] = digest(state)
+    _write_json(path, state, private=True)
+
+
+def load_private_state(path: Path, *, stage: str | None = None) -> dict[str, Any]:
+    require_outside_repository(path, label="private deployment state")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read private deployment state") from error
+    if not isinstance(value, dict) or value.get("schema_version") != "1.0":
+        raise ReleaseError("private deployment state schema is invalid")
+    expected = value.get("state_sha256")
+    if not isinstance(expected, str) or digest(_state_payload(value)) != expected:
+        raise ReleaseError("private deployment state integrity failed")
+    if stage is not None and value.get("stage") != stage:
+        raise ReleaseError("private deployment state has wrong stage")
+    return value
+
+
+def _matching(items: Iterable[Mapping[str, Any]], *, name: str) -> list[Mapping[str, Any]]:
+    return [item for item in items if item.get("name") == name]
+
+
+def _normal_tunnel_config(value: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    config = value.get("config") if "config" in value else value
+    if not isinstance(config, Mapping):
+        return None
+    ingress = config.get("ingress")
+    if not isinstance(ingress, list):
+        return None
+    normalized: list[dict[str, Any]] = []
+    for rule in ingress:
+        if not isinstance(rule, Mapping):
+            return None
+        allowed = {"hostname", "service", "path", "originRequest"}
+        if set(rule) - allowed:
+            return None
+        projected = {
+            key: rule[key]
+            for key in ("hostname", "service", "path")
+            if rule.get(key) not in (None, "")
+        }
+        origin_request = rule.get("originRequest")
+        if origin_request not in (None, {}):
+            projected["originRequest"] = origin_request
+        normalized.append(projected)
+    origin_request = config.get("originRequest")
+    if set(config) - {"ingress", "originRequest"} or origin_request not in (None, {}):
+        return None
+    return {"ingress": normalized}
+
+
+def _uuid(value: Any, *, label: str) -> str:
+    try:
+        parsed = uuid.UUID(str(value))
+    except (ValueError, TypeError, AttributeError) as error:
+        raise ReleaseError(f"{label} identity is invalid") from error
+    return str(parsed)
+
+
+def bootstrap_command(args: argparse.Namespace) -> int:
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    before = load_private_snapshot(args.private_snapshot)
+    plan = load_release_plan(args.plan, before)
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    current, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    if current.get("state_fingerprint") != before.get("state_fingerprint"):
+        raise ReleaseError("Cloudflare live state drifted after the approved plan")
+    if any(value != "pass" for value in current.get("probes", {}).values()):
+        raise ReleaseError("Cloudflare effective access probes are not all passing")
+
+    account_id = str(current["account_id"])
+    journal: dict[str, Any] = {
+        "schema_version": "1.0",
+        "stage": "bootstrap",
+        "status": "applying",
+        "started_at": datetime.now(UTC).isoformat(),
+        "before_snapshot_sha256": before["snapshot_sha256"],
+        "before_state_fingerprint": before["state_fingerprint"],
+        "plan_sha256": plan["plan_sha256"],
+        "account_id": account_id,
+        "zone_id": current["zone_id"],
+        "pages_created": False,
+        "tunnel_created": False,
+        "tunnel_config_changed": False,
+    }
+    _write_state(args.state_output, journal)
+
+    pages = _matching(current.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    if len(pages) > 1:
+        raise ReleaseError("Pages project identity is ambiguous")
+    if pages:
+        page = pages[0]
+        if page.get("production_branch") != "main" or page.get("source_type") is not None:
+            raise ReleaseError("existing Pages project is not compatible Direct Upload state")
+    else:
+        created = client.request(
+            "POST",
+            f"/accounts/{account_id}/pages/projects",
+            body={"name": EXPECTED_PAGES_PROJECT, "production_branch": "main"},
+        ).result
+        if not isinstance(created, Mapping):
+            raise ReleaseError("Pages project creation returned invalid state")
+        page = _page_projection(created)
+        if (
+            page.get("name") != EXPECTED_PAGES_PROJECT
+            or page.get("production_branch") != "main"
+            or page.get("source_type") is not None
+        ):
+            raise ReleaseError("created Pages project violates Direct Upload contract")
+        journal["pages_created"] = True
+        journal["pages_project"] = page
+        _write_state(args.state_output, journal)
+
+    tunnels = _matching(current.get("tunnels") or [], name=EXPECTED_TUNNEL)
+    if len(tunnels) > 1:
+        raise ReleaseError("Cloudflare Tunnel identity is ambiguous")
+    prior_configuration = None
+    if tunnels:
+        tunnel = tunnels[0]
+        tunnel_id = _uuid(tunnel.get("id"), label="Tunnel")
+        if tunnel.get("config_src") != "cloudflare" and tunnel.get("remote_config") is not True:
+            raise ReleaseError("existing Tunnel is not remotely managed")
+        prior_configuration = tunnel.get("configuration")
+        if not isinstance(prior_configuration, Mapping):
+            raise ReleaseError("existing Tunnel configuration was not captured")
+    else:
+        created = client.request(
+            "POST",
+            f"/accounts/{account_id}/cfd_tunnel",
+            body={"name": EXPECTED_TUNNEL, "config_src": "cloudflare"},
+        ).result
+        if not isinstance(created, Mapping):
+            raise ReleaseError("Tunnel creation returned invalid state")
+        tunnel_id = _uuid(created.get("id"), label="Tunnel")
+        if created.get("name") != EXPECTED_TUNNEL or created.get("config_src") != "cloudflare":
+            raise ReleaseError("created Tunnel violates remote-management contract")
+        journal["tunnel_created"] = True
+        _write_state(args.state_output, journal)
+
+    journal["tunnel_id"] = tunnel_id
+    journal["prior_tunnel_configuration"] = prior_configuration
+    journal["desired_tunnel_config"] = EXPECTED_TUNNEL_CONFIG
+    _write_state(args.state_output, journal)
+
+    if _normal_tunnel_config(prior_configuration) != EXPECTED_TUNNEL_CONFIG:
+        configured = client.request(
+            "PUT",
+            f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations",
+            body={"config": EXPECTED_TUNNEL_CONFIG},
+        ).result
+        if not isinstance(configured, Mapping) or _normal_tunnel_config(configured) != EXPECTED_TUNNEL_CONFIG:
+            raise ReleaseError("Tunnel ingress postcondition failed")
+        journal["tunnel_config_changed"] = True
+        _write_state(args.state_output, journal)
+
+    token = client.request(
+        "GET", f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/token"
+    ).result
+    if not isinstance(token, str):
+        raise ReleaseError("Tunnel token endpoint returned invalid state")
+    journal["tunnel_token_sha256"] = _write_secret(args.tunnel_token_file, token)
+    journal["tunnel_token_file"] = str(args.tunnel_token_file.expanduser().resolve())
+    journal["tunnel_token_required_uid"] = 65532
+    _write_state(args.state_output, journal)
+
+    after, after_redacted = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    matching_after_page = _matching(after.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    matching_after_tunnel = _matching(after.get("tunnels") or [], name=EXPECTED_TUNNEL)
+    if len(matching_after_page) != 1 or len(matching_after_tunnel) != 1:
+        raise ReleaseError("Cloudflare bootstrap resource postcondition failed")
+    if _normal_tunnel_config(matching_after_tunnel[0].get("configuration")) != EXPECTED_TUNNEL_CONFIG:
+        raise ReleaseError("Tunnel ingress read-back failed")
+    journal.update(
+        {
+            "status": "succeeded",
+            "completed_at": datetime.now(UTC).isoformat(),
+            "after_snapshot_sha256": after["snapshot_sha256"],
+            "after_state_fingerprint": after["state_fingerprint"],
+        }
+    )
+    _write_state(args.state_output, journal)
+    redacted = {
+        "schema_version": "1.0",
+        "stage": "bootstrap",
+        "status": "succeeded",
+        "pages_created": journal["pages_created"],
+        "tunnel_created": journal["tunnel_created"],
+        "tunnel_config_changed": journal["tunnel_config_changed"],
+        "tunnel_id_sha256": identifier_digest(tunnel_id),
+        "tunnel_config_sha256": digest(EXPECTED_TUNNEL_CONFIG),
+        "tunnel_token_sha256": journal["tunnel_token_sha256"],
+        "before_state_fingerprint": journal["before_state_fingerprint"],
+        "after_state_fingerprint": journal["after_state_fingerprint"],
+        "post_inventory_sha256": after_redacted["redacted_snapshot_sha256"],
+    }
+    redacted["evidence_sha256"] = digest(redacted)
+    _write_json(args.redacted_output, redacted, private=False)
+    print(
+        "Cloudflare bootstrap succeeded: "
+        f"pages_created={journal['pages_created']} tunnel_created={journal['tunnel_created']}"
+    )
+    return 0
+
+
+def _deployment_projection(deployment: Mapping[str, Any], *, private: bool) -> dict[str, Any]:
+    identity = str(deployment.get("id") or "")
+    trigger = deployment.get("deployment_trigger")
+    metadata = trigger.get("metadata") if isinstance(trigger, Mapping) else None
+    stage = deployment.get("latest_stage")
+    return {
+        "id": identity if private else identifier_digest(identity),
+        "url": deployment.get("url"),
+        "environment": deployment.get("environment"),
+        "created_on": deployment.get("created_on"),
+        "modified_on": deployment.get("modified_on"),
+        "branch": metadata.get("branch") if isinstance(metadata, Mapping) else None,
+        "commit_hash": metadata.get("commit_hash") if isinstance(metadata, Mapping) else None,
+        "commit_dirty": metadata.get("commit_dirty") if isinstance(metadata, Mapping) else None,
+        "stage_name": stage.get("name") if isinstance(stage, Mapping) else None,
+        "stage_status": stage.get("status") if isinstance(stage, Mapping) else None,
+        "aliases": sorted(deployment.get("aliases") or []),
+    }
+
+
+def _load_asset_manifest(path: Path, root: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read asset manifest") from error
+    if not isinstance(value, dict):
+        raise ReleaseError("asset manifest schema is invalid")
+    verify_asset_manifest(root, value)
+    return value
+
+
+def _git_identity() -> str:
+    root = repository_root()
+    try:
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ReleaseError("cannot establish clean Git deployment identity") from error
+    if dirty:
+        raise ReleaseError("tracked worktree must be clean before Pages deployment")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ReleaseError("Git deployment identity is invalid")
+    return commit
+
+
+def _pages_deployments(client: CloudflareClient, account_id: str) -> list[dict[str, Any]]:
+    values = client.list_all(
+        f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments"
+    )
+    if not all(isinstance(item, dict) for item in values):
+        raise ReleaseError("Pages deployments endpoint returned invalid state")
+    return [dict(item) for item in values]
+
+
+def _latest_successful_production(
+    deployments: Iterable[Mapping[str, Any]],
+) -> Mapping[str, Any] | None:
+    candidates = [
+        item
+        for item in deployments
+        if item.get("environment") == "production"
+        and isinstance(item.get("latest_stage"), Mapping)
+        and item["latest_stage"].get("status") == "success"
+    ]
+    return max(candidates, key=lambda item: str(item.get("created_on") or ""), default=None)
+
+
+def deploy_pages_command(args: argparse.Namespace) -> int:
+    if args.timeout_seconds <= 0 or args.verify_timeout_seconds <= 0:
+        raise ReleaseError("Pages deployment timeouts must be positive")
+    if args.branch not in {"m14-preview", "main"}:
+        raise ReleaseError("Pages branch must be m14-preview or main")
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    if values["CLOUDFLARE_ZONE"].rstrip(".").lower() != EXPECTED_ZONE:
+        raise ReleaseError("Pages deployment zone is invalid")
+    bootstrap = load_private_state(args.bootstrap_state, stage="bootstrap")
+    if bootstrap.get("status") != "succeeded":
+        raise ReleaseError("Cloudflare bootstrap has not succeeded")
+    asset_manifest = _load_asset_manifest(args.asset_manifest, args.root)
+    commit = _git_identity()
+    account_id = str(bootstrap.get("account_id") or "")
+    if not account_id:
+        raise ReleaseError("bootstrap state omitted account identity")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    projects = client.list_all(f"/accounts/{account_id}/pages/projects")
+    matching = [item for item in projects if isinstance(item, dict) and item.get("name") == EXPECTED_PAGES_PROJECT]
+    if len(matching) != 1:
+        raise ReleaseError("Pages project post-bootstrap identity is not unique")
+    project = _page_projection(matching[0])
+    if project.get("production_branch") != "main" or project.get("source_type") is not None:
+        raise ReleaseError("Pages project is not compatible Direct Upload state")
+    before = _pages_deployments(client, account_id)
+    before_ids = {str(item.get("id") or "") for item in before}
+    prior_production = _latest_successful_production(before)
+
+    executable = args.wrangler.resolve(strict=True)
+    if not executable.is_file():
+        raise ReleaseError("pinned Wrangler executable is unavailable")
+    config_home = require_outside_repository(args.xdg_config_home, label="Wrangler config")
+    config_home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    environment = {
+        "PATH": os.environ.get("PATH", ""),
+        "CLOUDFLARE_API_TOKEN": values["CLOUDFLARE_API_TOKEN"],
+        "CLOUDFLARE_ACCOUNT_ID": account_id,
+        "XDG_CONFIG_HOME": str(config_home),
+        "WRANGLER_LOG": "none",
+        "CI": "true",
+        "NO_COLOR": "1",
+    }
+    for name in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "no_proxy",
+    ):
+        if name in os.environ:
+            environment[name] = os.environ[name]
+    command = [
+        str(executable),
+        "pages",
+        "deploy",
+        str(args.root.resolve(strict=True)),
+        "--project-name",
+        EXPECTED_PAGES_PROJECT,
+        "--branch",
+        args.branch,
+        "--commit-hash",
+        commit,
+        "--commit-message",
+        f"OFL M14 {args.branch} {asset_manifest['bundle_sha256'][:12]}",
+        "--commit-dirty=false",
+        "--no-bundle",
+    ]
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=repository_root(),
+            env=environment,
+            check=False,
+            capture_output=True,
+            timeout=args.timeout_seconds,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ReleaseError("Wrangler Direct Upload did not complete") from error
+    if completed.returncode != 0:
+        raise ReleaseError("Wrangler Direct Upload failed; captured output was suppressed")
+
+    selected: Mapping[str, Any] | None = None
+    deadline = time.monotonic() + args.verify_timeout_seconds
+    while time.monotonic() < deadline:
+        after = _pages_deployments(client, account_id)
+        candidates = []
+        for item in after:
+            projection = _deployment_projection(item, private=True)
+            if (
+                projection["id"] not in before_ids
+                and projection["branch"] == args.branch
+                and projection["commit_hash"] == commit
+            ):
+                candidates.append(item)
+        if len(candidates) > 1:
+            raise ReleaseError("Pages deployment postcondition is ambiguous")
+        if candidates:
+            selected = candidates[0]
+            stage = selected.get("latest_stage")
+            status = stage.get("status") if isinstance(stage, Mapping) else None
+            if status == "success":
+                break
+            if status in {"failure", "canceled"}:
+                raise ReleaseError("Pages deployment reached a failed terminal state")
+        time.sleep(2)
+    if selected is None or _deployment_projection(selected, private=True)["stage_status"] != "success":
+        raise ReleaseError("Pages deployment success was not observed before timeout")
+
+    private_projection = _deployment_projection(selected, private=True)
+    state = {
+        "schema_version": "1.0",
+        "stage": "pages_deployment",
+        "status": "succeeded",
+        "completed_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "branch": args.branch,
+        "git_commit": commit,
+        "asset_bundle_sha256": asset_manifest["bundle_sha256"],
+        "deployment": private_projection,
+        "prior_successful_production": (
+            _deployment_projection(prior_production, private=True)
+            if prior_production is not None
+            else None
+        ),
+    }
+    _write_state(args.state_output, state)
+    redacted = {
+        **{key: value for key, value in state.items() if key not in {"account_id", "deployment", "prior_successful_production", "state_sha256"}},
+        "account_id_sha256": identifier_digest(account_id),
+        "deployment": _deployment_projection(selected, private=False),
+        "prior_successful_production": (
+            _deployment_projection(prior_production, private=False)
+            if prior_production is not None
+            else None
+        ),
+    }
+    redacted["evidence_sha256"] = digest(redacted)
+    _write_json(args.redacted_output, redacted, private=False)
+    print(
+        f"Pages deployment succeeded: branch={args.branch} "
+        f"asset_sha256={asset_manifest['bundle_sha256']}"
+    )
+    return 0
+
+
+def _domain_projection(domain: Mapping[str, Any]) -> dict[str, Any]:
+    validation = domain.get("validation_data")
+    verification = domain.get("verification_data")
+    return {
+        "name": domain.get("name"),
+        "status": domain.get("status"),
+        "validation_status": (
+            validation.get("status") if isinstance(validation, Mapping) else None
+        ),
+        "verification_status": (
+            verification.get("status") if isinstance(verification, Mapping) else None
+        ),
+    }
+
+
+def _dns_except(snapshot: Mapping[str, Any], names: set[str]) -> list[dict[str, Any]]:
+    records = snapshot.get("dns_records")
+    if not isinstance(records, list):
+        raise ReleaseError("private inventory omitted complete DNS state")
+    return [dict(item) for item in records if item.get("name") not in names]
+
+
+def associate_domain_command(args: argparse.Namespace) -> int:
+    if args.timeout_seconds <= 0:
+        raise ReleaseError("domain activation timeout must be positive")
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    bootstrap = load_private_state(args.bootstrap_state, stage="bootstrap")
+    production = load_private_state(args.production_state, stage="pages_deployment")
+    if bootstrap.get("status") != "succeeded" or production.get("status") != "succeeded":
+        raise ReleaseError("bootstrap and production Pages deployment must succeed first")
+    if production.get("branch") != "main":
+        raise ReleaseError("custom domain requires a production Pages deployment")
+    account_id = str(bootstrap.get("account_id") or "")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    projects = _matching(before.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    if len(projects) != 1:
+        raise ReleaseError("Pages project identity is not unique before domain association")
+    domains = client.list_all(
+        f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains"
+    )
+    matching = [item for item in domains if isinstance(item, Mapping) and item.get("name") == EXPECTED_ZONE]
+    if len(matching) > 1:
+        raise ReleaseError("Pages custom domain identity is ambiguous")
+    created = False
+    if matching:
+        domain = matching[0]
+    else:
+        value = client.request(
+            "POST",
+            f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains",
+            body={"name": EXPECTED_ZONE},
+        ).result
+        if not isinstance(value, Mapping) or value.get("name") != EXPECTED_ZONE:
+            raise ReleaseError("Pages custom domain creation returned invalid state")
+        domain = value
+        created = True
+    deadline = time.monotonic() + args.timeout_seconds
+    while True:
+        value = client.request(
+            "GET",
+            f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/domains/{EXPECTED_ZONE}",
+        ).result
+        if not isinstance(value, Mapping):
+            raise ReleaseError("Pages custom domain read-back returned invalid state")
+        domain = value
+        status = domain.get("status")
+        if status == "active":
+            break
+        if status in {"error", "blocked", "deactivated"}:
+            raise ReleaseError("Pages custom domain reached a failed terminal state")
+        if time.monotonic() >= deadline:
+            raise ReleaseError("Pages custom domain did not become active before timeout")
+        time.sleep(5)
+    after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    if _dns_except(before, {EXPECTED_ZONE}) != _dns_except(after, {EXPECTED_ZONE}):
+        raise ReleaseError("unrelated DNS changed during Pages domain association")
+    state = {
+        "schema_version": "1.0",
+        "stage": "pages_domain",
+        "status": "succeeded",
+        "completed_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "zone_id": before["zone_id"],
+        "domain_created": created,
+        "domain": _domain_projection(domain),
+        "before_dns_records": before["dns_records"],
+        "after_dns_records": after["dns_records"],
+        "before_state_fingerprint": before["state_fingerprint"],
+        "after_state_fingerprint": after["state_fingerprint"],
+    }
+    _write_state(args.state_output, state)
+    redacted = {
+        "schema_version": "1.0",
+        "stage": "pages_domain",
+        "status": "succeeded",
+        "domain_created": created,
+        "domain": state["domain"],
+        "before_dns_sha256": digest(before["dns_records"]),
+        "after_dns_sha256": digest(after["dns_records"]),
+        "unrelated_dns_unchanged": True,
+    }
+    redacted["evidence_sha256"] = digest(redacted)
+    _write_json(args.redacted_output, redacted, private=False)
+    print(f"Pages domain active: name={EXPECTED_ZONE} created={created}")
+    return 0
+
+
+def _load_smoke_evidence(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("cannot read local deployment smoke evidence") from error
+    if not isinstance(value, dict) or value.get("success") is not True:
+        raise ReleaseError("local deployment smoke did not succeed")
+    readiness = value.get("readiness")
+    if not isinstance(readiness, dict) or not readiness or not all(readiness.values()):
+        raise ReleaseError("local deployment smoke readiness is incomplete")
+    exact = value.get("exact")
+    if not isinstance(exact, dict) or exact.get("artifact_count", 0) <= 0:
+        raise ReleaseError("local deployment smoke omitted exact artifact verification")
+    return value
+
+
+def promote_api_command(args: argparse.Namespace) -> int:
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    bootstrap = load_private_state(args.bootstrap_state, stage="bootstrap")
+    domain_state = load_private_state(args.domain_state, stage="pages_domain")
+    smoke = _load_smoke_evidence(args.local_smoke)
+    if bootstrap.get("status") != "succeeded" or domain_state.get("status") != "succeeded":
+        raise ReleaseError("bootstrap and Pages domain must succeed before API promotion")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    tunnels = _matching(before.get("tunnels") or [], name=EXPECTED_TUNNEL)
+    if len(tunnels) != 1:
+        raise ReleaseError("Tunnel identity is not unique before API promotion")
+    tunnel = tunnels[0]
+    tunnel_id = _uuid(tunnel.get("id"), label="Tunnel")
+    if tunnel.get("status") != "healthy":
+        raise ReleaseError("Tunnel connector is not healthy; DNS promotion is forbidden")
+    if _normal_tunnel_config(tunnel.get("configuration")) != EXPECTED_TUNNEL_CONFIG:
+        raise ReleaseError("Tunnel ingress differs from the approved exact configuration")
+    target = f"{tunnel_id}.cfargotunnel.com"
+    records = [
+        item for item in before.get("dns_relevant") or [] if item.get("name") == EXPECTED_API_HOST
+    ]
+    if len(records) > 1:
+        raise ReleaseError("API DNS identity is ambiguous")
+    created = False
+    if records:
+        record = records[0]
+        if not (
+            record.get("type") == "CNAME"
+            and str(record.get("content") or "").rstrip(".").lower() == target.lower()
+            and record.get("proxied") is True
+        ):
+            raise ReleaseError("existing API DNS record differs; explicit owner decision is required")
+    else:
+        value = client.request(
+            "POST",
+            f"/zones/{before['zone_id']}/dns_records",
+            body={
+                "type": "CNAME",
+                "name": EXPECTED_API_HOST,
+                "content": target,
+                "ttl": 1,
+                "proxied": True,
+                "comment": "Managed by OpenFusionLab OFL-DEPLOY-001",
+            },
+        ).result
+        if not isinstance(value, Mapping):
+            raise ReleaseError("API DNS creation returned invalid state")
+        record = _dns_projection(value, private=True)
+        created = True
+    after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    if _dns_except(before, {EXPECTED_API_HOST}) != _dns_except(after, {EXPECTED_API_HOST}):
+        raise ReleaseError("unrelated DNS changed during API promotion")
+    matching_after = [
+        item for item in after.get("dns_relevant") or [] if item.get("name") == EXPECTED_API_HOST
+    ]
+    if len(matching_after) != 1:
+        raise ReleaseError("API DNS read-back is not unique")
+    record = matching_after[0]
+    if not (
+        record.get("type") == "CNAME"
+        and str(record.get("content") or "").rstrip(".").lower() == target.lower()
+        and record.get("proxied") is True
+    ):
+        raise ReleaseError("API DNS read-back postcondition failed")
+    state = {
+        "schema_version": "1.0",
+        "stage": "api_promotion",
+        "status": "succeeded",
+        "completed_at": datetime.now(UTC).isoformat(),
+        "account_id": before["account_id"],
+        "zone_id": before["zone_id"],
+        "tunnel_id": tunnel_id,
+        "dns_created": created,
+        "dns_record": record,
+        "before_dns_records": before["dns_records"],
+        "after_dns_records": after["dns_records"],
+        "local_smoke_sha256": digest(smoke),
+    }
+    _write_state(args.state_output, state)
+    redacted = {
+        "schema_version": "1.0",
+        "stage": "api_promotion",
+        "status": "succeeded",
+        "dns_created": created,
+        "dns_record_id_sha256": identifier_digest(str(record.get("id") or "")),
+        "dns_target_sha256": digest(target),
+        "tunnel_id_sha256": identifier_digest(tunnel_id),
+        "local_smoke_sha256": state["local_smoke_sha256"],
+        "unrelated_dns_unchanged": True,
+    }
+    redacted["evidence_sha256"] = digest(redacted)
+    _write_json(args.redacted_output, redacted, private=False)
+    print(f"API Tunnel DNS promoted: created={created} proxied=True")
+    return 0
+
+
+def rollback_pages_command(args: argparse.Namespace) -> int:
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    state = load_private_state(args.deployment_state, stage="pages_deployment")
+    if state.get("status") != "succeeded" or state.get("branch") != "main":
+        raise ReleaseError("only a successful production Pages state can be rolled back")
+    current = state.get("deployment")
+    prior = state.get("prior_successful_production")
+    if not isinstance(current, Mapping) or not isinstance(prior, Mapping):
+        raise ReleaseError("Pages rollback target is unavailable")
+    current_id = _uuid(current.get("id"), label="current Pages deployment")
+    target_id = _uuid(prior.get("id"), label="prior Pages deployment")
+    account_id = str(state.get("account_id") or "")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    project = client.request(
+        "GET", f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}"
+    ).result
+    if not isinstance(project, Mapping):
+        raise ReleaseError("Pages project read-back returned invalid state")
+    projection = _page_projection(project)
+    if projection.get("canonical_deployment_id") != current_id:
+        raise ReleaseError("Pages production deployment drifted; rollback is forbidden")
+    result = client.request(
+        "POST",
+        f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments/{target_id}/rollback",
+        body={},
+    ).result
+    if not isinstance(result, Mapping):
+        raise ReleaseError("Pages rollback returned invalid state")
+    deadline = time.monotonic() + args.timeout_seconds
+    restored = None
+    while time.monotonic() < deadline:
+        project = client.request(
+            "GET", f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}"
+        ).result
+        if isinstance(project, Mapping):
+            restored = _page_projection(project)
+            if restored.get("canonical_deployment_id") == target_id:
+                break
+        time.sleep(2)
+    if restored is None or restored.get("canonical_deployment_id") != target_id:
+        raise ReleaseError("Pages rollback postcondition was not observed")
+    evidence = {
+        "schema_version": "1.0",
+        "stage": "pages_rollback",
+        "status": "succeeded",
+        "completed_at": datetime.now(UTC).isoformat(),
+        "from_deployment_id_sha256": identifier_digest(current_id),
+        "to_deployment_id_sha256": identifier_digest(target_id),
+        "asset_bundle_sha256": prior.get("asset_bundle_sha256", state.get("asset_bundle_sha256")),
+    }
+    evidence["evidence_sha256"] = digest(evidence)
+    _write_json(args.redacted_output, evidence, private=False)
+    print("Pages production rollback succeeded")
+    return 0
+
+
+def rollback_api_command(args: argparse.Namespace) -> int:
+    values = strict_dotenv(
+        args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
+    )
+    state = load_private_state(args.promotion_state, stage="api_promotion")
+    if state.get("status") != "succeeded":
+        raise ReleaseError("API promotion state did not succeed")
+    if state.get("dns_created") is not True:
+        raise ReleaseError("API DNS predated this task and cannot be removed automatically")
+    expected = state.get("dns_record")
+    if not isinstance(expected, Mapping):
+        raise ReleaseError("API promotion state omitted its DNS record")
+    record_id = str(expected.get("id") or "")
+    if not record_id:
+        raise ReleaseError("API promotion state omitted DNS identity")
+    client = CloudflareClient(values["CLOUDFLARE_API_TOKEN"])
+    before, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    matching = [
+        item for item in before.get("dns_relevant") or [] if item.get("name") == EXPECTED_API_HOST
+    ]
+    if len(matching) != 1 or matching[0] != dict(expected):
+        raise ReleaseError("API DNS drifted; automatic rollback is forbidden")
+    client.request("DELETE", f"/zones/{before['zone_id']}/dns_records/{record_id}")
+    after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    if any(item.get("name") == EXPECTED_API_HOST for item in after.get("dns_relevant") or []):
+        raise ReleaseError("API DNS rollback postcondition failed")
+    if _dns_except(before, {EXPECTED_API_HOST}) != _dns_except(after, {EXPECTED_API_HOST}):
+        raise ReleaseError("unrelated DNS changed during API rollback")
+    evidence = {
+        "schema_version": "1.0",
+        "stage": "api_rollback",
+        "status": "succeeded",
+        "completed_at": datetime.now(UTC).isoformat(),
+        "removed_record_id_sha256": identifier_digest(record_id),
+        "unrelated_dns_unchanged": True,
+    }
+    evidence["evidence_sha256"] = digest(evidence)
+    _write_json(args.redacted_output, evidence, private=False)
+    print("API Tunnel DNS rollback succeeded")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -608,6 +1561,66 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--private-snapshot", type=Path, required=True)
     plan.add_argument("--output", type=Path, required=True)
     plan.set_defaults(handler=plan_command)
+    assets = commands.add_parser("assets")
+    assets.add_argument("--root", type=Path, required=True)
+    assets.add_argument("--output", type=Path, required=True)
+    assets.set_defaults(handler=assets_command)
+    verify_assets = commands.add_parser("verify-assets")
+    verify_assets.add_argument("--root", type=Path, required=True)
+    verify_assets.add_argument("--manifest", type=Path, required=True)
+    verify_assets.set_defaults(handler=verify_assets_command)
+    bootstrap = commands.add_parser("bootstrap")
+    bootstrap.add_argument("--env", type=Path, default=Path(".env"))
+    bootstrap.add_argument("--private-snapshot", type=Path, required=True)
+    bootstrap.add_argument("--plan", type=Path, required=True)
+    bootstrap.add_argument("--state-output", type=Path, required=True)
+    bootstrap.add_argument("--redacted-output", type=Path, required=True)
+    bootstrap.add_argument("--tunnel-token-file", type=Path, required=True)
+    bootstrap.set_defaults(handler=bootstrap_command)
+    deploy_pages = commands.add_parser("deploy-pages")
+    deploy_pages.add_argument("--env", type=Path, default=Path(".env"))
+    deploy_pages.add_argument("--bootstrap-state", type=Path, required=True)
+    deploy_pages.add_argument("--root", type=Path, required=True)
+    deploy_pages.add_argument("--asset-manifest", type=Path, required=True)
+    deploy_pages.add_argument("--branch", required=True)
+    deploy_pages.add_argument(
+        "--wrangler",
+        type=Path,
+        default=Path("deployment/node_modules/.bin/wrangler"),
+    )
+    deploy_pages.add_argument("--xdg-config-home", type=Path, required=True)
+    deploy_pages.add_argument("--state-output", type=Path, required=True)
+    deploy_pages.add_argument("--redacted-output", type=Path, required=True)
+    deploy_pages.add_argument("--timeout-seconds", type=int, default=900)
+    deploy_pages.add_argument("--verify-timeout-seconds", type=int, default=180)
+    deploy_pages.set_defaults(handler=deploy_pages_command)
+    domain = commands.add_parser("associate-domain")
+    domain.add_argument("--env", type=Path, default=Path(".env"))
+    domain.add_argument("--bootstrap-state", type=Path, required=True)
+    domain.add_argument("--production-state", type=Path, required=True)
+    domain.add_argument("--state-output", type=Path, required=True)
+    domain.add_argument("--redacted-output", type=Path, required=True)
+    domain.add_argument("--timeout-seconds", type=int, default=600)
+    domain.set_defaults(handler=associate_domain_command)
+    promote_api = commands.add_parser("promote-api")
+    promote_api.add_argument("--env", type=Path, default=Path(".env"))
+    promote_api.add_argument("--bootstrap-state", type=Path, required=True)
+    promote_api.add_argument("--domain-state", type=Path, required=True)
+    promote_api.add_argument("--local-smoke", type=Path, required=True)
+    promote_api.add_argument("--state-output", type=Path, required=True)
+    promote_api.add_argument("--redacted-output", type=Path, required=True)
+    promote_api.set_defaults(handler=promote_api_command)
+    rollback_pages = commands.add_parser("rollback-pages")
+    rollback_pages.add_argument("--env", type=Path, default=Path(".env"))
+    rollback_pages.add_argument("--deployment-state", type=Path, required=True)
+    rollback_pages.add_argument("--redacted-output", type=Path, required=True)
+    rollback_pages.add_argument("--timeout-seconds", type=int, default=180)
+    rollback_pages.set_defaults(handler=rollback_pages_command)
+    rollback_api = commands.add_parser("rollback-api")
+    rollback_api.add_argument("--env", type=Path, default=Path(".env"))
+    rollback_api.add_argument("--promotion-state", type=Path, required=True)
+    rollback_api.add_argument("--redacted-output", type=Path, required=True)
+    rollback_api.set_defaults(handler=rollback_api_command)
     return parser
 
 
