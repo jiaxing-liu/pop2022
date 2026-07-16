@@ -95,3 +95,14 @@ the main geometry/R-Z implementation is sound. The four Major findings block
 acceptance because warning truth, downloaded evidence, malformed-input behavior,
 and installed-response state can currently be misrepresented. Proceed to a
 separate repair commit with regression tests, then re-run all gates.
+
+## Re-review of `2209abe`
+
+The repair diff was re-reviewed against each required action. Warning truth is
+now warning-dominant without revoking equilibrium status; downloaded bytes are
+descriptor-verified before a Blob exists; malformed JSON roots reach a bounded
+contract error; the service rejects inconsistent forward success statuses; and
+the preview draws the capability envelope. Mutation regressions cover each
+path, the complete browser matrix passes without rewriting snapshots, and the
+complete Python repository reports 589 passed with one pre-existing documented
+FreeGS environment skip. No Critical, Major, Minor, or Nit finding remains open.

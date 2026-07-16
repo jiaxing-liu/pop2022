@@ -5,7 +5,7 @@
     "title": "Two-mode Equilibrium Explorer and target-shape design",
     "kind": "browser",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "b4fb70d6ef23f50fe4fe66b4035445553817394c",
     "goal": "Deliver one coherent two-mode Equilibrium Explorer: accepted PF-current response plus controlled target-shape forward design, both served by the single Python Kernel and represented with explicit scientific truth.",
@@ -237,8 +237,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "3cfe905",
     "accepted_finding_ids": [],
     "limitations": []
   }
