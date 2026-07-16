@@ -15,14 +15,16 @@ function p95(values: number[]) {
 
 test("frozen runtime, route-loading and heap budgets", async ({ page, browser, browserName, baseURL }) => {
   test.skip(browserName !== "chromium", "frozen local runtime budget is pinned to Chromium");
-  await installMockService(page);
   const dcl: number[] = [];
   const fcp: number[] = [];
+  const homeResources: string[] = [];
   for (let index = 0; index < budgets.runtime_ms.sample_count; index += 1) {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Shape the field/ })).toBeVisible();
-    await page.waitForTimeout(50);
-    const timing = await page.evaluate(() => {
+    const coldContext = await browser.newContext({ baseURL, colorScheme: "light", locale: "en-US", timezoneId: "Asia/Shanghai" });
+    const coldPage = await coldContext.newPage();
+    await coldPage.goto("/");
+    await expect(coldPage.getByRole("heading", { name: /Shape the field/ })).toBeVisible();
+    await coldPage.waitForTimeout(50);
+    const timing = await coldPage.evaluate(() => {
       const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
       const paint = performance.getEntriesByName("first-contentful-paint")[0];
       return { dcl: nav.domContentLoadedEventEnd, fcp: paint?.startTime ?? Number.NaN };
@@ -30,10 +32,12 @@ test("frozen runtime, route-loading and heap budgets", async ({ page, browser, b
     expect(Number.isFinite(timing.fcp)).toBe(true);
     dcl.push(timing.dcl);
     fcp.push(timing.fcp);
+    homeResources.push(...await coldPage.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name)));
+    await coldContext.close();
   }
-  const homeResources = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name));
   expect(homeResources.some((url) => /ExplorerPage|DataWorkspace|schema-|artifacts-/.test(url))).toBe(false);
 
+  await installMockService(page);
   await page.goto("/explorer");
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
   const heapBefore = await page.evaluate(() => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null);

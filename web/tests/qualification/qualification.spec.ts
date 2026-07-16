@@ -41,13 +41,19 @@ test("public navigation is local and authentication fails closed", async ({ page
     const host = new URL(request.url()).hostname;
     if (!["127.0.0.1", "api.openfusionlab.com"].includes(host)) external.push(request.url());
   });
-  await installMockService(page, { authenticated: false });
+  const log = await installMockService(page, { authenticated: false });
   for (const [path, heading] of [["/", "Shape the field"], ["/model", "Model, conventions and limits"], ["/guide", "From current edit"], ["/formats", "Formats and provenance"]] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: new RegExp(heading) }).first()).toBeVisible();
   }
   await page.goto("/explorer");
   await expect(page).toHaveURL(/\/login/);
+  await page.getByLabel("Username").fill("jxliu");
+  await page.getByLabel("Password").fill("qualification-only-secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Equilibrium Explorer", exact: true })).toBeVisible();
+  expect(log.loginBodies).toEqual([{ username: "jxliu", passwordPresent: true }]);
+  expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: [], session: [] });
   expect(external).toEqual([]);
 });
 
@@ -115,7 +121,7 @@ test("verified data, local history, import and GEQDSK work end to end", async ({
   await expect(page.locator(".data-bundle").filter({ hasText: "SI equilibrium with GEQDSK" })).toHaveAttribute("data-phase", "verified");
 });
 
-test("A and AA automated accessibility checks report no violation", async ({ page }) => {
+test("A and AA automated accessibility checks report no violation", async ({ page, browser, baseURL }) => {
   await installMockService(page);
   for (const path of ["/", "/model", "/explorer"]) {
     await page.goto(path);
@@ -124,6 +130,30 @@ test("A and AA automated accessibility checks report no violation", async ({ pag
   }
   await runExact(page);
   expect(await axeViolations(page)).toEqual([]);
+
+  await page.locator(".file-button input").setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from("{}\n") });
+  await expect(page.getByText(/Import rejected:/)).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByLabel("Total Î").nth(1).fill(String((interactive.baseline_currents_hat[1] as number) + 0.005 * (interactive.per_group_scale_hat[1] as number)));
+  await expect(page.getByText("Retained prior result", { exact: true })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  const warningContext = await browser.newContext({ baseURL, bypassCSP: true });
+  const warningPage = await warningContext.newPage();
+  await installMockService(warningPage, { previewWarning: true });
+  await warningPage.goto("/explorer");
+  await waitPreview(warningPage);
+  await expect(warningPage.getByText("Preview is near the qualified trust margin.")).toBeVisible();
+  expect(await axeViolations(warningPage)).toEqual([]);
+  await warningContext.close();
+
+  const failureContext = await browser.newContext({ baseURL, bypassCSP: true });
+  const failurePage = await failureContext.newPage();
+  await installMockService(failurePage, { previewFailure: true });
+  await failurePage.goto("/explorer");
+  await expect(failurePage.getByRole("heading", { name: "No current field response is displayed" })).toBeVisible();
+  expect(await axeViolations(failurePage)).toEqual([]);
+  await failureContext.close();
 });
 
 test("keyboard, touch, reduced motion and 200-percent reflow remain usable", async ({ page }) => {

@@ -126,6 +126,15 @@ function leafCount(value) {
   return 1;
 }
 
+function validArtifactManifest(manifest, response) {
+  if (manifest === null || typeof manifest !== "object" || Array.isArray(manifest)) return false;
+  const keys = Object.keys(manifest).sort();
+  if (!equivalent(keys, ["artifacts", "format_version", "kernel_version", "operation", "request_sha256"].sort())) return false;
+  if (manifest.format_version !== "1.0.0" || manifest.kernel_version !== response.kernel_version || manifest.operation !== response.operation || manifest.request_sha256 !== response.request_sha256) return false;
+  if (!Array.isArray(manifest.artifacts) || !equivalent(manifest.artifacts, response.artifacts)) return false;
+  return new Set(manifest.artifacts.map((item) => item.relative_path)).size === manifest.artifacts.length;
+}
+
 function validTransportDimensions(response) {
   if (!response.success || !["forward", "preview", "exact", "exact_geqdsk"].includes(response.operation)) return true;
   const grid = response.data.grid;
@@ -177,6 +186,13 @@ for (const entry of manifest.entries) {
     const bundle = resolve(corpus, entry.bundle_path);
     const manifestBytes = await readFile(resolve(bundle, "manifest.json"));
     if (digest(manifestBytes) !== response.artifact_manifest_sha256) entryFailures.push("artifact manifest hash");
+    const artifactManifest = JSON.parse(manifestBytes);
+    if (!validArtifactManifest(artifactManifest, response)) entryFailures.push("artifact manifest/response identity or descriptor set");
+    if (artifactManifest.artifacts.length > 1) {
+      const droppedDescriptor = structuredClone(artifactManifest);
+      droppedDescriptor.artifacts.pop();
+      if (validArtifactManifest(droppedDescriptor, response)) entryFailures.push("dropped artifact descriptor escaped manifest binding mutation");
+    }
     for (const descriptor of response.artifacts) {
       const path = descriptor.relative_path;
       if (path.startsWith("/") || path.split("/").some((part) => !part || part === "." || part === "..")) {
