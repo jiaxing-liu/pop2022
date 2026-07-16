@@ -438,6 +438,8 @@ def load_private_snapshot(path: Path) -> dict[str, Any]:
 def release_state_fingerprint(snapshot: Mapping[str, Any]) -> str:
     return digest(
         {
+            "account_id": snapshot.get("account_id"),
+            "zone_id": snapshot.get("zone_id"),
             "pages": snapshot.get("pages"),
             "dns_all_digest": snapshot.get("dns_all_digest"),
             "dns_all_count": snapshot.get("dns_all_count"),
@@ -446,12 +448,44 @@ def release_state_fingerprint(snapshot: Mapping[str, Any]) -> str:
     )
 
 
-def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def _verify_active_token(
+    client: CloudflareClient, account_id: str
+) -> tuple[Mapping[str, Any], str]:
+    """Verify either an account-owned or user-owned API token.
+
+    Cloudflare exposes distinct verification endpoints for the two token
+    ownership models. Account-owned tokens return 401/403 from the legacy user
+    endpoint, while user-owned tokens may not access the account-token endpoint.
+    Only an authentication/authorization response permits the compatibility
+    fallback; transport and response failures remain fatal.
+    """
+
+    try:
+        token = client.request(
+            "GET", f"/accounts/{account_id}/tokens/verify"
+        ).result
+        scope = "account"
+    except ReleaseError as error:
+        if str(error) not in {
+            "Cloudflare API request returned HTTP 401",
+            "Cloudflare API request returned HTTP 403",
+        }:
+            raise
+        token = client.request("GET", "/user/tokens/verify").result
+        scope = "user"
+    if not isinstance(token, Mapping) or token.get("status") != "active":
+        raise ReleaseError("Cloudflare API token is not active")
+    return token, scope
+
+
+def collect_inventory(
+    client: CloudflareClient,
+    zone_name: str,
+    *,
+    expected_account_id: str | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     if zone_name.rstrip(".").lower() != EXPECTED_ZONE:
         raise ReleaseError(f"deployment zone must equal {EXPECTED_ZONE}")
-    token = client.request("GET", "/user/tokens/verify").result
-    if not isinstance(token, dict) or token.get("status") != "active":
-        raise ReleaseError("Cloudflare API token is not active")
     zones = client.list_all(
         "/zones", query={"name": EXPECTED_ZONE, "status": "active"}
     )
@@ -464,6 +498,14 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
     account_id = str(account.get("id") if isinstance(account, dict) else "")
     if not zone_id or not account_id:
         raise ReleaseError("Cloudflare zone did not expose account and zone IDs")
+    if expected_account_id is not None:
+        if not re.fullmatch(r"[0-9a-f]{32}", expected_account_id):
+            raise ReleaseError("configured Cloudflare account identity is invalid")
+        if account_id != expected_account_id:
+            raise ReleaseError(
+                "Cloudflare zone belongs to a different configured account"
+            )
+    token, token_verification_scope = _verify_active_token(client, account_id)
 
     probes: dict[str, str] = {
         "token_verify": "pass",
@@ -560,6 +602,7 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
         "zone_id": zone_id,
         "zone_name": EXPECTED_ZONE,
         "token_id_sha256": identifier_digest(str(token.get("id") or "")),
+        "token_verification_scope": token_verification_scope,
         "probes": probes,
         "pages": pages,
         "dns_relevant": relevant_private,
@@ -576,6 +619,7 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
         "zone_id_sha256": identifier_digest(zone_id),
         "zone_name": EXPECTED_ZONE,
         "token_id_sha256": private["token_id_sha256"],
+        "token_verification_scope": private["token_verification_scope"],
         "probes": probes,
         "pages": pages,
         "dns_records": dns_redacted,
@@ -593,11 +637,16 @@ def collect_inventory(client: CloudflareClient, zone_name: str) -> tuple[dict[st
 def inventory_command(args: argparse.Namespace) -> int:
     values = strict_dotenv(
         args.env,
-        required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE"),
+        required=(
+            "CLOUDFLARE_API_TOKEN",
+            "CLOUDFLARE_ACCOUNT_ID",
+            "CLOUDFLARE_ZONE",
+        ),
     )
     private, redacted = collect_inventory(
         CloudflareClient(values["CLOUDFLARE_API_TOKEN"]),
         values["CLOUDFLARE_ZONE"],
+        expected_account_id=values["CLOUDFLARE_ACCOUNT_ID"],
     )
     _write_json(args.private_output, private, private=True)
     _write_json(args.redacted_output, redacted, private=False)

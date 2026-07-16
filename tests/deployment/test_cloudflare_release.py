@@ -16,6 +16,7 @@ from deployment.cloudflare_release import (
     _load_remote_evidence,
     _load_smoke_evidence,
     _normal_tunnel_config,
+    _verify_active_token,
     _write_secret,
     associate_domain_command,
     bootstrap_command,
@@ -131,6 +132,49 @@ def test_api_failure_text_cannot_embed_resource_identifier(monkeypatch) -> None:
         client.request("GET", f"/accounts/{identifier}/pages/projects")
     assert identifier not in str(caught.value)
     assert str(caught.value) == "Cloudflare API request returned HTTP 403"
+
+
+class FakeTokenVerificationClient:
+    def __init__(self, account_result, user_result=None) -> None:
+        self.account_result = account_result
+        self.user_result = user_result
+        self.paths: list[str] = []
+
+    def request(self, _method: str, path: str):
+        self.paths.append(path)
+        result = self.account_result if "/accounts/" in path else self.user_result
+        if isinstance(result, Exception):
+            raise result
+        return SimpleNamespace(result=result)
+
+
+def test_account_owned_token_uses_account_verification_endpoint() -> None:
+    client = FakeTokenVerificationClient({"id": "account-token", "status": "active"})
+    token, scope = _verify_active_token(client, "a" * 32)
+    assert token["id"] == "account-token"
+    assert scope == "account"
+    assert client.paths == [f"/accounts/{'a' * 32}/tokens/verify"]
+
+
+def test_user_owned_token_falls_back_only_after_account_auth_rejection() -> None:
+    client = FakeTokenVerificationClient(
+        ReleaseError("Cloudflare API request returned HTTP 401"),
+        {"id": "user-token", "status": "active"},
+    )
+    token, scope = _verify_active_token(client, "b" * 32)
+    assert token["id"] == "user-token"
+    assert scope == "user"
+    assert client.paths == [
+        f"/accounts/{'b' * 32}/tokens/verify",
+        "/user/tokens/verify",
+    ]
+
+
+def test_token_verification_does_not_mask_transport_failure() -> None:
+    client = FakeTokenVerificationClient(ReleaseError("Cloudflare API request failed"))
+    with pytest.raises(ReleaseError, match="request failed"):
+        _verify_active_token(client, "c" * 32)
+    assert client.paths == [f"/accounts/{'c' * 32}/tokens/verify"]
 
 
 def _snapshot(**overrides):
