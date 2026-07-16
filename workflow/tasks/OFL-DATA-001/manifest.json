@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-DATA-001",
+    "title": "Verified downloads, import and local history",
+    "kind": "browser",
+    "risk": "high",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "69c44065f4cbc394e76f7743581805e051303d5c",
+    "goal": "Deliver integrity-verified Kernel artifact downloads, explicit exact-GEQDSK export, strict case import and bounded non-secret IndexedDB history without a browser scientific implementation.",
+    "context": [
+      "M11, Kernel v1, local service v1, COCOS 3 and the accepted current domain are frozen.",
+      "The service already stores immutable owner-scoped artifact bundles and rechecks each file before streaming, but the browser has no download/import/history workflow.",
+      "Only one explicit repository-accepted physical GEQDSK preset is in first-release scope."
+    ],
+    "scope_in": [
+      "Verified actual Kernel manifest and individual artifact downloads plus a deterministic complete ZIP.",
+      "Explicit exact-GEQDSK preset/job, case-record JSON import/export and presentation SVG/PNG.",
+      "Versioned bounded IndexedDB recent history with migration, load, delete and clear controls."
+    ],
+    "scope_out": [
+      "Any scientific algorithm, custom physical-profile editor, browser Kernel or modified physical convention.",
+      "Server/cloud case sharing, binary artifact persistence in IndexedDB or credential/session persistence.",
+      "M13 cross-browser/parity/performance qualification and M14-M15 deployment/release work."
+    ],
+    "constraints": [
+      "No file becomes downloadable before manifest, path, size, media type, SHA-256, request and result identity validation.",
+      "Imported evidence is never presented as newly computed or granted service download authority.",
+      "The complete accepted GEQDSK physical config is visible and request-bound; no hidden scale, sign or 2pi default is permitted.",
+      "History stores no password, cookie, CSRF token, raw session or Cloudflare secret and cannot block compute when unavailable.",
+      "Original sources, frozen outputs, COCOS/signs/normalization/current domain and one-Python-Kernel architecture remain unchanged."
+    ],
+    "done_when": [
+      "Owner/success/manifest/file integrity attacks fail at both service and browser boundaries.",
+      "Individual files, complete ZIP, JSON case, SVG/PNG and exact GEQDSK have truthful deterministic workflows.",
+      "Case import/hash/identity mutations fail closed and input restoration triggers normal validation rather than installing imported truth.",
+      "IndexedDB persists across reload, enforces version/count/size bounds and supports delete/clear with explicit failures.",
+      "Unit, service, browser, accessibility, responsive, architecture and relevant full tests pass with no open Critical/Major review finding."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [
+      "Reuse the accepted M10/M11 semantic tokens, truth hierarchy, controls, panels and local typography.",
+      "Separate scientific Kernel files, browser presentation exports, imported evidence and local-history actions by label and status."
+    ],
+    "states": [
+      "manifest loading/verified/failed; file queued/verifying/ready/failed/cancelled; ZIP packaging/ready/failed",
+      "GEQDSK preset disclosed/submitting/queued/running/success/failure/stale",
+      "import idle/invalid/verified/inspected/restored and history available/empty/blocked/quota/trimmed/delete/clear"
+    ],
+    "viewports": [
+      "1440x1024 desktop",
+      "1024x1366 tablet",
+      "390x844 mobile",
+      "720x900 reflow representing 200-percent zoom"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA target with labelled file inputs, progress/live regions, keyboard download/history actions, non-color status, reduced motion and no hover-only integrity truth.",
+    "visual_validation": [
+      "Pinned Chromium functional and deterministic screenshots for verified download, invalid import, GEQDSK progress/success and history states.",
+      "Overflow, long filenames/hashes, storage denied, mobile/reflow and manual hierarchy inspection."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Enforces specification, immutable implementation, detached attack, repair and acceptance gates."
+      },
+      {
+        "name": "fflate",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Small audited browser ZIP implementation; package bytes remain separately SHA-verified before compression."
+      },
+      {
+        "name": "native IndexedDB and Web Crypto",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "Platform storage and SHA-256 avoid a second backend or scientific implementation."
+      },
+      {
+        "name": "Opendesign",
+        "kind": "plugin",
+        "decision": "unavailable",
+        "reason": "No trusted callable Opendesign capability is installed; M12 reuses the accepted code-native design system."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "No generated raster asset is needed; exported scientific presentation must derive from the returned plot."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-DATA-001/task-spec.md",
+    "implementation": "workflow/tasks/OFL-DATA-001/implementation-report.md",
+    "review": "workflow/tasks/OFL-DATA-001/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-DATA-001/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-DATA-001/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "detached",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
