@@ -537,3 +537,37 @@ command records otherwise.
 - M9 acceptance-tested ref is `86f9f3e`; the accepted tag is
   `local-service-v1-accepted`. M10 design system and high-fidelity product states
   are next; no browser scientific Kernel or public deployment was started.
+
+## 2026-07-16 - M10 product design system and responsive compositions
+
+- Created `codex/product-design-m10` from accepted M9 ref `2a5a8df` and froze
+  high-risk task `OFL-UI-001` before product implementation.  Figma tools were
+  installed but not callable; no trusted exact Opendesign package was available,
+  so the recorded auditable alternative is code-native tokens/HTML/CSS/SVG.
+- Added product/IA/truth-state/chart contracts, 86 semantic tokens, local
+  Fontsource assets, responsive public-home and Explorer compositions, pinned
+  Playwright/axe validation, display-only accepted Kernel fixtures and
+  deterministic screenshot evidence.  No service or scientific module is
+  imported by the prototype.
+- Detached review of initial implementation `260ab2f` found four Major and one
+  Minor defect: false exact geometry/coil signs, ambiguous prior/current
+  diagnostics, unsupported selectable cases, blank initialization failures and
+  a non-copyable truncated result ID.
+- Repair `06b090b` introduced content-addressed accepted plot samples, one R/Z
+  display mapping, actionable/provenanced diagnostics, the sole Kernel-v1 case,
+  visible loading/no-script/fetch failure and complete-ID copy.  Re-review then
+  found a common-source polarity-test loophole; final ref `2857438` derives
+  polarity from signed accepted current and independently verifies the label.
+- A deliberate PF1 negative-current/positive-label mutation failed as required.
+  The final detached tree reports `20 passed in 32.6 s` and no tracked diff.
+  Two complete captures are byte-identical across 18 PNGs plus manifest with
+  aggregate digest
+  `28b503e2062bb14986e4d98c9b242cd67a10cb065c4d0c5a201b4a85ef5ab63c`.
+- The complete repository reports `437 passed, 1 documented FreeGS environment
+  skip in 613.64 s`; original checksums pass, one-Python-Kernel architecture
+  remains true and canonical gfile SHA-256 remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- M10 acceptance-tested ref is `6a1b54f`; accepted tag is
+  `product-design-v1-accepted`.  M11 API-backed thin site/Explorer is active
+  next. No production web app, browser solver, Cloudflare resource or deployment
+  was started in M10.

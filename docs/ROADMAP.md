@@ -128,14 +128,20 @@ SQLite metadata and content-addressed local artifacts.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 
-State: M10 design specification/prototyping is next and unblocked. M11–M13
-implementation remains gated on accepted M10 visual, accessibility and product-
-state contracts.
+State: M10 is accepted and frozen at `product-design-v1-accepted`. M11 main-site
+and Explorer implementation is active next; M12–M13 remain gated on the M11
+product/API integration.
 
 Create the visual system and responsive main site/Explorer, API job/result
 states, import/export/IndexedDB, then qualify Kernel-to-API-to-browser transport
 parity, WCAG 2.2 AA, cross-browser behavior, visuals and performance.  No
 scientific algorithm is ported to the browser.
+
+M10 provides semantic tokens, product/truth-state rules, code-native responsive
+home/Explorer compositions, content-addressed accepted plot samples, 18
+deterministic screenshots, accessibility checks and detached adversarial repair.
+It is design evidence only; M11 must wire the accepted M9 service without
+turning the prototype into a second scientific implementation.
 
 ### M14–M15 — Cloudflare deployment and independent release acceptance
 

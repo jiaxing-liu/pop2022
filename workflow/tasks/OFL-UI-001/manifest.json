@@ -5,7 +5,7 @@
     "title": "Product design system and responsive compositions",
     "kind": "ui",
     "risk": "high",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "2a5a8df7fd55a1716975adc7bbe99407cb97d1fb",
     "goal": "Freeze an accessible, scientifically honest visual and product contract for the OpenFusionLab public site and Equilibrium Explorer before production implementation.",
@@ -238,8 +238,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "6a1b54fb31f4ab51abd6748318d0249ec7c53aae",
     "accepted_finding_ids": [],
     "limitations": []
   }

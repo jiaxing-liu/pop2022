@@ -63,24 +63,25 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 31 | FROZEN | M5 nonlinear equilibrium continuation, exact-anchor bridge and path refinement |
 | 32 | FROZEN | M5 topology/failure state machine, atomic truth output and adversarial repair |
 | 33 | FROZEN | M6 qualified local nonlinear/current/GEQDSK domain plus M7 exact-response replay |
-| 34 | ACTIVE_NEXT | OFL-ARCH-001 accepted; M8 versioned Python-Kernel/API contract and golden corpus is next |
-| 35 | PLANNED | M8 single-Kernel facade/API boundary; browser scientific-port choice is retired |
-| 36 | PLANNED | M9 containerized API, exact worker, SQLite queue and artifact service using the same Kernel |
-| 37 | PLANNED | M10 design system and M11 main site implementation |
-| 38 | PLANNED | M10/M11 Equilibrium Explorer |
-| 39 | PLANNED | M11 quantitative result panels |
+| 34 | FROZEN | M8 strict versioned Kernel/API schemas, transport types and golden corpus |
+| 35 | FROZEN | M8 single-Python-Kernel facade/API boundary; browser scientific-port choice is retired |
+| 36 | FROZEN | M9 containerized API, exact worker, SQLite queue and artifact service using the same Kernel |
+| 37 | ACTIVE_NEXT | M10 design contract is frozen; M11 main site implementation is active next |
+| 38 | ACTIVE_NEXT | M10 Explorer composition is frozen; M11 API-backed Explorer is active next |
+| 39 | ACTIVE_NEXT | M11 quantitative result panels are active next under the accepted M10 hierarchy |
 | 40 | PLANNED | M12 server-generated scientific exports plus browser download/manifest bundle |
 | 41 | PLANNED | M12 JSON import, IndexedDB recent history and server job/result references |
 | 42 | PLANNED | M13 Kernel/API/golden semantic parity and cross-browser transport/render matrix |
-| 43 | PLANNED | M10 design plus M13 interaction/visual/performance qualification |
+| 43 | BLOCKED_DEP | M10 design evidence is frozen; M13 interaction/visual/performance qualification waits for M11–M12 |
 | 44 | PLANNED | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics |
 | 45 | PLANNED | M15 independent release qualification |
 
-Counting list entries is misleading: 25 entries have implementations, but the
-remaining Kernel/service productization, product design, browser application and
-deployment are larger than most foundation entries.  The local inverse/current-
-change solver is accepted only inside its frozen M6 domain; this is not a claim
-of an unrestricted tokamak free-boundary solver.
+Tasks 1–36 now have accepted implementations or an explicitly qualified
+limitation; M10 also freezes the design portions of 37, 38 and 43.  The remaining
+browser application, local-data experience, qualification and deployment work
+is larger than many foundation entries.  The local inverse/current-change
+solver is accepted only inside its frozen M6 domain; this is not a claim of an
+unrestricted tokamak free-boundary solver.
 
 ## Milestone execution sequence
 
@@ -254,9 +255,15 @@ one-concurrent-job.  Add online backup, checksum manifest, fresh-root restore
 drill, schema migration and host-migration tests.  `cloudflared` configuration
 is locally testable but external Tunnel/DNS state remains M14 scope.
 
-### M10 — product design system and Figma compositions
+### M10 — product design system and responsive compositions
 
 Maps to the design portions of 37–39 and 43. Risk: high product quality.
+
+State: accepted and frozen at `product-design-v1-accepted`.  Figma and an exact
+trusted Opendesign capability were unavailable in the active environment, so
+the accepted alternative is auditable code-native tokens/HTML/CSS/SVG with
+pinned Playwright/axe evidence.  It remains design-only and imports no Kernel or
+service runtime.
 
 Inventory and use the best available design capabilities (Figma, Opendesign or
 an independently proven alternative) in this order:
@@ -272,13 +279,19 @@ exact provenance, permissions, license and ability to preserve the repository's
 design-evidence workflow are established.  If unavailable, use Figma/code-native
 tokens and record that limitation rather than claiming tool use.
 
-Design with representative success, warning, non-converged, topology-change,
-long-number, negative-current, asymmetric, and mobile datasets. Require WCAG
-2.2 AA annotations and a fresh-context aesthetic/accessibility review.
+The accepted evidence covers exact success, warning, non-convergence,
+topology-change, long signed currents, service/offline/integrity failures and
+mobile/reflow layouts.  Kernel v1 exposes only its qualified canonical case;
+other paper cases remain validation material rather than false selectable
+capabilities.  WCAG 2.2 AA checks and detached aesthetic/accessibility/
+scientific-truth review passed after five findings were repaired.
 
 ### M11 — main site, explorer, and result experience
 
 Maps to 37–39. Risk: high.
+
+State: active next, gated by accepted M9 service and M10 product/design
+contracts.
 
 Implement a static OpenFusionLab thin client with:
 

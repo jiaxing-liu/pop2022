@@ -27,8 +27,10 @@ science through strict `solver.kernel` v1 requests/responses, generated schemas,
 transport-only TypeScript declarations, atomic artifact manifests and live
 goldens. M9 adds a thin authenticated FastAPI adapter, durable one-worker SQLite
 queue, verified content-addressed artifacts, backup/restore tooling and a
-least-privilege local container boundary. There is still no web application and
-the first release will not duplicate the Kernel in TypeScript/WebAssembly.
+least-privilege local container boundary. M10 freezes the accessible visual and
+product contract through deterministic code-native home/Explorer compositions;
+that prototype is design evidence, not the production web application. The
+first release will not duplicate the Kernel in TypeScript/WebAssembly.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -76,11 +78,32 @@ unresolved critical/major findings cannot pass. See:
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
-The remaining sequence after M9 acceptance is: product design, thin Explorer,
+The remaining sequence after M10 acceptance is: thin Explorer/API integration,
 server-generated exports and local browser history, browser/visual/security
 qualification, then Cloudflare deployment and independent release acceptance.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
+
+## Inspect the accepted product design evidence
+
+M10 is isolated under `design/`: semantic tokens, product rules, display-only
+fixtures, a static responsive prototype, 18 deterministic screenshots and
+manual/adversarial evidence. It makes no service request and imports no
+scientific code.
+
+```bash
+npm install --prefix design --ignore-scripts --no-audit --no-fund
+PLAYWRIGHT_BROWSERS_PATH=design/.browsers npm --prefix design exec playwright install chromium
+MPLCONFIGDIR=/tmp/openfusionlab-matplotlib \
+  .venv/bin/python design/scripts/build-plot-fixture.py --check
+npm --prefix design run validate
+npm --prefix design run capture
+```
+
+See [design/README.md](design/README.md),
+[PRODUCT_CONTRACT.md](design/PRODUCT_CONTRACT.md), and the M10
+[acceptance record](workflow/tasks/OFL-UI-001/acceptance.md). Kernel v1 currently
+qualifies only `symmetric_baseline` for the interactive case control.
 
 ## Run the transport-neutral Python Kernel
 
