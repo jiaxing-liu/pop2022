@@ -5,7 +5,7 @@
     "title": "Verified downloads, import and local history",
     "kind": "browser",
     "risk": "high",
-    "status": "repaired",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "69c44065f4cbc394e76f7743581805e051303d5c",
     "goal": "Deliver integrity-verified Kernel artifact downloads, explicit exact-GEQDSK export, strict case import and bounded non-secret IndexedDB history without a browser scientific implementation.",
@@ -212,8 +212,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "f17a9f437e9b4d6e906b316773e50191c8a51db7",
     "accepted_finding_ids": [],
     "limitations": []
   }

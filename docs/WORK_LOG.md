@@ -605,3 +605,29 @@ command records otherwise.
   `site-explorer-v1-accepted`. M12 integrity-checked downloads/import/history is
   active next. No browser scientific solver, IndexedDB result store, Cloudflare
   resource or deployment write was added in M11.
+
+## 2026-07-16 - M12 verified local data workflows
+
+- Created `codex/local-data-m12` from accepted M11 ref `69c4406`, froze
+  high-risk task `OFL-DATA-001`, and added owner-scoped manifest retrieval,
+  bounded hash-verified downloads, deterministic ZIP packaging, strict case
+  JSON, bounded IndexedDB history, presentation exports and an explicit
+  same-state exact-GEQDSK job.
+- Initial detached review of `0a8e96a` found four Major defects: GEQDSK request
+  currents were not fully bound, re-hashed nested secret/unknown case fields
+  were accepted, ZIP paths allowed control characters, and progress/success
+  visual evidence was identical.
+- Repair `f17a9f4` binds `baseline + delta`, enforces operation-specific exact
+  schemas and normalized secret aliases, rejects C0/DEL paths, resets polling
+  per job and freezes distinct inspected progress/success images.
+- Fresh detached re-review installed 131 locked packages and passed 67
+  formal/attack browser tests, 12 service storage/result attacks, production
+  build, one-Kernel architecture and all eight M12 Chromium workflows.
+- Complete acceptance reports `455 passed, 1 skipped in 631.19 s` and `41
+  passed` Chromium scenarios. All 3,618 original checksums pass, both npm audits
+  report zero vulnerabilities and canonical gfile SHA-256 remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- M12 is accepted with no open finding. No Python scientific algorithm, frozen
+  convention, Cloudflare resource or public deployment was changed; M13
+  browser parity/cross-browser/accessibility/visual/performance qualification
+  is active next.

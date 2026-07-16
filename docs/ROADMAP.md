@@ -128,9 +128,9 @@ SQLite metadata and content-addressed local artifacts.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 
-State: M10 is accepted at `product-design-v1-accepted`; M11 is acceptance-tested
-after detached review/repair and will be tagged `site-explorer-v1-accepted`.
-M12 local import/export/history is active next; M13 remains gated on M12.
+State: M10 and M11 are accepted at `product-design-v1-accepted` and
+`site-explorer-v1-accepted`. M12 local import/export/history has passed detached
+review/repair and full acceptance; M13 browser qualification is active next.
 
 Create the visual system and responsive main site/Explorer, API job/result
 states, import/export/IndexedDB, then qualify Kernel-to-API-to-browser transport
@@ -144,8 +144,8 @@ M11 turns that contract into a production React thin client against the M9
 service: fail-closed runtime contracts, signed coupled-current controls,
 preview/exact asynchronous truth states, request/result identity binding,
 response-only R-Z rendering and a 23-image production matrix. It adds no browser
-scientific implementation. M12 now adds integrity-checked downloads, import and
-versioned browser-local non-secret history.
+scientific implementation. M12 freezes integrity-checked downloads, strict
+import and versioned browser-local non-secret history after four-Major repair.
 
 ### M14–M15 — Cloudflare deployment and independent release acceptance
 

@@ -69,17 +69,17 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 37 | FROZEN | M11 production static public site and protected one-Kernel Explorer |
 | 38 | FROZEN | M11 signed current controls, response-only R-Z plot and exact/preview/stale/failure states |
 | 39 | FROZEN | M11 transported diagnostics, provenance, structured errors and semantic result identities |
-| 40 | ACTIVE_NEXT | M12 server-generated scientific exports plus browser download/manifest bundle |
-| 41 | ACTIVE_NEXT | M12 JSON import, IndexedDB recent history and server job/result references |
-| 42 | PLANNED | M13 Kernel/API/golden semantic parity and cross-browser transport/render matrix |
-| 43 | BLOCKED_DEP | M10 design evidence is frozen; M13 interaction/visual/performance qualification waits for M11–M12 |
-| 44 | PLANNED | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics |
+| 40 | FROZEN | M12 server-generated scientific exports plus verified browser download/manifest bundle |
+| 41 | FROZEN | M12 strict JSON import and bounded non-secret IndexedDB recent history |
+| 42 | ACTIVE_NEXT | M13 Kernel/API/golden semantic parity and cross-browser transport/render matrix |
+| 43 | ACTIVE_NEXT | M13 interaction, accessibility, visual and measured performance qualification |
+| 44 | BLOCKED_DEP | M14 Cloudflare Pages plus outbound Tunnel, production DNS/HTTPS/cache/analytics waits for M13 |
 | 45 | PLANNED | M15 independent release qualification |
 
-Tasks 1–39 now have accepted implementations or an explicitly qualified
-limitation; M10–M11 also freeze the design and implementation portions of 43.
-The remaining local-data experience, browser qualification and deployment work
-is larger than many foundation entries.  The local inverse/current-change
+Tasks 1–41 now have accepted implementations or an explicitly qualified
+limitation; M10–M12 also freeze the implemented product portions of 43.
+The remaining browser qualification and deployment work is larger than many
+foundation entries.  The local inverse/current-change
 solver is accepted only inside its frozen M6 domain; this is not a claim of an
 unrestricted tokamak free-boundary solver.
 
@@ -290,9 +290,9 @@ scientific-truth review passed after five findings were repaired.
 
 Maps to 37–39. Risk: high.
 
-State: acceptance-tested at `70088e5` after three-Major/two-Minor adversarial
-repair and detached re-review; acceptance tag `site-explorer-v1-accepted` is
-created with final handoff evidence. M12 is active next.
+State: accepted at `site-explorer-v1-accepted` after three-Major/two-Minor
+adversarial repair and detached re-review. M12 is now accepted; M13 is active
+next.
 
 Implement a static OpenFusionLab thin client with:
 
@@ -313,13 +313,18 @@ frozen examples remain public.  Do not add personal-name branding.
 Accepted M11 adds complete capability-content validation, request/provenance/
 state identity binding, structured error preservation and deterministic home,
 preview, exact, stale and failure images across desktop/tablet/mobile/reflow.
-The complete repository reports 445 passed and one documented external-oracle
-environment skip. Downloads/import/history remain deliberately absent until
-M12.
+The M11 complete repository gate reported 445 passed and one documented
+external-oracle environment skip. M12 subsequently added the verified data
+surfaces without changing the browser-science boundary.
 
 ### M12 — local import, export, and history
 
 Maps to 40–41. Risk: high data integrity.
+
+State: accepted after four-Major adversarial repair at
+`f17a9f437e9b4d6e906b316773e50191c8a51db7`; all original attacks passed in a
+fresh detached worktree. The complete gate reports 455 passed, one inherited
+FreeGS environment skip and 41/41 Chromium scenarios. M13 is active next.
 
 The Python Kernel/server generates scientific JSON, CSV, binary flux, PNG/SVG
 and GEQDSK.  The browser downloads and may package returned immutable files into

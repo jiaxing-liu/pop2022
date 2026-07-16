@@ -36,7 +36,10 @@ and response-only R-Z visualization. Its repaired client also freezes the full
 accepted capability, binds preview/exact responses to their requests and result
 identities, preserves structured failure codes and carries a complete responsive
 truth-state image matrix. The first release does not duplicate the Kernel in
-TypeScript/WebAssembly.
+TypeScript/WebAssembly. M12 adds verified server-generated downloads, a
+deterministic complete ZIP, strict case import/export, bounded non-secret
+IndexedDB history, presentation exports and explicit same-state exact-GEQDSK
+recomputation; every scientific byte still originates from the Python Kernel.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -84,9 +87,9 @@ unresolved critical/major findings cannot pass. See:
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
-The active next milestone is M12 server-generated exports, strict import and
-versioned local browser history, followed by browser/visual/security
-qualification, then Cloudflare deployment and independent release acceptance.
+The active next milestone is M13 real-service semantic parity, cross-browser,
+accessibility, visual and performance qualification, followed by Cloudflare
+deployment and independent release acceptance.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 
@@ -104,10 +107,11 @@ npm --prefix web run build
 npm --prefix web run test:e2e
 ```
 
-See [web/README.md](web/README.md) and
-[WEB_CLIENT_ARCHITECTURE.md](docs/WEB_CLIENT_ARCHITECTURE.md). M11 deliberately
-keeps scientific downloads, case import and IndexedDB history disabled; M12 is
-the active data-integrity milestone that adds them.
+See [web/README.md](web/README.md),
+[WEB_CLIENT_ARCHITECTURE.md](docs/WEB_CLIENT_ARCHITECTURE.md) and
+[LOCAL_DATA_WORKFLOWS.md](docs/LOCAL_DATA_WORKFLOWS.md). M12 freezes verified
+downloads, strict import and bounded IndexedDB history; M13 owns full browser
+qualification and performance optimization.
 
 ## Inspect the accepted product design evidence
 
