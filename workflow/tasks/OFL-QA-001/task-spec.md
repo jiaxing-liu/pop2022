@@ -80,9 +80,13 @@ Out of scope:
 
 ### Cross-browser matrix
 
-- Exact-pinned Playwright 1.61.1 browser revisions live in the existing
+- Exact-pinned Playwright 1.61.1 Chromium/Firefox revisions live in the existing
   project-local `design/.browsers` cache; they are validation tools, not runtime
-  dependencies.
+  dependencies. The downloaded WebKit 26.5 revision cannot launch on the host
+  without three system libraries, and project policy forbids changing the host.
+  WebKit therefore runs in the official exact-pinned Microsoft Playwright
+  `v1.61.1-noble` validation container with the repository mounted read-only
+  except for explicit test-output paths.
 - A separate qualification config runs the same core journeys in Chromium,
   Firefox and WebKit: public navigation, authentication, preview truth,
   exact/stale/failure/cancel, verified download/import/history and exact-GEQDSK.
@@ -179,7 +183,7 @@ must not be auto-repaired in the browser.
 | Skill/plugin/tool | Decision | Reason | Version/source |
 |---|---|---|---|
 | `openfusionlab-delivery` | used | Mandatory specification/review/repair/acceptance gates. | repository skill |
-| Playwright projects | used | Official multi-engine, screenshot, keyboard and performance instrumentation. | `@playwright/test` 1.61.1, npm/Microsoft |
+| Playwright projects | used | Official multi-engine, screenshot, keyboard and performance instrumentation; host Chromium/Firefox plus official pinned container WebKit avoids system modification. | `@playwright/test` 1.61.1 and `mcr.microsoft.com/playwright:v1.61.1-noble`, Microsoft |
 | axe-core | used | Automated accessibility detection combined with manual review. | 4.12.1, npm/Deque, dev-only |
 | FreeQDSK / eqdsk | used | Independent GEQDSK readers already accepted in the project venv. | 0.5.2 / 0.8.0, PyPI |
 | Figma/Opendesign | unavailable | No callable Figma or trusted exact Opendesign capability is exposed in this session; accepted code-native design is reviewed directly. | not installed/callable |
@@ -196,7 +200,7 @@ remain authoritative for reproduction.
 |---|---|---|
 | shared Python/TS fixture error | false parity | live golden regeneration, semantic leaf equality, realistic mutations and service boundary |
 | R/Z transpose hidden by summaries | false plot | rectangular 131x129 grid and ten asymmetric indexed samples |
-| engine-specific Web Crypto/IndexedDB/download defect | lost/corrupt data | same cross-browser verified-data journey and byte/hash checks |
+| engine-specific Web Crypto/IndexedDB/download defect | lost/corrupt data | same cross-browser verified-data journey and byte/hash checks; official pinned WebKit container |
 | visual snapshots pass but semantics fail | misleading science | scalar/tree parity and truth assertions precede screenshots |
 | accessibility automation blind spot | unusable UI | axe plus keyboard/reflow/semantic/manual review |
 | timing flake or budget laundering | false performance claim | >=10 samples, p95/max evidence, fixed local environment, immutable budget file |

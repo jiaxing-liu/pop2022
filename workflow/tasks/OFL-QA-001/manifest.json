@@ -16,7 +16,7 @@
     ],
     "scope_in": [
       "Live Python golden, actual service serialization and browser runtime semantic parity for every success and named failure projection.",
-      "Pinned Chromium, Firefox and WebKit core journeys, project-specific visuals, WCAG 2.2 AA-target accessibility and 200-percent-equivalent reflow.",
+      "Pinned Chromium and Firefox host journeys plus official Playwright-container WebKit journeys, project-specific visuals, WCAG 2.2 AA-target accessibility and 200-percent-equivalent reflow.",
       "Route/code splitting plus machine-readable build, interaction, queue, cancellation, local-data and memory budgets.",
       "FreeQDSK and eqdsk release-gate replay, deterministic qualification report and detached critical-risk review."
     ],
@@ -29,7 +29,7 @@
     "constraints": [
       "One authoritative independently callable Python Kernel remains the only scientific implementation.",
       "Parity must compare semantic leaves and asymmetric non-square samples; plots and aggregate statistics are insufficient.",
-      "All three browsers must run in the qualification environment without silent skips.",
+      "All three browsers must run without silent skips; WebKit uses the official exact-version Playwright container because host system dependencies may not be modified.",
       "Axe automation is combined with keyboard, reflow, semantics, deterministic screenshots and manual aesthetic inspection.",
       "Performance thresholds are frozen before optimization and cannot be relaxed merely to obtain a pass.",
       "Original POP inputs, Kernel goldens, M12 contracts and canonical gfile remain unchanged."
@@ -99,7 +99,7 @@
         "name": "Playwright projects",
         "kind": "tool",
         "decision": "used",
-        "reason": "Official pinned Chromium, Firefox, WebKit, screenshot, keyboard and performance instrumentation."
+        "reason": "Official pinned Chromium/Firefox host and WebKit validation-container screenshot, keyboard and performance instrumentation without host modification."
       },
       {
         "name": "axe-core",
