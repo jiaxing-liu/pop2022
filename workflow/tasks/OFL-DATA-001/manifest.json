@@ -5,7 +5,7 @@
     "title": "Verified downloads, import and local history",
     "kind": "browser",
     "risk": "high",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "69c44065f4cbc394e76f7743581805e051303d5c",
     "goal": "Deliver integrity-verified Kernel artifact downloads, explicit exact-GEQDSK export, strict case import and bounded non-secret IndexedDB history without a browser scientific implementation.",
@@ -141,10 +141,50 @@
   },
   "review": {
     "mode": "detached",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "reviewer": "Codex detached data-integrity, service-storage, browser-authority, persistence and production-visual adversarial review",
+    "reviewed_ref": "0a8e96a3d5d58bbb2c63534a17c96aea44d98fcf",
+    "adversarial_checks": [
+      "Installed 131 packages fresh from the lockfile and replayed formal unit, build, M12 browser, manifest-service and one-Kernel checks in a detached worktree.",
+      "Injected a GEQDSK request-current mismatch while retaining the old same-state response.",
+      "Injected camelCase CSRF material and unknown nested fields into re-hashed case records and wrote them through IndexedDB.",
+      "Injected NUL into a canonical-looking ZIP artifact path.",
+      "Compared GEQDSK progress and success baselines by content hash and traced the shared mock poll counter.",
+      "Replayed result SHA and re-hashed result-descriptor database attacks in addition to the committed manifest/storage/symlink cases."
+    ],
+    "findings": [
+      {
+        "id": "OFL-DATA-001-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Exact-GEQDSK response currents are not bound to submitted request deltas.",
+        "evidence": "A request with PF1 delta 1e-8 and the old same-state/current response was accepted by exactGEQDSKFromJob.",
+        "required_action": "Compute baseline plus ordered request deltas and require equality with GEQDSK response and visible exact currents."
+      },
+      {
+        "id": "OFL-DATA-001-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "Strict case import and history allow unknown and secret-bearing nested fields.",
+        "evidence": "A re-hashed request.payload.csrfToken plus unknown request/descriptor fields passed import and IndexedDB save.",
+        "required_action": "Normalize secret key aliases and apply exact-key validation to requests, payloads and raw artifact descriptors."
+      },
+      {
+        "id": "OFL-DATA-001-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "ZIP path validation accepts C0 control characters including NUL.",
+        "evidence": "canonicalArtifactPath accepted folder/NULresult.json in the detached attack test.",
+        "required_action": "Reject C0 and DEL characters and add NUL/newline package regressions."
+      },
+      {
+        "id": "OFL-DATA-001-F004",
+        "severity": "major",
+        "status": "open",
+        "summary": "GEQDSK progress and success screenshot evidence is byte-identical.",
+        "evidence": "Both committed PNGs have SHA-256 23c071536b9da6b79ac7e179f6868071e1cc25ba5e2d7cba9a751f76278dc84c because mock polling is shared across jobs.",
+        "required_action": "Use per-job poll state and produce distinct stable, inspected progress and success baselines."
+      }
+    ]
   },
   "fix": {
     "commit": "",
