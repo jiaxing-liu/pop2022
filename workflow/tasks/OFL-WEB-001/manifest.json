@@ -5,7 +5,7 @@
     "title": "API-driven public site and Equilibrium Explorer",
     "kind": "browser",
     "risk": "high",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "24863d581f999ecf524f5509be9c061609cca270",
     "goal": "Deliver a production static public site and authenticated API-driven Equilibrium Explorer that transports and renders only accepted Python Kernel truth.",
@@ -137,8 +137,34 @@
     "acceptance": "workflow/tasks/OFL-WEB-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "418b3e131bf1dc9aeed74fd34861b67dd5527d11",
+    "tests": [
+      {
+        "command": "npm --prefix web run test:unit && npm --prefix web run build",
+        "outcome": "passed",
+        "evidence": "22 Vitest tests passed; TypeScript and Vite production build passed with generated-contract and strict-CSP checks."
+      },
+      {
+        "command": "PLAYWRIGHT_BROWSERS_PATH=design/.browsers npx --prefix web playwright test --reporter=json",
+        "outcome": "passed",
+        "evidence": "27 expected browser tests passed, with zero skipped, unexpected or flaky results in 34.49 seconds."
+      },
+      {
+        "command": "python -m pytest tests/kernel tests/service tests/workflow -q",
+        "outcome": "passed",
+        "evidence": "119 tests passed in 95.32 seconds."
+      },
+      {
+        "command": "python scripts/check_single_kernel_architecture.py",
+        "outcome": "passed",
+        "evidence": "One Python Kernel remains authoritative; browser rewrite false; reviewed runtime dependencies, CSP and persistence rules passed mutation checks."
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "Original sources are unchanged and canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5."
+      }
+    ]
   },
   "review": {
     "mode": "",
