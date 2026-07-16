@@ -1759,6 +1759,49 @@ def promote_api_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _complete_pages_noop_rollback(
+    args: argparse.Namespace,
+    source: Mapping[str, Any],
+    *,
+    account_id: str,
+    current_id: str | None,
+    target_id: str | None,
+) -> int:
+    rollback_state = {
+        "schema_version": "1.0",
+        "stage": "pages_rollback",
+        "status": "succeeded",
+        "started_at": datetime.now(UTC).isoformat(),
+        "completed_at": datetime.now(UTC).isoformat(),
+        "account_id": account_id,
+        "branch": source["branch"],
+        "from_deployment_id": current_id,
+        "to_deployment_id": target_id,
+        "source_state_sha256": source["state_sha256"],
+        "no_external_change_observed": True,
+    }
+    _write_state(args.state_output, rollback_state)
+    evidence = {
+        "schema_version": "1.0",
+        "stage": "pages_rollback",
+        "status": "succeeded",
+        "completed_at": rollback_state["completed_at"],
+        "branch": source["branch"],
+        "from_deployment_id_sha256": (
+            identifier_digest(current_id) if current_id is not None else None
+        ),
+        "to_deployment_id_sha256": (
+            identifier_digest(target_id) if target_id is not None else None
+        ),
+        "asset_bundle_sha256": source.get("asset_bundle_sha256"),
+        "no_external_change_observed": True,
+    }
+    evidence["evidence_sha256"] = digest(evidence)
+    _write_json(args.redacted_output, evidence, private=False)
+    print("Pages deployment rollback found no external change")
+    return 0
+
+
 def rollback_pages_command(args: argparse.Namespace) -> int:
     values = strict_dotenv(
         args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
@@ -1806,38 +1849,22 @@ def rollback_pages_command(args: argparse.Namespace) -> int:
         else None
     )
     if current_id is None:
-        rollback_state = {
-            "schema_version": "1.0",
-            "stage": "pages_rollback",
-            "status": "succeeded",
-            "started_at": datetime.now(UTC).isoformat(),
-            "completed_at": datetime.now(UTC).isoformat(),
-            "account_id": account_id,
-            "branch": state["branch"],
-            "from_deployment_id": None,
-            "to_deployment_id": target_id,
-            "source_state_sha256": state["state_sha256"],
-            "no_external_change_observed": True,
-        }
-        _write_state(args.state_output, rollback_state)
-        evidence = {
-            "schema_version": "1.0",
-            "stage": "pages_rollback",
-            "status": "succeeded",
-            "completed_at": rollback_state["completed_at"],
-            "branch": state["branch"],
-            "from_deployment_id_sha256": None,
-            "to_deployment_id_sha256": (
-                identifier_digest(target_id) if target_id is not None else None
-            ),
-            "asset_bundle_sha256": state.get("asset_bundle_sha256"),
-            "no_external_change_observed": True,
-        }
-        evidence["evidence_sha256"] = digest(evidence)
-        _write_json(args.redacted_output, evidence, private=False)
-        print("Pages deployment rollback found no external change")
-        return 0
+        return _complete_pages_noop_rollback(
+            args,
+            state,
+            account_id=account_id,
+            current_id=None,
+            target_id=target_id,
+        )
     live = [item for item in deployments if str(item.get("id") or "") == current_id]
+    if not live and state["branch"] == "m14-preview":
+        return _complete_pages_noop_rollback(
+            args,
+            state,
+            account_id=account_id,
+            current_id=current_id,
+            target_id=target_id,
+        )
     if len(live) != 1:
         raise ReleaseError("Pages deployment drifted; rollback is forbidden")
     live_projection = _deployment_projection(live[0], private=True)
@@ -1877,7 +1904,9 @@ def rollback_pages_command(args: argparse.Namespace) -> int:
             raise ReleaseError("Pages project read-back returned invalid state")
         projection = _page_projection(project)
         canonical_id = projection.get("canonical_deployment_id")
-        if canonical_id != current_id and state.get("status") == "applying":
+        if canonical_id == target_id:
+            restored = projection
+        elif canonical_id != current_id and state.get("status") == "applying":
             client.request(
                 "DELETE",
                 f"/accounts/{account_id}/pages/projects/{EXPECTED_PAGES_PROJECT}/deployments/{current_id}",
@@ -1978,6 +2007,14 @@ def rollback_api_command(args: argparse.Namespace) -> int:
     else:
         expected = None
         record_id = ""
+    baseline_records = state.get("after_dns_records")
+    if not isinstance(baseline_records, list):
+        baseline_records = state.get("before_dns_records")
+    expected_after = {"dns_records": baseline_records}
+    if _dns_except(before, {(EXPECTED_API_HOST, "CNAME")}) != _dns_except(
+        expected_after, {(EXPECTED_API_HOST, "CNAME")}
+    ):
+        raise ReleaseError("unrelated DNS drifted after API promotion")
     rollback_state: dict[str, Any] = {
         "schema_version": "1.0",
         "stage": "api_rollback",
@@ -2144,6 +2181,12 @@ def _prior_tunnel_config_body(value: Mapping[str, Any]) -> dict[str, Any]:
     return {"config": dict(config)}
 
 
+def _same_tunnel_configuration(left: Any, right: Any) -> bool:
+    if not isinstance(left, Mapping) or not isinstance(right, Mapping):
+        return False
+    return _prior_tunnel_config_body(left) == _prior_tunnel_config_body(right)
+
+
 def rollback_bootstrap_command(args: argparse.Namespace) -> int:
     values = strict_dotenv(
         args.env, required=("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ZONE")
@@ -2222,21 +2265,38 @@ def rollback_bootstrap_command(args: argparse.Namespace) -> int:
         )
         rollback_state["tunnel_deleted"] = True
         _write_state(args.state_output, rollback_state)
-    elif not tunnel_was_new and state.get("tunnel_config_changed") is True:
+    elif not tunnel_was_new:
         prior = state.get("prior_tunnel_configuration")
         if not isinstance(prior, Mapping):
             raise ReleaseError("prior Tunnel configuration is unavailable")
-        if _normal_tunnel_config(tunnels[0].get("configuration")) != EXPECTED_TUNNEL_CONFIG:
-            raise ReleaseError("Tunnel ingress drifted; bootstrap rollback is forbidden")
-        result = client.request(
-            "PUT",
-            f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations",
-            body=_prior_tunnel_config_body(prior),
-        ).result
-        if not isinstance(result, Mapping) or _normal_tunnel_config(result) != _normal_tunnel_config(prior):
-            raise ReleaseError("prior Tunnel ingress restore failed")
-        rollback_state["tunnel_restored"] = True
-        _write_state(args.state_output, rollback_state)
+        current_configuration = tunnels[0].get("configuration")
+        already_prior = _same_tunnel_configuration(current_configuration, prior)
+        at_task_target = (
+            _normal_tunnel_config(current_configuration) == EXPECTED_TUNNEL_CONFIG
+        )
+        recorded_change = state.get("tunnel_config_changed") is True
+        inferred_interrupted_change = (
+            state.get("status") == "applying" and at_task_target and not already_prior
+        )
+        if recorded_change or inferred_interrupted_change:
+            if not already_prior:
+                if not at_task_target:
+                    raise ReleaseError(
+                        "Tunnel ingress drifted; bootstrap rollback is forbidden"
+                    )
+                result = client.request(
+                    "PUT",
+                    f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations",
+                    body=_prior_tunnel_config_body(prior),
+                ).result
+                if not isinstance(result, Mapping) or not _same_tunnel_configuration(
+                    result, prior
+                ):
+                    raise ReleaseError("prior Tunnel ingress restore failed")
+                rollback_state["tunnel_restored"] = True
+                _write_state(args.state_output, rollback_state)
+        elif not already_prior:
+            raise ReleaseError("pre-existing Tunnel ingress drifted before rollback")
     if pages_was_new and pages:
         client.request(
             "DELETE",
@@ -2255,10 +2315,8 @@ def rollback_bootstrap_command(args: argparse.Namespace) -> int:
         if len(tunnels_after) != 1:
             raise ReleaseError("pre-existing Tunnel disappeared during rollback")
         prior = state.get("prior_tunnel_configuration")
-        if state.get("tunnel_config_changed") is True and (
-            not isinstance(prior, Mapping)
-            or _normal_tunnel_config(tunnels_after[0].get("configuration"))
-            != _normal_tunnel_config(prior)
+        if not isinstance(prior, Mapping) or not _same_tunnel_configuration(
+            tunnels_after[0].get("configuration"), prior
         ):
             raise ReleaseError("Tunnel configuration restore postcondition failed")
     if before.get("dns_records") != after.get("dns_records"):

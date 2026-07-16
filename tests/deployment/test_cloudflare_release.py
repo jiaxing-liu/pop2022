@@ -900,7 +900,8 @@ def test_domain_association_journals_before_write_and_owns_exact_apex(
             assert method == "GET"
             return SimpleNamespace(result={"name": "openfusionlab.com", "status": "active"})
 
-    monkeypatch.setattr("deployment.cloudflare_release.CloudflareClient", lambda _token: Client())
+    client = Client()
+    monkeypatch.setattr("deployment.cloudflare_release.CloudflareClient", lambda _token: client)
     associate_domain_command(
         SimpleNamespace(
             env=env,
@@ -965,7 +966,10 @@ def test_preview_rollback_journals_before_delete(tmp_path: Path, monkeypatch) ->
             assert json.loads(rollback_state.read_text())["status"] == "applying"
             return SimpleNamespace(result={}, result_info={})
 
-    monkeypatch.setattr("deployment.cloudflare_release.CloudflareClient", lambda _token: Client())
+    client = Client()
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: client
+    )
     rollback_pages_command(
         SimpleNamespace(
             env=env,
@@ -976,6 +980,19 @@ def test_preview_rollback_journals_before_delete(tmp_path: Path, monkeypatch) ->
         )
     )
     assert json.loads(rollback_state.read_text())["status"] == "succeeded"
+    replay_state = tmp_path / "rollback-replay.json"
+    rollback_pages_command(
+        SimpleNamespace(
+            env=env,
+            deployment_state=source,
+            state_output=replay_state,
+            redacted_output=tmp_path / "rollback-replay.redacted.json",
+            timeout_seconds=30,
+        )
+    )
+    replay = json.loads(replay_state.read_text())
+    assert replay["status"] == "succeeded"
+    assert replay["no_external_change_observed"] is True
 
 
 def test_api_rollback_journals_before_delete(tmp_path: Path, monkeypatch) -> None:
@@ -990,7 +1007,8 @@ def test_api_rollback_journals_before_delete(tmp_path: Path, monkeypatch) -> Non
     }
     source = _write_private_state(
         tmp_path / "promotion.json", "api_promotion", status="succeeded",
-        dns_created=True, dns_record=record,
+        dns_created=True, dns_preexisted=False, dns_record=record,
+        before_dns_records=[], after_dns_records=[record],
     )
     before = _private_snapshot(dns_relevant=[record], dns_records=[record])
     after = _private_snapshot(dns_records=[])
@@ -1009,6 +1027,120 @@ def test_api_rollback_journals_before_delete(tmp_path: Path, monkeypatch) -> Non
         env=env, promotion_state=source, state_output=journal,
         redacted_output=tmp_path / "rollback.redacted.json",
     ))
+    assert json.loads(journal.read_text())["status"] == "succeeded"
+
+
+def test_api_rollback_refuses_unrelated_dns_drift(tmp_path: Path, monkeypatch) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    record = {
+        "id": "api-record-id",
+        "type": "CNAME",
+        "name": "api.openfusionlab.com",
+        "content": "11111111-1111-4111-8111-111111111111.cfargotunnel.com",
+        "proxied": True,
+    }
+    original_mx = {
+        "id": "mx",
+        "type": "MX",
+        "name": "openfusionlab.com",
+        "content": "mail.example",
+        "proxied": False,
+    }
+    drifted_mx = {**original_mx, "content": "other.example"}
+    source = _write_private_state(
+        tmp_path / "promotion.json",
+        "api_promotion",
+        status="succeeded",
+        dns_created=True,
+        dns_preexisted=False,
+        dns_record=record,
+        before_dns_records=[original_mx],
+        after_dns_records=[original_mx, record],
+    )
+    current = _private_snapshot(
+        dns_relevant=[record], dns_records=[drifted_mx, record]
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: (current, {}),
+    )
+
+    class Client:
+        def request(self, *_args, **_kwargs):
+            raise AssertionError("rollback must not write after unrelated DNS drift")
+
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: Client()
+    )
+    with pytest.raises(ReleaseError, match="unrelated DNS drifted"):
+        rollback_api_command(
+            SimpleNamespace(
+                env=env,
+                promotion_state=source,
+                state_output=tmp_path / "rollback.json",
+                redacted_output=tmp_path / "rollback.redacted.json",
+            )
+        )
+
+
+def test_api_rollback_recovers_write_after_interrupted_journal(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    target = "11111111-1111-4111-8111-111111111111.cfargotunnel.com"
+    record = {
+        "id": "api-record-id",
+        "type": "CNAME",
+        "name": "api.openfusionlab.com",
+        "content": target,
+        "proxied": True,
+    }
+    source = _write_private_state(
+        tmp_path / "promotion.json",
+        "api_promotion",
+        status="applying",
+        dns_created=False,
+        dns_preexisted=False,
+        dns_target=target,
+        before_dns_records=[],
+    )
+    inventories = iter(
+        [
+            (_private_snapshot(dns_relevant=[record], dns_records=[record]), {}),
+            (_private_snapshot(dns_records=[]), {}),
+        ]
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: next(inventories),
+    )
+    journal = tmp_path / "rollback.json"
+
+    class Client:
+        def request(self, method, path, **_kwargs):
+            assert method == "DELETE" and path.endswith("/api-record-id")
+            assert json.loads(journal.read_text())["status"] == "applying"
+            return SimpleNamespace(result={})
+
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: Client()
+    )
+    rollback_api_command(
+        SimpleNamespace(
+            env=env,
+            promotion_state=source,
+            state_output=journal,
+            redacted_output=tmp_path / "rollback.redacted.json",
+        )
+    )
     assert json.loads(journal.read_text())["status"] == "succeeded"
 
 
@@ -1043,6 +1175,70 @@ def test_domain_rollback_removes_only_record_created_by_task(tmp_path: Path, mon
         env=env, domain_state=source, state_output=journal,
         redacted_output=tmp_path / "rollback.redacted.json",
     ))
+    assert json.loads(journal.read_text())["status"] == "succeeded"
+
+
+def test_domain_rollback_recovers_write_after_interrupted_journal(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    record = _apex_record()
+    source = _write_private_state(
+        tmp_path / "domain.json",
+        "pages_domain",
+        status="applying",
+        account_id="account-id",
+        domain_preexisted=False,
+        domain_created=False,
+        before_dns_records=[],
+    )
+    inventories = iter(
+        [
+            (_private_snapshot(dns_relevant=[record], dns_records=[record]), {}),
+            (_private_snapshot(dns_records=[]), {}),
+        ]
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: next(inventories),
+    )
+    journal = tmp_path / "rollback.json"
+
+    class Client:
+        lists = 0
+        deletes = 0
+
+        def list_all(self, path, *, query=None):
+            self.lists += 1
+            return (
+                [{"name": "openfusionlab.com", "status": "active"}]
+                if self.lists == 1
+                else []
+            )
+
+        def request(self, method, path, **_kwargs):
+            assert method == "DELETE"
+            assert json.loads(journal.read_text())["status"] == "applying"
+            self.deletes += 1
+            return SimpleNamespace(result={})
+
+    client = Client()
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: client
+    )
+    rollback_domain_command(
+        SimpleNamespace(
+            env=env,
+            domain_state=source,
+            state_output=journal,
+            redacted_output=tmp_path / "rollback.redacted.json",
+        )
+    )
+    assert client.deletes == 2
     assert json.loads(journal.read_text())["status"] == "succeeded"
 
 
@@ -1083,3 +1279,199 @@ def test_bootstrap_rollback_deletes_only_task_created_resources(tmp_path: Path, 
     state = json.loads(journal.read_text())
     assert state["status"] == "succeeded"
     assert state["pages_deleted"] is True and state["tunnel_deleted"] is True
+
+
+def test_bootstrap_rollback_restores_captured_prior_tunnel_ingress(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    tunnel_id = "11111111-1111-4111-8111-111111111111"
+    prior = {"config": {"ingress": [{"service": "http_status:404"}]}}
+    source = _write_private_state(
+        tmp_path / "bootstrap.json",
+        "bootstrap",
+        status="succeeded",
+        account_id="account-id",
+        tunnel_id=tunnel_id,
+        pages_preexisted=True,
+        tunnel_preexisted=True,
+        pages_created=False,
+        tunnel_created=False,
+        tunnel_config_changed=True,
+        prior_tunnel_configuration=prior,
+    )
+    page = {"name": "openfusionlab", "production_branch": "main", "source_type": None}
+    current_tunnel = {
+        "id": tunnel_id,
+        "name": "openfusionlab-api",
+        "status": "down",
+        "config_src": "cloudflare",
+        "configuration": {"config": EXPECTED_TUNNEL_CONFIG},
+    }
+    restored_tunnel = {**current_tunnel, "configuration": prior}
+    before = _private_snapshot(pages=[page], tunnels=[current_tunnel], dns_records=[])
+    after = _private_snapshot(pages=[page], tunnels=[restored_tunnel], dns_records=[])
+    inventories = iter([(before, {}), (after, {})])
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: next(inventories),
+    )
+    journal = tmp_path / "rollback.json"
+
+    class Client:
+        def request(self, method, path, *, body=None, query=None):
+            assert method == "PUT" and path.endswith("/configurations")
+            assert body == prior
+            assert json.loads(journal.read_text())["status"] == "applying"
+            return SimpleNamespace(result=prior)
+
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: Client()
+    )
+    rollback_bootstrap_command(
+        SimpleNamespace(
+            env=env,
+            bootstrap_state=source,
+            state_output=journal,
+            redacted_output=tmp_path / "rollback.redacted.json",
+        )
+    )
+    state = json.loads(journal.read_text())
+    assert state["status"] == "succeeded"
+    assert state["tunnel_restored"] is True
+    assert state["pages_deleted"] is False
+
+
+def test_bootstrap_rollback_recovers_interrupted_tunnel_config_journal(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    tunnel_id = "11111111-1111-4111-8111-111111111111"
+    prior = {"config": {"ingress": [{"service": "http_status:404"}]}}
+    source = _write_private_state(
+        tmp_path / "bootstrap.json",
+        "bootstrap",
+        status="applying",
+        account_id="account-id",
+        tunnel_id=tunnel_id,
+        pages_preexisted=True,
+        tunnel_preexisted=True,
+        pages_created=False,
+        tunnel_created=False,
+        tunnel_config_changed=False,
+        prior_tunnel_configuration=prior,
+    )
+    page = {
+        "name": "openfusionlab",
+        "production_branch": "main",
+        "source_type": None,
+    }
+    target_tunnel = {
+        "id": tunnel_id,
+        "name": "openfusionlab-api",
+        "status": "down",
+        "config_src": "cloudflare",
+        "configuration": {"config": EXPECTED_TUNNEL_CONFIG},
+    }
+    restored_tunnel = {**target_tunnel, "configuration": prior}
+    inventories = iter(
+        [
+            (_private_snapshot(pages=[page], tunnels=[target_tunnel]), {}),
+            (_private_snapshot(pages=[page], tunnels=[restored_tunnel]), {}),
+        ]
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: next(inventories),
+    )
+    journal = tmp_path / "rollback.json"
+
+    class Client:
+        def request(self, method, path, *, body=None, query=None):
+            assert method == "PUT" and path.endswith("/configurations")
+            assert body == prior
+            assert json.loads(journal.read_text())["status"] == "applying"
+            return SimpleNamespace(result=prior)
+
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: Client()
+    )
+    rollback_bootstrap_command(
+        SimpleNamespace(
+            env=env,
+            bootstrap_state=source,
+            state_output=journal,
+            redacted_output=tmp_path / "rollback.redacted.json",
+        )
+    )
+    state = json.loads(journal.read_text())
+    assert state["status"] == "succeeded"
+    assert state["tunnel_restored"] is True
+
+
+def test_bootstrap_rollback_replay_accepts_already_restored_tunnel(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    tunnel_id = "11111111-1111-4111-8111-111111111111"
+    prior = {"config": {"ingress": [{"service": "http_status:404"}]}}
+    source = _write_private_state(
+        tmp_path / "bootstrap.json",
+        "bootstrap",
+        status="succeeded",
+        account_id="account-id",
+        tunnel_id=tunnel_id,
+        pages_preexisted=True,
+        tunnel_preexisted=True,
+        tunnel_config_changed=True,
+        prior_tunnel_configuration=prior,
+    )
+    page = {
+        "name": "openfusionlab",
+        "production_branch": "main",
+        "source_type": None,
+    }
+    tunnel = {
+        "id": tunnel_id,
+        "name": "openfusionlab-api",
+        "status": "down",
+        "config_src": "cloudflare",
+        "configuration": prior,
+    }
+    snapshot = _private_snapshot(pages=[page], tunnels=[tunnel])
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: (snapshot, {}),
+    )
+
+    class Client:
+        def request(self, *_args, **_kwargs):
+            raise AssertionError("already restored Tunnel must not be written")
+
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: Client()
+    )
+    journal = tmp_path / "rollback.json"
+    rollback_bootstrap_command(
+        SimpleNamespace(
+            env=env,
+            bootstrap_state=source,
+            state_output=journal,
+            redacted_output=tmp_path / "rollback.redacted.json",
+        )
+    )
+    state = json.loads(journal.read_text())
+    assert state["status"] == "succeeded"
+    assert state["tunnel_restored"] is False

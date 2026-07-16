@@ -290,21 +290,31 @@ branch/commit/ID drift checks. A first production upload to a task-created
 project is removed through `rollback-bootstrap`; a first production upload to a
 pre-existing project is refused because it has no safe prior target.
 
-For Tunnel/DNS rollback, first call `rollback-api` on the exact task-created
-record with both `--state-output` and `--redacted-output`, verify the static site
-through the outage Chromium mode, stop/restart the connector, then call
-`promote-api` again. The command deletes only the recorded CNAME if its complete
-live projection still matches; any drift stops deletion. A reused pre-existing
-record is never automatically removed.
+The API outage rehearsal is a reversible, non-teardown sequence: call
+`rollback-api` on the exact task-created record with both `--state-output` and
+`--redacted-output`, verify the static site through the outage Chromium mode,
+stop/restart the connector, then call `promote-api` again. The command deletes
+only the recorded CNAME if its complete live projection and unrelated DNS
+baseline still match; any drift stops deletion. A reused pre-existing record is
+never automatically removed.
 
-To rehearse the full teardown inverse, call `rollback-domain` with the recorded
-domain state. It removes only the recorded proxied apex CNAME and then the
-task-created Pages association, preserving same-name mail/TXT/CAA. After Pages
-deployments and API/domain are reversed and the connector is stopped, call
-`rollback-bootstrap`. It deletes only a task-created Pages project and inactive
-Tunnel, or restores the captured prior remote Tunnel ingress. It does not delete
-the local SQLite/artifact/backup roots. Restarting and replaying the plan must
-restore the accepted deployment and all final smoke evidence.
+The full teardown inverse has a strict order because each journal verifies the
+external state produced by the preceding stage:
+
+1. call `rollback-domain` while the API CNAME still exists; it removes only the
+   recorded proxied apex CNAME and task-created Pages association, preserving
+   same-name mail/TXT/CAA and all other records;
+2. call `rollback-api` after the apex association is gone;
+3. reverse the recorded preview/production Pages deployments, leaving the
+   accepted prior production target where one exists;
+4. stop the connector and call `rollback-bootstrap` last.
+
+Reversing API DNS before the Pages domain would violate the domain journal's
+unrelated-DNS baseline and is intentionally rejected. `rollback-bootstrap`
+deletes only a task-created Pages project and inactive Tunnel, or restores the
+captured prior remote Tunnel ingress. It does not delete the local
+SQLite/artifact/backup roots. Restarting and replaying the plan must restore the
+accepted deployment and all final smoke evidence.
 
 ## Acceptance blockers
 
