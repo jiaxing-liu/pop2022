@@ -16,8 +16,9 @@ def test_pages_headers_freeze_security_and_cache_boundary() -> None:
     assert "X-Frame-Options: DENY" in headers
     assert "X-Content-Type-Options: nosniff" in headers
     assert "Referrer-Policy: no-referrer" in headers
+    assert "Cache-Control: public, max-age=0, must-revalidate, no-transform" in headers
     assert "/assets/*\n  Cache-Control: public, max-age=31556952, immutable" in headers
-    assert "Cache-Control" not in headers.split("\n\n", 1)[0]
+    assert headers.split("\n\n", 1)[0].count("Cache-Control") == 1
     assert "https://openfusionlab.com/*\n  Strict-Transport-Security" in headers
     assert "includeSubDomains" not in headers
     assert headers.count("X-Robots-Tag: noindex") == 2

@@ -166,6 +166,10 @@ def validate_static_headers(
             raise RemoteValidationError("hashed asset cache policy is not immutable")
     elif "immutable" in cache:
         raise RemoteValidationError("HTML/control response must not be immutable-cached")
+    elif "no-transform" not in cache:
+        raise RemoteValidationError(
+            "HTML/control response permits edge content transformation"
+        )
     if preview:
         if "noindex" not in headers.get("x-robots-tag", "").lower():
             raise RemoteValidationError("Pages preview is indexable")

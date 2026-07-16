@@ -28,6 +28,7 @@ BASE_HEADERS = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     "permissions-policy": "camera=()",
+    "cache-control": "public, max-age=0, must-revalidate, no-transform",
 }
 
 
@@ -65,6 +66,11 @@ def test_header_policy_distinguishes_html_preview_production_and_assets() -> Non
     with pytest.raises(RemoteValidationError, match="immutable-cached"):
         validate_static_headers(
             {**production, "cache-control": "immutable"}, preview=False
+        )
+    with pytest.raises(RemoteValidationError, match="transformation"):
+        validate_static_headers(
+            {key: value for key, value in production.items() if key != "cache-control"},
+            preview=False,
         )
 
 
