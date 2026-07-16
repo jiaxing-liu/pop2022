@@ -958,6 +958,90 @@ def test_api_promotion_creates_only_exact_proxied_tunnel_cname(
     assert "record-id" not in (tmp_path / "promotion-redacted.json").read_text()
 
 
+def test_api_promotion_detects_canonical_race_after_dns_write(
+    tmp_path: Path, monkeypatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "CLOUDFLARE_ZONE=openfusionlab.com\nCLOUDFLARE_API_TOKEN=token\n",
+        encoding="utf-8",
+    )
+    bootstrap = _write_private_state(
+        tmp_path / "bootstrap.json",
+        "bootstrap",
+        status="succeeded",
+        account_id="account-id",
+    )
+    production = _write_private_state(
+        tmp_path / "production.json",
+        "pages_deployment",
+        status="succeeded",
+        branch="main",
+        deployment={
+            "id": PRODUCTION_DEPLOYMENT_ID,
+            "url": "https://build.openfusionlab.pages.dev",
+            "environment": "production",
+        },
+    )
+    smoke = _smoke_evidence(tmp_path / "smoke.json")
+    containers = _container_evidence(tmp_path / "containers.json")
+    target = "11111111-1111-4111-8111-111111111111.cfargotunnel.com"
+    record = {
+        "id": "record-id",
+        "type": "CNAME",
+        "name": "api.openfusionlab.com",
+        "content": target,
+        "proxied": True,
+        "ttl": 1,
+        "priority": None,
+        "comment": "Managed by OpenFusionLab OFL-DEPLOY-001",
+        "tags": [],
+    }
+    inventories = iter(
+        [
+            (_promotion_inventory("healthy"), {}),
+            (
+                _promotion_inventory(
+                    "healthy",
+                    record=record,
+                    canonical_id="44444444-4444-4444-8444-444444444444",
+                ),
+                {},
+            ),
+        ]
+    )
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.collect_inventory",
+        lambda *_args, **_kwargs: next(inventories),
+    )
+
+    class Client:
+        def request(self, method, path, *, body=None, query=None):
+            assert method == "POST" and path.endswith("/dns_records")
+            return SimpleNamespace(result=record, result_info={})
+
+    monkeypatch.setattr(
+        "deployment.cloudflare_release.CloudflareClient", lambda _token: Client()
+    )
+    state_path = tmp_path / "promotion.json"
+    with pytest.raises(ReleaseError, match="drifted during API promotion"):
+        promote_api_command(
+            SimpleNamespace(
+                env=env,
+                bootstrap_state=bootstrap,
+                production_state=production,
+                local_smoke=smoke,
+                container_evidence=containers,
+                state_output=state_path,
+                redacted_output=tmp_path / "promotion-redacted.json",
+            )
+        )
+    journal = json.loads(state_path.read_text())
+    assert journal["status"] == "applying"
+    assert journal["dns_created"] is True
+    assert journal["dns_record"] == record
+
+
 def _remote_evidence(path: Path, bundle: str = "bundle-sha") -> Path:
     value = {
         "schema_version": "1.0",

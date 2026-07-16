@@ -1490,6 +1490,15 @@ def associate_domain_command(args: argparse.Namespace) -> int:
             raise ReleaseError("Pages custom domain did not become active before timeout")
         time.sleep(5)
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    projects_after = _matching(after.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    if (
+        len(projects_after) != 1
+        or projects_after[0].get("canonical_deployment_id")
+        != production_deployment_id
+    ):
+        raise ReleaseError(
+            "canonical production drifted during Pages domain association"
+        )
     apex_mutable = {(EXPECTED_ZONE, "CNAME")}
     if _dns_except(before, apex_mutable) != _dns_except(after, apex_mutable):
         raise ReleaseError("unrelated DNS changed during Pages domain association")
@@ -1751,6 +1760,13 @@ def promote_api_command(args: argparse.Namespace) -> int:
         state["dns_record"] = record
         _write_state(args.state_output, state)
     after, _ = collect_inventory(client, values["CLOUDFLARE_ZONE"])
+    pages_after = _matching(after.get("pages") or [], name=EXPECTED_PAGES_PROJECT)
+    if (
+        len(pages_after) != 1
+        or pages_after[0].get("canonical_deployment_id")
+        != production_deployment_id
+    ):
+        raise ReleaseError("canonical production drifted during API promotion")
     api_mutable = {(EXPECTED_API_HOST, "CNAME")}
     if _dns_except(before, api_mutable) != _dns_except(after, api_mutable):
         raise ReleaseError("unrelated DNS changed during API promotion")

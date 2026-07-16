@@ -217,7 +217,10 @@ in `.env` or secret files must never be added as command-line literals.
 
    `promote-api` also proves that the exact production deployment ID remains the
    Pages project's canonical production, and that its URL equals both the smoke
-   Origin and the live container's sole CORS origin. Run
+   Origin and the live container's sole CORS origin. Both API DNS promotion and
+   custom-domain association recheck that canonical ID after their write; a
+   concurrent rollback leaves the private journal in recoverable `applying`
+   state and blocks promotion. Run
    `deployment.remote_validation` against that `pages.dev` origin and public API;
    it checks public readiness separately from a real OPTIONS preflight on
    `/v1/capabilities`. Run `run_deployment_smoke.py` as a Python protocol client;
