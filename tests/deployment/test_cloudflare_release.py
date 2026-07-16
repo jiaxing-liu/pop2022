@@ -454,10 +454,14 @@ def test_tunnel_config_normalization_accepts_only_exact_semantics() -> None:
                 {"service": "http_status:404"},
             ],
             "originRequest": {},
+            "warp-routing": {"enabled": False},
         },
         "version": 2,
     }
     assert _normal_tunnel_config(response) == EXPECTED_TUNNEL_CONFIG
+    response["config"]["warp-routing"] = {"enabled": True}
+    assert _normal_tunnel_config(response) is None
+    response["config"]["warp-routing"] = {"enabled": False}
     response["config"]["ingress"][0]["path"] = "/only"
     assert _normal_tunnel_config(response) != EXPECTED_TUNNEL_CONFIG
 

@@ -958,7 +958,12 @@ def _normal_tunnel_config(value: Mapping[str, Any] | None) -> dict[str, Any] | N
             projected["originRequest"] = origin_request
         normalized.append(projected)
     origin_request = config.get("originRequest")
-    if set(config) - {"ingress", "originRequest"} or origin_request not in (None, {}):
+    warp_routing = config.get("warp-routing")
+    if (
+        set(config) - {"ingress", "originRequest", "warp-routing"}
+        or origin_request not in (None, {})
+        or warp_routing not in (None, {}, {"enabled": False})
+    ):
         return None
     return {"ingress": normalized}
 
