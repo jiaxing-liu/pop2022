@@ -200,12 +200,34 @@ canonical deployment after their write. A race leaves the pre-write private
 journal in recoverable `applying` state and blocks promotion; the reproduced API
 race has a regression.
 
+### OFL-DEPLOY-001-F013 — Major — resolved
+
+**The release client assumed every API token was user-owned.** The replacement
+credential is an account-owned API token, for which Cloudflare exposes
+`/accounts/{account_id}/tokens/verify`; the legacy user endpoint returned 401
+before any resource inventory. The repair verifies the account endpoint after
+unique zone/account discovery, compares the configured account identity, and
+falls back to user-token verification only for an explicit 401/403. Transport
+failures remain fatal. Three focused regressions and a live active-token probe
+pass without exposing the token or account ID.
+
+### OFL-DEPLOY-001-F014 — Major — resolved
+
+**The generic list client sent an invalid Pages page size and misclassified a
+valid Pages token as unavailable.** Cloudflare returned HTTP 400, error 8000024,
+because `per_page=100` is not accepted by this Pages endpoint; the same request
+with the endpoint default 10 succeeds. The repair uses 10 only for the exact
+account Pages path and keeps 100 for Zone/Tunnel lists. A regression asserts both
+request shapes and the live Pages inventory now passes.
+
 ## Final detached re-review
 
 - Final repair target:
-  `cb1d10cea585c30121afe61fc74811c1645fdfbd`.
+  `e9bb7723f80a025011e355c7ceff63f1c4905ca2` (including focused F013/F014
+  preflight repairs after `cb1d10c`).
 - Detached worktree: `/tmp/openfusionlab-m14-final-review-cb1d10c`.
-- Full deployment/container/provenance replay: **104 passed**.
+- Full deployment/container/provenance replay at `cb1d10c`: **104 passed**.
+- Focused F013/F014 detached replay: **99 deployment tests passed**.
 - Focused F001-F012 mutation replay: **16 passed**, 79 deselected.
 - Frontend unit replay: **65 passed**; remote TypeScript configuration compiled
   and enumerated four preview/production/outage browser gates.
@@ -220,7 +242,7 @@ Tunnel delete query was removed.
 
 ## Final repair decision
 
-**LOCAL_FIX_PASS.** Open Critical: 0; Major: 0; Minor: 0. All twelve findings
+**LOCAL_FIX_PASS.** Open Critical: 0; Major: 0; Minor: 0. All fourteen findings
 are resolved in executable code and regressions. This is not M14 deployment
 acceptance: live Pages/Tunnel/DNS writes, remote apex journeys, outage and
 rollback rehearsal remain blocked until the Cloudflare token passes the exact

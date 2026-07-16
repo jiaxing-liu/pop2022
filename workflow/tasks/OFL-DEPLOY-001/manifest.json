@@ -264,11 +264,27 @@
         "summary": "Promotion did not detect a concurrent canonical Pages rollback during its external write.",
         "evidence": "DNS postconditions were exact but did not re-read canonical production after mutation.",
         "required_action": "Recheck canonical identity after API/domain writes and retain a recoverable applying journal on drift."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F013",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The release client assumed every Cloudflare API token was user-owned and rejected a valid account-owned token before inventory.",
+        "evidence": "The account token was active at the official account verification endpoint while the legacy user endpoint returned HTTP 401.",
+        "required_action": "Support account-token verification with exact configured-account ownership and restrict user-token fallback to explicit authentication responses."
+      },
+      {
+        "id": "OFL-DEPLOY-001-F014",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The generic list client sent an invalid Pages page size and misclassified working Pages access as unavailable.",
+        "evidence": "Cloudflare returned HTTP 400 code 8000024 for per_page 100; the documented endpoint default of 10 succeeds with the same token.",
+        "required_action": "Use endpoint-compatible Pages pagination and retain independent Zone/Tunnel pagination behavior."
       }
     ]
   },
   "fix": {
-    "commit": "cb1d10cea585c30121afe61fc74811c1645fdfbd",
+    "commit": "e9bb7723f80a025011e355c7ceff63f1c4905ca2",
     "regression_tests": [
       {
         "command": "python -m pytest tests/deployment tests/service/test_container_contract.py tests/geqdsk/test_output_provenance.py -q",
@@ -294,6 +310,11 @@
         "command": "python -m pytest -q",
         "outcome": "passed",
         "evidence": "558 passed with one documented inherited FreeGS environment skip in 614.76 seconds."
+      },
+      {
+        "command": "python -m pytest tests/deployment -q after F013/F014",
+        "outcome": "passed",
+        "evidence": "99 passed; account-token and Pages-pagination repairs were also replayed from detached worktrees."
       }
     ]
   },

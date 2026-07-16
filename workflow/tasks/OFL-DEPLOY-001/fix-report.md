@@ -8,6 +8,10 @@
 - Pages/CSP/API-shape repair: `ec3f759fbbf0807d5bd1c6dc727555908ad39cc5`.
 - Final canonical-race repair:
   `cb1d10cea585c30121afe61fc74811c1645fdfbd`.
+- Account-owned token verification repair:
+  `a8d0b634da8c7f0e4dc817cf0e3ebfc17a3eeb17`.
+- Pages pagination repair:
+  `e9bb7723f80a025011e355c7ceff63f1c4905ca2`.
 
 ## Finding disposition
 
@@ -25,6 +29,8 @@
 | F010 | removed undocumented Tunnel-delete `cascade` query and retained the documented bare DELETE | request-shape assertion plus official API comparison | resolved |
 | F011 | Pages branch is bound to Cloudflare environment; API/domain promotion requires the exact canonical production ID | wrong-environment and noncanonical pre-write mutations | resolved |
 | F012 | API/domain transactions recheck canonical production after their writes and retain a recoverable journal on race | post-write canonical-race mutation | resolved |
+| F013 | account-owned tokens use Cloudflare's account token verification endpoint; user-token fallback is restricted to 401/403 and the configured account must own the discovered zone | account-token, user-token fallback and transport-failure regressions plus live account-token verification | resolved |
+| F014 | Cloudflare Pages list calls use the API's accepted page size 10 while Zone/Tunnel calls retain 100 | endpoint-specific pagination regression plus live Pages list response | resolved |
 
 ## Crash and inverse audit
 
@@ -52,6 +58,7 @@
 | `npm run build` | passed | 251,570 raw / 78,969 gzip eager bytes |
 | active Cloudflare-token scan | passed | 571 tracked files, zero matches |
 | `python -m pytest -q` | passed | 558 passed, one documented FreeGS environment skip in 614.76 s |
+| `python -m pytest tests/deployment -q` after F013/F014 | passed | 99 passed; focused fixes also re-reviewed from detached worktrees |
 
 ## Official interface cross-check
 
@@ -63,18 +70,21 @@ The repair was compared with Cloudflare's current primary documentation for:
   <https://developers.cloudflare.com/api/resources/zero_trust/subresources/tunnels/>;
 - Tunnel deletion:
   <https://developers.cloudflare.com/api/node/resources/zero_trust/subresources/tunnels/subresources/cloudflared/methods/delete/>.
+- account-owned token verification:
+  <https://developers.cloudflare.com/api/resources/accounts/subresources/tokens/methods/verify/>;
+- Pages project listing and accepted permission model:
+  <https://developers.cloudflare.com/api/resources/pages/subresources/projects/methods/list/>.
 
 The endpoints and Pages rollback semantics match. The undocumented delete query
 found during review was removed.
 
 ## Remaining external gate
 
-All local Critical/Major findings are resolved. M14 is not yet accepted because
-the supplied Cloudflare token last returned HTTP 403 for Pages and Tunnel reads.
-No external resource has been mutated. Live bootstrap, preview, production,
-remote same-site exact/download, connector outage and full rollback rehearsal
-must pass after an account-scoped Pages Write and Tunnel Write token is
-available.
+All local Critical/Major findings are resolved. The replacement account-owned
+token is active and its Zone, DNS, Pages and Tunnel read probes pass. The fresh
+plan is ready with zero blockers; no external resource has yet been mutated.
+Live bootstrap, preview, production, remote same-site exact/download, connector
+outage and full rollback rehearsal must still pass before M14 acceptance.
 
 ## Re-review verdict
 
