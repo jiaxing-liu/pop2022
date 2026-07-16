@@ -5,7 +5,7 @@
     "title": "Two-mode Equilibrium Explorer and target-shape design",
     "kind": "browser",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "b4fb70d6ef23f50fe4fe66b4035445553817394c",
     "goal": "Deliver one coherent two-mode Equilibrium Explorer: accepted PF-current response plus controlled target-shape forward design, both served by the single Python Kernel and represented with explicit scientific truth.",
@@ -126,8 +126,29 @@
     "acceptance": "workflow/tasks/OFL-MODE-001/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "685ffb5",
+    "tests": [
+      {
+        "command": "python -m pytest tests/service -q",
+        "outcome": "passed",
+        "evidence": "81 passed in 25.62 s, including a real reconstructed forward Kernel run"
+      },
+      {
+        "command": "npm run test:unit",
+        "outcome": "passed",
+        "evidence": "14 files and 70 tests passed"
+      },
+      {
+        "command": "npm run build",
+        "outcome": "passed",
+        "evidence": "contract, TypeScript, production build and performance budgets passed; 252574 raw and 79130 gzip eager bytes"
+      },
+      {
+        "command": "npm run test:e2e",
+        "outcome": "passed",
+        "evidence": "43 tests passed in 1.5 min without updating visual snapshots"
+      }
+    ]
   },
   "review": {
     "mode": "",
