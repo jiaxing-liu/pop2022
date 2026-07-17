@@ -8,7 +8,7 @@ Status: frozen for `OFL-UI-003`. The rule is capability parity, not indiscrimina
 | Source `a_hat`, `b_hat` | forward case | exposed | editable, bounded | existing target contract |
 | Axis, X points, midplane constraints | forward case | exposed | editable, bounded | model-defining target inputs |
 | PF filament positions and symmetry coupling | forward case | exposed | editable, bounded | existing protected-envelope validation |
-| Matching point count | `geometry.matching_point_count`, SVD/direct PF solver | hidden | bounded expert control | default 100/140; validated scans; `[N_groups,200]` |
+| Matching point count | `geometry.matching_point_count`, SVD/direct PF solver | hidden | bounded expert control | default 100/140; mirrored minimum `2*N_groups`, independent minimum `N_groups`, maximum 200 |
 | Matching `eta` | `geometry.matching_eta` | hidden | bounded expert control | validated discrete range `1e-6` through `1e-2` |
 | Matching point distribution | `arclength_full` | hidden | read-only | only qualified implementation |
 | Direct vs least-squares method | `pf_current_solver.py` | hidden | derived read-only | selected from M=N or M>N, not a user algorithm switch |
@@ -34,7 +34,7 @@ Status: frozen for `OFL-UI-003`. The rule is capability parity, not indiscrimina
 | Resolved scales/config/hash/current/profiles/Q status | GEQDSK build | artifact-only | display after solve | removes hidden defaults and supports reuse |
 | Preview observables | Kernel preview | mostly hidden | display | axis/X/midplanes/elongation/triangularity/area/perimeter |
 | Preview trust, candidates, Hessian and held-out diagnostics | Kernel preview | mostly hidden | display in advanced diagnostics | explains preview validity/failure |
-| Optional response Jacobian | Kernel preview | request hardcoded false | opt-in expert capability + CSV | existing independent response calculation; may cost time |
+| Optional response Jacobian | Kernel preview | request hardcoded false | opt-in expert capability + complete CSV | exposes implicit/finite-difference matrices, Richardson error, analytic mask, steps, trust radii and all validation maxima |
 | Exact observables/PDE/Green/cache/current diagnostics | Kernel exact | partly shown | display | qualified result evidence |
 | Exact GEQDSK | Kernel exact_geqdsk | exposed | unchanged | certificate-bound production-ready path |
 | Artifact download/import/local history | browser/service | exposed | retained and localized | already validated data workflow |
@@ -44,7 +44,7 @@ Status: frozen for `OFL-UI-003`. The rule is capability parity, not indiscrimina
 
 ## Numerical interpretation shown in the product
 
-An overdetermined fit samples the matching surface more densely and usually reduces sensitivity to where individual points land. It does not remove near-linear dependence between coil response columns. Therefore the interface reports point count, method, singular values, rank, condition number, fit residuals, independent dense-surface error and current norm together, and never labels a high-point solve “well-conditioned” solely because `M>N`.
+An overdetermined fit samples the matching surface more densely and usually reduces sensitivity to where individual points land. It does not remove near-linear dependence between coil response columns. Full-surface mirrored sampling at `M=N_groups` is specifically excluded after a real rank-deficiency reproduction; the independent asymmetric `M=N` direct path remains qualified. Therefore the interface reports point count, method, singular values, rank, condition number, fit residuals, independent dense-surface error and current norm together, and never labels a high-point solve “well-conditioned” solely because `M>N`.
 
 ## UI invariants
 

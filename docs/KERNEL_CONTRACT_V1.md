@@ -91,9 +91,11 @@ execution when the caller does not supply a fresh out-of-band artifact
 directory; it cannot report export success with an empty artifact set.
 
 Matching point count and `eta` remain ordinary fields of the complete forward
-case. The accepted PF solver chooses a square direct solve when rows equal coil
-unknowns and SVD least squares when rows exceed unknowns. More matching points
-improve surface sampling but do not repair linearly dependent response columns;
+case. The accepted PF solver chooses a square direct solve when independent
+rows equal coil unknowns and SVD least squares when rows exceed unknowns.
+Mirrored full-surface cases publish a minimum of twice the shared current-group
+count because `M=N_groups` was independently reproduced as rank deficient.
+More matching points improve surface sampling but do not repair linearly dependent response columns;
 rank, condition number, singular values, fit residual and dense hold-out error
 remain mandatory diagnostics rather than hidden success criteria.
 
@@ -102,7 +104,10 @@ critical-point and boundary response is useful for interaction, but it is never
 labelled an equilibrium and can never authorize GEQDSK.
 When a response Jacobian is requested, an unsupported analytic derivative is
 represented by `null` exactly where `analytic_mask` is false; finite-difference
-values remain numerical.  NaN/Infinity anywhere else fails the response.
+values remain numerical. The browser exposes both matrices, Richardson error,
+the mask, steps, per-group trust radii, validation maxima and warning/error
+vectors; its CSV is a presentation-only flattening of the same Kernel data.
+NaN/Infinity anywhere else fails the response.
 
 `exact` and `exact_geqdsk` require the exact active certificate and anchor IDs,
 all seven current-group keys and a point inside the qualified current domain.
@@ -204,6 +209,12 @@ Regenerate or byte-check real scientific goldens:
 python scripts/generate_kernel_goldens.py
 python scripts/generate_kernel_goldens.py --check
 ```
+
+The active Kernel 1.1.0 corpus is
+`reference/expected_outputs/kernel_v1_1_0/`. The previously accepted Kernel
+1.0.0 corpus remains byte-frozen in `reference/expected_outputs/kernel_v1/`;
+implementation releases create a new versioned corpus rather than editing an
+accepted one. Both corpora use contract version 1.0.0.
 
 The golden projection excludes elapsed time and artifact-directory metadata but
 freezes request identity, truth, conventions, provenance, diagnostics,

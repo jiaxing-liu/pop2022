@@ -72,6 +72,9 @@ function targetPreset(
       : filamentCoordinates.map(([id]) => `${id}_pair`),
     numerics: {
       matching_point_count: symmetry === "independent" ? 140 : 100,
+      matching_point_count_min: symmetry === "independent"
+        ? filaments.length
+        : 2 * filamentCoordinates.length,
       matching_eta: 1e-6,
       matching_point_mode: "arclength_full",
     },
@@ -121,7 +124,7 @@ export const targetDesign = {
     },
     estimated_additional_runtime_s: [30, 90],
     limitations: [
-      "demonstration SI scale; not recovered machine data",
+      "explicit user-submitted or Kernel-derived SI scale; not recovered machine data",
       "forward fixed-boundary result; not free-boundary qualified",
       "exact-X QPSI boundary uses the documented last-interior hold",
       "each generated file is internally validated but not dynamically third-party certified",
@@ -199,6 +202,33 @@ const critical = {
   limiting_x_point_index: 0,
 };
 const observables = { area_hat2: 0.01, elongation: 1.2, inner_midplane_R_hat: 0.9, outer_midplane_R_hat: 1.1 };
+const observableNames = Object.keys(observables);
+const jacobianRows = observableNames.map((_observable, row) =>
+  interactive.group_ids.map((_group, column) => (row + 1) * 1e-3 + column * 1e-4),
+);
+export const responseJacobian: NonNullable<PreviewSuccessV1["data"]["response_jacobian"]> = {
+  model: "frozen_source_local_response",
+  is_equilibrium: false,
+  geqdsk_export_allowed: false,
+  anchor_id: interactive.exact_anchor_id,
+  group_ids: [...interactive.group_ids],
+  observable_names: observableNames,
+  implicit_hat_per_current: jacobianRows.map((row, index) =>
+    index < 2 ? [...row] : row.map(() => null),
+  ),
+  finite_difference_hat_per_current: jacobianRows.map((row) => [...row]),
+  richardson_error_hat_per_current: jacobianRows.map((row) => row.map(() => 1e-8)),
+  analytic_mask: [true, true, false, false],
+  finite_difference_steps_hat: interactive.group_ids.map(() => 1e-5),
+  per_group_trust_radii_hat: [...interactive.per_group_scale_hat],
+  maximum_analytic_absolute_difference: 2e-9,
+  maximum_analytic_scaled_difference: 3e-8,
+  maximum_finite_difference_scaled_error: 4e-7,
+  success: true,
+  status: "validated_local_response",
+  warnings: ["One observable uses finite differences only."],
+  errors: [],
+};
 export const exactArtifact = {
   relative_path: "result.json",
   media_type: "application/json",
@@ -329,6 +359,25 @@ export function forwardResponse(
         coefficient_independent_maximum_difference_hat: 2e-12, green_epsilon_hat2: 1e-10,
         integration_grid_shape: [100, 100], contour_grid_shape: [200, 200], output_grid_shape: [3, 5],
         canonical_curve_points: 512, ray_count: 360,
+        frozen_configuration: {
+          geometry: {
+            contour_grid: { R_min_hat: 0.9, R_max_hat: 1.1, Z_min_hat: -0.1, Z_max_hat: 0.1, NR: 200, NZ: 200 },
+            matching_point_mode: "arclength_full", canonical_curve_points: 512,
+            ray_count: 360, lcfs_guide_eta: 1e-7,
+          },
+          integration: {
+            grid: { R_min_hat: 0.95, R_max_hat: 1.05, Z_min_hat: -0.06, Z_max_hat: 0.06, NR: 100, NZ: 100 },
+            quadrature: "nested_midpoint", green_epsilon_hat2: 1e-10, chunk_size: 128,
+          },
+          output_grid: { R_min_hat: 0.8, R_max_hat: 1.2, Z_min_hat: -0.2, Z_max_hat: 0.1, NR: 5, NZ: 3 },
+          solver: {
+            sympy_digits: 80, coefficient_condition_warning: 1e9,
+            coefficient_condition_failure: 1e13, coefficient_relative_residual_failure: 1e-8,
+            coefficient_agreement_absolute_failure: 1e-10, pf_condition_warning: 1e9,
+            pf_condition_failure: 1e13, pf_relative_residual_failure: 1e-3,
+            critical_gradient_failure: 1e-9, surface_max_relative_failure: 1e-2,
+          },
+        },
       },
       summary: {
         plasma_current_hat: -0.002, plasma_area_hat2: 0.02, plasma_source_point_count: 1024,
@@ -389,7 +438,7 @@ export function forwardResponse(
     artifact_manifest_sha256: forwardManifestSha256,
     elapsed_time_s: experimentalGeqdsk ? 50.2 : 1.2,
     warnings: experimentalGeqdsk
-      ? ["experimental GEQDSK uses an explicit demonstration SI scale and is not production-ready"]
+      ? ["experimental GEQDSK uses an explicit user-submitted or Kernel-derived SI scale and is not production-ready"]
       : [],
     status: experimentalGeqdsk ? "success_with_warnings" : "success",
     errors: [],

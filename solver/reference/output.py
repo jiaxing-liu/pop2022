@@ -19,6 +19,7 @@ import numpy as np
 from solver.reference.contour_geometry import Curve, perimeter, signed_area, without_duplicate_endpoint
 from solver.reference.forward_solver import ForwardEquilibrium
 from solver.reference.solovev_basis import flux
+from solver.reference.units import PhysicalScale
 
 
 OUTPUT_MARKER = ".openfusionlab-output.json"
@@ -313,7 +314,12 @@ def _write_coefficients(path: Path, result: ForwardEquilibrium) -> None:
     _write_dict_csv(path, rows)
 
 
-def _write_coils(path: Path, result: ForwardEquilibrium) -> None:
+def _write_coils(
+    path: Path,
+    result: ForwardEquilibrium,
+    *,
+    physical_scale: PhysicalScale | None = None,
+) -> None:
     filament_map = {filament.id: filament for filament in result.case.filaments}
     rows = []
     for group, current in zip(
@@ -330,7 +336,11 @@ def _write_coils(path: Path, result: ForwardEquilibrium) -> None:
                     f"{member.multiplier:.17g}" for member in group.members
                 ),
                 "current_hat": current,
-                "current_a_if_scaled": "",
+                "current_a_if_scaled": (
+                    ""
+                    if physical_scale is None
+                    else float(physical_scale.current_to_si(current))
+                ),
                 "symmetry_relation": "shared_group" if len(group.members) > 1 else "independent",
             }
         )
@@ -510,6 +520,7 @@ def write_forward_outputs(
     *,
     overwrite: bool = False,
     repository: str | Path | None = None,
+    physical_scale: PhysicalScale | None = None,
 ) -> Path:
     output = Path(output_directory).resolve()
     repository_path = (
@@ -542,7 +553,11 @@ def write_forward_outputs(
             {"case_id": result.case.case_id, "generated_at_utc": generated_at},
         )
         _write_coefficients(temporary / "coefficients.csv", result)
-        _write_coils(temporary / "coil_currents.csv", result)
+        _write_coils(
+            temporary / "coil_currents.csv",
+            result,
+            physical_scale=physical_scale,
+        )
         _write_dict_csv(temporary / "magnetic_axis.csv", _critical_rows(result, axis=True))
         _write_dict_csv(temporary / "x_points.csv", _critical_rows(result, axis=False))
         lcfs_raw = result.lcfs.guide_selection.raw_segments[

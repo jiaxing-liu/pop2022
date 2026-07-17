@@ -62,7 +62,8 @@ The result view exposes:
 - derived/resolved SI configuration and SHA-256 identities;
 - length, field, flux, pressure, current-density and current scales;
 - `RCENTR`, `BCENTR`, `SIMAG`, `SIBRY`, `CURRENT`, grid and limiter;
-- PF current groups in amperes;
+- PF current groups in amperes, both on the result page and in
+  `forward/coil_currents.csv` alongside normalized currents;
 - build, current, profile, boundary, QPSI, reader round-trip and external-
   compatibility diagnostics;
 - all integrity-bound artifacts.

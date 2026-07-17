@@ -44,8 +44,7 @@ function validateCurrentRequest(
   if (
     request.payload.domain_certificate_id !== capability.domain_certificate_id ||
     request.payload.exact_anchor_id !== capability.exact_anchor_id ||
-    !identicalArray(Object.keys(request.payload.delta_currents_hat), capability.group_ids) ||
-    (request.operation === "preview" && request.payload.include_response_jacobian !== false)
+    !identicalArray(Object.keys(request.payload.delta_currents_hat), capability.group_ids)
   ) {
     throw new ContractValidationError(
       "request identity or PF group order differs from the accepted capability",

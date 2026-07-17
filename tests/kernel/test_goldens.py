@@ -15,7 +15,7 @@ from solver.kernel.golden import semantic_projection
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUEST_ROOT = ROOT / "reference/inputs/kernel_v1"
-GOLDEN_ROOT = ROOT / "reference/expected_outputs/kernel_v1"
+GOLDEN_ROOT = ROOT / "reference/expected_outputs/kernel_v1_1_0"
 RESPONSE_SCHEMA = json.loads(
     (ROOT / "reference/contracts/kernel/v1/kernel-response.schema.json").read_text(
         encoding="utf-8"

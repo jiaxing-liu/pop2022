@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -96,11 +97,48 @@ def test_target_design_capability_publishes_four_tracked_presets() -> None:
         "reference_field", "target_plasma_current"
     ]
     assert mapping["editable_ranges"]["matching_point_count_max"] == 200
+    assert all(
+        "demonstration" not in limitation.lower()
+        for limitation in mapping["experimental_geqdsk"]["limitations"]
+    )
     for preset in capability.presets:
         assert len(preset.preset_sha256) == 64
         assert preset.preset_sha256 == __import__("hashlib").sha256(
             preset.path.read_bytes()
         ).hexdigest()
+        published = next(
+            item for item in mapping["presets"]
+            if item["preset_id"] == preset.preset_id
+        )
+        expected_minimum = (
+            2 * len(preset.case["coils"]["current_groups"])
+            if preset.symmetric
+            else len(preset.case["coils"]["current_groups"])
+        )
+        assert published["numerics"]["matching_point_count_min"] == expected_minimum
+
+
+def test_matching_minimum_rejects_mirrored_aliasing_but_keeps_asymmetric_square(
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    symmetric = _request(capability, "symmetric_baseline")
+    symmetric["payload"]["numerics"]["matching_point_count"] = 7
+    with pytest.raises(TargetDesignError, match="published range"):
+        capability.reconstruct_kernel_request(symmetric)
+
+    asymmetric = _request(capability, "asymmetric_baseline")
+    asymmetric["payload"]["numerics"]["matching_point_count"] = 14
+    response = KernelFacade(repository=ROOT).execute(
+        capability.reconstruct_kernel_request(asymmetric),
+        artifact_directory=tmp_path / "asymmetric-square",
+    )
+    assert response.success, response.errors
+    assert tuple(response.data["numerics"]["response_matrix_shape"]) == (14, 14)
+    assert response.data["numerics"]["pf_method"] == (
+        "numpy_solve_with_svd_diagnostics"
+    )
+    assert response.data["numerics"]["coefficient_matrix_rank"] == 7
 
 
 def test_target_design_geqdsk_python_identity_certificate_matches_config() -> None:
@@ -622,3 +660,23 @@ def test_target_current_scale_derives_field_and_never_overrides_current(
     assert export["geqdsk"]["CURRENT_a"] == pytest.approx(
         summary["calculated_plasma_current_a"], rel=1.0e-8, abs=1.0e-4
     )
+    assert all("demonstration" not in warning.lower() for warning in response.warnings)
+
+    with (
+        tmp_path
+        / "target-current-experimental"
+        / "forward"
+        / "coil_currents.csv"
+    ).open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert {row["group_id"] for row in rows} == set(export["pf_currents_a"])
+    for row in rows:
+        assert float(row["current_a_if_scaled"]) == pytest.approx(
+            export["pf_currents_a"][row["group_id"]],
+            rel=1.0e-12,
+            abs=1.0e-8,
+        )
+    frozen = response.data["numerics"]["frozen_configuration"]
+    assert frozen["integration"]["quadrature"] == "nested_midpoint"
+    assert frozen["solver"]["sympy_digits"] == 80
+    assert frozen["geometry"]["lcfs_guide_eta"] == pytest.approx(1.0e-7)

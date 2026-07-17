@@ -50,9 +50,10 @@ their SHA-256 values, generates an Ajv standalone validator at build time and
 generates JSON/TypeScript copies of the complete accepted interactive capability
 from `supported_current_domain.json`. M12 also generates the complete accepted
 physical GEQDSK preset from `exact-geqdsk-zero.request.json` plus its canonical
-SHA-256. It separately freezes the target-design demonstration scale from
-`target_design_geqdsk_physical_scale.json`; the browser cannot fill
-scale/profile/sign fields from hidden defaults. Because Python and JavaScript
+SHA-256. It separately freezes the target-design starting physical preset from
+`target_design_geqdsk_physical_scale.json`; users may replace its scale through
+explicit Mode A inputs or a Mode B current constraint, while the browser cannot
+fill scale/profile/sign fields from hidden defaults. Because Python and JavaScript
 serialize integral-valued JSON numbers differently (`0.0` versus `0`), the
 Python-canonical SHA-256 is frozen in the tracked
 `target_design_geqdsk_physical_config.identity.json` certificate. A Python test

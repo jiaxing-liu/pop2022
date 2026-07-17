@@ -123,6 +123,55 @@ def _critical(point: Any) -> dict[str, Any]:
     }
 
 
+def _hat_grid_spec(grid: Any) -> dict[str, Any]:
+    return {
+        "R_min_hat": float(grid.R_min_hat),
+        "R_max_hat": float(grid.R_max_hat),
+        "Z_min_hat": float(grid.Z_min_hat),
+        "Z_max_hat": float(grid.Z_max_hat),
+        "NR": int(grid.NR),
+        "NZ": int(grid.NZ),
+    }
+
+
+def _frozen_forward_configuration(case: Any) -> dict[str, Any]:
+    """Expose accepted numerical settings without making them editable."""
+
+    solver = case.solver
+    return {
+        "geometry": {
+            "contour_grid": _hat_grid_spec(case.geometry.contour_grid),
+            "matching_point_mode": case.geometry.matching_point_mode,
+            "canonical_curve_points": case.geometry.canonical_curve_points,
+            "ray_count": case.geometry.ray_count,
+            "lcfs_guide_eta": case.geometry.lcfs_guide_eta,
+        },
+        "integration": {
+            "grid": _hat_grid_spec(case.integration.grid),
+            "quadrature": case.integration.quadrature,
+            "green_epsilon_hat2": case.integration.green_epsilon_hat2,
+            "chunk_size": case.integration.chunk_size,
+        },
+        "output_grid": _hat_grid_spec(case.output_grid),
+        "solver": {
+            "sympy_digits": solver.sympy_digits,
+            "coefficient_condition_warning": solver.coefficient_condition_warning,
+            "coefficient_condition_failure": solver.coefficient_condition_failure,
+            "coefficient_relative_residual_failure": (
+                solver.coefficient_relative_residual_failure
+            ),
+            "coefficient_agreement_absolute_failure": (
+                solver.coefficient_agreement_absolute_failure
+            ),
+            "pf_condition_warning": solver.pf_condition_warning,
+            "pf_condition_failure": solver.pf_condition_failure,
+            "pf_relative_residual_failure": solver.pf_relative_residual_failure,
+            "critical_gradient_failure": solver.critical_gradient_failure,
+            "surface_max_relative_failure": solver.surface_max_relative_failure,
+        },
+    }
+
+
 def _response_jacobian_data(jacobian: Any) -> dict[str, Any]:
     data = _jsonify(jacobian)
     implicit = np.asarray(jacobian.implicit_hat_per_current, dtype=np.float64)
@@ -514,6 +563,7 @@ class ScientificBackend:
                 "output_grid_shape": [case.output_grid.NZ, case.output_grid.NR],
                 "canonical_curve_points": case.geometry.canonical_curve_points,
                 "ray_count": case.geometry.ray_count,
+                "frozen_configuration": _frozen_forward_configuration(case),
             },
             "summary": {
                 "plasma_current_hat": result.plasma_source.plasma_current_hat,
@@ -593,6 +643,9 @@ class ScientificBackend:
                 result,
                 root / "forward",
                 repository=self.resources.repository,
+                physical_scale=(
+                    None if geqdsk_config is None else geqdsk_config.scale
+                ),
             )
             if geqdsk_build is not None and geqdsk_config is not None:
                 write_geqdsk_outputs(
@@ -609,7 +662,7 @@ class ScientificBackend:
         if geqdsk_build is not None:
             warnings.extend(geqdsk_build.warnings)
             warnings.append(
-                "experimental GEQDSK uses an explicit demonstration SI scale and is not production-ready"
+                "experimental GEQDSK uses an explicit user-submitted or Kernel-derived SI scale and is not production-ready"
             )
         unique_warnings = tuple(dict.fromkeys(warnings))
 

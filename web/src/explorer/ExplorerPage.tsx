@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, idempotencyKey, requestId } from "@/api/client";
-import type { ExactRequestV1, PreviewRequestV1 } from "@/api/types";
+import type { ExactRequestV1, PreviewRequestV1, PreviewSuccessV1 } from "@/api/types";
 import { useAuth } from "@/app/AuthContext";
 import { EquilibriumPlot, type PlotGrid } from "@/components/EquilibriumPlot";
 import { TruthBanner, type TruthBannerProps } from "@/components/TruthBanner";
@@ -23,6 +23,65 @@ const DataWorkspace = lazy(() => import("@/components/DataWorkspace").then((modu
 
 function format(value: number | null | undefined, digits = 7): string {
   return value === null || value === undefined || !Number.isFinite(value) ? "—" : value.toExponential(digits);
+}
+
+type ResponseJacobian = NonNullable<
+  PreviewSuccessV1["data"]["response_jacobian"]
+>;
+
+function ResponseJacobianPanel({
+  jacobian,
+  onDownload,
+}: {
+  jacobian: ResponseJacobian;
+  onDownload: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <details className="diagnostic-details jacobian-results" open>
+      <summary>{t("current.responseJacobian")}</summary>
+      <dl>
+        <div><dt>model</dt><dd>{jacobian.model}</dd></div>
+        <div><dt>status</dt><dd>{jacobian.status}</dd></div>
+        <div><dt>{t("current.jacobian.success")}</dt><dd>{String(jacobian.success)}</dd></div>
+        <div><dt>{t("current.jacobian.anchor")}</dt><dd>{jacobian.anchor_id}</dd></div>
+        <div><dt>{t("current.jacobian.analyticDifference")}</dt><dd>{format(jacobian.maximum_analytic_absolute_difference)}</dd></div>
+        <div><dt>{t("current.jacobian.analyticScaledDifference")}</dt><dd>{format(jacobian.maximum_analytic_scaled_difference)}</dd></div>
+        <div><dt>{t("current.jacobian.fdError")}</dt><dd>{format(jacobian.maximum_finite_difference_scaled_error)}</dd></div>
+      </dl>
+      <div className="matrix-scroll">
+        <table data-testid="complete-response-jacobian">
+          <thead><tr>
+            <th>{t("current.jacobian.observable")}</th>
+            <th>{t("current.jacobian.group")}</th>
+            <th>{t("current.jacobian.analyticRow")}</th>
+            <th>{t("current.jacobian.implicit")}</th>
+            <th>{t("current.jacobian.finiteDifference")}</th>
+            <th>{t("current.jacobian.richardsonError")}</th>
+            <th>{t("current.jacobian.step")}</th>
+            <th>{t("current.jacobian.trustRadius")}</th>
+          </tr></thead>
+          <tbody>{jacobian.observable_names.flatMap((observable, row) =>
+            jacobian.group_ids.map((group, column) => (
+              <tr key={`${observable}-${group}`}>
+                <th>{observable}</th>
+                <td>{group}</td>
+                <td>{String(jacobian.analytic_mask[row])}</td>
+                <td>{format(jacobian.implicit_hat_per_current[row]?.[column])}</td>
+                <td>{format(jacobian.finite_difference_hat_per_current[row]?.[column])}</td>
+                <td>{format(jacobian.richardson_error_hat_per_current[row]?.[column])}</td>
+                <td>{format(jacobian.finite_difference_steps_hat[column])}</td>
+                <td>{format(jacobian.per_group_trust_radii_hat[column])}</td>
+              </tr>
+            )),
+          )}</tbody>
+        </table>
+      </div>
+      {jacobian.warnings.length ? <div className="state-diagnostic" data-tone="warning"><strong>{t("current.jacobian.warnings")}</strong><ul>{jacobian.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div> : null}
+      {jacobian.errors.length ? <div className="state-diagnostic" data-tone="danger"><strong>{t("current.jacobian.errors")}</strong><ul>{jacobian.errors.map((error) => <li key={error}>{error}</li>)}</ul></div> : null}
+      <button className="button button-secondary" type="button" onClick={onDownload}>{t("current.downloadJacobian")}</button>
+    </details>
+  );
 }
 
 function handleAuthentication(error: unknown, expire: () => void, navigate: ReturnType<typeof useNavigate>, loginUrl = "/login?next=/explorer"): boolean {
@@ -271,12 +330,36 @@ function CurrentResponseMode() {
   const downloadJacobian = () => {
     const jacobian = state.preview.response?.data.response_jacobian;
     if (jacobian === null || jacobian === undefined) return;
-    const header = ["observable", ...jacobian.group_ids];
-    const rows = jacobian.observable_names.map((observable, row) => [
-      observable,
-      ...jacobian.finite_difference_hat_per_current[row]!.map((value) => String(value)),
-    ]);
-    const csv = [header, ...rows].map((items) => items.join(",")).join("\n") + "\n";
+    const header = [
+      "observable",
+      "group_id",
+      "analytic_row",
+      "implicit_hat_per_current",
+      "finite_difference_hat_per_current",
+      "richardson_error_hat_per_current",
+      "finite_difference_step_hat",
+      "trust_radius_hat",
+    ];
+    const rows = jacobian.observable_names.flatMap((observable, row) =>
+      jacobian.group_ids.map((group, column) => [
+        observable,
+        group,
+        String(jacobian.analytic_mask[row]),
+        jacobian.implicit_hat_per_current[row]?.[column] === null
+          ? ""
+          : String(jacobian.implicit_hat_per_current[row]?.[column]),
+        String(jacobian.finite_difference_hat_per_current[row]?.[column]),
+        String(jacobian.richardson_error_hat_per_current[row]?.[column]),
+        String(jacobian.finite_difference_steps_hat[column]),
+        String(jacobian.per_group_trust_radii_hat[column]),
+      ]),
+    );
+    const cell = (value: string) => /[",\n]/.test(value)
+      ? `"${value.replaceAll('"', '""')}"`
+      : value;
+    const csv = [header, ...rows]
+      .map((items) => items.map(cell).join(","))
+      .join("\n") + "\n";
     saveBlob(new TextEncoder().encode(csv), "text/csv", `openfusionlab-response-jacobian-${jacobian.anchor_id.slice(0, 12)}.csv`);
   };
 
@@ -314,7 +397,12 @@ function CurrentResponseMode() {
         </section>
         <aside className="diagnostic-rail" aria-labelledby="diagnostic-heading">
           <div className="panel-heading"><div><p className="eyebrow">{t("current.evidence")}</p><h2 id="diagnostic-heading">{t("current.diagnostics")}</h2></div><span className="badge">{t("current.liveContract")}</span></div>
-          {displayed ? <><div className="metric-feature"><span>{displayed.operation === "exact" ? t("current.metric.exactStatus") : t("current.metric.previewTrust")}</span><strong>{displayed.operation === "exact" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation === "exact" ? t("current.metric.pdeResidual", { value: format(displayed.data.diagnostics.pde_relative_residual, 3) }) : t("current.metric.withinTrust", { value: String(displayed.data.diagnostics.within_linear_trust_region) })}</small></div><dl className="metric-list"><div><dt>{t("current.metric.axisR")}</dt><dd>{format(displayed.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>{t("current.metric.axisZ")}</dt><dd>{format(displayed.data.critical_points.magnetic_axis.Z_hat)}</dd></div>{displayed.data.critical_points.x_points.flatMap((point, index) => [<div key={`x-${index}-r`}><dt>X{index + 1} R̂</dt><dd>{format(point.R_hat)}</dd></div>, <div key={`x-${index}-z`}><dt>X{index + 1} Ẑ</dt><dd>{format(point.Z_hat)}</dd></div>])}{Object.entries(displayed.data.observables).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{format(value)}</dd></div>)}<div><dt>{t("current.metric.warnings")}</dt><dd>{displayed.warnings.length}</dd></div></dl><details className="diagnostic-details"><summary>{t("current.completeDiagnostics", { operation: displayed.operation })}</summary><dl>{Object.entries(displayed.data.diagnostics).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{Array.isArray(value) ? value.map((item) => format(item)).join(" · ") : typeof value === "number" ? format(value) : String(value)}</dd></div>)}</dl></details>{displayed.operation === "preview" && displayed.data.response_jacobian ? <details className="diagnostic-details jacobian-results" open><summary>{t("current.responseJacobian")}</summary><dl><div><dt>model</dt><dd>{displayed.data.response_jacobian.model}</dd></div><div><dt>status</dt><dd>{displayed.data.response_jacobian.status}</dd></div><div><dt>{t("current.jacobian.analyticDifference")}</dt><dd>{format(displayed.data.response_jacobian.maximum_analytic_absolute_difference)}</dd></div><div><dt>{t("current.jacobian.fdError")}</dt><dd>{format(displayed.data.response_jacobian.maximum_finite_difference_scaled_error)}</dd></div></dl><div className="matrix-scroll"><table><thead><tr><th>{t("current.jacobian.observable")}</th>{displayed.data.response_jacobian.group_ids.map((group) => <th key={group}>{group}</th>)}</tr></thead><tbody>{displayed.data.response_jacobian.observable_names.map((name, row) => <tr key={name}><th>{name}</th>{displayed.data.response_jacobian!.finite_difference_hat_per_current[row]!.map((value, column) => <td key={displayed.data.response_jacobian!.group_ids[column]}>{format(value, 4)}</td>)}</tr>)}</tbody></table></div><button className="button button-secondary" type="button" onClick={downloadJacobian}>{t("current.downloadJacobian")}</button></details> : null}</> : <p className="rail-note">{t("current.diagnosticsAfterValidation")}</p>}
+          {displayed ? <>
+            <div className="metric-feature"><span>{displayed.operation === "exact" ? t("current.metric.exactStatus") : t("current.metric.previewTrust")}</span><strong>{displayed.operation === "exact" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation === "exact" ? t("current.metric.pdeResidual", { value: format(displayed.data.diagnostics.pde_relative_residual, 3) }) : t("current.metric.withinTrust", { value: String(displayed.data.diagnostics.within_linear_trust_region) })}</small></div>
+            <dl className="metric-list"><div><dt>{t("current.metric.axisR")}</dt><dd>{format(displayed.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>{t("current.metric.axisZ")}</dt><dd>{format(displayed.data.critical_points.magnetic_axis.Z_hat)}</dd></div>{displayed.data.critical_points.x_points.flatMap((point, index) => [<div key={`x-${index}-r`}><dt>X{index + 1} R̂</dt><dd>{format(point.R_hat)}</dd></div>, <div key={`x-${index}-z`}><dt>X{index + 1} Ẑ</dt><dd>{format(point.Z_hat)}</dd></div>])}{Object.entries(displayed.data.observables).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{format(value)}</dd></div>)}<div><dt>{t("current.metric.warnings")}</dt><dd>{displayed.warnings.length}</dd></div></dl>
+            <details className="diagnostic-details"><summary>{t("current.completeDiagnostics", { operation: displayed.operation })}</summary><dl>{Object.entries(displayed.data.diagnostics).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{Array.isArray(value) ? value.map((item) => format(item)).join(" · ") : typeof value === "number" ? format(value) : String(value)}</dd></div>)}</dl></details>
+            {displayed.operation === "preview" && displayed.data.response_jacobian ? <ResponseJacobianPanel jacobian={displayed.data.response_jacobian} onDownload={downloadJacobian} /> : null}
+          </> : <p className="rail-note">{t("current.diagnosticsAfterValidation")}</p>}
           {baselineGeometry ? <details className="diagnostic-details"><summary>{t("current.readonlyCoils")}</summary><dl>{baselineGeometry.filaments.map((filament) => <div key={filament.id}><dt>{filament.id}</dt><dd>R̂ {filament.R_hat.toFixed(6)} · Ẑ {filament.Z_hat.toFixed(6)}</dd></div>)}</dl></details> : null}
           {state.exact.result && state.exact.result.revision !== state.revision ? <div className="state-diagnostic"><p className="eyebrow">{t("current.retained.eyebrow")}</p><h3>{state.exact.result.response.data.state_id}</h3><p>{t("current.retained.detail", { old: state.exact.result.revision, current: state.revision })}</p></div> : null}
           {state.preview.phase === "failed" ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">{t("current.previewDiagnostic")}</p><h3>{state.preview.errorCode ?? "preview_request_failed"}</h3><p>{state.preview.error}</p></div> : null}

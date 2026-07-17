@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCapabilities, parseKernelResponse } from "@/api/schema";
-import { exactResponse, previewResponse, serviceCapabilities } from "../fixtures";
+import { exactResponse, previewResponse, responseJacobian, serviceCapabilities } from "../fixtures";
 
 describe("runtime contracts", () => {
   it("accepts complete preview and exact transport fixtures", () => {
@@ -11,6 +11,10 @@ describe("runtime contracts", () => {
     expect(parseCapabilities(serviceCapabilities).target_design.presets).toHaveLength(4);
     expect(parseCapabilities(serviceCapabilities).target_design.experimental_geqdsk.template_physical_config_sha256)
       .toBe("7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890");
+
+    const jacobian = previewResponse();
+    jacobian.data.response_jacobian = structuredClone(responseJacobian);
+    expect(parseKernelResponse(jacobian).operation).toBe("preview");
   });
 
   it("fails closed on truth, version and capability mutations", () => {
@@ -44,6 +48,10 @@ describe("runtime contracts", () => {
     const badTargetTopology = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
     badTargetTopology.target_design.presets[0].filaments[0].group_id = "unknown";
     expect(() => parseCapabilities(badTargetTopology)).toThrow(/group topology/);
+
+    const badTargetMinimum = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    badTargetMinimum.target_design.presets[0].numerics.matching_point_count_min = 7;
+    expect(() => parseCapabilities(badTargetMinimum)).toThrow(/matching numerics/);
 
     const badTargetConfig = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
     badTargetConfig.target_design.experimental_geqdsk.defaults.grid_hat.NR += 2;

@@ -172,10 +172,12 @@ from the Python Kernel; this member contains no response coefficient or solver.
 The separate `target_design` capability publishes four trusted forward
 families and their editable geometry envelope. Its compact contract is `1.2.0`.
 The exact request contains `design`, `numerics` and `export` objects. Numerics
-expose integer matching-point count from the number of current groups through
-200 and only the capability-published `eta` values. The Python Kernel chooses
-the already qualified square or overdetermined SVD least-squares solve; the
-browser does not select or implement a matrix algorithm.
+expose integer matching-point count from a per-preset qualified minimum through
+200 and only the capability-published `eta` values. Mirrored shared-current
+presets start at twice the group count because one full-surface point per group
+is rank deficient; independent asymmetric presets retain the square minimum.
+The Python Kernel chooses the already qualified direct or overdetermined SVD
+least-squares solve; the browser does not select or implement a matrix algorithm.
 
 Experimental GEQDSK is disabled by default. When enabled, `physical_export`
 must contain the complete compact scale request rather than a browser-invented
@@ -195,7 +197,9 @@ request and resolved physical-configuration identities from the admitted
 Kernel request and requires the child response to carry exact provenance plus
 exactly the gfile, metadata JSON and component NPZ. An ordinary forward job
 must carry none of that optional evidence. Every successful forward response
-must include `forward/coil_currents.csv`; duplicate paths or a missing/extra
+must include `forward/coil_currents.csv`; when a physical scale is requested its
+existing `current_a_if_scaled` column is populated from the central unit
+conversion, otherwise the SI column remains blank. Duplicate paths or a missing/extra
 optional export fail before bundle installation.
 
 The manifest route is not a database reconstruction. It returns the exact

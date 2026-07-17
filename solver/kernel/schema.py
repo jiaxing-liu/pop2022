@@ -520,6 +520,63 @@ def _numeric_object() -> dict[str, Any]:
 
 
 def _forward_data() -> dict[str, Any]:
+    hat_grid = _closed(
+        ["R_min_hat", "R_max_hat", "Z_min_hat", "Z_max_hat", "NR", "NZ"],
+        {
+            "R_min_hat": NUMBER,
+            "R_max_hat": NUMBER,
+            "Z_min_hat": NUMBER,
+            "Z_max_hat": NUMBER,
+            "NR": INTEGER,
+            "NZ": INTEGER,
+        },
+    )
+    frozen_solver_fields = {
+        "sympy_digits": INTEGER,
+        "coefficient_condition_warning": NUMBER,
+        "coefficient_condition_failure": NUMBER,
+        "coefficient_relative_residual_failure": NUMBER,
+        "coefficient_agreement_absolute_failure": NUMBER,
+        "pf_condition_warning": NUMBER,
+        "pf_condition_failure": NUMBER,
+        "pf_relative_residual_failure": NUMBER,
+        "critical_gradient_failure": NUMBER,
+        "surface_max_relative_failure": NUMBER,
+    }
+    frozen_configuration = _closed(
+        ["geometry", "integration", "output_grid", "solver"],
+        {
+            "geometry": _closed(
+                [
+                    "contour_grid",
+                    "matching_point_mode",
+                    "canonical_curve_points",
+                    "ray_count",
+                    "lcfs_guide_eta",
+                ],
+                {
+                    "contour_grid": hat_grid,
+                    "matching_point_mode": STRING,
+                    "canonical_curve_points": INTEGER,
+                    "ray_count": INTEGER,
+                    "lcfs_guide_eta": NUMBER,
+                },
+            ),
+            "integration": _closed(
+                ["grid", "quadrature", "green_epsilon_hat2", "chunk_size"],
+                {
+                    "grid": hat_grid,
+                    "quadrature": STRING,
+                    "green_epsilon_hat2": NUMBER,
+                    "chunk_size": INTEGER,
+                },
+            ),
+            "output_grid": hat_grid,
+            "solver": _closed(
+                list(frozen_solver_fields), frozen_solver_fields
+            ),
+        },
+    )
     geometry = _closed(
         [
             "lcfs_points_hat",
@@ -584,6 +641,7 @@ def _forward_data() -> dict[str, Any]:
         "output_grid_shape": _vector(INTEGER, nonempty=True),
         "canonical_curve_points": INTEGER,
         "ray_count": INTEGER,
+        "frozen_configuration": frozen_configuration,
     }
     summary_fields = {
         "plasma_current_hat": NUMBER,
@@ -1294,6 +1352,24 @@ export interface ForwardDataV1 {{
     coefficient_maximum_residual_hat: number; coefficient_independent_maximum_difference_hat: number;
     green_epsilon_hat2: number; integration_grid_shape: number[]; contour_grid_shape: number[];
     output_grid_shape: number[]; canonical_curve_points: number; ray_count: number;
+    frozen_configuration: {{
+      geometry: {{
+        contour_grid: HatGridSpecV1; matching_point_mode: string;
+        canonical_curve_points: number; ray_count: number; lcfs_guide_eta: number;
+      }};
+      integration: {{
+        grid: HatGridSpecV1; quadrature: string; green_epsilon_hat2: number;
+        chunk_size: number;
+      }};
+      output_grid: HatGridSpecV1;
+      solver: {{
+        sympy_digits: number; coefficient_condition_warning: number;
+        coefficient_condition_failure: number; coefficient_relative_residual_failure: number;
+        coefficient_agreement_absolute_failure: number; pf_condition_warning: number;
+        pf_condition_failure: number; pf_relative_residual_failure: number;
+        critical_gradient_failure: number; surface_max_relative_failure: number;
+      }};
+    }};
   }};
   summary: {{
     plasma_current_hat: number; plasma_area_hat2: number; plasma_source_point_count: number;

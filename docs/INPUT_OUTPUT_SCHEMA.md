@@ -243,7 +243,9 @@ status
 - `coefficients.csv`: `basis_index,coefficient_hat,sympy_value_hat,
   absolute_difference`.
 - `coil_currents.csv`: `group_id,filament_ids,R_hat_summary,Z_hat_summary,
-  current_hat,current_a_if_scaled,symmetry_relation`.
+  current_hat,current_a_if_scaled,symmetry_relation`. The SI column is populated
+  only when the forward bundle has an explicit resolved physical scale; it is
+  blank for a purely normalized run.
 - `magnetic_axis.csv`: one row with coordinate, flux, gradient, Hessian values and
   classification.
 - `x_points.csv`: one row per target/candidate with limiting flag and the same

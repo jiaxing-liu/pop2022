@@ -1,0 +1,85 @@
+{
+  "contract_version": "1.0.0",
+  "conventions": {
+    "array_order": {
+      "geqdsk_psirz": "R_index_fastest",
+      "internal": [
+        "Z",
+        "R"
+      ],
+      "shape": "(NZ,NR)"
+    },
+    "cocos": 3,
+    "coordinates": "right_handed_cylindrical_R_phi_Z",
+    "normalization": {
+      "R_hat": "R/R0",
+      "Z_hat": "Z/R0",
+      "current_hat": "mu0*I/(R0*B0)",
+      "psi_hat": "psi/(R0^2*B0)"
+    },
+    "poloidal_field": {
+      "B_R": "-(1/R)*dpsi/dZ",
+      "B_Z": "+(1/R)*dpsi/dR"
+    },
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "source_signs": {
+      "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+      "ffprime_hat": "-b_hat",
+      "pprime_hat": "-a_hat"
+    },
+    "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+  },
+  "data": {
+    "browser_scientific_implementation": false,
+    "models": {
+      "exact": "solovev_free_boundary_fixed_ip_paxis",
+      "forward": "solovev_fixed_boundary_green_pf",
+      "preview": "frozen_source_preview"
+    },
+    "operations": {
+      "capabilities": {
+        "artifacts": false,
+        "execution": "synchronous"
+      },
+      "exact": {
+        "artifacts": true,
+        "execution": "synchronous_kernel_call_async_at_service_boundary"
+      },
+      "exact_geqdsk": {
+        "artifact_output_required": true,
+        "artifacts": true,
+        "execution": "synchronous_kernel_call_async_at_service_boundary"
+      },
+      "forward": {
+        "artifacts": true,
+        "execution": "synchronous_kernel_call"
+      },
+      "preview": {
+        "artifacts": true,
+        "execution": "prepared_synchronous_kernel_call",
+        "is_equilibrium": false
+      }
+    },
+    "scientific_kernel_count": 1,
+    "supported_contract_versions": [
+      "1.0.0"
+    ]
+  },
+  "errors": [],
+  "kernel_version": "1.1.0",
+  "model": "openfusionlab_kernel",
+  "operation": "capabilities",
+  "provenance": {
+    "contract_source": "solver.kernel.contracts"
+  },
+  "request_id": "golden-capabilities",
+  "request_sha256": "d32fe072bd064df1dd97964f1162fa97bc09813d9c4755d21f87010877c9c519",
+  "status": "success",
+  "success": true,
+  "truth": {
+    "geqdsk_export_allowed": false,
+    "is_equilibrium": false,
+    "qualification_status": "not_applicable"
+  },
+  "warnings": []
+}

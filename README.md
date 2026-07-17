@@ -58,15 +58,18 @@ capacity limitations.
 
 The target-shape workflow publishes its complete verified forward artifact
 bundle, with a prominent signed PF-current CSV. Its expert matching controls
-expose the qualified point-count and `eta` ranges: a square system uses the
-accepted direct path, while an overdetermined system uses SVD least squares and
+expose the qualified point-count and `eta` ranges: independent asymmetric cases
+may use the accepted square direct path, while mirrored shared-current cases
+start at two surface samples per unknown and use SVD least squares. The result
 reports matrix shape, rank, condition, singular values, fit and hold-out errors.
 An opt-in control can also run the generic Stage-2.5 exporter with either
 explicit `(R0, B_ref)` or `(R0, signed target Ip)` scale input. In the latter,
 the sole Python Kernel derives `B_ref` and cross-checks the integrated current;
 it never overrides `CURRENT`. The resulting gfile, metadata and component NPZ
 remain explicitly experimental (`production_ready=false`) and do not inherit
-the certificate-bound exact-current qualification.
+the certificate-bound exact-current qualification. When this physical export is
+requested, the same coil-current CSV contains both normalized and SI ampere
+values; without a physical scale the SI column is intentionally blank.
 
 The static client has canonical English and Simplified Chinese routes under
 `/en/...` and `/zh-Hans/...`. Locale changes presentation only: scientific
@@ -254,6 +257,11 @@ python scripts/generate_kernel_contracts.py --check
 python scripts/generate_kernel_goldens.py --check
 python -m pytest tests/kernel -q
 ```
+
+The generator and live tests target
+`reference/expected_outputs/kernel_v1_1_0/` for Kernel 1.1.0. The accepted
+Kernel 1.0.0 corpus in `reference/expected_outputs/kernel_v1/` remains
+byte-frozen; releases add a versioned corpus instead of rewriting it.
 
 See [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md) for operation payloads,
 truth labels, COCOS/sign/normalization conventions, failure semantics, immutable

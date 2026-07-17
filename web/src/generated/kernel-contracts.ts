@@ -162,6 +162,24 @@ export interface ForwardDataV1 {
     coefficient_maximum_residual_hat: number; coefficient_independent_maximum_difference_hat: number;
     green_epsilon_hat2: number; integration_grid_shape: number[]; contour_grid_shape: number[];
     output_grid_shape: number[]; canonical_curve_points: number; ray_count: number;
+    frozen_configuration: {
+      geometry: {
+        contour_grid: HatGridSpecV1; matching_point_mode: string;
+        canonical_curve_points: number; ray_count: number; lcfs_guide_eta: number;
+      };
+      integration: {
+        grid: HatGridSpecV1; quadrature: string; green_epsilon_hat2: number;
+        chunk_size: number;
+      };
+      output_grid: HatGridSpecV1;
+      solver: {
+        sympy_digits: number; coefficient_condition_warning: number;
+        coefficient_condition_failure: number; coefficient_relative_residual_failure: number;
+        coefficient_agreement_absolute_failure: number; pf_condition_warning: number;
+        pf_condition_failure: number; pf_relative_residual_failure: number;
+        critical_gradient_failure: number; surface_max_relative_failure: number;
+      };
+    };
   };
   summary: {
     plasma_current_hat: number; plasma_area_hat2: number; plasma_source_point_count: number;

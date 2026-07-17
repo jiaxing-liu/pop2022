@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
@@ -106,6 +107,29 @@ test("preview stays non-equilibrium and renders non-square R-Z truth", async ({ 
   await expect(page.locator(".polarity-key .polarity:not(.negative)")).toHaveCount(3);
 });
 
+test("response Jacobian exposes every qualified matrix and exports complete CSV", async ({ page }) => {
+  await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByLabel("Include response Jacobian").check();
+  const table = page.getByTestId("complete-response-jacobian");
+  await expect(table).toBeVisible();
+  await expect(table.locator("tbody tr")).toHaveCount(28);
+  await expect(table).toContainText("implicit derivative");
+  await expect(table).toContainText("finite difference");
+  await expect(table).toContainText("Richardson error");
+  await expect(page.getByText("analytic max scaled difference", { exact: true })).toBeVisible();
+  await expect(page.getByText("One observable uses finite differences only.")).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Jacobian CSV" }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  const csv = await readFile(path!, "utf-8");
+  expect(csv).toContain("implicit_hat_per_current,finite_difference_hat_per_current,richardson_error_hat_per_current");
+  expect(csv.trim().split("\n")).toHaveLength(29);
+});
+
 test("target shape design edits trusted geometry and publishes only a forward equilibrium", async ({ page }) => {
   const log = await installMockService(page);
   await page.goto("/explorer");
@@ -117,6 +141,8 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(14);
 
   await page.getByLabel("Axis R̂").fill("1.01");
+  await page.getByRole("spinbutton", { name: /Matching-point count/ }).fill("7");
+  await expect(page.getByRole("button", { name: "Solve target shape" })).toBeDisabled();
   await page.getByRole("spinbutton", { name: /Matching-point count/ }).fill("50");
   await page.getByLabel("η").selectOption("0.001");
   await page.getByRole("button", { name: "Solve target shape" }).click();
@@ -135,6 +161,8 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   expect(log.forwardRequests[0]?.payload.numerics).toEqual({ matching_point_count: 50, matching_eta: 0.001 });
   await expect(page.getByText("50 × 7", { exact: true })).toBeVisible();
   await expect(page.getByText("numpy_svd_lstsq", { exact: true })).toBeVisible();
+  await page.getByText("Complete immutable numerical configuration", { exact: true }).click();
+  await expect(page.getByTestId("frozen-numerical-configuration")).toContainText("sympy_digits");
   expect(design).not.toHaveProperty("output_grid");
   expect(design).not.toHaveProperty("solver");
   expect(design).not.toHaveProperty("current_groups");

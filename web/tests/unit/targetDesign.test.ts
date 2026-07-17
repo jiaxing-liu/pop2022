@@ -43,11 +43,21 @@ describe("target-design boundary", () => {
       matching_eta: 1e-3,
     });
 
-    draft.matching_point_count = preset.current_group_ids.length - 1;
+    draft.matching_point_count = preset.numerics.matching_point_count_min - 1;
     expect(validateTargetDesign(draft, preset, targetDesign).errors.join(" ")).toMatch(/Matching-point count/);
-    draft.matching_point_count = preset.current_group_ids.length;
+    draft.matching_point_count = preset.numerics.matching_point_count_min;
     draft.matching_eta = 0.123;
     expect(validateTargetDesign(draft, preset, targetDesign).errors.join(" ")).toMatch(/Matching eta/);
+
+    const asymmetric = targetDesign.presets.find(
+      (item) => item.preset_id === "asymmetric_baseline",
+    )!;
+    expect(asymmetric.numerics.matching_point_count_min).toBe(
+      asymmetric.current_group_ids.length,
+    );
+    const asymmetricDraft = draftFromPreset(asymmetric);
+    asymmetricDraft.matching_point_count = asymmetric.current_group_ids.length;
+    expect(validateTargetDesign(asymmetricDraft, asymmetric, targetDesign)).toEqual({ valid: true, errors: [] });
   });
 
   it("keeps both physical scale modes explicit in the forward request", () => {

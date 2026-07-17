@@ -16,6 +16,7 @@ import {
   interactive,
   job,
   previewResponse,
+  responseJacobian,
   serviceCapabilities,
 } from "../fixtures";
 import type { ServiceJobV1 } from "@/api/types";
@@ -150,6 +151,9 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       response.data.currents_hat = interactive.baseline_currents_hat.map(
         (baseline, index) => baseline + (deltas[index] as number),
       );
+      response.data.response_jacobian = body.payload.include_response_jacobian
+        ? structuredClone(responseJacobian)
+        : null;
       if (options.previewWarning) response.warnings = ["Preview is near the qualified trust margin."];
       await fulfill(route, response);
       return;

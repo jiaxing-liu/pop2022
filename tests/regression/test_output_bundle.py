@@ -10,6 +10,7 @@ import pytest
 from solver.reference.forward_solver import solve_forward_equilibrium
 from solver.reference.io import case_from_mapping
 from solver.reference.output import _git_commit, write_forward_outputs
+from solver.reference.units import PhysicalScale
 from tests.regression.test_forward_pipeline import minimal_case_mapping
 
 
@@ -93,10 +94,40 @@ def test_output_bundle_contains_consistent_non_square_machine_data(tmp_path: Pat
     assert len(rows) == 13 * 17
     assert rows[0]["z_index"] == "0" and rows[0]["r_index"] == "0"
     assert rows[1]["z_index"] == "0" and rows[1]["r_index"] == "1"
+    with (output / "coil_currents.csv").open(newline="") as stream:
+        coil_rows = list(csv.DictReader(stream))
+    assert coil_rows and all(row["current_a_if_scaled"] == "" for row in coil_rows)
     assert (output / "equilibrium.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     rewritten = write_forward_outputs(result, output, overwrite=True)
     assert rewritten == output
     assert json.loads((output / "result.json").read_text())["success"] is True
+
+
+def test_forward_output_populates_si_coil_currents_only_with_explicit_scale(
+    tmp_path: Path,
+) -> None:
+    result = _small_successful_result()
+    scale = PhysicalScale(1.7, 3.2)
+    output = write_forward_outputs(
+        result,
+        tmp_path / "scaled-output",
+        physical_scale=scale,
+    )
+    expected = {
+        group.id: float(scale.current_to_si(current))
+        for group, current in zip(
+            result.case.current_groups,
+            result.pf_solution.currents_hat,
+            strict=True,
+        )
+    }
+    with (output / "coil_currents.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert rows
+    for row in rows:
+        assert float(row["current_a_if_scaled"]) == pytest.approx(
+            expected[row["group_id"]]
+        )
 
 
 def test_output_overwrite_requires_generated_marker(tmp_path: Path) -> None:

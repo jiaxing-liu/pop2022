@@ -83,6 +83,7 @@ export interface TargetDesignPresetV1 {
   current_group_ids: string[];
   numerics: {
     matching_point_count: number;
+    matching_point_count_min: number;
     matching_eta: number;
     matching_point_mode: "arclength_full";
   };

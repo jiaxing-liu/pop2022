@@ -189,7 +189,7 @@ if (check) {
   await writeFile(acceptedGeqdskModulePath, acceptedGeqdskModule, "utf8");
 }
 
-// Freeze the complete target-design demonstration scale separately from the
+// Freeze the complete target-design physical-scale template separately from the
 // certificate-bound exact-GEQDSK preset. The capability must publish this
 // mapping and its canonical digest verbatim; the UI never invents SI defaults.
 const targetDesignPhysicalConfig = JSON.parse(

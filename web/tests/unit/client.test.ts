@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiClient } from "@/api/client";
 import type { PreviewRequestV1 } from "@/api/types";
 import { draftFromPreset, makeForwardRequest } from "@/domain/targetDesign";
-import { forwardJob, interactive, previewResponse, serviceCapabilities, targetDesign } from "../fixtures";
+import { forwardJob, interactive, previewResponse, responseJacobian, serviceCapabilities, targetDesign } from "../fixtures";
 
 describe("API transport", () => {
   it("invokes a native-style fetch with globalThis rather than the ApiClient receiver", async () => {
@@ -94,7 +94,7 @@ describe("API transport", () => {
     await expect(client.preview(request)).rejects.toThrow(/capability or request identity/);
   });
 
-  it("accepts Kernel preview trust radii that differ from coupled-domain input scales", async () => {
+  it("accepts an opt-in Jacobian and Kernel trust radii distinct from input scales", async () => {
     const request: PreviewRequestV1 = {
       contract_version: "1.0.0",
       request_id: "preview-distinct-radii",
@@ -103,7 +103,7 @@ describe("API transport", () => {
         domain_certificate_id: interactive.domain_certificate_id,
         exact_anchor_id: interactive.exact_anchor_id,
         delta_currents_hat: Object.fromEntries(interactive.group_ids.map((group) => [group, 0])),
-        include_response_jacobian: false,
+        include_response_jacobian: true,
       },
     };
     const transport = vi.fn((input: URL | RequestInfo) => {
@@ -115,6 +115,7 @@ describe("API transport", () => {
           : (() => {
               const response = previewResponse(request.request_id);
               response.data.diagnostics.per_group_trust_radii_hat = response.data.diagnostics.per_group_trust_radii_hat.map((value) => value * 0.9);
+              response.data.response_jacobian = structuredClone(responseJacobian);
               return response;
             })();
       return Promise.resolve(new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } }));

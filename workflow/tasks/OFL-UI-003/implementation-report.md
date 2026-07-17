@@ -7,7 +7,9 @@ Kernel/service audit. Target shape exposes bounded matching-point count and
 validated `eta`, complete geometry and PF controls, plasma/PF/total flux views,
 and the solver's matrix, residual, geometry, source, grid and timing evidence.
 Current response exposes its complete observables/diagnostics and optional
-Kernel-owned response Jacobian with a presentation CSV.
+Kernel-owned response Jacobian: implicit and finite-difference derivatives,
+Richardson errors, analytic masks, steps, trust radii and validation evidence
+are all visible and included in a presentation CSV.
 
 Target experimental GEQDSK no longer hides one demonstration scale. Users may
 select explicit `(R0, B_ref)` or `(R0, signed target Ip)` input, then set the
@@ -17,6 +19,12 @@ target-current mode, recalculates/integrates `CURRENT`, validates profiles/Q/
 readers/order and returns all submitted, derived and calculated SI data plus
 integrity-bound artifacts. It remains a fixed-boundary research export with
 `production_ready=false`.
+
+The detached attack found rank-deficient mirrored `M=N_groups` sampling. The
+published minimum is therefore `2*N_groups` for mirrored shared-current cases
+and `N_groups` for the independent asymmetric case. Physical exports populate
+the existing coil-current CSV with SI amperes; ordinary normalized exports keep
+that optional column blank.
 
 The complete public/protected application is available under canonical English
 and Simplified Chinese routes. Locale changes presentation only and cannot enter
@@ -67,8 +75,10 @@ pixel-level evidence. No raster artwork or duplicate browser solver was useful.
   `CURRENT` or alter the normalized equilibrium.
 - More matching rows improve surface sampling but do not claim to cure response-
   column dependence. Rank and condition remain explicit gates/diagnostics.
-- Original POP files, accepted reference outputs and the canonical gfile are
-  outside the change set.
+- Original POP files, the accepted Kernel 1.0.0 reference corpus and the
+  canonical gfile are outside the change set. Kernel 1.1.0 has an additive
+  versioned corpus in `reference/expected_outputs/kernel_v1_1_0/`; no accepted
+  golden was rewritten.
 
 ## Verification handoff
 

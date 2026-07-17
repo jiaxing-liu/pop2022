@@ -618,6 +618,208 @@
                 "fit_rms_error_hat": {
                   "type": "number"
                 },
+                "frozen_configuration": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "geometry": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "canonical_curve_points": {
+                          "type": "integer"
+                        },
+                        "contour_grid": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "NR": {
+                              "type": "integer"
+                            },
+                            "NZ": {
+                              "type": "integer"
+                            },
+                            "R_max_hat": {
+                              "type": "number"
+                            },
+                            "R_min_hat": {
+                              "type": "number"
+                            },
+                            "Z_max_hat": {
+                              "type": "number"
+                            },
+                            "Z_min_hat": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "R_min_hat",
+                            "R_max_hat",
+                            "Z_min_hat",
+                            "Z_max_hat",
+                            "NR",
+                            "NZ"
+                          ],
+                          "type": "object"
+                        },
+                        "lcfs_guide_eta": {
+                          "type": "number"
+                        },
+                        "matching_point_mode": {
+                          "type": "string"
+                        },
+                        "ray_count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "contour_grid",
+                        "matching_point_mode",
+                        "canonical_curve_points",
+                        "ray_count",
+                        "lcfs_guide_eta"
+                      ],
+                      "type": "object"
+                    },
+                    "integration": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "chunk_size": {
+                          "type": "integer"
+                        },
+                        "green_epsilon_hat2": {
+                          "type": "number"
+                        },
+                        "grid": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "NR": {
+                              "type": "integer"
+                            },
+                            "NZ": {
+                              "type": "integer"
+                            },
+                            "R_max_hat": {
+                              "type": "number"
+                            },
+                            "R_min_hat": {
+                              "type": "number"
+                            },
+                            "Z_max_hat": {
+                              "type": "number"
+                            },
+                            "Z_min_hat": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "R_min_hat",
+                            "R_max_hat",
+                            "Z_min_hat",
+                            "Z_max_hat",
+                            "NR",
+                            "NZ"
+                          ],
+                          "type": "object"
+                        },
+                        "quadrature": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "grid",
+                        "quadrature",
+                        "green_epsilon_hat2",
+                        "chunk_size"
+                      ],
+                      "type": "object"
+                    },
+                    "output_grid": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "NR": {
+                          "type": "integer"
+                        },
+                        "NZ": {
+                          "type": "integer"
+                        },
+                        "R_max_hat": {
+                          "type": "number"
+                        },
+                        "R_min_hat": {
+                          "type": "number"
+                        },
+                        "Z_max_hat": {
+                          "type": "number"
+                        },
+                        "Z_min_hat": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "R_min_hat",
+                        "R_max_hat",
+                        "Z_min_hat",
+                        "Z_max_hat",
+                        "NR",
+                        "NZ"
+                      ],
+                      "type": "object"
+                    },
+                    "solver": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "coefficient_agreement_absolute_failure": {
+                          "type": "number"
+                        },
+                        "coefficient_condition_failure": {
+                          "type": "number"
+                        },
+                        "coefficient_condition_warning": {
+                          "type": "number"
+                        },
+                        "coefficient_relative_residual_failure": {
+                          "type": "number"
+                        },
+                        "critical_gradient_failure": {
+                          "type": "number"
+                        },
+                        "pf_condition_failure": {
+                          "type": "number"
+                        },
+                        "pf_condition_warning": {
+                          "type": "number"
+                        },
+                        "pf_relative_residual_failure": {
+                          "type": "number"
+                        },
+                        "surface_max_relative_failure": {
+                          "type": "number"
+                        },
+                        "sympy_digits": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "sympy_digits",
+                        "coefficient_condition_warning",
+                        "coefficient_condition_failure",
+                        "coefficient_relative_residual_failure",
+                        "coefficient_agreement_absolute_failure",
+                        "pf_condition_warning",
+                        "pf_condition_failure",
+                        "pf_relative_residual_failure",
+                        "critical_gradient_failure",
+                        "surface_max_relative_failure"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "geometry",
+                    "integration",
+                    "output_grid",
+                    "solver"
+                  ],
+                  "type": "object"
+                },
                 "green_epsilon_hat2": {
                   "type": "number"
                 },
@@ -704,7 +906,8 @@
                 "contour_grid_shape",
                 "output_grid_shape",
                 "canonical_curve_points",
-                "ray_count"
+                "ray_count",
+                "frozen_configuration"
               ],
               "type": "object"
             },

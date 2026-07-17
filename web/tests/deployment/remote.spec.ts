@@ -71,6 +71,11 @@ test("deployed public surface is exact, accessible and responsive", async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: "networkidle" });
   await noDocumentOverflow(page);
+  await page.goto("/zh-Hans/", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "塑造磁场，同时让物理始终可见。" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+  await noDocumentOverflow(page);
+  await noSeriousAxeViolations(page);
 });
 
 test("preview deployment remains public-static only", async ({ page }) => {
@@ -180,6 +185,8 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
   expect(await readFile(coilPath as string, "utf8")).toContain("current_hat");
 
   await page.getByLabel("Generate experimental GEQDSK").check();
+  await expect(page.getByLabel("Reference major radius")).toHaveValue("1.7");
+  await expect(page.getByLabel("Reference magnetic field")).toHaveValue("3.2");
   await page.getByRole("button", { name: "Solve target shape" }).click();
   await expect(page.getByRole("heading", {
     name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics|No new equilibrium was published)$/,
@@ -207,6 +214,37 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
   expect(metadata.production_ready).toBe(false);
   expect(metadata.flux_convention).toBe("poloidal_flux_wb_per_rad");
   expect(metadata.two_pi_convention).toBe("psi_equals_poloidal_flux_over_2pi");
+
+  await page.getByLabel(/B · Target plasma current/).check();
+  await expect(page.getByLabel("Signed target plasma current")).toHaveValue("-6030.5779049");
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", {
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics|No new equilibrium was published)$/,
+  })).toBeVisible({ timeout: 10 * 60_000 });
+  await expect(page.getByRole("heading", {
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
+  })).toBeVisible();
+  await expect(page.getByText("Experimental GEQDSK ready", { exact: true })).toBeVisible();
+  await expect(page.getByText("target_plasma_current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Submitted target CURRENT", { exact: true })).toBeVisible();
+  await expect(page.getByText("Calculated CURRENT", { exact: true })).toBeVisible();
+
+  const modeBCurrentPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download coil currents/ }).click();
+  const modeBCurrentPath = await (await modeBCurrentPromise).path();
+  expect(modeBCurrentPath).not.toBeNull();
+  const modeBCurrentCsv = await readFile(modeBCurrentPath as string, "utf8");
+  const modeBCurrentLines = modeBCurrentCsv.trim().split("\n");
+  const modeBHeaders = modeBCurrentLines[0]!.split(",");
+  const ampereColumn = modeBHeaders.indexOf("current_a_if_scaled");
+  expect(ampereColumn).toBeGreaterThanOrEqual(0);
+  expect(modeBCurrentLines.slice(1).every((line) => line.split(",")[ampereColumn]?.trim() !== "")).toBe(true);
+
+  const modeBGfilePromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download experimental GEQDSK/ }).click();
+  const modeBGfilePath = await (await modeBGfilePromise).path();
+  expect(modeBGfilePath).not.toBeNull();
+  expect((await stat(modeBGfilePath as string)).size).toBeGreaterThan(10_000);
   await expect(page.getByRole("alert").filter({ hasText: "Artifact download blocked" })).toHaveCount(0);
   await noDocumentOverflow(page);
   await noSeriousAxeViolations(page);

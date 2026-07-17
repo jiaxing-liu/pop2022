@@ -1,0 +1,51 @@
+{
+  "artifacts": [],
+  "contract_version": "1.0.0",
+  "conventions": {
+    "array_order": {
+      "geqdsk_psirz": "R_index_fastest",
+      "internal": [
+        "Z",
+        "R"
+      ],
+      "shape": "(NZ,NR)"
+    },
+    "cocos": 3,
+    "coordinates": "right_handed_cylindrical_R_phi_Z",
+    "normalization": {
+      "R_hat": "R/R0",
+      "Z_hat": "Z/R0",
+      "current_hat": "mu0*I/(R0*B0)",
+      "psi_hat": "psi/(R0^2*B0)"
+    },
+    "poloidal_field": {
+      "B_R": "-(1/R)*dpsi/dZ",
+      "B_Z": "+(1/R)*dpsi/dR"
+    },
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "source_signs": {
+      "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+      "ffprime_hat": "-b_hat",
+      "pprime_hat": "-a_hat"
+    },
+    "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+  },
+  "data": {},
+  "errors": [
+    "request domain certificate ID is not active"
+  ],
+  "kernel_version": "1.1.0",
+  "model": "openfusionlab_kernel",
+  "operation": "exact",
+  "provenance": {},
+  "request_id": "golden-certificate-mismatch",
+  "request_sha256": "e8acaced96024f2861ef12fe7820ca48401a4cf774eeac515e9af717197d9492",
+  "status": "certificate_mismatch",
+  "success": false,
+  "truth": {
+    "geqdsk_export_allowed": false,
+    "is_equilibrium": false,
+    "qualification_status": "failed"
+  },
+  "warnings": []
+}

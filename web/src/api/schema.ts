@@ -265,9 +265,14 @@ function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 
     numerics.matching_point_count,
     `${label}.numerics.matching_point_count`,
   );
+  const matchingPointCountMin = integer(
+    numerics.matching_point_count_min,
+    `${label}.numerics.matching_point_count_min`,
+  );
   const matchingEta = finite(numerics.matching_eta, `${label}.numerics.matching_eta`);
   if (
-    matchingPointCount < groupIds.length ||
+    matchingPointCountMin !== (symmetry === "up_down_mirrored" ? 2 * groupIds.length : groupIds.length) ||
+    matchingPointCount < matchingPointCountMin ||
     matchingPointCount > 200 ||
     matchingEta <= 0 ||
     numerics.matching_point_mode !== "arclength_full"
@@ -296,6 +301,7 @@ function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 
     current_group_ids: groupIds,
     numerics: {
       matching_point_count: matchingPointCount,
+      matching_point_count_min: matchingPointCountMin,
       matching_eta: matchingEta,
       matching_point_mode: "arclength_full",
     },

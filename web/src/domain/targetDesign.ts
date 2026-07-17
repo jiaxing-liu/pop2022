@@ -135,7 +135,7 @@ export function validateTargetDesign(
   }
   if (
     !Number.isInteger(draft.matching_point_count) ||
-    draft.matching_point_count < preset.current_group_ids.length ||
+    draft.matching_point_count < preset.numerics.matching_point_count_min ||
     draft.matching_point_count > ranges.matching_point_count_max
   ) {
     errors.push("Matching-point count is outside the published range.");

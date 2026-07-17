@@ -159,6 +159,19 @@ class TargetPreset:
     def symmetric(self) -> bool:
         return self.case["shape"]["family"] != "up_down_asymmetric_7term"
 
+    @property
+    def matching_point_count_min(self) -> int:
+        """Return the smallest numerically qualified matching count.
+
+        Mirrored filaments share one current unknown per upper/lower pair, but
+        an ``arclength_full`` surface sampled with only one point per unknown
+        aliases those mirrored responses and is rank deficient.  Independent
+        asymmetric groups retain the qualified square direct-solve path.
+        """
+
+        group_count = len(self.case["coils"]["current_groups"])
+        return 2 * group_count if self.symmetric else group_count
+
     def to_mapping(self) -> dict[str, Any]:
         shape = self.case["shape"]
         groups = _group_for_filaments(self.case)
@@ -188,6 +201,7 @@ class TargetPreset:
             ],
             "numerics": {
                 "matching_point_count": self.case["geometry"]["matching_point_count"],
+                "matching_point_count_min": self.matching_point_count_min,
                 "matching_eta": self.case["geometry"]["matching_eta"],
                 "matching_point_mode": self.case["geometry"]["matching_point_mode"],
             },
@@ -266,7 +280,7 @@ class TargetDesignCapability:
                 },
                 "estimated_additional_runtime_s": [30, 90],
                 "limitations": [
-                    "demonstration SI scale; not recovered machine data",
+                    "explicit user-submitted or Kernel-derived SI scale; not recovered machine data",
                     "forward fixed-boundary result; not free-boundary qualified",
                     "exact-X QPSI boundary uses the documented last-interior hold",
                     "each generated file is internally validated but not dynamically third-party certified",
@@ -511,7 +525,7 @@ class TargetDesignCapability:
         if (
             isinstance(matching_count_raw, bool)
             or not isinstance(matching_count_raw, int)
-            or matching_count_raw < len(preset.case["coils"]["current_groups"])
+            or matching_count_raw < preset.matching_point_count_min
             or matching_count_raw > MATCHING_POINT_COUNT_MAX
         ):
             raise TargetDesignError(

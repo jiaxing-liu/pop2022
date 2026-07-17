@@ -35,9 +35,9 @@ Expose every already-implemented, scientifically qualified Kernel capability tha
 
 ### Target-design numerics
 
-- `matching_point_count` is an integer in `[N_groups, 200]`; recommended values are 14, 28, 50, 100, 140 and 200, with each preset retaining its tracked default.
+- `matching_point_count` is an integer from the preset-published qualified minimum through 200. The minimum is `2*N_groups` for mirrored shared-current presets and `N_groups` for independent asymmetric presets; recommended values are 14, 28, 50, 100, 140 and 200, with each preset retaining its tracked default.
 - `matching_eta` is selected from the validated set `1e-6, 1e-5, 1e-4, 1e-3, 1e-2`; the preset default remains `1e-6`.
-- Matching remains `arclength_full`. Square systems use the existing direct solve; overdetermined systems use the existing SVD least-squares path. More points do not claim to cure intrinsic ill-conditioning.
+- Matching remains `arclength_full`. The independent asymmetric square system uses the existing direct solve; qualified overdetermined systems use the existing SVD least-squares path. Mirrored `M=N_groups` sampling is excluded because the full-surface upper/lower pairing is rank deficient. More points do not claim to cure intrinsic ill-conditioning.
 - Kernel-owned grids, quadrature, epsilon, contour/ray counts and solver thresholds remain immutable and are shown in an advanced read-only disclosure.
 
 ### Target-design GEQDSK scales
