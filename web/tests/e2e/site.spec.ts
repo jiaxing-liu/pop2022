@@ -133,6 +133,10 @@ test("target design can request and download a clearly experimental GEQDSK", asy
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download experimental GEQDSK/ }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("gfile");
+  await page.getByText(/All artifact downloads/).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
 test("target Kernel warnings remain visible and warning-dominant", async ({ page }) => {
