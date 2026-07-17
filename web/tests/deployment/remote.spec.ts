@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -155,6 +155,8 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
   await expect(page).toHaveURL(staticOrigin + "/explorer");
   await page.getByRole("tab", { name: /Target shape design/ }).click();
   await expect(page.getByLabel("Trusted preset family").locator("option")).toHaveCount(4);
+  await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
+  await expect(page.getByText("All upper and lower filaments are independent in this family.")).toBeVisible();
   await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(14);
 
   await page.getByRole("button", { name: "Solve target shape" }).click();
@@ -165,17 +167,46 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
     name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
   })).toBeVisible();
   await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
+  await expect(page.getByText("X2 Ẑ", { exact: true })).toBeVisible();
+  await expect(page.getByText("PF7L", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
   await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
-  await page.getByText("Artifact downloads", { exact: true }).click();
-  const artifactButton = page.getByRole("button", { name: /forward\/result.json/ });
-  await expect(artifactButton).toBeEnabled();
-  const downloadPromise = page.waitForEvent("download");
-  await artifactButton.click();
-  const download = await downloadPromise;
-  const path = await download.path();
-  expect(path).not.toBeNull();
-  expect((await stat(path as string)).size).toBeGreaterThan(0);
+  const coilDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download coil currents/ }).click();
+  const coilDownload = await coilDownloadPromise;
+  const coilPath = await coilDownload.path();
+  expect(coilPath).not.toBeNull();
+  expect((await stat(coilPath as string)).size).toBeGreaterThan(100);
+  expect(await readFile(coilPath as string, "utf8")).toContain("current_hat");
+
+  await page.getByLabel("Generate experimental GEQDSK").check();
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", {
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics|No new equilibrium was published)$/,
+  })).toBeVisible({ timeout: 10 * 60_000 });
+  await expect(page.getByRole("heading", {
+    name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
+  })).toBeVisible();
+  await expect(page.getByText("Experimental GEQDSK ready", { exact: true })).toBeVisible();
+  await expect(page.getByText(/production_ready=false/)).toBeVisible();
+
+  const gfileDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download experimental GEQDSK/ }).click();
+  const gfileDownload = await gfileDownloadPromise;
+  const gfilePath = await gfileDownload.path();
+  expect(gfilePath).not.toBeNull();
+  expect((await stat(gfilePath as string)).size).toBeGreaterThan(10_000);
+
+  await page.getByText(/All artifact downloads/).click();
+  const metadataDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /experimental_geqdsk\/gfile\.metadata\.json/ }).click();
+  const metadataDownload = await metadataDownloadPromise;
+  const metadataPath = await metadataDownload.path();
+  expect(metadataPath).not.toBeNull();
+  const metadata = JSON.parse(await readFile(metadataPath as string, "utf8"));
+  expect(metadata.production_ready).toBe(false);
+  expect(metadata.flux_convention).toBe("poloidal_flux_wb_per_rad");
+  expect(metadata.two_pi_convention).toBe("psi_equals_poloidal_flux_over_2pi");
   await expect(page.getByRole("alert").filter({ hasText: "Artifact download blocked" })).toHaveCount(0);
   await noDocumentOverflow(page);
   await noSeriousAxeViolations(page);
