@@ -30,7 +30,7 @@ def test_remote_browser_enforces_deployed_csp() -> None:
     assert "Kernel says export-eligible" in spec
     assert "Download complete verified ZIP" in spec
     assert "Target shape solved by the Python Kernel" in spec
-    assert "GEQDSK blocked" in spec
+    assert "Experimental GEQDSK not requested" in spec
 
 
 def test_remote_browser_origins_are_mode_scoped() -> None:
