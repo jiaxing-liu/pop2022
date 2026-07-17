@@ -618,8 +618,15 @@ class KernelRequest:
         if operation == "capabilities":
             _exact_fields(payload, label="payload", required=())
         elif operation == "forward":
-            payload = _exact_fields(payload, label="payload", required=("case",))
+            payload = _exact_fields(
+                payload,
+                label="payload",
+                required=("case",),
+                optional=("physical_config",),
+            )
             _validate_case_structure(payload["case"])
+            if "physical_config" in payload:
+                _validate_physical_config_structure(payload["physical_config"])
         elif operation == "preview":
             _validate_current_payload(
                 payload, include_jacobian=True, include_config=False

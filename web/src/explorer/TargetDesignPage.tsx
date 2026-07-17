@@ -115,12 +115,13 @@ export function targetTruthFor(
   currentResult: ForwardSuccessV1 | null,
   hasStaleResult: boolean,
   runError: { code: string; message: string } | null,
+  experimentalGeqdskRequested = false,
 ): TruthBannerProps {
   if (capabilityError) return { tone: "danger", eyebrow: "Capability rejected", title: "Target design is unavailable", detail: capabilityError, badge: "No request" };
   if (capabilities === null) return { tone: "neutral", eyebrow: "Initializing instrument", title: "Loading trusted design presets", detail: "No calculation has run.", badge: "Loading" };
   if (validationErrors.length) return { tone: "danger", eyebrow: "Input rejected", title: "Target constraints are invalid", detail: validationErrors[0] as string, badge: "No request" };
-  if (job?.state === "queued") return { tone: "info", eyebrow: "Forward job queued", title: "Waiting for the single Python Kernel worker", detail: "Inputs are locked to the admitted request. GEQDSK export remains blocked for this mode.", badge: "Queued", progress: job.progress };
-  if (job?.state === "running") return { tone: "info", eyebrow: "Forward equilibrium running", title: "Solving coefficients, surfaces and PF matching", detail: `Kernel child attempt ${job.attempt_count}. No browser-side scientific fallback exists.`, badge: "Running", progress: job.progress };
+  if (job?.state === "queued") return { tone: "info", eyebrow: "Forward job queued", title: "Waiting for the single Python Kernel worker", detail: experimentalGeqdskRequested ? "Inputs and the explicit demonstration SI scale are locked. The experimental GEQDSK adds q-profile and serialization work." : "Inputs are locked to the admitted request. No GEQDSK was requested.", badge: "Queued", progress: job.progress };
+  if (job?.state === "running") return { tone: "info", eyebrow: "Forward equilibrium running", title: experimentalGeqdskRequested ? "Solving the target and experimental GEQDSK" : "Solving coefficients, surfaces and PF matching", detail: `Kernel child attempt ${job.attempt_count}. No browser-side scientific fallback exists.`, badge: "Running", progress: job.progress };
   if (job?.state === "cancel_requested") return { tone: "warning", eyebrow: "Cancellation requested", title: "Stopping the Kernel child", detail: "No result is inferred until a terminal job state is published.", badge: "Cancelling", progress: job.progress };
   if (runError) return { tone: "danger", eyebrow: "Forward computation failed", title: "No new equilibrium was published", detail: `${runError.code}: ${runError.message}`, badge: hasStaleResult ? "Prior result stale" : "No result" };
   if (currentResult !== null) {
@@ -148,6 +149,7 @@ export function TargetDesignPage() {
   const [result, setResult] = useState<ForwardSuccessV1 | null>(null);
   const [runError, setRunError] = useState<{ code: string; message: string } | null>(null);
   const [artifactError, setArtifactError] = useState<{ code: string; message: string } | null>(null);
+  const [experimentalGeqdsk, setExperimentalGeqdsk] = useState(false);
   const [plotView, setPlotView] = useState<"detail" | "machine">("machine");
   const pollStart = useRef<number | null>(null);
 
@@ -160,6 +162,7 @@ export function TargetDesignPage() {
       if (initial === undefined) throw new Error("No target-design preset was published.");
       setSelected(initial.preset_id);
       setDraft(draftFromPreset(initial));
+      setExperimentalGeqdsk(value.target_design.experimental_geqdsk.requested_by_default);
     }).catch((error: unknown) => {
       if (!active) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -246,8 +249,13 @@ export function TargetDesignPage() {
   }, [auth.client, auth.expireSession, capabilities, job, jobRevision, navigate, preset, request]);
 
   const submit = async () => {
-    if (draft === null || preset === null || !validation.valid || locked) return;
-    const nextRequest = makeForwardRequest(requestId("forward"), draft);
+    if (draft === null || preset === null || capabilities === null || !validation.valid || locked) return;
+    const nextRequest = makeForwardRequest(
+      requestId("forward"),
+      draft,
+      capabilities.target_design,
+      experimentalGeqdsk,
+    );
     try {
       const nextJob = await auth.client.submitForward(nextRequest, idempotencyKey());
       setRequest(nextRequest);
@@ -291,7 +299,7 @@ export function TargetDesignPage() {
     }
   };
 
-  const truth = targetTruthFor(capabilities, capabilityError, validation.errors, job, currentResult, result !== null && currentResult === null, runError);
+  const truth = targetTruthFor(capabilities, capabilityError, validation.errors, job, currentResult, result !== null && currentResult === null, runError, request?.payload.export.experimental_geqdsk ?? experimentalGeqdsk);
   const ranges = capabilities?.target_design.editable_ranges;
   const editableFilaments = preset?.symmetry === "up_down_mirrored"
     ? draft?.filaments.filter((item) => item.id.endsWith("U")) ?? []
@@ -305,6 +313,22 @@ export function TargetDesignPage() {
       if (lower !== undefined) lower[coordinate] = coordinate === "Z_hat" ? -value : value;
     }
   });
+  const setExperimentalExport = (checked: boolean) => {
+    if (locked) return;
+    setExperimentalGeqdsk(checked);
+    setRevision((value) => value + 1);
+    setRunError(null);
+    setArtifactError(null);
+  };
+  const coilCurrentArtifact = currentResult?.artifacts.find(
+    (artifact) => artifact.relative_path === "forward/coil_currents.csv",
+  );
+  const experimentalGfileArtifact = currentResult?.artifacts.find(
+    (artifact) => artifact.relative_path === "experimental_geqdsk/gfile",
+  );
+  const primaryArtifacts = [coilCurrentArtifact, experimentalGfileArtifact].filter(
+    (artifact): artifact is ArtifactDescriptorV1 => artifact !== undefined,
+  );
 
   return (
     <>
@@ -318,6 +342,7 @@ export function TargetDesignPage() {
             <fieldset className="design-group"><legend>Magnetic axis</legend><div className="design-grid"><NumberField label="Axis R̂" value={draft.magnetic_axis.R_hat} range={ranges.magnetic_axis_R_hat} disabled={locked} onChange={(value) => edit((next) => { next.magnetic_axis.R_hat = value; })} /><NumberField label="Axis Ẑ" value={draft.magnetic_axis.Z_hat} range={ranges.magnetic_axis_Z_hat} disabled={locked || preset.symmetry === "up_down_mirrored"} onChange={(value) => edit((next) => { next.magnetic_axis.Z_hat = value; })} /></div>{preset.symmetry === "up_down_mirrored" ? <p className="field-detail">Ẑ is frozen to zero by the selected symmetric family.</p> : null}</fieldset>
             <fieldset className="design-group"><legend>X points</legend><div className="coordinate-stack">{(preset.symmetry === "up_down_mirrored" ? draft.x_points.slice(0, 1) : draft.x_points).map((point, index) => <div className="coordinate-row" key={index}><strong>{preset.symmetry === "up_down_mirrored" ? "Mirrored X pair" : `X${index + 1}`}</strong><NumberField label="R̂" value={point.R_hat} range={ranges.x_point_R_hat} disabled={locked} onChange={(value) => edit((next) => { next.x_points[index]!.R_hat = value; if (preset.symmetry === "up_down_mirrored") next.x_points[1]!.R_hat = value; })} /><NumberField label="Ẑ" value={point.Z_hat} range={ranges.x_point_Z_hat} disabled={locked} onChange={(value) => edit((next) => { next.x_points[index]!.Z_hat = value; if (preset.symmetry === "up_down_mirrored") next.x_points[1]!.Z_hat = -value; })} /></div>)}</div></fieldset>
             <fieldset className="design-group"><legend>PF filaments</legend><p className="field-detail">{preset.symmetry === "up_down_mirrored" ? "Edit each upper filament; its lower partner follows exactly." : "All upper and lower filaments are independent in this family."}</p><div className="coordinate-stack">{editableFilaments.map((filament) => <div className="coordinate-row" key={filament.id}><strong>{filament.id}</strong><NumberField label="R̂" value={filament.R_hat} range={ranges.coil_R_hat} disabled={locked} onChange={(value) => setFilament(filament.id, "R_hat", value)} /><NumberField label="Ẑ" value={filament.Z_hat} range={ranges.coil_Z_hat} disabled={locked} onChange={(value) => setFilament(filament.id, "Z_hat", value)} /></div>)}</div></fieldset>
+            <fieldset className="design-group export-options"><legend>Result artifacts</legend><label className="export-choice"><input type="checkbox" checked={experimentalGeqdsk} disabled={locked} aria-describedby="target-geqdsk-detail" onChange={(event) => setExperimentalExport(event.currentTarget.checked)} /><span><strong>Generate experimental GEQDSK</strong><small>Optional; adds about {capabilities?.target_design.experimental_geqdsk.estimated_additional_runtime_s.join("–")} seconds.</small></span></label><p className="field-detail" id="target-geqdsk-detail">Uses the explicit demonstration scale R₀ = {capabilities?.target_design.experimental_geqdsk.physical_config.reference_major_radius_m} m and B₀ = {capabilities?.target_design.experimental_geqdsk.physical_config.reference_magnetic_field_t} T. The file is internally validated but not production-ready or free-boundary-qualified.</p></fieldset>
             {validation.errors.length ? <div className="design-errors" role="alert"><strong>Request blocked</strong><ul>{validation.errors.map((error) => <li key={error}>{error}</li>)}</ul></div> : null}
           </> : <p className="rail-note">Waiting for the target-design capability.</p>}
         </section>
@@ -327,7 +352,18 @@ export function TargetDesignPage() {
         </section>
         <aside className="target-results" aria-labelledby="target-results-heading">
           <div className="panel-heading"><div><p className="eyebrow">Kernel evidence</p><h2 id="target-results-heading">Results</h2></div><span className="badge">forward only</span></div>
-          {currentResult ? <><div className="metric-feature"><span>Qualification</span><strong>{currentResult.truth.qualification_status}</strong><small>{currentResult.elapsed_time_s.toFixed(3)} s Kernel elapsed</small></div>{currentResult.warnings.length ? <div className="state-diagnostic" role="status"><p className="eyebrow">Kernel warnings</p><ul>{currentResult.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div> : null}<dl className="metric-list"><div><dt>Axis R̂</dt><dd>{format(currentResult.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>Axis Ẑ</dt><dd>{format(currentResult.data.critical_points.magnetic_axis.Z_hat)}</dd></div>{currentResult.data.critical_points.x_points.flatMap((point, index) => [<div key={`result-x-${index}-r`}><dt>X{index + 1} R̂</dt><dd>{format(point.R_hat)}</dd></div>, <div key={`result-x-${index}-z`}><dt>X{index + 1} Ẑ</dt><dd>{format(point.Z_hat)}</dd></div>])}<div><dt>Condition</dt><dd>{format(currentResult.data.diagnostics.condition_number)}</dd></div><div><dt>Rank</dt><dd>{currentResult.data.diagnostics.matrix_rank}</dd></div><div><dt>Relative residual</dt><dd>{format(currentResult.data.diagnostics.relative_residual)}</dd></div><div><dt>LCFS flux error</dt><dd>{format(currentResult.data.diagnostics.lcfs_flux_error_hat)}</dd></div></dl><details><summary>Solov’ev coefficients</summary><ol className="numeric-list">{currentResult.data.coefficients_hat.map((value, index) => <li key={index}><span>c{index + 1}</span><code>{format(value, 9)}</code></li>)}</ol></details><details open><summary>PF group currents</summary><dl className="metric-list">{Object.entries(currentResult.data.pf_currents_hat).map(([group, value]) => <div key={group}><dt>{group}</dt><dd className={value < 0 ? "negative-value" : "positive-value"}>{format(value, 9)} Î</dd></div>)}</dl></details><details><summary>Artifact downloads</summary><div className="target-downloads">{currentResult.artifacts.map((artifact) => <button className="artifact-button ready" type="button" key={artifact.relative_path} onClick={() => void download(artifact)}><span><strong>{artifact.relative_path}</strong><small>{artifact.media_type}</small></span><span>↓</span></button>)}</div></details>{artifactError ? <div className="state-diagnostic" data-tone="danger" role="alert"><p className="eyebrow">Artifact download blocked</p><h3>{artifactError.code}</h3><p>{artifactError.message}</p></div> : null}<div className="export-note"><strong>GEQDSK blocked</strong><span>This target-design result is a numerically validated fixed-boundary forward equilibrium, not the qualified free-boundary export path.</span></div></> : <p className="rail-note">Coefficients, PF currents, critical points and residuals appear only after a schema-valid Kernel result.</p>}
+          {currentResult ? <>
+            <div className="metric-feature"><span>Qualification</span><strong>{currentResult.truth.qualification_status}</strong><small>{currentResult.elapsed_time_s.toFixed(3)} s Kernel elapsed</small></div>
+            {currentResult.warnings.length ? <div className="state-diagnostic" role="status"><p className="eyebrow">Kernel warnings</p><ul>{currentResult.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div> : null}
+            <dl className="metric-list"><div><dt>Axis R̂</dt><dd>{format(currentResult.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>Axis Ẑ</dt><dd>{format(currentResult.data.critical_points.magnetic_axis.Z_hat)}</dd></div>{currentResult.data.critical_points.x_points.flatMap((point, index) => [<div key={`result-x-${index}-r`}><dt>X{index + 1} R̂</dt><dd>{format(point.R_hat)}</dd></div>, <div key={`result-x-${index}-z`}><dt>X{index + 1} Ẑ</dt><dd>{format(point.Z_hat)}</dd></div>])}<div><dt>Condition number</dt><dd>{format(currentResult.data.diagnostics.condition_number)}</dd></div><div><dt>Rank</dt><dd>{currentResult.data.diagnostics.matrix_rank}</dd></div><div><dt>Relative residual</dt><dd>{format(currentResult.data.diagnostics.relative_residual)}</dd></div><div><dt>LCFS flux error</dt><dd>{format(currentResult.data.diagnostics.lcfs_flux_error_hat)}</dd></div></dl>
+            <p className="field-detail">The condition number measures PF-response sensitivity: larger values mean small flux or geometry changes can cause larger changes in solved coil currents. The Kernel applies separate warning and failure thresholds.</p>
+            <details><summary>Solov’ev coefficients</summary><ol className="numeric-list">{currentResult.data.coefficients_hat.map((value, index) => <li key={index}><span>c{index + 1}</span><code>{format(value, 9)}</code></li>)}</ol></details>
+            <details open><summary>PF group currents</summary><dl className="metric-list">{preset?.current_group_ids.map((group) => { const value = currentResult.data.pf_currents_hat[group]; return <div key={group}><dt>{group}</dt><dd className={value !== undefined && value < 0 ? "negative-value" : "positive-value"}>{format(value, 9)} Î</dd></div>; })}</dl></details>
+            {primaryArtifacts.length ? <div className="target-primary-downloads" aria-label="Key result downloads">{primaryArtifacts.map((artifact) => <button className="artifact-button ready" type="button" key={`primary-${artifact.relative_path}`} onClick={() => void download(artifact)}><span><strong>{artifact.relative_path === "forward/coil_currents.csv" ? "Download coil currents" : "Download experimental GEQDSK"}</strong><small>{artifact.relative_path}</small></span><span>↓</span></button>)}</div> : null}
+            <details><summary>All artifact downloads ({currentResult.artifacts.length})</summary><div className="target-downloads">{currentResult.artifacts.map((artifact) => <button className="artifact-button ready" type="button" key={artifact.relative_path} onClick={() => void download(artifact)}><span><strong>{artifact.relative_path}</strong><small>{artifact.media_type}</small></span><span>↓</span></button>)}</div></details>
+            {artifactError ? <div className="state-diagnostic" data-tone="danger" role="alert"><p className="eyebrow">Artifact download blocked</p><h3>{artifactError.code}</h3><p>{artifactError.message}</p></div> : null}
+            <div className="export-note"><strong>{experimentalGfileArtifact ? "Experimental GEQDSK ready" : "Experimental GEQDSK not requested"}</strong><span>{experimentalGfileArtifact ? "This fixed-boundary gfile uses the displayed demonstration SI scale and passed internal format/physics checks. Metadata remains production_ready=false; it is not the certificate-bound exact export." : "Enable the explicit artifact option before solving when a non-production target-design gfile is needed. The forward result itself is not GEQDSK-qualified."}</span></div>
+          </> : <p className="rail-note">Coefficients, PF currents, critical points and residuals appear only after a schema-valid Kernel result.</p>}
           {runError ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">Attempted run</p><h3>{runError.code}</h3><p>{runError.message}</p></div> : null}
           {result && !currentResult ? <div className="state-diagnostic"><p className="eyebrow">Retained result</p><h3>{result.request_id}</h3><p>This result belongs to an earlier input revision and is intentionally hidden from the current geometry.</p></div> : null}
         </aside>

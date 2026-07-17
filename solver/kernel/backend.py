@@ -19,11 +19,13 @@ from solver.free_boundary.qualified_response import (
     exact_observables,
 )
 from solver.geqdsk.config import config_from_mapping
+from solver.geqdsk.output import write_geqdsk_outputs
 from solver.geqdsk.free_boundary import (
     build_free_boundary_geqdsk,
     write_free_boundary_geqdsk_outputs,
 )
 from solver.geqdsk.writer import serialize_geqdsk
+from solver.geqdsk.validation import GEQDSKBuildResult, build_geqdsk
 from solver.kernel.contracts import ContractError, OperationOutcome
 from solver.reference.contour_geometry import without_duplicate_endpoint
 from solver.reference.forward_solver import ForwardEquilibrium, solve_forward_equilibrium
@@ -385,6 +387,32 @@ class ScientificBackend:
                 warnings=list(result.warnings),
                 provenance=provenance,
             )
+        geqdsk_build: GEQDSKBuildResult | None = None
+        geqdsk_config = None
+        if "physical_config" in payload:
+            config_mapping = payload["physical_config"]
+            config_raw = json.dumps(
+                config_mapping,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode("utf-8")
+            geqdsk_config = config_from_mapping(
+                config_mapping,
+                raw_bytes=config_raw,
+            )
+            provenance["physical_config_sha256"] = geqdsk_config.config_sha256
+            geqdsk_build = build_geqdsk(result, geqdsk_config)
+            if not geqdsk_build.success:
+                return _failed(
+                    case.model,
+                    geqdsk_build.status,
+                    list(geqdsk_build.errors),
+                    warnings=list(
+                        dict.fromkeys((*result.warnings, *geqdsk_build.warnings))
+                    ),
+                    provenance=provenance,
+                )
         components = result.flux_components
         lcfs = without_duplicate_endpoint(result.lcfs.exact_curve.points_hat)
         matching = without_duplicate_endpoint(result.matching_surface.ray_curve.points_hat)
@@ -435,17 +463,35 @@ class ScientificBackend:
                 root / "forward",
                 repository=self.resources.repository,
             )
+            if geqdsk_build is not None and geqdsk_config is not None:
+                write_geqdsk_outputs(
+                    geqdsk_build,
+                    geqdsk_config,
+                    root / "experimental_geqdsk/gfile",
+                    result_path=None,
+                    result_input_sha256=case.input_sha256,
+                    repository=self.resources.repository,
+                    overwrite=False,
+                )
+
+        warnings = list(result.warnings)
+        if geqdsk_build is not None:
+            warnings.extend(geqdsk_build.warnings)
+            warnings.append(
+                "experimental GEQDSK uses an explicit demonstration SI scale and is not production-ready"
+            )
+        unique_warnings = tuple(dict.fromkeys(warnings))
 
         return OperationOutcome(
             model=case.model,
             success=True,
-            status=result.status,
+            status=("success_with_warnings" if unique_warnings else result.status),
             is_equilibrium=True,
             geqdsk_export_allowed=False,
             qualification_status="numerically_validated_forward_only",
             provenance=provenance,
             data=data,
-            warnings=tuple(result.warnings),
+            warnings=unique_warnings,
             errors=(),
             artifact_writer=writer,
         )

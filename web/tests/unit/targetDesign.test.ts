@@ -14,7 +14,7 @@ describe("target-design boundary", () => {
     const preset = targetDesign.presets[0]!;
     const draft = draftFromPreset(preset);
     const validation = validateTargetDesign(draft, preset, targetDesign);
-    const request = makeForwardRequest("forward-target-test", draft);
+    const request = makeForwardRequest("forward-target-test", draft, targetDesign);
 
     expect(validation).toEqual({ valid: true, errors: [] });
     expect(request.operation).toBe("forward");
@@ -43,7 +43,11 @@ describe("target-design boundary", () => {
 
   it("accepts only a successful forward result bound to request, case and artifacts", () => {
     const preset = targetDesign.presets[0]!;
-    const request = makeForwardRequest("forward-target-test", draftFromPreset(preset));
+    const request = makeForwardRequest(
+      "forward-target-test",
+      draftFromPreset(preset),
+      targetDesign,
+    );
     const completed = forwardJob("succeeded", request.request_id);
 
     expect(forwardFromJob(completed, request, preset).data.case_id).toBe(preset.preset_id);
@@ -59,6 +63,111 @@ describe("target-design boundary", () => {
       wrongCase.result.data.case_id = "other";
     }
     expect(() => forwardFromJob(wrongCase, request, preset)).toThrow(/case|topology/);
+  });
+
+  it("treats current-group membership as identity, never JSON object order", () => {
+    const preset = targetDesign.presets.find(
+      (item) => item.preset_id === "asymmetric_baseline",
+    )!;
+    const request = makeForwardRequest(
+      "forward-asymmetric-order-test",
+      draftFromPreset(preset),
+      targetDesign,
+    );
+    const completed = forwardJob(
+      "succeeded",
+      request.request_id,
+      preset.preset_id,
+    );
+
+    const completedResult = completed.result;
+    if (!completedResult?.success || completedResult.operation !== "forward") {
+      throw new Error("forward fixture did not produce a forward success");
+    }
+    expect(Object.keys(completedResult.data.pf_currents_hat)).not.toEqual(
+      preset.current_group_ids,
+    );
+    expect(forwardFromJob(completed, request, preset).data.case_id).toBe(
+      "asymmetric_baseline",
+    );
+
+    const missing = structuredClone(completed);
+    if (missing.result?.success && missing.result.operation === "forward") {
+      delete missing.result.data.pf_currents_hat[preset.current_group_ids[0]!];
+    }
+    expect(() => forwardFromJob(missing, request, preset)).toThrow(/case|topology/);
+
+    const extra = structuredClone(completed);
+    if (extra.result?.success && extra.result.operation === "forward") {
+      extra.result.data.pf_currents_hat.untrusted_group = 1;
+    }
+    expect(() => forwardFromJob(extra, request, preset)).toThrow(/case|topology/);
+  });
+
+  it("binds optional experimental GEQDSK artifacts to the opted-in request", () => {
+    const preset = targetDesign.presets[0]!;
+    const request = makeForwardRequest(
+      "forward-experimental-geqdsk-test",
+      draftFromPreset(preset),
+      targetDesign,
+      true,
+    );
+    const completed = forwardJob(
+      "succeeded",
+      request.request_id,
+      preset.preset_id,
+      true,
+    );
+
+    expect(request.payload.export).toEqual({
+      experimental_geqdsk: true,
+      physical_config_sha256:
+        targetDesign.experimental_geqdsk.physical_config_sha256,
+    });
+    expect(
+      forwardFromJob(completed, request, preset).artifacts.some(
+        (artifact) => artifact.relative_path === "experimental_geqdsk/gfile",
+      ),
+    ).toBe(true);
+
+    const wrongConfigIdentity = structuredClone(completed);
+    if (wrongConfigIdentity.result?.success && wrongConfigIdentity.result.operation === "forward") {
+      wrongConfigIdentity.result.provenance.physical_config_sha256 = "0".repeat(64);
+    }
+    expect(() => forwardFromJob(wrongConfigIdentity, request, preset)).toThrow(/case|identity/);
+
+    const missing = structuredClone(completed);
+    if (missing.result?.success && missing.result.operation === "forward") {
+      missing.result.artifacts = missing.result.artifacts.filter(
+        (artifact) => artifact.relative_path !== "experimental_geqdsk/gfile",
+      ) as typeof missing.result.artifacts;
+    }
+    expect(() => forwardFromJob(missing, request, preset)).toThrow(/artifact|identity/);
+
+    const unexpected = structuredClone(completed);
+    if (unexpected.result?.success && unexpected.result.operation === "forward") {
+      const artifacts = unexpected.result.artifacts as unknown as Array<{
+        relative_path: string;
+        media_type: string;
+        size_bytes: number;
+        sha256: string;
+      }>;
+      artifacts.push({
+        relative_path: "experimental_geqdsk/unreviewed.txt",
+        media_type: "text/plain",
+        size_bytes: 1,
+        sha256: "f".repeat(64),
+      });
+    }
+    expect(() => forwardFromJob(unexpected, request, preset)).toThrow(/artifact|identity/);
+
+    const missingCurrents = structuredClone(completed);
+    if (missingCurrents.result?.success && missingCurrents.result.operation === "forward") {
+      missingCurrents.result.artifacts = missingCurrents.result.artifacts.filter(
+        (artifact) => artifact.relative_path !== "forward/coil_currents.csv",
+      ) as typeof missingCurrents.result.artifacts;
+    }
+    expect(() => forwardFromJob(missingCurrents, request, preset)).toThrow(/artifact|identity/);
   });
 
   it("makes a Kernel warning dominant over the success presentation", () => {

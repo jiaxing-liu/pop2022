@@ -53,6 +53,13 @@ passed with zero open Critical/Major finding. See
 `docs/CLOUDFLARE_DEPLOYMENT.md` for live evidence and remaining M15 backup and
 capacity limitations.
 
+The target-shape workflow publishes its complete verified forward artifact
+bundle, with a prominent signed PF-current CSV. An opt-in control can also run
+the generic Stage-2.5 exporter using the fully disclosed demonstration scale
+`R0=1.7 m`, `B0=3.2 T`; the resulting gfile, metadata and component NPZ remain
+explicitly experimental (`production_ready=false`) and do not inherit the
+certificate-bound exact-current qualification.
+
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
 Green response, current, GEQDSK conventions, and q evidence without importing
@@ -211,7 +218,9 @@ python -m solver.kernel.cli execute \
 
 `preview` is always a non-equilibrium diagnostic.  A client-supplied `forward`
 case is a numerically validated reference equilibrium but is not production
-GEQDSK-authorized.  `exact_geqdsk` is the certificate-, report- and external-
+GEQDSK-authorized. An optional complete forward `physical_config` may attach an
+internally validated experimental gfile without changing that truth flag.
+`exact_geqdsk` is the certificate-, report- and external-
 reader-bound export path.  Requests carry no server path or secret; optional
 artifact output is an out-of-band CLI/Python argument.
 

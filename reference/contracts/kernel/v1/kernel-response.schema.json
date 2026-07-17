@@ -613,6 +613,10 @@
             "input_sha256": {
               "pattern": "^[0-9a-f]{64}$",
               "type": "string"
+            },
+            "physical_config_sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
             }
           },
           "required": [

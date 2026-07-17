@@ -189,6 +189,70 @@ if (check) {
   await writeFile(acceptedGeqdskModulePath, acceptedGeqdskModule, "utf8");
 }
 
+// Freeze the complete target-design demonstration scale separately from the
+// certificate-bound exact-GEQDSK preset. The capability must publish this
+// mapping and its canonical digest verbatim; the UI never invents SI defaults.
+const targetDesignPhysicalConfig = JSON.parse(
+  await readFile(
+    resolve(repository, "reference/inputs/target_design_geqdsk_physical_scale.json"),
+    "utf8",
+  ),
+);
+const targetDesignPhysicalConfigSha256 = createHash("sha256")
+  .update(stableJson(targetDesignPhysicalConfig))
+  .digest("hex");
+const targetDesignGeqdskPreset = `${JSON.stringify(
+  {
+    format: "openfusionlab_target_design_geqdsk_preset",
+    format_version: "1.0.0",
+    physical_config_sha256: targetDesignPhysicalConfigSha256,
+    physical_config: targetDesignPhysicalConfig,
+  },
+  null,
+  2,
+)}\n`;
+const targetDesignGeqdskRelative = "src/generated/target-design-geqdsk-preset.json";
+const targetDesignGeqdskPath = resolve(webRoot, targetDesignGeqdskRelative);
+hashes[targetDesignGeqdskRelative] = createHash("sha256")
+  .update(targetDesignGeqdskPreset)
+  .digest("hex");
+if (check) {
+  let current = "";
+  try {
+    current = await readFile(targetDesignGeqdskPath, "utf8");
+  } catch {
+    drift = true;
+  }
+  if (current !== targetDesignGeqdskPreset) {
+    drift = true;
+    process.stderr.write(`contract drift: ${targetDesignGeqdskRelative}\n`);
+  }
+} else {
+  await mkdir(dirname(targetDesignGeqdskPath), { recursive: true });
+  await writeFile(targetDesignGeqdskPath, targetDesignGeqdskPreset, "utf8");
+}
+const targetDesignGeqdskModule = `const targetDesignGeqdskPreset = ${targetDesignGeqdskPreset.trim()} as const;\nexport default targetDesignGeqdskPreset;\n`;
+const targetDesignGeqdskModuleRelative = "src/generated/target-design-geqdsk-preset.ts";
+const targetDesignGeqdskModulePath = resolve(webRoot, targetDesignGeqdskModuleRelative);
+hashes[targetDesignGeqdskModuleRelative] = createHash("sha256")
+  .update(targetDesignGeqdskModule)
+  .digest("hex");
+if (check) {
+  let current = "";
+  try {
+    current = await readFile(targetDesignGeqdskModulePath, "utf8");
+  } catch {
+    drift = true;
+  }
+  if (current !== targetDesignGeqdskModule) {
+    drift = true;
+    process.stderr.write(`contract drift: ${targetDesignGeqdskModuleRelative}\n`);
+  }
+} else {
+  await mkdir(dirname(targetDesignGeqdskModulePath), { recursive: true });
+  await writeFile(targetDesignGeqdskModulePath, targetDesignGeqdskModule, "utf8");
+}
+
 const schemaBytes = await readFile(
   resolve(repository, "reference/contracts/kernel/v1/kernel-response.schema.json"),
 );

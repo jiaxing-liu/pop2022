@@ -6,6 +6,8 @@ import {
   exactManifestSha256,
   exactResponse,
   forwardArtifact,
+  forwardCoilArtifact,
+  forwardExperimentalArtifacts,
   forwardJob,
   forwardManifestSha256,
   forwardResponse,
@@ -192,7 +194,7 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       const geqdsk = published.kind === "exact_geqdsk";
       const forward = published.kind === "forward";
       const manifest = {
-        artifacts: forward ? [forwardArtifact] : geqdsk ? [...geqdskArtifacts] : [exactArtifact],
+        artifacts: forward ? published.result.artifacts : geqdsk ? [...geqdskArtifacts] : [exactArtifact],
         format_version: "1.0.0",
         kernel_version: "1.0.0",
         operation: forward ? "forward" : geqdsk ? "exact_geqdsk" : "exact",
@@ -213,7 +215,11 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       const contents: Record<string, { body: string; media: string }> = {
         "result.json": { body: options.artifactTampered ? "[]\n" : "{}\n", media: "application/json" },
         "forward/result.json": { body: options.artifactTampered ? "[]\n" : "{}\n", media: "application/json" },
+        [forwardCoilArtifact.relative_path]: { body: options.artifactTampered ? "bad\n" : "group_id,current_hat\n", media: forwardCoilArtifact.media_type },
         "geqdsk/gfile": { body: options.artifactTampered ? "bad-gfile\n" : "fixture-gfile\n", media: "application/x-geqdsk" },
+        [forwardExperimentalArtifacts[0].relative_path]: { body: options.artifactTampered ? "bad-gfile\n" : "fixture-gfile\n", media: forwardExperimentalArtifacts[0].media_type },
+        [forwardExperimentalArtifacts[1].relative_path]: { body: options.artifactTampered ? "[]\n" : "{}\n", media: forwardExperimentalArtifacts[1].media_type },
+        [forwardExperimentalArtifacts[2].relative_path]: { body: options.artifactTampered ? "bad\n" : "npz\n", media: forwardExperimentalArtifacts[2].media_type },
       };
       const item = contents[relative];
       if (item === undefined) {
@@ -238,17 +244,30 @@ export async function installMockService(page: Page, options: MockOptions = {}):
         activeJob = { ...activeJob, state: options.exactOutcome, finished_at: 4, updated_at: 4, progress: null, error: { code: options.exactOutcome, message: `The exact job was ${options.exactOutcome.replace("_", " ")}; no result was published.` } };
       } else if (options.exactOutcome !== "running" && activePollCount >= completionPollCount) {
         if (activeOperation === "forward") {
-          const response = forwardResponse(exactRequestId);
           const requestedPreset = log.forwardRequests.at(-1)?.payload.design.preset_id as string | undefined;
-          if (requestedPreset) {
-            response.data.case_id = requestedPreset;
-            response.provenance.case_id = requestedPreset;
-          }
+          const requestedExperimental = log.forwardRequests.at(-1)?.payload.export.experimental_geqdsk === true;
+          const response = forwardResponse(
+            exactRequestId,
+            requestedPreset ?? "symmetric_baseline",
+            requestedExperimental,
+          );
           if (options.forwardWarning) {
             response.status = "success_with_warnings";
-            response.warnings = ["PF matching condition number exceeds the preferred review threshold."];
+            response.warnings = [
+              "PF matching condition number exceeds the preferred review threshold.",
+              ...response.warnings,
+            ];
           }
-          activeJob = { ...forwardJob("succeeded", exactRequestId), id: activeJob.id, result: response };
+          activeJob = {
+            ...forwardJob(
+              "succeeded",
+              exactRequestId,
+              requestedPreset ?? "symmetric_baseline",
+              requestedExperimental,
+            ),
+            id: activeJob.id,
+            result: response,
+          };
         } else {
           const response = activeOperation === "exact_geqdsk" ? exactGEQDSKResponse(exactRequestId) : exactResponse(exactRequestId);
           response.data.currents_hat = interactive.baseline_currents_hat.map(

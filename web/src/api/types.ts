@@ -82,7 +82,7 @@ export interface TargetDesignPresetV1 {
 }
 
 export interface TargetDesignCapabilityV1 {
-  contract_version: "1.0.0";
+  contract_version: "1.1.0";
   operation: "forward";
   execution: "asynchronous_server_python_kernel";
   truth: {
@@ -90,6 +90,15 @@ export interface TargetDesignCapabilityV1 {
     qualification_status: "numerically_validated_forward_only";
     geqdsk_export_allowed: false;
     free_boundary_qualified: false;
+  };
+  experimental_geqdsk: {
+    available: true;
+    requested_by_default: false;
+    production_ready: false;
+    physical_config_sha256: string;
+    physical_config: PhysicalConfigV1;
+    estimated_additional_runtime_s: [number, number];
+    limitations: string[];
   };
   editable_ranges: {
     source_hat: [number, number];
@@ -112,7 +121,7 @@ export interface TargetDesignCapabilityV1 {
 }
 
 export interface TargetDesignRequestV1 {
-  contract_version: "1.0.0";
+  contract_version: "1.1.0";
   request_id: string;
   operation: "forward";
   payload: {
@@ -125,6 +134,10 @@ export interface TargetDesignRequestV1 {
       inner_midplane_R_hat: number;
       outer_midplane_R_hat: number;
       filaments: TargetDesignFilamentV1[];
+    };
+    export: {
+      experimental_geqdsk: boolean;
+      physical_config_sha256: string | null;
     };
   };
 }

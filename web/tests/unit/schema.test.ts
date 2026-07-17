@@ -42,6 +42,14 @@ describe("runtime contracts", () => {
     const badTargetTopology = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
     badTargetTopology.target_design.presets[0].filaments[0].group_id = "unknown";
     expect(() => parseCapabilities(badTargetTopology)).toThrow(/group topology/);
+
+    const badTargetConfig = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    badTargetConfig.target_design.experimental_geqdsk.physical_config.grid.NW += 2;
+    expect(() => parseCapabilities(badTargetConfig)).toThrow(/tracked explicit preset/);
+
+    const badTargetConfigHash = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
+    badTargetConfigHash.target_design.experimental_geqdsk.physical_config_sha256 = "0".repeat(64);
+    expect(() => parseCapabilities(badTargetConfigHash)).toThrow(/tracked explicit preset/);
   });
 
   it("rejects transposed, ragged and non-monotonic scientific transport grids", () => {

@@ -157,12 +157,22 @@ export function validateTargetDesign(
 export function makeForwardRequest(
   requestId: string,
   draft: TargetDesignDraft,
+  capability: TargetDesignCapabilityV1,
+  experimentalGeqdsk: boolean = capability.experimental_geqdsk.requested_by_default,
 ): TargetDesignRequestV1 {
   return {
-    contract_version: "1.0.0",
+    contract_version: "1.1.0",
     request_id: requestId,
     operation: "forward",
-    payload: { design: structuredClone(draft) },
+    payload: {
+      design: structuredClone(draft),
+      export: {
+        experimental_geqdsk: experimentalGeqdsk,
+        physical_config_sha256: experimentalGeqdsk
+          ? capability.experimental_geqdsk.physical_config_sha256
+          : null,
+      },
+    },
   };
 }
 
@@ -197,13 +207,38 @@ export function forwardFromJob(
     result.data.case_id !== preset.preset_id ||
     result.provenance.case_id !== preset.preset_id ||
     !/^[0-9a-f]{64}$/.test(result.provenance.input_sha256) ||
+    (request.payload.export.experimental_geqdsk
+      ? result.provenance.physical_config_sha256 !== request.payload.export.physical_config_sha256
+      : result.provenance.physical_config_sha256 !== undefined) ||
     result.artifact_manifest_sha256 !== job.artifact_manifest_sha256 ||
     result.artifacts.length < 1 ||
     result.data.critical_points.x_points.length !== preset.x_points.length ||
-    !Object.keys(result.data.pf_currents_hat).every(
-      (group, index) => group === preset.current_group_ids[index],
-    ) ||
-    Object.keys(result.data.pf_currents_hat).length !== preset.current_group_ids.length
+    (() => {
+      const actual = Object.keys(result.data.pf_currents_hat);
+      const expected = new Set(preset.current_group_ids);
+      return actual.length !== expected.size
+        || actual.some((group) => !expected.has(group));
+    })() ||
+    (() => {
+      const paths = result.artifacts.map((artifact) => artifact.relative_path);
+      const unique = new Set(paths);
+      const experimentalPaths = paths.filter((path) =>
+        path.startsWith("experimental_geqdsk/"),
+      );
+      const requiredExperimentalPaths = [
+        "experimental_geqdsk/gfile",
+        "experimental_geqdsk/gfile.metadata.json",
+        "experimental_geqdsk/gfile.components.npz",
+      ];
+      const requested = request.payload.export.experimental_geqdsk;
+      return unique.size !== paths.length
+        || !unique.has("forward/coil_currents.csv")
+        || (requested && (
+          experimentalPaths.length !== requiredExperimentalPaths.length
+          || !requiredExperimentalPaths.every((path) => unique.has(path))
+        ))
+        || (!requested && experimentalPaths.length > 0);
+    })()
   ) {
     throw new ContractValidationError("forward result case, topology or artifact identity is invalid");
   }

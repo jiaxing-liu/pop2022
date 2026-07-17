@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { installMockService } from "./mockService";
-import { interactive } from "../fixtures";
+import { forwardResponse, interactive, serviceCapabilities } from "../fixtures";
 
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
@@ -87,7 +87,8 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   await page.getByRole("button", { name: "Solve target shape" }).click();
   await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
   await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
-  await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
+  await expect(page.getByText("Experimental GEQDSK not requested", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Download coil currents/ })).toBeVisible();
   expect(log.forwardRequests).toHaveLength(1);
   const design = log.forwardRequests[0]?.payload.design;
   expect(design.magnetic_axis.R_hat).toBe(1.01);
@@ -100,6 +101,32 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
   await expect(page.getByText("All upper and lower filaments are independent in this family.")).toBeVisible();
   await expect(page.locator(".coordinate-row").filter({ hasText: "PF7L" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+  await expect(page.getByText("X2 Ẑ", { exact: true })).toBeVisible();
+  await expect(page.getByText("PF7L", { exact: true }).last()).toBeVisible();
+  expect(log.forwardRequests.at(-1)?.payload.design.preset_id).toBe("asymmetric_baseline");
+  expect(Object.keys(forwardResponse("check", "asymmetric_baseline").data.pf_currents_hat)).not.toEqual(
+    serviceCapabilities.target_design.presets.find((item) => item.preset_id === "asymmetric_baseline")?.current_group_ids,
+  );
+});
+
+test("target design can request and download a clearly experimental GEQDSK", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await page.getByLabel("Generate experimental GEQDSK").check();
+  await expect(page.getByText(/R₀ = 1.7 m and B₀ = 3.2 T/)).toBeVisible();
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByText("Experimental GEQDSK ready", { exact: true })).toBeVisible();
+  await expect(page.getByText(/production_ready=false/)).toBeVisible();
+  expect(log.forwardRequests.at(-1)?.payload.export).toEqual({
+    experimental_geqdsk: true,
+    physical_config_sha256: serviceCapabilities.target_design.experimental_geqdsk.physical_config_sha256,
+  });
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download experimental GEQDSK/ }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("gfile");
 });
 
 test("target Kernel warnings remain visible and warning-dominant", async ({ page }) => {
@@ -111,7 +138,7 @@ test("target Kernel warnings remain visible and warning-dominant", async ({ page
   await expect(page.getByRole("heading", { name: "Review the Kernel diagnostics" })).toBeVisible();
   await expect(page.getByText("Review warnings", { exact: true })).toBeVisible();
   await expect(page.locator(".state-diagnostic").filter({ hasText: "Kernel warnings" })).toContainText("condition number");
-  await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
+  await expect(page.getByText("Experimental GEQDSK not requested", { exact: true })).toBeVisible();
 });
 
 test("target artifact tampering is blocked without invalidating the equilibrium", async ({ page }) => {
@@ -121,7 +148,7 @@ test("target artifact tampering is blocked without invalidating the equilibrium"
   await page.getByRole("button", { name: "Solve target shape" }).click();
   await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
 
-  await page.getByText("Artifact downloads", { exact: true }).click();
+  await page.getByText(/All artifact downloads/).click();
   await page.getByRole("button", { name: /forward\/result.json/ }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Artifact download blocked" })).toContainText("SHA-256 mismatch");
   await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();

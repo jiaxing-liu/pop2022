@@ -11,6 +11,7 @@ import type {
 } from "@/api/types";
 import acceptedInteractiveCapability from "@/generated/product-capability";
 import acceptedGeqdskPreset from "@/generated/accepted-geqdsk-preset";
+import targetDesignGeqdskPreset from "@/generated/target-design-geqdsk-preset";
 
 export const conventions = {
   cocos: 3 as const,
@@ -46,6 +47,9 @@ function targetPreset(
 ) {
   const upper = filamentCoordinates.map(([id, R_hat, Z_hat]) => ({ id: `${id}U`, R_hat, Z_hat, group_id: `${id}_pair` }));
   const lower = filamentCoordinates.map(([id, R_hat, Z_hat]) => ({ id: `${id}L`, R_hat, Z_hat: -Z_hat, group_id: `${id}_pair` }));
+  const filaments = symmetry === "independent"
+    ? [...upper, ...lower].map((item) => ({ ...item, group_id: item.id }))
+    : upper.flatMap((item, index) => [item, lower[index]!]);
   return {
     preset_id: presetId,
     label,
@@ -61,13 +65,15 @@ function targetPreset(
     limiting_x_point_index: 0,
     inner_midplane_R_hat: 0.95,
     outer_midplane_R_hat: 1.048982,
-    filaments: symmetry === "independent" ? [...upper, ...lower] : upper.flatMap((item, index) => [item, lower[index]!]),
-    current_group_ids: filamentCoordinates.map(([id]) => `${id}_pair`),
+    filaments,
+    current_group_ids: symmetry === "independent"
+      ? filaments.map((item) => item.id)
+      : filamentCoordinates.map(([id]) => `${id}_pair`),
   };
 }
 
 export const targetDesign = {
-  contract_version: "1.0.0",
+  contract_version: "1.1.0",
   operation: "forward",
   execution: "asynchronous_server_python_kernel",
   truth: {
@@ -76,20 +82,34 @@ export const targetDesign = {
     geqdsk_export_allowed: false,
     free_boundary_qualified: false,
   },
+  experimental_geqdsk: {
+    available: true,
+    requested_by_default: false,
+    production_ready: false,
+    physical_config_sha256: targetDesignGeqdskPreset.physical_config_sha256,
+    physical_config: structuredClone(targetDesignGeqdskPreset.physical_config),
+    estimated_additional_runtime_s: [30, 90],
+    limitations: [
+      "demonstration SI scale; not recovered machine data",
+      "forward fixed-boundary result; not free-boundary qualified",
+      "exact-X QPSI boundary uses the documented last-interior hold",
+      "each generated file is internally validated but not dynamically third-party certified",
+    ],
+  },
   editable_ranges: {
     source_hat: [-5, 5], magnetic_axis_R_hat: [0.85, 1.15], magnetic_axis_Z_hat: [-0.12, 0.12],
     x_point_R_hat: [0.82, 1.18], x_point_Z_hat: [-0.15, 0.15], midplane_R_hat: [0.82, 1.18],
     coil_R_hat: [0.55, 1.6], coil_Z_hat: [-0.9, 0.9],
   },
   protected_plasma_envelope: { R_min_hat: 0.82, R_max_hat: 1.18, Z_min_hat: -0.18, Z_max_hat: 0.18 },
-  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_groups", "geometry", "integration", "output_grid", "solver"],
+  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_groups", "geometry", "integration", "output_grid", "solver", "experimental_geqdsk_physical_config"],
   presets: [
     targetPreset("symmetric_baseline", "Symmetric baseline", "up_down_symmetric_4term", "up_down_mirrored", "3"),
     targetPreset("symmetric_high_elongation", "Symmetric high elongation", "up_down_symmetric_4term", "up_down_mirrored", "4"),
     targetPreset("asymmetric_baseline", "Up-down asymmetric baseline", "up_down_asymmetric_7term", "independent", "5"),
     targetPreset("nonunit_triangularity", "Non-unit triangularity", "up_down_symmetric_triangularity_6term", "up_down_mirrored", "6"),
   ],
-} as TargetDesignCapabilityV1;
+} as unknown as TargetDesignCapabilityV1;
 
 const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
   contract_version: "1.0.0",
@@ -126,7 +146,7 @@ const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
 export const serviceCapabilities: ServiceCapabilitiesV1 = {
   kernel: kernelCapability,
   service: {
-    service_version: "1.1.0",
+    service_version: "1.2.0",
     contract_version: "1.0.0",
     schema_version: 3,
     limits: { request_bytes: 1048576, artifact_bytes: 536870912, queued_jobs: 4, owner_nonterminal_jobs: 2, attempts: 2, deadline_seconds: 900 },
@@ -204,20 +224,59 @@ export const forwardArtifact = {
   size_bytes: 3,
   sha256: "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
 };
+export const forwardCoilArtifact = {
+  relative_path: "forward/coil_currents.csv",
+  media_type: "text/csv",
+  size_bytes: 21,
+  sha256: "ebb09809e128cf7a9c3ef76a8c744e9d759a13e0448be9ad18a509076919845d",
+};
+export const forwardExperimentalArtifacts = [
+  {
+    relative_path: "experimental_geqdsk/gfile",
+    media_type: "application/x-geqdsk",
+    size_bytes: 14,
+    sha256: "39cd204071da56021cc5060d45da992f8ccdca49636d346a07a535d5b4682bda",
+  },
+  {
+    relative_path: "experimental_geqdsk/gfile.metadata.json",
+    media_type: "application/json",
+    size_bytes: 3,
+    sha256: "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+  },
+  {
+    relative_path: "experimental_geqdsk/gfile.components.npz",
+    media_type: "application/x-npz",
+    size_bytes: 4,
+    sha256: "e504aee512604f727129d1f1a4384eb0e3c5b1a5704d4205e3e56177772941c5",
+  },
+] as const;
 export const forwardManifestSha256 = "8".repeat(64);
 
-export function forwardResponse(id = "forward-test"): ForwardSuccessV1 {
-  const preset = targetDesign.presets[0]!;
+export function forwardResponse(
+  id = "forward-test",
+  presetId = "symmetric_baseline",
+  experimentalGeqdsk = false,
+): ForwardSuccessV1 {
+  const preset = targetDesign.presets.find((item) => item.preset_id === presetId)
+    ?? targetDesign.presets[0]!;
+  const orderedGroups = [...preset.current_group_ids].sort();
   return {
     contract_version: "1.0.0", kernel_version: "1.0.0", request_id: id,
     request_sha256: "d".repeat(64), operation: "forward", model: "solovev_fixed_boundary_green_pf",
-    success: true, status: "success",
+    success: true,
     truth: { is_equilibrium: true, geqdsk_export_allowed: false, qualification_status: "numerically_validated_forward_only" },
-    conventions, provenance: { case_id: preset.preset_id, input_sha256: "9".repeat(64) },
+    conventions,
+    provenance: {
+      case_id: preset.preset_id,
+      input_sha256: "9".repeat(64),
+      ...(experimentalGeqdsk
+        ? { physical_config_sha256: targetDesign.experimental_geqdsk.physical_config_sha256 }
+        : {}),
+    },
     data: {
       case_id: preset.preset_id,
       coefficients_hat: [1, 2, 3, 4],
-      pf_currents_hat: Object.fromEntries(preset.current_group_ids.map((group, index) => [group, index % 2 ? index + 1 : -(index + 1)])),
+      pf_currents_hat: Object.fromEntries(orderedGroups.map((group, index) => [group, index % 2 ? index + 1 : -(index + 1)])),
       critical_points: critical,
       geometry: {
         lcfs_points_hat: [[0.9, -0.1], [1.1, -0.1], [1.15, 0.05], [1.0, 0.12], [0.85, 0.05]],
@@ -228,8 +287,16 @@ export function forwardResponse(id = "forward-test"): ForwardSuccessV1 {
       grid: { axis_order: ["Z", "R"], shape: [3, 5], R_hat: R, Z_hat: Z, psi_plasma_hat: Z.map(() => R.map(() => 0.25)), psi_coils_hat: Z.map(() => R.map(() => 0.75)), psi_total_hat: psi },
       diagnostics: { matrix_rank: 7, condition_number: 10, relative_residual: 1e-10, maximum_matching_error_hat: 2e-10, lcfs_flux_error_hat: 3e-10, maximum_decomposition_error_hat: 4e-15 },
     },
-    artifacts: [forwardArtifact], artifact_manifest_sha256: forwardManifestSha256,
-    elapsed_time_s: 1.2, warnings: [], errors: [],
+    artifacts: experimentalGeqdsk
+      ? [forwardArtifact, forwardCoilArtifact, ...forwardExperimentalArtifacts]
+      : [forwardArtifact, forwardCoilArtifact],
+    artifact_manifest_sha256: forwardManifestSha256,
+    elapsed_time_s: experimentalGeqdsk ? 50.2 : 1.2,
+    warnings: experimentalGeqdsk
+      ? ["experimental GEQDSK uses an explicit demonstration SI scale and is not production-ready"]
+      : [],
+    status: experimentalGeqdsk ? "success_with_warnings" : "success",
+    errors: [],
   };
 }
 
@@ -289,7 +356,12 @@ export function job(state: ServiceJobV1["state"], request = "exact-test"): Servi
   };
 }
 
-export function forwardJob(state: ServiceJobV1["state"], request = "forward-test"): ServiceJobV1 {
+export function forwardJob(
+  state: ServiceJobV1["state"],
+  request = "forward-test",
+  presetId = "symmetric_baseline",
+  experimentalGeqdsk = false,
+): ServiceJobV1 {
   return {
     id: "job-forward-00000001", kind: "forward", state,
     attempt_count: state === "queued" ? 0 : 1,
@@ -297,7 +369,7 @@ export function forwardJob(state: ServiceJobV1["state"], request = "forward-test
     finished_at: state === "succeeded" ? 2 : null,
     progress: state === "running" ? 40 : state === "succeeded" ? 100 : 0,
     kernel_status: state === "succeeded" ? "success" : null,
-    error: null, result: state === "succeeded" ? forwardResponse(request) : null,
+    error: null, result: state === "succeeded" ? forwardResponse(request, presetId, experimentalGeqdsk) : null,
     result_sha256: state === "succeeded" ? "a".repeat(64) : null,
     artifact_manifest_sha256: state === "succeeded" ? forwardManifestSha256 : null,
   };

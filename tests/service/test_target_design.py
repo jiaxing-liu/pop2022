@@ -3,6 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -19,10 +20,16 @@ from solver.kernel import KernelFacade
 from solver.kernel.contracts import canonical_json_bytes
 
 
-def _request(capability, preset_id: str = "symmetric_baseline") -> dict:
+def _request(
+    capability,
+    preset_id: str = "symmetric_baseline",
+    *,
+    experimental_geqdsk: bool = False,
+) -> dict:
+    mapping = capability.to_mapping()
     preset = next(
         item
-        for item in capability.to_mapping()["presets"]
+        for item in mapping["presets"]
         if item["preset_id"] == preset_id
     )
     return {
@@ -46,7 +53,15 @@ def _request(capability, preset_id: str = "symmetric_baseline") -> dict:
                     }
                     for item in preset["filaments"]
                 ],
-            }
+            },
+            "export": {
+                "experimental_geqdsk": experimental_geqdsk,
+                "physical_config_sha256": (
+                    mapping["experimental_geqdsk"]["physical_config_sha256"]
+                    if experimental_geqdsk
+                    else None
+                ),
+            },
         },
     }
 
@@ -58,12 +73,20 @@ def test_target_design_capability_publishes_four_tracked_presets() -> None:
     assert tuple(item["preset_id"] for item in mapping["presets"]) == PRESET_IDS
     assert mapping["operation"] == "forward"
     assert mapping["execution"] == "asynchronous_server_python_kernel"
+    assert mapping["contract_version"] == "1.1.0"
     assert mapping["truth"] == {
         "is_equilibrium": True,
         "qualification_status": "numerically_validated_forward_only",
         "geqdsk_export_allowed": False,
         "free_boundary_qualified": False,
     }
+    assert mapping["experimental_geqdsk"]["available"] is True
+    assert mapping["experimental_geqdsk"]["requested_by_default"] is False
+    assert mapping["experimental_geqdsk"]["production_ready"] is False
+    assert len(mapping["experimental_geqdsk"]["physical_config_sha256"]) == 64
+    assert mapping["experimental_geqdsk"]["physical_config"][
+        "two_pi_convention"
+    ] == "psi_equals_poloidal_flux_over_2pi"
     for preset in capability.presets:
         assert len(preset.preset_sha256) == 64
         assert preset.preset_sha256 == __import__("hashlib").sha256(
@@ -80,6 +103,7 @@ def test_compact_design_reconstructs_a_kernel_validated_case(preset_id: str) -> 
     parsed = KernelRequest.from_mapping(reconstructed)
 
     assert parsed.operation == "forward"
+    assert reconstructed["contract_version"] == "1.0.0"
     assert reconstructed["request_id"] == compact["request_id"]
     case = reconstructed["payload"]["case"]
     trusted = json.loads(
@@ -91,6 +115,64 @@ def test_compact_design_reconstructs_a_kernel_validated_case(preset_id: str) -> 
     assert case["solver"] == trusted["solver"]
     assert case["shape"]["family"] == trusted["shape"]["family"]
     assert case["coils"]["current_groups"] == trusted["coils"]["current_groups"]
+    assert "physical_config" not in reconstructed["payload"]
+
+
+def test_experimental_geqdsk_request_is_explicit_and_hash_bound() -> None:
+    capability = load_target_design_capability(ROOT)
+    compact = _request(capability, experimental_geqdsk=True)
+
+    reconstructed = capability.reconstruct_kernel_request(compact)
+    parsed = KernelRequest.from_mapping(reconstructed)
+
+    assert parsed.operation == "forward"
+    assert reconstructed["payload"]["physical_config"] == capability.to_mapping()[
+        "experimental_geqdsk"
+    ]["physical_config"]
+    assert reconstructed["payload"]["physical_config"]["case_label"] == (
+        "OFL TARGET DESIGN EXPERIMENTAL"
+    )
+
+    compact["payload"]["export"]["physical_config_sha256"] = "0" * 64
+    with pytest.raises(TargetDesignError, match="physical-config SHA-256"):
+        capability.reconstruct_kernel_request(compact)
+
+
+def test_failed_requested_geqdsk_is_atomic_and_has_no_stale_result(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    request = capability.reconstruct_kernel_request(
+        _request(capability, experimental_geqdsk=True)
+    )
+    monkeypatch.setattr(
+        "solver.kernel.backend.build_geqdsk",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            success=False,
+            status="failed_validation",
+            errors=("injected experimental GEQDSK validation failure",),
+            warnings=(),
+        ),
+    )
+    destination = tmp_path / "must-not-exist"
+
+    response = KernelFacade(repository=ROOT).execute(
+        request,
+        artifact_directory=destination,
+    )
+
+    assert response.success is False
+    assert response.status == "failed_validation"
+    assert response.data == {}
+    assert response.artifacts == ()
+    assert response.artifact_manifest_sha256 is None
+    assert response.truth == {
+        "is_equilibrium": False,
+        "geqdsk_export_allowed": False,
+        "qualification_status": "failed",
+    }
+    assert not destination.exists()
 
 
 @pytest.mark.parametrize(
@@ -147,6 +229,12 @@ def test_compact_design_reconstructs_a_kernel_validated_case(preset_id: str) -> 
                 id="PF2U"
             ),
             "IDs or order",
+        ),
+        (
+            lambda request: request["payload"]["export"].update(
+                physical_config_sha256="0" * 64
+            ),
+            "must be null",
         ),
     ],
 )
@@ -284,3 +372,102 @@ def test_real_forward_kernel_artifact_passes_service_truth_gate(
             expected_operation="forward",
             expected_request_sha256=response.request_sha256,
         )
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_every_real_target_preset_preserves_current_group_membership(
+    preset_id: str, tmp_path: Path
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    kernel_request = capability.reconstruct_kernel_request(
+        _request(capability, preset_id)
+    )
+    response = KernelFacade(repository=ROOT).execute(
+        kernel_request,
+        artifact_directory=tmp_path / preset_id,
+    )
+
+    assert response.success, response.errors
+    assert "physical_config_sha256" not in response.provenance
+    preset = next(item for item in capability.presets if item.preset_id == preset_id)
+    actual = set(response.data["pf_currents_hat"])
+    expected = {str(group["id"]) for group in preset.case["coils"]["current_groups"]}
+    assert actual == expected
+    assert len(actual) == len(expected)
+
+    canonical = json.loads(canonical_json_bytes(response.to_mapping()))
+    assert set(canonical["data"]["pf_currents_hat"]) == expected
+    if preset_id == "asymmetric_baseline":
+        assert list(canonical["data"]["pf_currents_hat"]) != [
+            str(group["id"]) for group in preset.case["coils"]["current_groups"]
+        ]
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_every_real_target_can_publish_experimental_geqdsk(
+    preset_id: str,
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    kernel_request = capability.reconstruct_kernel_request(
+        _request(
+            capability,
+            preset_id,
+            experimental_geqdsk=True,
+        )
+    )
+    bundle = tmp_path / f"{preset_id}-experimental"
+    response = KernelFacade(repository=ROOT).execute(
+        kernel_request,
+        artifact_directory=bundle,
+    )
+
+    assert response.success, response.errors
+    assert response.truth["geqdsk_export_allowed"] is False
+    assert response.provenance["physical_config_sha256"] == capability.to_mapping()[
+        "experimental_geqdsk"
+    ]["physical_config_sha256"]
+    assert response.status == "success_with_warnings"
+    paths = {item.relative_path for item in response.artifacts}
+    assert {
+        "forward/coil_currents.csv",
+        "experimental_geqdsk/gfile",
+        "experimental_geqdsk/gfile.metadata.json",
+        "experimental_geqdsk/gfile.components.npz",
+    } <= paths
+    metadata = json.loads(
+        (bundle / "experimental_geqdsk/gfile.metadata.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert metadata["success"] is True
+    assert metadata["production_ready"] is False
+    assert metadata["status"] == "experimental_unvalidated"
+    assert metadata["source_result_path"] is None
+    assert metadata["flux_convention"] == "poloidal_flux_wb_per_rad"
+    assert metadata["two_pi_convention"] == "psi_equals_poloidal_flux_over_2pi"
+    assert metadata["gfile_fields"]["NW"] == 65
+    assert metadata["gfile_fields"]["NH"] == 67
+
+    if preset_id != "asymmetric_baseline":
+        return
+
+    pytest.importorskip("freeqdsk")
+    pytest.importorskip("eqdsk")
+    from scripts.validate_external_geqdsk import (
+        compare_payloads,
+        eqdsk_fields,
+        freeqdsk_fields,
+        internal_fields,
+    )
+    from solver.geqdsk.reader import read_geqdsk
+
+    gfile = bundle / "experimental_geqdsk/gfile"
+    internal = internal_fields(read_geqdsk(gfile))
+    freeqdsk_comparison = compare_payloads(
+        internal,
+        freeqdsk_fields(gfile, cocos=3),
+    )
+    eqdsk_comparison = compare_payloads(internal, eqdsk_fields(gfile))
+    assert freeqdsk_comparison["passed"], freeqdsk_comparison
+    assert eqdsk_comparison["passed"], eqdsk_comparison

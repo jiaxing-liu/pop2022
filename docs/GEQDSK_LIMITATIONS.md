@@ -53,13 +53,17 @@
 - The LCFS is the validated fixed-boundary Solov'ev separatrix. The exporter does
   not recompute a new LCFS after changing PF currents.
 - The asymmetric case has unequal upper/lower saddle fluxes and the lower saddle
-  is limiting. Only the symmetric baseline has received a complete physical
-  GEQDSK export in this milestone; all four paper cases have forward-equilibrium
-  regression coverage.
+  is limiting. All four tracked target families can now produce an explicitly
+  requested generic forward GEQDSK with the complete demonstration SI
+  configuration. All four pass project writer/reader and fixed-width checks;
+  the asymmetric output also passes FreeQDSK 0.5.2 and eqdsk 0.8.0 semantic
+  reads. These files remain `production_ready=false` because they are not
+  certificate-bound free-boundary exact states.
 
 ## Deliberate exclusions
 
-This milestone does not include a browser UI, TypeScript, WebAssembly, a PF-current
-perturbation inverse problem, a general free-boundary Grad-Shafranov solver,
-servers, databases, or deployment. These exclusions remain in force after the
-GEQDSK file is generated.
+The original Stage-2.5 milestone did not include a browser, service or
+free-boundary solver. Later accepted milestones added a thin browser/service and
+a separately qualified bounded changed-current path without modifying this
+reference format. Target-design GEQDSK remains a generic fixed-boundary research
+artifact; only certificate-bound `exact_geqdsk` is production qualified.

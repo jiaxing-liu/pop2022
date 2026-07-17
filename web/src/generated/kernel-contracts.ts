@@ -80,7 +80,7 @@ export interface CurrentIdentityV1 {
 
 export type KernelRequestV1 =
   | { contract_version: '1.0.0'; request_id: string; operation: 'capabilities'; payload: Record<string, never> }
-  | { contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: { case: ForwardCaseV1 } }
+  | { contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: { case: ForwardCaseV1; physical_config?: PhysicalConfigV1 } }
   | { contract_version: '1.0.0'; request_id: string; operation: 'preview'; payload: CurrentIdentityV1 & { include_response_jacobian: boolean } }
   | { contract_version: '1.0.0'; request_id: string; operation: 'exact'; payload: CurrentIdentityV1 }
   | { contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & { physical_config: PhysicalConfigV1 } };
@@ -216,7 +216,7 @@ export type ForwardSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelope
   request_id: string; request_sha256: string; operation: 'forward';
   model: 'solovev_fixed_boundary_green_pf'; success: true;
   truth: { is_equilibrium: true; geqdsk_export_allowed: false; qualification_status: 'numerically_validated_forward_only' };
-  provenance: { case_id: string; input_sha256: string }; data: ForwardDataV1; errors: [];
+  provenance: { case_id: string; input_sha256: string; physical_config_sha256?: string }; data: ForwardDataV1; errors: [];
 };
 
 export type PreviewSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {

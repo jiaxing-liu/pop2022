@@ -154,6 +154,23 @@ Complete field tables, package versions, API calls, round-trip behaviour,
 fixture provenance, and commands are in `EXTERNAL_GEQDSK_VALIDATION.md`; the
 derivation is in `COCOS_CONVENTION.md`.
 
+## Target-design experimental exports
+
+The target-shape service can attach the same generic Stage-2.5 output to any of
+the four trusted forward presets when the user explicitly requests it. The
+complete demonstration configuration is tracked at
+`reference/inputs/target_design_geqdsk_physical_scale.json`, published by the
+service capability and bound to the compact request by its canonical SHA-256.
+The default is off; no browser or server code invents an SI scale.
+
+All four real presets passed build, project writer/reader round-trip, independent
+fixed-width and non-square R-fastest checks in 199.95 seconds total. The
+asymmetric preset also passed semantic comparison with FreeQDSK 0.5.2 and eqdsk
+0.8.0. Each artifact set contains `gfile`, `gfile.metadata.json` and
+`gfile.components.npz`; metadata reports `production_ready=false` and the
+forward response retains `geqdsk_export_allowed=false`. A failed optional build
+publishes neither result data nor an artifact directory.
+
 ## Status
 
 External format compatibility now passes and the canonical g-file hash remains

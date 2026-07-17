@@ -85,3 +85,15 @@ This satisfies the pre-browser workload gate.  The successor architecture task
 must update the old portable-core milestones before web product code begins;
 the decision does not change frozen physics or the transport-neutral M7
 response contract.
+
+## Target-design artifact update (2026-07-17)
+
+The target-shape forward path remains asynchronous in the same single Python
+worker. A normal target forward is ordinarily about 10–15 seconds on this host.
+Adding the generic Stage-2.5 GEQDSK build performs the rectangular physical flux
+grid, profiles, CURRENT, QPSI, round-trip and independent fixed-width checks.
+The four tracked presets completed that opted-in path in 199.95 seconds total;
+the separately measured asymmetric case completed in 51.90 seconds including
+FreeQDSK 0.5.2 and eqdsk 0.8.0 reads. The UI therefore reports an additional
+30–90 second range and leaves the option disabled by default. This does not
+change the thin-client decision or add a browser scientific implementation.

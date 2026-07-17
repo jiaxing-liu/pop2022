@@ -42,7 +42,10 @@ do not install a system browser for this project.
 `npm run contracts` copies the Python-owned TypeScript transport declarations
 and JSON Schema from `reference/contracts/kernel/v1/`, then generates a
 standalone Ajv validator and immutable JSON/TypeScript copies of the accepted
-interactive capability. `npm run contracts:check` is non-mutating and fails if
+interactive capability. It also freezes the complete target-design
+demonstration GEQDSK configuration and canonical SHA-256 from
+`reference/inputs/target_design_geqdsk_physical_scale.json`.
+`npm run contracts:check` is non-mutating and fails if
 any generated file or its SHA-256 manifest drifts. The service independently
 recomputes the capability certificate, while the client compares every accepted
 identity/vector/domain field before it enables computation.
@@ -62,10 +65,14 @@ The strict `openfusionlab_case` JSON can be inspected or stored in capped
 IndexedDB v1; it is labelled not recomputed and can restore only inputs for a
 fresh validation/preview cycle. SVG/PNG snapshots are presentation-only.
 
-GEQDSK requires an independent `exact_geqdsk` job. The browser submits the full
-accepted physical preset generated from the repository and verifies same-state,
-same-current and production-ready truth before exposing its artifacts. There is
-no browser GEQDSK writer and no hidden physical default.
+The current-response mode requires an independent `exact_geqdsk` job. The
+browser submits the full accepted physical preset generated from the repository
+and verifies same-state, same-current and production-ready truth before exposing
+its artifacts. Target-shape design always exposes the verified forward bundle,
+including a prominent PF-current CSV, and may explicitly request a separately
+labelled experimental gfile using its published demonstration scale. That file
+remains `production_ready=false` and is not free-boundary-qualified. There is no
+browser GEQDSK writer and no hidden physical default in either path.
 
 M13 owns full real-service Python-to-browser golden parity, Firefox/WebKit and
 performance qualification; deployment remains M14.

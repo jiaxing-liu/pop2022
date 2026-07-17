@@ -279,11 +279,17 @@ export class ApiClient {
       (item) => item.preset_id === request.payload.design.preset_id,
     );
     const design = request.payload.design;
+    const exportRequest = request.payload.export;
     if (
+      request.contract_version !== capability.contract_version ||
       preset === undefined ||
       design.preset_sha256 !== preset.preset_sha256 ||
       design.filaments.length !== preset.filaments.length ||
       design.filaments.some((item, index) => item.id !== preset.filaments[index]?.id)
+      || typeof exportRequest.experimental_geqdsk !== "boolean"
+      || (exportRequest.experimental_geqdsk
+        ? exportRequest.physical_config_sha256 !== capability.experimental_geqdsk.physical_config_sha256
+        : exportRequest.physical_config_sha256 !== null)
     ) {
       throw new ContractValidationError(
         "target-design request differs from the published preset topology",

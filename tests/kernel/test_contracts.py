@@ -208,6 +208,26 @@ def test_runtime_rejects_schema_invalid_numeric_types(request_name, mutate) -> N
         KernelRequest.from_mapping(request)
 
 
+def test_forward_optional_physical_config_uses_the_same_strict_schema() -> None:
+    request = json.loads(
+        Path("reference/inputs/kernel_v1/forward.request.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    config = json.loads(
+        Path("reference/inputs/target_design_geqdsk_physical_scale.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    request["payload"]["physical_config"] = config
+    parsed = KernelRequest.from_mapping(request)
+    assert parsed.payload["physical_config"]["grid"]["NW"] == 65
+
+    request["payload"]["physical_config"]["grid"]["NW"] = "65"
+    with pytest.raises(ContractError, match="finite number"):
+        KernelRequest.from_mapping(request)
+
+
 def test_capabilities_freeze_single_kernel_and_conventions() -> None:
     response = KernelFacade().capabilities(request_id="caps")
     assert response.success

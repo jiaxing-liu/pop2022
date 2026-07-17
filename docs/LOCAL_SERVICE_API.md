@@ -142,7 +142,7 @@ that exact origin, uses `Vary: Origin`, and never uses `*`.
 | `POST /v1/auth/logout` | session + CSRF | revoke session |
 | `GET /v1/capabilities` | session | accepted Kernel identity, enforceable service limits, and validated first-release interactive request metadata |
 | `POST /v1/preview` | session + CSRF | serialized Kernel `preview`; never equilibrium/export truth |
-| `POST /v1/jobs` | session + CSRF + idempotency key | enqueue strict `exact` or `exact_geqdsk` request |
+| `POST /v1/jobs` | session + CSRF + idempotency key | enqueue compact target `forward`, strict `exact`, or `exact_geqdsk` request |
 | `GET /v1/jobs/{id}` | owner session | job state/result diagnostics |
 | `POST /v1/jobs/{id}/cancel` | owner session + CSRF | idempotent queued/running cancellation |
 | `GET /v1/jobs/{id}/artifact-manifest` | owner session | exact Kernel manifest after complete bundle re-verification |
@@ -168,6 +168,16 @@ and trusted zero-preview request and also freezes their IDs/order in code. Any
 drift fails service startup rather than allowing a browser to construct an
 unqualified request. The browser still obtains every field, geometry, and result
 from the Python Kernel; this member contains no response coefficient or solver.
+
+The separate `target_design` capability publishes four trusted forward
+families and their editable geometry envelope. Its compact contract is `1.1.0`.
+The request has an exact `export` object: experimental GEQDSK is disabled by
+default and, when enabled, must carry the SHA-256 of the complete physical
+configuration in that capability. The service reconstructs Kernel v1 from the
+trusted cases and never accepts a browser-invented scale. Target forward truth
+remains `numerically_validated_forward_only` with
+`geqdsk_export_allowed=false`; optional files under
+`experimental_geqdsk/` are non-production artifacts.
 
 The manifest route is not a database reconstruction. It returns the exact
 Kernel-written `manifest.json` only after `Database.bundle_for_job` proves the

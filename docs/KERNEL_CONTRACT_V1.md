@@ -61,14 +61,19 @@ Kernel version.
 | Operation | Payload | Equilibrium truth | Artifact behavior |
 |---|---|---:|---|
 | `capabilities` | empty | no | none |
-| `forward` | strict Stage-2 scientific case under `case` | yes, reference-only | optional Stage-2 output bundle |
+| `forward` | Stage-2 `case`; optional complete `physical_config` | yes, reference-only | Stage-2 bundle; optional experimental GEQDSK bundle |
 | `preview` | certificate, anchor, all signed current deltas, Jacobian flag | no | optional preview bundle |
 | `exact` | certificate, anchor, all signed current deltas | yes | optional exact-state bundle |
 | `exact_geqdsk` | exact payload plus complete physical configuration | yes | required evidence-bound bundle |
 
 The forward case excludes the source file's documentation-only `validation`
 block.  All scientific fields are retained; reference artifact paths are not a
-product input.
+product input. A complete optional `physical_config` invokes the generic
+Stage-2.5 builder and can produce `experimental_geqdsk/gfile`, its metadata and
+its component NPZ. Build, profile, current, q, project-reader round-trip and
+independent fixed-width checks must pass before those files are published. The
+forward truth flags do not change and metadata remains
+`production_ready=false`.
 
 `preview` uses the exact-state anchor and a frozen plasma source.  Its field,
 critical-point and boundary response is useful for interaction, but it is never
@@ -84,7 +89,9 @@ requires the accepted qualification report and two-reader external validation
 from trusted repository resources.  A client-supplied forward case is labelled
 `numerically_validated_forward_only` with `geqdsk_export_allowed=false`; its
 case and numerical controls are not certificate-bound.  Only `exact_geqdsk` is
-the v1 evidence-bound production gfile operation.
+the v1 evidence-bound production gfile operation. A generic forward gfile is an
+explicitly scaled research artifact, not an alternative route to production
+qualification.
 
 Canonical request examples live in [reference/inputs/kernel_v1](../reference/inputs/kernel_v1).
 The machine schema is

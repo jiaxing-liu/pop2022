@@ -32,8 +32,11 @@ display isolines and are discarded if the display algorithm fails.
 | `/login` | public | one-use challenge login; no credential persistence |
 | `/explorer` | authenticated | qualified current editing, preview, exact jobs, diagnostics, verified data and local history |
 
-The first release exposes only `symmetric_baseline`. The disabled case selector
-states that Kernel v1 qualifies one interactive case.
+The current-response mode exposes only its certificate-bound
+`symmetric_baseline` case. The separate target-shape mode publishes four trusted
+forward families and editable axis, X-point, midplane and PF-filament
+coordinates. Target results are not admitted into the changed-current
+certificate domain.
 
 ## Contract generation and runtime validation
 
@@ -47,7 +50,9 @@ their SHA-256 values, generates an Ajv standalone validator at build time and
 generates JSON/TypeScript copies of the complete accepted interactive capability
 from `supported_current_domain.json`. M12 also generates the complete accepted
 physical GEQDSK preset from `exact-geqdsk-zero.request.json` plus its canonical
-SHA-256; the browser cannot fill scale/profile/sign fields from hidden defaults.
+SHA-256. It separately freezes the target-design demonstration scale from
+`target_design_geqdsk_physical_scale.json`; the browser cannot fill
+scale/profile/sign fields from hidden defaults.
 Ajv is therefore a development dependency rather than a runtime compiler; the
 production Content Security Policy does not need `unsafe-eval`. The standalone
 validator is a lazy chunk loaded only for capabilities, preview and exact-job
@@ -61,6 +66,13 @@ resulting currents, and must have both `is_equilibrium=false` and
 request, exact job kind, SHA-256 result identifier, certificate, anchor, ordered
 groups/currents and equal provenance/data state IDs, with both truth flags true.
 Version, schema, identity or truth mismatch fails closed before render.
+
+For target forwards, current-group identity is an exact unique set rather than
+JSON property order. Preset order is presentation-only. The adapter requires
+`forward/coil_currents.csv`; an opted-in experimental export requires exactly
+the gfile, metadata and component NPZ descriptors, while an opted-out response
+must contain none of them. Every byte still passes the ordinary descriptor and
+SHA-256 download boundary.
 
 ## Current-domain transport
 

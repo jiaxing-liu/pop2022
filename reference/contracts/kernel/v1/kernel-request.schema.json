@@ -714,6 +714,9 @@
           "properties": {
             "case": {
               "$ref": "#/$defs/forward_case"
+            },
+            "physical_config": {
+              "$ref": "#/$defs/physical_config"
             }
           },
           "required": [

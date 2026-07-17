@@ -159,7 +159,11 @@ describe("API transport", () => {
 
   it("admits only a published target-design topology as a forward job", async () => {
     const preset = targetDesign.presets[0]!;
-    const request = makeForwardRequest("forward-client-test", draftFromPreset(preset));
+    const request = makeForwardRequest(
+      "forward-client-test",
+      draftFromPreset(preset),
+      targetDesign,
+    );
     const calls: string[] = [];
     const transport = vi.fn((input: URL | RequestInfo) => {
       const pathname = new URL(String(input)).pathname;

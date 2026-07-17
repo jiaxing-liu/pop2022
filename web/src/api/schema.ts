@@ -1,5 +1,7 @@
 import validateKernelResponse from "@/generated/validate-kernel-response.js";
 import acceptedInteractiveCapability from "@/generated/product-capability";
+import targetDesignGeqdskPreset from "@/generated/target-design-geqdsk-preset";
+import { canonicalJsonBytes } from "@/data/json";
 import { ContractValidationError } from "./errors";
 import type {
   CapabilitiesSuccessV1,
@@ -284,7 +286,7 @@ function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 
 function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
   const capability = object(value, "target-design capability");
   if (
-    capability.contract_version !== "1.0.0" ||
+    capability.contract_version !== "1.1.0" ||
     capability.operation !== "forward" ||
     capability.execution !== "asynchronous_server_python_kernel"
   ) {
@@ -299,10 +301,38 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
   ) {
     throw new ContractValidationError("target-design truth policy is invalid");
   }
+  const geqdsk = object(capability.experimental_geqdsk, "target-design experimental GEQDSK");
+  const configSha = string(
+    geqdsk.physical_config_sha256,
+    "target-design experimental GEQDSK config SHA-256",
+  );
+  const runtime = pair(
+    geqdsk.estimated_additional_runtime_s,
+    "target-design experimental GEQDSK runtime",
+  );
+  const limitations = stringArray(
+    geqdsk.limitations,
+    "target-design experimental GEQDSK limitations",
+  );
+  const actualConfig = canonicalJsonBytes(geqdsk.physical_config);
+  const acceptedConfig = canonicalJsonBytes(targetDesignGeqdskPreset.physical_config);
+  if (
+    geqdsk.available !== true ||
+    geqdsk.requested_by_default !== false ||
+    geqdsk.production_ready !== false ||
+    configSha !== targetDesignGeqdskPreset.physical_config_sha256 ||
+    !/^[0-9a-f]{64}$/.test(configSha) ||
+    actualConfig.length !== acceptedConfig.length ||
+    actualConfig.some((item, index) => item !== acceptedConfig[index])
+  ) {
+    throw new ContractValidationError(
+      "target-design experimental GEQDSK capability differs from the tracked explicit preset",
+    );
+  }
   const ranges = object(capability.editable_ranges, "target-design ranges");
   const envelope = object(capability.protected_plasma_envelope, "protected plasma envelope");
   const immutable = stringArray(capability.immutable_fields, "target-design immutable fields");
-  for (const required of ["geometry", "integration", "output_grid", "solver", "current_groups"]) {
+  for (const required of ["geometry", "integration", "output_grid", "solver", "current_groups", "experimental_geqdsk_physical_config"]) {
     if (!immutable.includes(required)) {
       throw new ContractValidationError("target-design immutable fields are incomplete");
     }
@@ -323,7 +353,7 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
     throw new ContractValidationError("protected plasma envelope is invalid");
   }
   return {
-    contract_version: "1.0.0",
+    contract_version: "1.1.0",
     operation: "forward",
     execution: "asynchronous_server_python_kernel",
     truth: {
@@ -331,6 +361,17 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
       qualification_status: "numerically_validated_forward_only",
       geqdsk_export_allowed: false,
       free_boundary_qualified: false,
+    },
+    experimental_geqdsk: {
+      available: true,
+      requested_by_default: false,
+      production_ready: false,
+      physical_config_sha256: configSha,
+      physical_config: structuredClone(
+        targetDesignGeqdskPreset.physical_config,
+      ) as unknown as TargetDesignCapabilityV1["experimental_geqdsk"]["physical_config"],
+      estimated_additional_runtime_s: runtime,
+      limitations,
     },
     editable_ranges: {
       source_hat: pair(ranges.source_hat, "source range"),

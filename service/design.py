@@ -16,8 +16,11 @@ import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from solver.geqdsk.config import config_from_mapping
+from solver.kernel.contracts import CONTRACT_VERSION as KERNEL_CONTRACT_VERSION
 
-TARGET_DESIGN_CONTRACT_VERSION = "1.0.0"
+
+TARGET_DESIGN_CONTRACT_VERSION = "1.1.0"
 PRESET_IDS = (
     "symmetric_baseline",
     "symmetric_high_elongation",
@@ -50,6 +53,9 @@ PROTECTED_PLASMA_ENVELOPE = {
     "Z_min_hat": -0.18,
     "Z_max_hat": 0.18,
 }
+EXPERIMENTAL_GEQDSK_CONFIG = (
+    "reference/inputs/target_design_geqdsk_physical_scale.json"
+)
 
 
 class TargetDesignError(ValueError):
@@ -184,6 +190,8 @@ class TargetPreset:
 @dataclass(frozen=True)
 class TargetDesignCapability:
     presets: tuple[TargetPreset, ...]
+    experimental_geqdsk_config: Mapping[str, Any]
+    experimental_geqdsk_config_sha256: str
 
     def to_mapping(self) -> dict[str, Any]:
         return {
@@ -195,6 +203,20 @@ class TargetDesignCapability:
                 "qualification_status": "numerically_validated_forward_only",
                 "geqdsk_export_allowed": False,
                 "free_boundary_qualified": False,
+            },
+            "experimental_geqdsk": {
+                "available": True,
+                "requested_by_default": False,
+                "production_ready": False,
+                "physical_config_sha256": self.experimental_geqdsk_config_sha256,
+                "physical_config": deepcopy(self.experimental_geqdsk_config),
+                "estimated_additional_runtime_s": [30, 90],
+                "limitations": [
+                    "demonstration SI scale; not recovered machine data",
+                    "forward fixed-boundary result; not free-boundary qualified",
+                    "exact-X QPSI boundary uses the documented last-interior hold",
+                    "each generated file is internally validated but not dynamically third-party certified",
+                ],
             },
             "editable_ranges": {
                 "source_hat": list(SOURCE_RANGE),
@@ -218,6 +240,7 @@ class TargetDesignCapability:
                 "integration",
                 "output_grid",
                 "solver",
+                "experimental_geqdsk_physical_config",
             ],
             "presets": [preset.to_mapping() for preset in self.presets],
         }
@@ -241,7 +264,29 @@ class TargetDesignCapability:
         if request["operation"] != "forward":
             raise TargetDesignError("target-design operation must be forward")
         request_id = _string(request, "request_id", "request")
-        payload = _exact(request["payload"], label="payload", required=("design",))
+        payload = _exact(
+            request["payload"], label="payload", required=("design", "export")
+        )
+        export = _exact(
+            payload["export"],
+            label="payload.export",
+            required=("experimental_geqdsk", "physical_config_sha256"),
+        )
+        experimental_geqdsk = export["experimental_geqdsk"]
+        if not isinstance(experimental_geqdsk, bool):
+            raise TargetDesignError(
+                "payload.export.experimental_geqdsk must be boolean"
+            )
+        requested_config_sha = export["physical_config_sha256"]
+        if experimental_geqdsk:
+            if requested_config_sha != self.experimental_geqdsk_config_sha256:
+                raise TargetDesignError(
+                    "experimental GEQDSK physical-config SHA-256 mismatch"
+                )
+        elif requested_config_sha is not None:
+            raise TargetDesignError(
+                "physical_config_sha256 must be null when experimental GEQDSK is disabled"
+            )
         design = _exact(
             payload["design"],
             label="payload.design",
@@ -407,11 +452,16 @@ class TargetDesignCapability:
         case["shape"]["inner_midplane_R_hat"] = inner
         case["shape"]["outer_midplane_R_hat"] = outer
         case["coils"]["filaments"] = filaments
+        kernel_payload: dict[str, Any] = {"case": case}
+        if experimental_geqdsk:
+            kernel_payload["physical_config"] = deepcopy(
+                self.experimental_geqdsk_config
+            )
         return {
-            "contract_version": TARGET_DESIGN_CONTRACT_VERSION,
+            "contract_version": KERNEL_CONTRACT_VERSION,
             "request_id": request_id,
             "operation": "forward",
-            "payload": {"case": case},
+            "payload": kernel_payload,
         }
 
 
@@ -451,4 +501,26 @@ def load_target_design_capability(repository_root: Path) -> TargetDesignCapabili
                 case=case,
             )
         )
-    return TargetDesignCapability(tuple(presets))
+    config_path = root / EXPERIMENTAL_GEQDSK_CONFIG
+    try:
+        config_mapping = json.loads(config_path.read_text(encoding="utf-8"))
+        canonical = json.dumps(
+            config_mapping,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        config = config_from_mapping(
+            config_mapping,
+            source_path=config_path,
+            raw_bytes=canonical,
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as error:
+        raise TargetDesignError(
+            "cannot read trusted target-design GEQDSK configuration"
+        ) from error
+    return TargetDesignCapability(
+        tuple(presets),
+        deepcopy(config_mapping),
+        config.config_sha256,
+    )
