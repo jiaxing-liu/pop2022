@@ -5,7 +5,7 @@
     "title": "Kernel capability parity, bilingual interface, and explicit GEQDSK scales",
     "kind": "ui",
     "risk": "critical",
-    "status": "specified",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "db5e5d53530f9b7dd0c7ab6341eae2ececeec31f",
     "goal": "Expose every qualified user-useful Kernel capability, complete English and Simplified Chinese presentation, and add two explicit target-design GEQDSK physical-scale modes while preserving one Python Kernel and frozen physics.",
@@ -93,25 +93,118 @@
   },
   "artifacts": {
     "spec": "workflow/tasks/OFL-UI-003/task-spec.md",
-    "implementation": "",
-    "review": "",
-    "fix": "",
+    "implementation": "workflow/tasks/OFL-UI-003/implementation-report.md",
+    "review": "workflow/tasks/OFL-UI-003/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-UI-003/fix-report.md",
     "acceptance": ""
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "b90db9a1b85b95623cb76481fad7b782fb03c98c",
+    "tests": [
+      {
+        "command": "npm run test:unit && npm run build",
+        "outcome": "passed",
+        "evidence": "All 82 browser unit tests, equal 580-key English/Chinese catalogs, generated contracts and frozen eager-byte budgets passed."
+      },
+      {
+        "command": "npm run test:e2e",
+        "outcome": "passed",
+        "evidence": "The implementation Chromium matrix passed localized routes, target/current workflows, integrity, accessibility, reflow and deterministic visuals before detached review."
+      },
+      {
+        "command": "focused real Kernel target/export tests",
+        "outcome": "passed",
+        "evidence": "Both physical-scale modes, four target presets, strict identity binding and external GEQDSK reads passed before review."
+      }
+    ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex scientific-contract and product adversary",
+    "reviewed_ref": "b90db9a1b85b95623cb76481fad7b782fb03c98c",
+    "adversarial_checks": [
+      "Kernel-to-browser capability and complete response-Jacobian field trace",
+      "real mirrored and independent matching-rank attacks at M=N and M>N",
+      "Mode B signed-current derivation and physical artifact cross-check",
+      "frozen numerical-configuration disclosure and schema closure audit",
+      "English/Chinese request and file invariance plus mobile/reflow attack",
+      "accepted-golden versioning, single-Kernel and secret-boundary audit"
+    ],
+    "findings": [
+      {
+        "id": "OFL-UI-003-F001",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Custom physical scales were falsely described as demonstration scales.",
+        "evidence": "Capability and Kernel warning text remained demonstration-specific after Mode A/Mode B became explicit.",
+        "required_action": "Use user-submitted/Kernel-derived scale wording and regress real custom exports."
+      },
+      {
+        "id": "OFL-UI-003-F002",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Only part of the qualified response Jacobian was exposed and the client rejected opt-in requests.",
+        "evidence": "Implicit/Richardson/mask/step/trust/error fields were absent from UI/CSV and include_response_jacobian=true failed client validation.",
+        "required_action": "Expose and export the complete contract and accept the qualified request."
+      },
+      {
+        "id": "OFL-UI-003-F003",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Frozen numerical grids, quadrature and solver gates were not disclosed.",
+        "evidence": "The response/UI showed selected shapes and counts but omitted immutable bounds and thresholds promised by the specification.",
+        "required_action": "Publish a strict read-only frozen_configuration through Kernel, schema and UI."
+      },
+      {
+        "id": "OFL-UI-003-F004",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Mirrored presets advertised a rank-deficient matching minimum.",
+        "evidence": "Real symmetric M=N=7 was rank four and ill-conditioned while M=14,N=7 was full rank; independent asymmetric M=N=14 succeeded.",
+        "required_action": "Publish/enforce per-preset minima without removing the qualified asymmetric direct path."
+      },
+      {
+        "id": "OFL-UI-003-F005",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Physical coil-current CSV left its SI-current column blank.",
+        "evidence": "The forward artifact writer did not receive the resolved physical scale even though pf_currents_a was returned.",
+        "required_action": "Use the central unit conversion for physical bundles and retain blanks only for unscaled runs."
+      },
+      {
+        "id": "OFL-UI-003-F007",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "Kernel 1.1.0 had no additive versioned golden corpus.",
+        "evidence": "Live golden tests failed on version metadata, while editing the accepted Kernel 1.0.0 corpus would violate the frozen baseline.",
+        "required_action": "Preserve old goldens and create a byte-exact versioned Kernel 1.1.0 corpus."
+      }
+    ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "ec04e0b5625af5ef74735fff271890b5022f63ec",
+    "regression_tests": [
+      {
+        "command": "python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "624 passed and one inherited FreeGS environment skip in 971.85 seconds."
+      },
+      {
+        "command": "npm run test:unit && npm run test:e2e",
+        "outcome": "passed",
+        "evidence": "82 unit and 53 Chromium tests passed with 580-key bilingual catalogs and final visual snapshots."
+      },
+      {
+        "command": "detached focused Kernel/output/golden replay at ec04e0b",
+        "outcome": "passed",
+        "evidence": "16 tests passed in 121.48 seconds; architecture/contracts and old/new golden invariants passed in a clean detached tree."
+      },
+      {
+        "command": "source checksums, canonical gfile and secret scan",
+        "outcome": "passed",
+        "evidence": "All 3618 originals passed; gfile SHA-256 stayed 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5; zero protected values were staged."
+      }
+    ]
   },
   "acceptance": {
     "decision": "",

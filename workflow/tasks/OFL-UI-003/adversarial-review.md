@@ -145,3 +145,17 @@ prove that corresponding semantic projections differ only in
 F001–F005 and F007 must be resolved with independent regressions. A fresh detached worktree at the repair commit must
 replay the targeted attacks, full Python/Web/Playwright suites, architecture and
 secret checks, original checksums and canonical gfile hash before acceptance.
+
+## Repair re-review
+
+Repair commit `ec04e0b5625af5ef74735fff271890b5022f63ec` was reconstructed in
+fresh detached worktree `/tmp/ofl-ui-003-rereview-ec04e0b`. The original
+attacks and new browser-client/golden-version mutations were replayed. All 16
+targeted real-Kernel tests passed, generated contracts were exact, the
+single-Kernel guard passed, every old/new golden pair differed only by
+`kernel_version`, and the tree remained clean. Full source-bearing checks ran in
+the main worktree because original POP directories and the canonical generated
+gfile are deliberately untracked and therefore absent from detached worktrees.
+
+**Final verdict: PASS.** F001–F005 and F007 are resolved. F006 remains
+withdrawn. No open Critical, Major or Minor finding remains.
