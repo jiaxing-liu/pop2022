@@ -108,3 +108,30 @@ config hash from the admitted request rather than trusting child provenance.
 TARGET-F001, TARGET-F002 and TARGET-F003 are resolved. No Critical, Major,
 Minor, or Nit finding remains open; frozen physics and the canonical gfile are
 unchanged.
+
+## Production propagation finding
+
+### TARGET-F004 — Major — a Pages propagation race can immutable-cache the SPA fallback at a new asset URL
+
+The first journaled production upload passed the Pages deployment API, and its
+immutable `pages.dev` URL served the correct new chunk. The custom product
+domain had already switched to the new `index.html`, but one referenced asset
+still resolved through the prior deployment and the catch-all SPA rewrite
+returned the 1,474-byte HTML document at the JavaScript URL. Because `/assets/*`
+is intentionally immutable for one year, that fallback became a cache HIT. The
+remote validator reported `deployed asset hash mismatch`; the expected chunk was
+2,278 bytes. A query-isolated request later returned the exact expected SHA-256,
+proving that upload bytes were correct and propagation had completed. An exact
+URL purge was rejected with HTTP 401 because the deployment token deliberately
+lacks cache-purge authority; an identical Pages redeployment did not evict the
+poisoned cache key.
+
+This can break a newly deployed route even though upload and source tests pass.
+The smallest durable correction is to version the web asset namespace whenever
+the web contract version changes, then make remote validation probe each asset
+through an attempt-unique query before it ever fetches the canonical immutable
+URL. A fallback response may poison only a disposable probe key; the validator
+waits boundedly for propagation and touches the canonical key only after the
+probe bytes match. Add deterministic tests for fallback-then-ready propagation,
+preserve immutable caching for correctly published versioned assets, rebuild,
+and deploy the new namespace.
