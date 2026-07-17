@@ -169,7 +169,7 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
   await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
   await expect(page.getByText("X2 Ẑ", { exact: true })).toBeVisible();
   await expect(page.getByText("PF7L", { exact: true }).last()).toBeVisible();
-  await expect(page.getByText("GEQDSK blocked", { exact: true })).toBeVisible();
+  await expect(page.getByText("Experimental GEQDSK not requested", { exact: true })).toBeVisible();
   await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
   const coilDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download coil currents/ }).click();
