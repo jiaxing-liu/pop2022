@@ -94,3 +94,17 @@ path preserves the frozen physics conventions. However, the three Major
 findings create credible stale-result or false-success publication paths. They
 block acceptance and deployment until a separate repair commit adds executable
 regressions and a detached focused re-review resolves every finding.
+
+## Focused re-review of `6b61c85`
+
+The repair was checked out in a new detached read-only worktree. The reviewer
+reran the original no-artifact-destination attack, ordinary forward parent-gate
+mutations, and the real asymmetric opted-in export/parent/external-reader path;
+all three passed in 67.42 seconds. The full browser run independently exercised
+same-revision resubmission and hid current artifacts until the second job
+succeeded. Source inspection confirmed that the worker derives the expected
+config hash from the admitted request rather than trusting child provenance.
+
+TARGET-F001, TARGET-F002 and TARGET-F003 are resolved. No Critical, Major,
+Minor, or Nit finding remains open; frozen physics and the canonical gfile are
+unchanged.

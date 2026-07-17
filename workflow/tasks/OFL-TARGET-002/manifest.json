@@ -5,7 +5,7 @@
     "title": "Target-design identity repair and experimental artifact export",
     "kind": "geqdsk",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "26ba7e602cfaa489c71e5613544431bad8c799ee",
     "goal": "Make every published target-shape preset, especially the up-down asymmetric baseline, survive service canonicalization and expose integrity-verified forward artifacts including PF currents and an explicitly requested experimental GEQDSK without changing frozen physics or production qualification claims.",
@@ -181,7 +181,7 @@
       {
         "id": "TARGET-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "A newly admitted same-revision target job leaves the previous result visually current.",
         "evidence": "TargetDesignPage submit updates request/job/jobRevision but not resultRevision, so old diagnostics and artifact buttons remain current while the new job is active.",
         "required_action": "Invalidate the result binding on admission and add a same-revision resubmission browser regression."
@@ -189,7 +189,7 @@
       {
         "id": "TARGET-F002",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "An optional forward GEQDSK request can succeed without an artifact destination.",
         "evidence": "KernelFacade requires artifact_directory only for exact_geqdsk; detached execution returned forward success_with_warnings with zero artifacts and null manifest.",
         "required_action": "Require an artifact directory for forward requests with physical_config and add a fail-before-backend Kernel regression."
@@ -197,7 +197,7 @@
       {
         "id": "TARGET-F003",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "The service parent does not bind optional-export provenance and artifact paths to the admitted request.",
         "evidence": "Worker passes only operation/request SHA; load_and_validate_response neither requires nor forbids physical_config_sha256 and experimental paths based on the admitted request.",
         "required_action": "Parent-derive the expected config hash, enforce exact optional artifact sets and coil CSV, and add missing/unexpected/wrong mutations."
@@ -205,8 +205,34 @@
     ]
   },
   "fix": {
-    "commit": "",
-    "regression_tests": []
+    "commit": "6b61c85",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/service/test_target_design.py -q",
+        "outcome": "passed",
+        "evidence": "32 passed in 281.59 seconds including all ordinary/experimental target families and parent-boundary mutations"
+      },
+      {
+        "command": "python -m pytest tests/kernel tests/service/test_worker_and_backup.py tests/service/test_artifact_manifest.py -q",
+        "outcome": "passed",
+        "evidence": "61 passed in 96.37 seconds including fail-before-backend and worker publication boundaries"
+      },
+      {
+        "command": "npm run test:unit && npm run test:e2e",
+        "outcome": "passed",
+        "evidence": "77 unit tests and 46 Chromium tests passed; same-revision stale-result regression passed"
+      },
+      {
+        "command": "detached focused pytest attacks at 6b61c85",
+        "outcome": "passed",
+        "evidence": "3 original-attack paths passed in 67.42 seconds, including asymmetric GEQDSK"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && python scripts/check_single_kernel_architecture.py && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "3618 originals and one-Kernel guard passed; canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
   },
   "acceptance": {
     "decision": "",
