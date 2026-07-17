@@ -91,6 +91,10 @@ in `.env` or secret files must never be added as command-line literals.
      --manifest output/deployment/web-dist-manifest.json
    ```
 
+   Deployable assets live below a semantic-version namespace such as
+   `assets/v1.1.0/`. Bump the web package version whenever deployable bytes
+   change so an older immutable cache key can never name a later release.
+
 2. Capture current state and generate the exact plan:
 
    ```bash
@@ -173,7 +177,11 @@ in `.env` or secret files must never be added as command-line literals.
    Remote validation downloads and hashes every served bundle file and compares
    SPA fallback, CSP/security/cache/robots headers and TLS. Browser checks must
    also confirm the API-offline state is explicit and no stale success appears.
-   Root HTML must retain `Cache-Control: public, no-transform`. Cloudflare
+   Before fetching any canonical immutable asset URL, the validator uses an
+   attempt-unique query key and waits boundedly for exact bytes. During a Pages
+   custom-domain propagation window, the SPA fallback can therefore poison only
+   a disposable probe key, never the browser's canonical asset key. Root HTML
+   must retain `Cache-Control: public, no-transform`. Cloudflare
    automatic Web Analytics otherwise injects a beacon that violates the frozen
    foreign-origin/CSP gate; edge request analytics does not require that browser
    injection.

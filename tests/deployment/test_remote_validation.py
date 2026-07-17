@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -205,6 +206,8 @@ def test_remote_validation_separates_readiness_and_protected_cors(
             return index, preview_headers, 200, url
         if url == static + "/explorer":
             return index, preview_headers, 200, url
+        if url.startswith(static + "/assets/app.js?ofl-propagation="):
+            return script, asset_headers, 200, url
         if url == static + "/assets/app.js":
             return script, asset_headers, 200, url
         if url == "https://api.openfusionlab.com/health/ready":
@@ -235,6 +238,47 @@ def test_remote_validation_separates_readiness_and_protected_cors(
     assert calls[-1][2] == "OPTIONS"
 
 
+def test_asset_probe_waits_on_disposable_fallback_before_canonical_url(
+    tmp_path: Path, monkeypatch
+) -> None:
+    manifest_path, index, script, static = _remote_fixture(tmp_path)
+    preview_headers = {**BASE_HEADERS, "x-robots-tag": "noindex"}
+    asset_headers = {
+        **preview_headers,
+        "cache-control": "public, max-age=31556952, immutable",
+    }
+    probes: list[str] = []
+    sleeps: list[float] = []
+
+    def fake_fetch(url: str, **_kwargs):
+        if url in {static + "/", static + "/explorer"}:
+            return index, preview_headers, 200, url
+        if "?ofl-propagation=" in url:
+            probes.append(url)
+            payload = index if len(probes) == 1 else script
+            return payload, asset_headers, 200, url
+        assert url == static + "/assets/app.js"
+        return script, asset_headers, 200, url
+
+    monkeypatch.setattr("deployment.remote_validation.fetch", fake_fetch)
+    monkeypatch.setattr(
+        "deployment.remote_validation.time.sleep", lambda seconds: sleeps.append(seconds)
+    )
+
+    evidence = validate_remote(
+        static_origin=static,
+        api_origin="https://api.openfusionlab.com",
+        asset_manifest=manifest_path,
+        preview=True,
+        static_only=True,
+    )
+
+    assert len(probes) == 2
+    assert probes[0] != probes[1]
+    assert sleeps == [2.0]
+    assert evidence["asset_propagation_probe"] is True
+
+
 @pytest.mark.parametrize("redirected_path", ["/explorer", "/assets/app.js"])
 def test_remote_validation_rejects_cross_origin_deep_redirects(
     tmp_path: Path, monkeypatch, redirected_path: str
@@ -247,7 +291,7 @@ def test_remote_validation_rejects_cross_origin_deep_redirects(
     }
 
     def fake_fetch(url: str, **_kwargs):
-        path = url.removeprefix(static)
+        path = urlsplit(url).path
         final = "https://attacker.invalid" + path if path == redirected_path else url
         if path in {"/", "/explorer"}:
             return index, preview_headers, 200, final

@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import ssl
+import time
 from typing import Any, Mapping
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
@@ -16,6 +17,8 @@ from urllib.request import Request, urlopen
 
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 CONTROL_FILES = frozenset({"_headers", "_redirects"})
+ASSET_PROPAGATION_ATTEMPTS = 8
+ASSET_PROPAGATION_INTERVAL_SECONDS = 2.0
 
 
 class RemoteValidationError(RuntimeError):
@@ -239,6 +242,33 @@ def validate_remote(
         if relative in CONTROL_FILES or relative == "index.html":
             continue
         item_url = static + "/" + quote(relative, safe="/")
+        probe_matched = False
+        for attempt in range(ASSET_PROPAGATION_ATTEMPTS):
+            probe_url = (
+                f"{item_url}?ofl-propagation="
+                f"{manifest['bundle_sha256'][:16]}-{attempt}"
+            )
+            probe_data, _, probe_status, probe_final = fetch(
+                probe_url,
+                request_headers={"Cache-Control": "no-cache"},
+            )
+            if probe_status != 200 or probe_final != probe_url:
+                raise RemoteValidationError(
+                    "deployed asset propagation probe redirected or failed"
+                )
+            if (
+                len(probe_data) == descriptor.get("size_bytes")
+                and hashlib.sha256(probe_data).hexdigest()
+                == descriptor.get("sha256")
+            ):
+                probe_matched = True
+                break
+            if attempt + 1 < ASSET_PROPAGATION_ATTEMPTS:
+                time.sleep(ASSET_PROPAGATION_INTERVAL_SECONDS)
+        if not probe_matched:
+            raise RemoteValidationError(
+                f"deployed asset did not propagate before validation: {relative}"
+            )
         data, item_headers, item_status, item_final = fetch(item_url)
         if item_status != 200 or item_final != item_url:
             raise RemoteValidationError("deployed asset returned non-success")
@@ -290,6 +320,7 @@ def validate_remote(
         "remote_asset_count": verified,
         "index_sha256": hashlib.sha256(index).hexdigest(),
         "spa_fallback": True,
+        "asset_propagation_probe": True,
         "security_headers": True,
         "cors": None if readiness is None else True,
         "readiness": None if readiness is None else readiness.get("components"),

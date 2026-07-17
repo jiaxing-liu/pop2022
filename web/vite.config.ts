@@ -1,7 +1,18 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+
+function assetNamespace(): string {
+  const packageDocument = JSON.parse(
+    readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8"),
+  ) as { version?: unknown };
+  if (typeof packageDocument.version !== "string" || !/^\d+\.\d+\.\d+$/.test(packageDocument.version)) {
+    throw new Error("web package version must be an exact semantic version");
+  }
+  return `v${packageDocument.version}`;
+}
 
 function apiOrigin(command: "build" | "serve"): string {
   const candidate = process.env.VITE_OFL_API_ORIGIN ?? "https://api.openfusionlab.com";
@@ -43,6 +54,13 @@ export default defineConfig(({ command }) => ({
     sourcemap: true,
     assetsInlineLimit: 0,
     manifest: true,
+    rollupOptions: {
+      output: {
+        entryFileNames: `assets/${assetNamespace()}/[name]-[hash].js`,
+        chunkFileNames: `assets/${assetNamespace()}/[name]-[hash].js`,
+        assetFileNames: `assets/${assetNamespace()}/[name]-[hash][extname]`,
+      },
+    },
   },
   test: {
     environment: "jsdom",

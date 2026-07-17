@@ -74,6 +74,14 @@ the gfile, metadata and component NPZ descriptors, while an opted-out response
 must contain none of them. Every byte still passes the ordinary descriptor and
 SHA-256 download boundary.
 
+Deployable chunks, styles and fonts use the web package semantic version as an
+asset namespace (`assets/v<semver>/...`). Files remain content-hashed and
+immutable inside one namespace; any release that changes their bytes bumps the
+package version. Production validation first probes custom-domain propagation
+through attempt-unique query keys and fetches a canonical immutable URL only
+after the probe matches the frozen manifest. This prevents the catch-all SPA
+fallback from becoming a cached JavaScript response during an edge rollout.
+
 ## Current-domain transport
 
 The API publishes the accepted case, certificate ID, exact-anchor ID, ordered
