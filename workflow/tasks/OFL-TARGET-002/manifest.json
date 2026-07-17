@@ -5,7 +5,7 @@
     "title": "Target-design identity repair and experimental artifact export",
     "kind": "geqdsk",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "26ba7e602cfaa489c71e5613544431bad8c799ee",
     "goal": "Make every published target-shape preset, especially the up-down asymmetric baseline, survive service canonicalization and expose integrity-verified forward artifacts including PF currents and an explicitly requested experimental GEQDSK without changing frozen physics or production qualification claims.",
@@ -166,11 +166,43 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "detached",
+    "reviewer": "Codex detached specification-first read-only review",
+    "reviewed_ref": "0b3d77a",
+    "adversarial_checks": [
+      "canonical compact request, current-group set membership and presentation-order separation",
+      "optional GEQDSK request, artifact destination, config hash, provenance and exact descriptor-set binding",
+      "service parent-child response installation and non-browser client false-success boundary",
+      "same-revision resubmission, queued/running/failure stale-result and download truth",
+      "COCOS, signs, 2*pi, rectangular grid, external-reader and frozen-gfile invariants",
+      "experimental qualification wording, condition warning, responsive UI and verified downloads"
+    ],
+    "findings": [
+      {
+        "id": "TARGET-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "A newly admitted same-revision target job leaves the previous result visually current.",
+        "evidence": "TargetDesignPage submit updates request/job/jobRevision but not resultRevision, so old diagnostics and artifact buttons remain current while the new job is active.",
+        "required_action": "Invalidate the result binding on admission and add a same-revision resubmission browser regression."
+      },
+      {
+        "id": "TARGET-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "An optional forward GEQDSK request can succeed without an artifact destination.",
+        "evidence": "KernelFacade requires artifact_directory only for exact_geqdsk; detached execution returned forward success_with_warnings with zero artifacts and null manifest.",
+        "required_action": "Require an artifact directory for forward requests with physical_config and add a fail-before-backend Kernel regression."
+      },
+      {
+        "id": "TARGET-F003",
+        "severity": "major",
+        "status": "open",
+        "summary": "The service parent does not bind optional-export provenance and artifact paths to the admitted request.",
+        "evidence": "Worker passes only operation/request SHA; load_and_validate_response neither requires nor forbids physical_config_sha256 and experimental paths based on the admitted request.",
+        "required_action": "Parent-derive the expected config hash, enforce exact optional artifact sets and coil CSV, and add missing/unexpected/wrong mutations."
+      }
+    ]
   },
   "fix": {
     "commit": "",
