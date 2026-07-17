@@ -76,10 +76,14 @@ class KernelFacade:
                     )
                 outcome = self._capability_outcome()
             else:
-                if request.operation == "exact_geqdsk" and artifact_directory is None:
+                artifact_output_required = request.operation == "exact_geqdsk" or (
+                    request.operation == "forward"
+                    and "physical_config" in request.payload
+                )
+                if artifact_output_required and artifact_directory is None:
                     raise ContractError(
                         "artifact_output_required",
-                        "exact_geqdsk requires a fresh out-of-band artifact directory",
+                        f"{request.operation} export requires a fresh out-of-band artifact directory",
                     )
                 outcome = self._scientific_backend().execute(
                     request.operation, request.to_mapping()["payload"]

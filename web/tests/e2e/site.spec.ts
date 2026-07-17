@@ -98,6 +98,12 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   expect(design).not.toHaveProperty("current_groups");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByText("Retained result", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Download coil currents/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Download coil currents/ })).toBeVisible();
+
   await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
   await expect(page.getByText("All upper and lower filaments are independent in this family.")).toBeVisible();
   await expect(page.locator(".coordinate-row").filter({ hasText: "PF7L" })).toHaveCount(1);

@@ -228,6 +228,31 @@ def test_forward_optional_physical_config_uses_the_same_strict_schema() -> None:
         KernelRequest.from_mapping(request)
 
 
+def test_forward_optional_physical_config_requires_artifact_destination() -> None:
+    class BackendMustNotRun:
+        def execute(self, *_args, **_kwargs):
+            raise AssertionError("backend must not run without an artifact destination")
+
+    request = json.loads(
+        Path("reference/inputs/kernel_v1/forward.request.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    request["payload"]["physical_config"] = json.loads(
+        Path("reference/inputs/target_design_geqdsk_physical_scale.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    response = KernelFacade(BackendMustNotRun()).execute(request)
+
+    assert response.success is False
+    assert response.status == "artifact_output_required"
+    assert response.data == {}
+    assert response.artifacts == ()
+    assert response.artifact_manifest_sha256 is None
+
+
 def test_capabilities_freeze_single_kernel_and_conventions() -> None:
     response = KernelFacade().capabilities(request_id="caps")
     assert response.success

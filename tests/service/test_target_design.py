@@ -345,6 +345,43 @@ def test_real_forward_kernel_artifact_passes_service_truth_gate(
     assert validated["data"]["case_id"] == "symmetric_baseline"
     assert len(response_sha256) == 64
 
+    tampered = response.to_mapping()
+    tampered["provenance"]["physical_config_sha256"] = "0" * 64
+    response_path.write_bytes(canonical_json_bytes(tampered))
+    with pytest.raises(ArtifactIntegrityError, match="unrequested experimental"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+        )
+
+    tampered = response.to_mapping()
+    tampered["artifacts"] = [
+        item
+        for item in tampered["artifacts"]
+        if item["relative_path"] != "forward/coil_currents.csv"
+    ]
+    response_path.write_bytes(canonical_json_bytes(tampered))
+    with pytest.raises(ArtifactIntegrityError, match="coil-current"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+        )
+
+    tampered = response.to_mapping()
+    tampered["artifacts"].append(deepcopy(tampered["artifacts"][0]))
+    response_path.write_bytes(canonical_json_bytes(tampered))
+    with pytest.raises(ArtifactIntegrityError, match="duplicate artifact"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+        )
+
     for status, warnings in (
         ("failed_numerics", []),
         ("success", ["hidden numerical warning"]),
@@ -407,6 +444,7 @@ def test_every_real_target_preset_preserves_current_group_membership(
 def test_every_real_target_can_publish_experimental_geqdsk(
     preset_id: str,
     tmp_path: Path,
+    settings,
 ) -> None:
     capability = load_target_design_capability(ROOT)
     kernel_request = capability.reconstruct_kernel_request(
@@ -448,6 +486,45 @@ def test_every_real_target_can_publish_experimental_geqdsk(
     assert metadata["two_pi_convention"] == "psi_equals_poloidal_flux_over_2pi"
     assert metadata["gfile_fields"]["NW"] == 65
     assert metadata["gfile_fields"]["NH"] == 67
+
+    config_sha256 = capability.to_mapping()["experimental_geqdsk"][
+        "physical_config_sha256"
+    ]
+    response_path = tmp_path / f"{preset_id}-response.json"
+    response_path.write_bytes(canonical_json_bytes(response.to_mapping()))
+    validated, _ = load_and_validate_response(
+        response_path,
+        settings=settings,
+        expected_operation="forward",
+        expected_request_sha256=response.request_sha256,
+        expected_forward_physical_config_sha256=config_sha256,
+    )
+    assert validated["provenance"]["physical_config_sha256"] == config_sha256
+
+    if preset_id == "asymmetric_baseline":
+        with pytest.raises(ArtifactIntegrityError, match="provenance"):
+            load_and_validate_response(
+                response_path,
+                settings=settings,
+                expected_operation="forward",
+                expected_request_sha256=response.request_sha256,
+                expected_forward_physical_config_sha256="0" * 64,
+            )
+        tampered = response.to_mapping()
+        tampered["artifacts"] = [
+            item
+            for item in tampered["artifacts"]
+            if item["relative_path"] != "experimental_geqdsk/gfile.components.npz"
+        ]
+        response_path.write_bytes(canonical_json_bytes(tampered))
+        with pytest.raises(ArtifactIntegrityError, match="artifact set"):
+            load_and_validate_response(
+                response_path,
+                settings=settings,
+                expected_operation="forward",
+                expected_request_sha256=response.request_sha256,
+                expected_forward_physical_config_sha256=config_sha256,
+            )
 
     if preset_id != "asymmetric_baseline":
         return

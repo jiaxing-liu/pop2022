@@ -261,6 +261,7 @@ export function TargetDesignPage() {
       setRequest(nextRequest);
       setJob(nextJob);
       setJobRevision(revision);
+      setResultRevision(null);
       setRunError(null);
       setArtifactError(null);
       pollStart.current = null;

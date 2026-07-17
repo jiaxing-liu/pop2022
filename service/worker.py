@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -294,6 +295,14 @@ class Worker:
                 settings=self.settings,
                 expected_operation=job["kind"],
                 expected_request_sha256=job["kernel_request_sha256"],
+                expected_forward_physical_config_sha256=(
+                    hashlib.sha256(
+                        canonical_json_bytes(job["request"]["payload"]["physical_config"])
+                    ).hexdigest()
+                    if job["kind"] == "forward"
+                    and "physical_config" in job["request"]["payload"]
+                    else None
+                ),
             )
             if not response["success"]:
                 self.database.finish_failure(

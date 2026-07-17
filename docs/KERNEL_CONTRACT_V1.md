@@ -61,7 +61,7 @@ Kernel version.
 | Operation | Payload | Equilibrium truth | Artifact behavior |
 |---|---|---:|---|
 | `capabilities` | empty | no | none |
-| `forward` | Stage-2 `case`; optional complete `physical_config` | yes, reference-only | Stage-2 bundle; optional experimental GEQDSK bundle |
+| `forward` | Stage-2 `case`; optional complete `physical_config` | yes, reference-only | Stage-2 bundle; experimental GEQDSK requires a fresh artifact directory |
 | `preview` | certificate, anchor, all signed current deltas, Jacobian flag | no | optional preview bundle |
 | `exact` | certificate, anchor, all signed current deltas | yes | optional exact-state bundle |
 | `exact_geqdsk` | exact payload plus complete physical configuration | yes | required evidence-bound bundle |
@@ -73,7 +73,10 @@ Stage-2.5 builder and can produce `experimental_geqdsk/gfile`, its metadata and
 its component NPZ. Build, profile, current, q, project-reader round-trip and
 independent fixed-width checks must pass before those files are published. The
 forward truth flags do not change and metadata remains
-`production_ready=false`.
+`production_ready=false`. A forward request containing `physical_config` fails
+with `artifact_output_required` before scientific execution when the caller does
+not supply a fresh out-of-band artifact directory; it cannot report export
+success with an empty artifact set.
 
 `preview` uses the exact-state anchor and a frozen plasma source.  Its field,
 critical-point and boundary response is useful for interaction, but it is never

@@ -219,7 +219,9 @@ python -m solver.kernel.cli execute \
 `preview` is always a non-equilibrium diagnostic.  A client-supplied `forward`
 case is a numerically validated reference equilibrium but is not production
 GEQDSK-authorized. An optional complete forward `physical_config` may attach an
-internally validated experimental gfile without changing that truth flag.
+internally validated experimental gfile without changing that truth flag. Such
+a request requires a fresh out-of-band artifact directory and fails atomically
+instead of returning success without files.
 `exact_geqdsk` is the certificate-, report- and external-
 reader-bound export path.  Requests carry no server path or secret; optional
 artifact output is an out-of-band CLI/Python argument.

@@ -21,6 +21,16 @@ class ArtifactIntegrityError(ValueError):
     pass
 
 
+_FORWARD_COIL_CURRENT_PATH = "forward/coil_currents.csv"
+_FORWARD_EXPERIMENTAL_GEQDSK_PATHS = frozenset(
+    {
+        "experimental_geqdsk/gfile",
+        "experimental_geqdsk/gfile.metadata.json",
+        "experimental_geqdsk/gfile.components.npz",
+    }
+)
+
+
 class ArtifactDatabase(Protocol):
     def completed_bundles(self) -> list[dict[str, Any]]: ...
 
@@ -39,6 +49,7 @@ def load_and_validate_response(
     settings: Settings,
     expected_operation: str,
     expected_request_sha256: str,
+    expected_forward_physical_config_sha256: str | None = None,
 ) -> tuple[dict[str, Any], str]:
     if (
         not response_path.is_file()
@@ -96,6 +107,47 @@ def load_and_validate_response(
             raise ArtifactIntegrityError("exact success lacks equilibrium/export truth")
     if not response.get("artifact_manifest_sha256") or not response.get("artifacts"):
         raise ArtifactIntegrityError("successful response lacks artifact identity")
+    artifact_paths = [str(item["relative_path"]) for item in response["artifacts"]]
+    if len(artifact_paths) != len(set(artifact_paths)):
+        raise ArtifactIntegrityError("successful response has duplicate artifact paths")
+    if expected_operation == "forward":
+        if _FORWARD_COIL_CURRENT_PATH not in artifact_paths:
+            raise ArtifactIntegrityError("forward success lacks coil-current artifact")
+        experimental_paths = {
+            path
+            for path in artifact_paths
+            if path.startswith("experimental_geqdsk/")
+        }
+        physical_config_sha256 = response.get("provenance", {}).get(
+            "physical_config_sha256"
+        )
+        if expected_forward_physical_config_sha256 is None:
+            if physical_config_sha256 is not None or experimental_paths:
+                raise ArtifactIntegrityError(
+                    "ordinary forward response contains unrequested experimental GEQDSK evidence"
+                )
+        else:
+            if (
+                re.fullmatch(
+                    r"[0-9a-f]{64}", expected_forward_physical_config_sha256
+                )
+                is None
+            ):
+                raise ArtifactIntegrityError(
+                    "expected forward physical-config identity is invalid"
+                )
+            if physical_config_sha256 != expected_forward_physical_config_sha256:
+                raise ArtifactIntegrityError(
+                    "forward physical-config provenance does not match the admitted request"
+                )
+            if experimental_paths != _FORWARD_EXPERIMENTAL_GEQDSK_PATHS:
+                raise ArtifactIntegrityError(
+                    "forward experimental GEQDSK artifact set is incomplete or unexpected"
+                )
+    elif expected_forward_physical_config_sha256 is not None:
+        raise ArtifactIntegrityError(
+            "forward physical-config identity cannot be used for a non-forward response"
+        )
     if expected_operation != "forward":
         if response.get("status") != "qualified_exact" or truth.get(
             "qualification_status"

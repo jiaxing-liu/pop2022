@@ -177,7 +177,13 @@ configuration in that capability. The service reconstructs Kernel v1 from the
 trusted cases and never accepts a browser-invented scale. Target forward truth
 remains `numerically_validated_forward_only` with
 `geqdsk_export_allowed=false`; optional files under
-`experimental_geqdsk/` are non-production artifacts.
+`experimental_geqdsk/` are non-production artifacts. The worker parent derives
+the canonical physical-config SHA-256 from the admitted Kernel request and
+requires the child response to carry that exact provenance plus exactly the
+gfile, metadata JSON and component NPZ. An ordinary forward job must carry none
+of that optional evidence. Every successful forward response must include
+`forward/coil_currents.csv`; duplicate paths or a missing/extra optional export
+fail before bundle installation.
 
 The manifest route is not a database reconstruction. It returns the exact
 Kernel-written `manifest.json` only after `Database.bundle_for_job` proves the
