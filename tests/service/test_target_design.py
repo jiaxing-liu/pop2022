@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -92,6 +93,28 @@ def test_target_design_capability_publishes_four_tracked_presets() -> None:
         assert preset.preset_sha256 == __import__("hashlib").sha256(
             preset.path.read_bytes()
         ).hexdigest()
+
+
+def test_target_design_geqdsk_python_identity_certificate_matches_config() -> None:
+    identity = json.loads(
+        (
+            ROOT
+            / "reference/expected_outputs/target_design_geqdsk_physical_config.identity.json"
+        ).read_text(encoding="utf-8")
+    )
+    capability = load_target_design_capability(ROOT).to_mapping()
+    published = capability["experimental_geqdsk"]
+
+    assert identity == {
+        "format": "openfusionlab_python_canonical_config_identity",
+        "format_version": "1.0.0",
+        "canonicalization": "python_json_sort_keys_compact",
+        "source": "reference/inputs/target_design_geqdsk_physical_scale.json",
+        "physical_config_sha256": published["physical_config_sha256"],
+    }
+    assert identity["physical_config_sha256"] == hashlib.sha256(
+        canonical_json_bytes(published["physical_config"])
+    ).hexdigest()
 
 
 @pytest.mark.parametrize("preset_id", PRESET_IDS)

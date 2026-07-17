@@ -9,6 +9,8 @@ describe("runtime contracts", () => {
     expect(parseKernelResponse(exactResponse()).operation).toBe("exact");
     expect(parseCapabilities(serviceCapabilities).interactive.group_ids).toHaveLength(7);
     expect(parseCapabilities(serviceCapabilities).target_design.presets).toHaveLength(4);
+    expect(parseCapabilities(serviceCapabilities).target_design.experimental_geqdsk.physical_config_sha256)
+      .toBe("7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890");
   });
 
   it("fails closed on truth, version and capability mutations", () => {

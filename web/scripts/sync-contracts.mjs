@@ -198,9 +198,31 @@ const targetDesignPhysicalConfig = JSON.parse(
     "utf8",
   ),
 );
-const targetDesignPhysicalConfigSha256 = createHash("sha256")
-  .update(stableJson(targetDesignPhysicalConfig))
-  .digest("hex");
+// This identity is produced by the Python Kernel's canonical JSON contract.
+// JavaScript cannot independently recreate it after JSON.parse because JSON
+// numbers do not retain lexical distinctions such as 0.0/0 or 2e-08/2e-8.
+// Python tests recompute the certificate from the tracked config; the browser
+// separately freezes and compares the complete numerical mapping below.
+const targetDesignIdentity = JSON.parse(
+  await readFile(
+    resolve(
+      repository,
+      "reference/expected_outputs/target_design_geqdsk_physical_config.identity.json",
+    ),
+    "utf8",
+  ),
+);
+if (
+  targetDesignIdentity.format !== "openfusionlab_python_canonical_config_identity" ||
+  targetDesignIdentity.format_version !== "1.0.0" ||
+  targetDesignIdentity.canonicalization !== "python_json_sort_keys_compact" ||
+  targetDesignIdentity.source !== "reference/inputs/target_design_geqdsk_physical_scale.json" ||
+  typeof targetDesignIdentity.physical_config_sha256 !== "string" ||
+  !/^[0-9a-f]{64}$/.test(targetDesignIdentity.physical_config_sha256)
+) {
+  throw new Error("target-design Python config identity is invalid");
+}
+const targetDesignPhysicalConfigSha256 = targetDesignIdentity.physical_config_sha256;
 const targetDesignGeqdskPreset = `${JSON.stringify(
   {
     format: "openfusionlab_target_design_geqdsk_preset",

@@ -1,7 +1,7 @@
 const targetDesignGeqdskPreset = {
   "format": "openfusionlab_target_design_geqdsk_preset",
   "format_version": "1.0.0",
-  "physical_config_sha256": "3c47e52803dbffad79fa62d38be26570664de3ac81daad7ac830c98173f9f5cd",
+  "physical_config_sha256": "7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890",
   "physical_config": {
     "format_version": "1.0.0",
     "case_label": "OFL TARGET DESIGN EXPERIMENTAL",

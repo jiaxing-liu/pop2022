@@ -1,0 +1,7 @@
+{
+  "format": "openfusionlab_python_canonical_config_identity",
+  "format_version": "1.0.0",
+  "canonicalization": "python_json_sort_keys_compact",
+  "source": "reference/inputs/target_design_geqdsk_physical_scale.json",
+  "physical_config_sha256": "7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890"
+}
