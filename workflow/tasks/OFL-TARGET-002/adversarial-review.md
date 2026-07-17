@@ -153,3 +153,18 @@ the Python-canonical digest as a repository certificate, have browser contract
 generation consume that certificate, and add a Python regression that recomputes
 the certificate from the tracked config. The browser must still independently
 compare the full numerical mapping and reject any certificate or field mutation.
+
+### TARGET-F006 — Major — expanded target artifact paths overflow the desktop document
+
+The production browser completed the asymmetric normal solve, verified the
+coil-current CSV, completed the opted-in GEQDSK solve, and verified both gfile
+and metadata downloads. Its final layout gate then measured a 1,491-pixel
+document scroll width in a 1,440-pixel viewport. Long paths such as
+`experimental_geqdsk/gfile.components.npz` retain their intrinsic width inside
+the narrow result rail because the artifact button and its text wrapper lack
+`min-width: 0` and explicit anywhere wrapping.
+
+Constrain artifact controls and their text wrappers to the containing grid,
+wrap long path/media labels without clipping the download control, and add a
+local regression that expands the complete experimental artifact list before
+checking desktop and mobile document widths.
