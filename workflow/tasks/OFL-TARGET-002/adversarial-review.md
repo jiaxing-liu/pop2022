@@ -135,3 +135,21 @@ waits boundedly for propagation and touches the canonical key only after the
 probe bytes match. Add deterministic tests for fallback-then-ready propagation,
 preserve immutable caching for correctly published versioned assets, rebuild,
 and deploy the new namespace.
+
+### TARGET-F005 — Major — Python and JavaScript assign different hashes to the same target GEQDSK config
+
+The production service publishes the Python-canonical configuration digest
+`7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890`,
+while `web/scripts/sync-contracts.mjs` recomputes
+`3c47e52803dbffad79fa62d38be26570664de3ac81daad7ac830c98173f9f5cd`
+after parsing the same JSON into JavaScript numbers. The physical mapping is
+numerically identical. The divergence comes from lexical number serialization:
+Python retains forms such as `0.0` and `2e-08`; JavaScript emits `0` and `2e-8`.
+The browser correctly fails closed, but that rejects the complete capability and
+makes both Explorer modes unavailable in production.
+
+Do not change the physical configuration or weaken capability validation. Freeze
+the Python-canonical digest as a repository certificate, have browser contract
+generation consume that certificate, and add a Python regression that recomputes
+the certificate from the tracked config. The browser must still independently
+compare the full numerical mapping and reject any certificate or field mutation.

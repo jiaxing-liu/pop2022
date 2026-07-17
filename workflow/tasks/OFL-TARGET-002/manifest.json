@@ -209,6 +209,14 @@
         "summary": "A Pages propagation race can immutable-cache the SPA fallback at a newly referenced asset URL.",
         "evidence": "The immutable deployment URL served the expected 2278-byte chunk, while the product-domain canonical path returned the 1474-byte index fallback as a cache HIT; a query-isolated probe later matched the expected SHA.",
         "required_action": "Version the asset namespace and probe propagation with disposable query keys before validating canonical immutable URLs."
+      },
+      {
+        "id": "TARGET-F005",
+        "severity": "major",
+        "status": "open",
+        "summary": "Python and JavaScript canonical number serialization assign different SHA-256 identities to the same target GEQDSK physical mapping.",
+        "evidence": "The live service publishes 7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890 while the browser generator freezes 3c47e52803dbffad79fa62d38be26570664de3ac81daad7ac830c98173f9f5cd; the only mapping difference is numeric lexical representation such as 0.0 versus 0.",
+        "required_action": "Freeze the Python-canonical hash as a tracked certificate, verify it from Python, consume it in browser contract generation, and retain full mapping mutation checks."
       }
     ]
   },
