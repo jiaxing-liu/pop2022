@@ -11,14 +11,16 @@ started.
 
 ## Branch and refs
 
-- Release branch: `codex/equilibrium-subdomain-deployment`.
+- Release branch `codex/equilibrium-subdomain-deployment` was fast-forwarded
+  into `main` on 2026-07-17.
 - Accepted predecessor: `bf07ab4317c30fdbd2825ef4fe984f46c371b740`.
 - Implementation review ref: `965a768`.
 - Partial-journal repair ref: `dba0602`.
 - Accepted evidence ref:
   `308c874aa0027b82ad7012de26a59a65bb9fc0bf`.
-- Intended frozen tag after fast-forward merge:
-  `equilibrium-two-mode-v1-accepted`.
+- Acceptance/handoff commit:
+  `1737bd582124e9de8383834b657aafe0cdc461a8`.
+- Frozen release tag: `equilibrium-two-mode-v1-accepted`.
 
 ## Completed
 
