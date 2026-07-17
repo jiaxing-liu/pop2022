@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-TARGET-002",
+    "title": "Target-design identity repair and experimental artifact export",
+    "kind": "geqdsk",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "26ba7e602cfaa489c71e5613544431bad8c799ee",
+    "goal": "Make every published target-shape preset, especially the up-down asymmetric baseline, survive service canonicalization and expose integrity-verified forward artifacts including PF currents and an explicitly requested experimental GEQDSK without changing frozen physics or production qualification claims.",
+    "context": [
+      "The live asymmetric solve succeeds in the Python Kernel but the browser rejects it because JSON object key order changes during canonical database storage.",
+      "Forward output already contains coefficients, PF currents, geometry, flux grids and plots, but key files are buried in a generic list and the UI says GEQDSK is wholly blocked.",
+      "The generic Stage-2.5 exporter can build internally validated forward GEQDSK files, but only certificate-bound exact results are production-qualified."
+    ],
+    "scope_in": [
+      "Order-independent, duplicate-safe current-group identity validation across browser, service storage and all four target presets.",
+      "Prominent integrity-verified target downloads for coil currents and other existing forward artifacts.",
+      "Opt-in experimental target GEQDSK generation using one tracked, capability-published, SHA-bound SI configuration and atomic artifact publication.",
+      "Explicit condition-number explanation, workload/qualification labels, service/Kernel/browser contracts, regression tests, detached adversarial review and production deployment."
+    ],
+    "scope_out": [
+      "Any change to equations, target families, source signs, COCOS, normalization, 2*pi, PF-current direction, Q formula or accepted canonical gfile.",
+      "Production qualification of generic target GEQDSK, free-boundary certification, broader current domains, a second Kernel or browser-side scientific computation.",
+      "Registration, multi-user management, reverse-LCFS development, website redesign or M15 availability/capacity work."
+    ],
+    "constraints": [
+      "Current-group identity is a unique set comparison; JSON object enumeration order is never physical identity or topology.",
+      "Forward truth remains is_equilibrium=true, geqdsk_export_allowed=false and qualification_status=numerically_validated_forward_only even when an experimental gfile artifact is requested.",
+      "Experimental GEQDSK is opt-in, disabled by default, visibly non-production, carries the complete physical config and its SHA-256, and may not use a hidden scale.",
+      "A requested experimental export that fails build, q, internal round-trip or fixed-width validation fails atomically and publishes no result bundle.",
+      "Every browser download is matched to the response descriptor and verified by size and SHA-256 before save."
+    ],
+    "done_when": [
+      "The default asymmetric preset solves after canonical JSON/database round-trip and renders both independent X points, fourteen independent current groups and fourteen filaments.",
+      "All four target presets pass real Kernel/service identity tests; sorted, reversed, missing, duplicate and extra group mutations are accepted or rejected according to set semantics.",
+      "A target result prominently downloads coil_currents.csv and exposes every forward artifact through the verified download path.",
+      "Opting in produces experimental_geqdsk/gfile plus metadata and components whose metadata says production_ready=false and preserves COCOS 3 and no extra 2*pi.",
+      "The UI explains condition number, the experimental scale, added runtime and qualification boundary without presenting experimental GEQDSK as exact or production-ready.",
+      "Kernel schema generation, Python tests, web unit/E2E/accessibility/build tests, source checksums and canonical gfile hash pass with zero open Critical/Major findings."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [
+      "Target design remains the fixed-boundary Solov'ev plus Green-function PF match; an attached generic GEQDSK serializes that same forward result and does not make it a free-boundary equilibrium.",
+      "The experimental physical scale is a tracked demonstration configuration, not recovered machine data and not a hidden physical inference.",
+      "QPSI retains the documented last-strictly-interior hold at the exact X-point separatrix."
+    ],
+    "normalization": [
+      "R=R0*R_hat, Z=R0*Z_hat, psi=R0^2*B0*psi_hat and current=(R0*B0/mu0)*current_hat.",
+      "The published demonstration scale is R0=1.7 m and B0=3.2 T; its complete config is request-bound and embedded in metadata."
+    ],
+    "sign_conventions": [
+      "COCOS 3; psi=Phi_p/(2*pi); BR=-(1/R)dpsi/dZ; BZ=(1/R)dpsi/dR; no extra 2*pi.",
+      "-dp/dpsi=a, -F dF/dpsi=b, Jphi=-aR-b/R; BCENTR and FPOL positive, plasma CURRENT negative and QPSI positive for the published config.",
+      "Internal flux arrays remain (Z,R); GEQDSK PSIRZ remains R-index-fastest in the file."
+    ],
+    "independent_validation": [
+      "Run real all-preset Kernel/service solves through canonical JSON storage and independently compare result group membership with tracked preset topology.",
+      "Read each requested gfile with the project reader, independent fixed-width parser and the already pinned third-party GEQDSK readers; compare rectangular PSIRZ and semantic fields.",
+      "Exercise Chromium against canonical-sorted asymmetric fixtures and a real deployed job, verifying descriptor-bound coil-current and gfile bytes."
+    ]
+  },
+  "design": {
+    "design_system": [
+      "Preserve the accepted OFL-MODE-001 semantic tokens, panels, truth banners, badges and artifact-button system.",
+      "Use warning styling for experimental GEQDSK and success styling only for the validated forward equilibrium."
+    ],
+    "states": [
+      "ready with GEQDSK unchecked; checked with explicit scale/runtime; queued/running; success; warning; failed; stale; verified download; integrity failure",
+      "asymmetric independent X points and current groups; no gfile; requested gfile present; requested generation failure"
+    ],
+    "viewports": [
+      "desktop 1440x1000",
+      "tablet 820x1180",
+      "mobile 390x844",
+      "WCAG reflow 640x512 and 200 percent zoom"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA with labeled checkbox, keyboard-operable downloads, status semantics, visible focus and no color-only qualification distinction.",
+    "visual_validation": [
+      "Run deterministic Playwright screenshots for target input and result states without changing accepted site-wide visual language.",
+      "Manually inspect long asymmetric group labels, scientific notation, warning hierarchy and narrow-screen download controls."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "This critical cross-Kernel/service/browser GEQDSK change requires specification, implementation, detached attack, repair and acceptance gates."
+      },
+      {
+        "name": "Figma design skills",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "OFL-MODE-001 already froze the design system and this is a narrow truth-state/artifact repair, not a new screen or component library."
+      },
+      {
+        "name": "FreeQDSK and eqdsk",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Existing project-local development dependencies provide independent third-party GEQDSK parsing without becoming runtime Kernel dependencies."
+      },
+      {
+        "name": "Playwright and axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Canonicalized asymmetric jobs, artifact downloads, accessibility and responsive truth states require real browser validation."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "No raster asset is needed; scientific views and qualification UI remain deterministic code-native output."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-TARGET-002/task-spec.md",
+    "implementation": "workflow/tasks/OFL-TARGET-002/implementation-report.md",
+    "review": "workflow/tasks/OFL-TARGET-002/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-TARGET-002/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-TARGET-002/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
