@@ -128,9 +128,10 @@ SQLite metadata and content-addressed local artifacts.
 
 ### M10–M13 — design system, site/explorer, local data, browser qualification
 
-State: M10 and M11 are accepted at `product-design-v1-accepted` and
-`site-explorer-v1-accepted`. M12 local import/export/history has passed detached
-review/repair and full acceptance; M13 browser qualification is active next.
+State: M10 through M13 are accepted. Their frozen tags are
+`product-design-v1-accepted`, `site-explorer-v1-accepted`, the M12 accepted ref,
+and `browser-qualification-v1-accepted`; M14 deployment and the product-domain
+follow-up are also accepted below.
 
 Create the visual system and responsive main site/Explorer, API job/result
 states, import/export/IndexedDB, then qualify Kernel-to-API-to-browser transport
@@ -149,16 +150,18 @@ import and versioned browser-local non-secret history after four-Major repair.
 
 ### M14–M15 — Cloudflare deployment and independent release acceptance
 
-State: M14 is accepted with limitations. The 37-file client is live at
-`openfusionlab.com`; the authenticated API uses a healthy outbound Tunnel with
-no host port. Live preview, exact/verified download, connector/API outage,
-Pages rollback and full domain/API inverse/restore passed with all unrelated DNS
-preserved. All 23 deployment findings are resolved. M15 is the next independent
-release-qualification milestone but has not started; it must rotate/narrow the
-conversation-exposed API token and qualify a separate backup/capacity boundary.
+State: M14 and follow-up OFL-DOMAIN-002 are accepted. The 37-file two-mode client
+is live primarily at `equilibrium.openfusionlab.com`; `openfusionlab.com` is a
+path/query/fragment-preserving compatibility entry. The authenticated API uses a
+healthy outbound Tunnel with no host port and one networkless Python worker.
+Current exact/verified GEQDSK, four-family target forward design, connector
+outage, schema-3 backup/restore, Pages/domain rollback and restoration passed
+with all unrelated DNS preserved. The domain review's partial-journal Major is
+resolved. M15 is the next independent availability/capacity milestone.
 
 Deploy preview-first with tested rollback and secret hygiene, then configure
-Pages at `openfusionlab.com` and an outbound Tunnel at
+Pages at `equilibrium.openfusionlab.com` with the root compatibility alias and
+an outbound Tunnel at
 `api.openfusionlab.com`, including auth, HTTPS, cache/analytics and campus-host
 outage behavior. Release only after fresh scientific, security, data-recovery,
 UX/accessibility, deterministic-build, provenance and clean-environment review

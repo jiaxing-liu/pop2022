@@ -78,3 +78,18 @@ conventions and successful happy-path rollback are sound. `DOMAIN-F001` blocks
 acceptance because an interrupted external mutation is exactly when the durable
 journal must be useful. Repair it in a separate commit, re-run its adjacent
 mutation tests and the complete repository, then re-review the original attack.
+
+## Detached re-review of `dba0602`
+
+A second detached tree at `/tmp/ofl-domain-rereview-dba0602-20260717` replayed
+the original attack and adjacent response-loss boundaries. Three partial apply
+states (domain POST, DNS POST and activation read), two partial inverse states
+(DNS DELETE and Pages-domain DELETE) all returned to the exact frozen baseline.
+A rollback journal with a different source digest was rejected. Six focused
+attacks passed in 0.12 seconds; 33 domain/remote/architecture tests passed in
+0.38 seconds; the tracked detached tree remained clean.
+
+The repair preserves target ownership and unrelated-state comparisons, rejects
+resource reappearance after a recorded removal and introduces no new external
+write, browser solver or scientific change. No Critical, Major, Minor or Nit
+finding remains open.

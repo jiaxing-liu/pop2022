@@ -14,7 +14,8 @@ external credential/account state that blocks the affected operation. Continue
 all independent work while a subtask is blocked.
 
 The program is complete only when task 45 passes and the tested static site is
-available on the approved `openfusionlab.com` domain with documented rollback.
+available primarily on the approved `equilibrium.openfusionlab.com` product
+domain, with the root compatibility entry and documented rollback.
 
 ## Status vocabulary
 
@@ -73,7 +74,7 @@ available on the approved `openfusionlab.com` domain with documented rollback.
 | 41 | FROZEN | M12 strict JSON import and bounded non-secret IndexedDB recent history |
 | 42 | FROZEN | M13 live Kernel/API/browser parity, asymmetric grids and signed artifact binding accepted |
 | 43 | FROZEN | M13 three-engine interaction, A/AA, visual and frozen performance budgets accepted |
-| 44 | FROZEN | M14 Pages/Tunnel deployment, live exact/browser qualification, outage and complete rollback/restore accepted with named operational limitations |
+| 44 | FROZEN | M14 Pages/Tunnel plus OFL-DOMAIN-002 two-mode subdomain deployment, live exact/target/browser qualification, outage and complete rollback/restore accepted |
 | 45 | ACTIVE_NEXT | M15 independent release qualification is next; token rotation, separate backup/capacity and fresh production attack remain undone |
 
 Tasks 1–44 now have accepted implementations or an explicitly qualified
@@ -291,8 +292,8 @@ scientific-truth review passed after five findings were repaired.
 Maps to 37–39. Risk: high.
 
 State: accepted at `site-explorer-v1-accepted` after three-Major/two-Minor
-adversarial repair and detached re-review. M12 is now accepted; M13 is active
-next.
+adversarial repair and detached re-review. M12 and M13 subsequently passed their
+own detached acceptance cycles.
 
 Implement a static OpenFusionLab thin client with:
 
@@ -324,7 +325,7 @@ Maps to 40–41. Risk: high data integrity.
 State: accepted after four-Major adversarial repair at
 `f17a9f437e9b4d6e906b316773e50191c8a51db7`; all original attacks passed in a
 fresh detached worktree. The complete gate reports 455 passed, one inherited
-FreeGS environment skip and 41/41 Chromium scenarios. M13 is active next.
+FreeGS environment skip and 41/41 Chromium scenarios. M13 subsequently passed.
 
 The Python Kernel/server generates scientific JSON, CSV, binary flux, PNG/SVG
 and GEQDSK.  The browser downloads and may package returned immutable files into
@@ -341,7 +342,7 @@ State: accepted after detached review and five-finding repair at `4d130c0`.
 The one-command acceptance reports 456 Python tests, 65 browser unit tests,
 41 strict Chromium scenarios, 15 Chromium/Firefox qualification scenarios and
 7 digest-pinned read-only WebKit scenarios. Eight live Kernel envelopes and
-858 semantic leaves pass. M14 is active next.
+858 semantic leaves pass. M14 subsequently passed.
 
 - direct Kernel versus API/serialized/browser-consumed golden comparison for
   every field and failure state (there is no second browser Kernel);
@@ -356,13 +357,13 @@ The one-command acceptance reports 456 Python tests, 65 browser unit tests,
 
 ### M14 — Cloudflare preview and production deployment
 
-State: accepted with limitations. The immutable 37-file bundle is live at
-`openfusionlab.com`; the authenticated API uses a healthy outbound Tunnel and
-no host port. Preview, same-site exact/verified-download, connector/API outage,
-24/24 container evidence, Pages rollback and full domain/API inverse/restore
-passed. All 23 deployment findings are resolved. The conversation-exposed API
-token must be rotated/narrowed and a physically separate backup/capacity gate
-remains for M15. M15 has not started.
+State: M14 and OFL-DOMAIN-002 are accepted. The immutable 37-file two-mode
+bundle is live at `equilibrium.openfusionlab.com`; the root redirects as a
+compatibility entry. The authenticated API uses a healthy outbound Tunnel and
+no host port. Current exact/verified GEQDSK, target forward design, connector
+outage, 24/24 container evidence, schema migration/restore, Pages/domain
+rollback and restoration passed. The partial-journal Major is repaired. A
+physically separate backup/capacity gate remains for M15.
 
 Maps to 44. Risk: high external state.
 
@@ -385,11 +386,13 @@ accepted local API. Before any write:
 - retain `no-transform` on root HTML so automatic browser-beacon injection stays
   outside the accepted client; edge request analytics may remain enabled.
 
-The intended public routes are `https://openfusionlab.com/` and an Explorer route
-under that Pages origin.  Live compute uses `https://api.openfusionlab.com/` and
-is protected for the initial beta because exact capacity is finite. Credentials
-are secrets, never client code or Git data. A later public-compute mode requires
-a separate capacity/abuse-control acceptance.
+The primary public routes are under `https://equilibrium.openfusionlab.com/`.
+`https://openfusionlab.com/` remains a compatibility alias that redirects the
+same path, query and fragment. Live compute uses
+`https://api.openfusionlab.com/` and is protected for the initial beta because
+exact capacity is finite. Credentials are secrets, never client code or Git
+data. A later public-compute mode requires separate capacity/abuse-control
+acceptance.
 
 Official deployment references:
 

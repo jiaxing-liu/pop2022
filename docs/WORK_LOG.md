@@ -731,3 +731,31 @@ command records otherwise.
   in the conversation and qualify a physically separate backup plus public
   capacity in M15. M15 has not started; no scientific convention or original
   source changed.
+
+## 2026-07-17 - Two-mode product subdomain deployment and recovery review
+
+- Created `codex/equilibrium-subdomain-deployment` from accepted two-mode ref
+  `bf07ab4`; added only the exact Pages association and proxied CNAME for
+  `equilibrium.openfusionlab.com`. The root remains a compatibility entry and
+  API/Tunnel plus all unrelated DNS remain unchanged.
+- Upgraded API/worker to service 1.1.0/schema 3 after a verified 88-file online
+  backup and networkless fresh-root restore. A reproduced concurrent migration
+  race was repaired with a process lock; final database integrity is OK with
+  zero active jobs.
+- A real target-design job exposed missing `git` in the minimal image; env-first
+  build provenance repaired artifact publication. Live current exact/GEQDSK and
+  target forward/artifact workflows then passed at the product subdomain.
+- Repaired result polarity-text contrast after a real Axe failure, while
+  preserving scientific plot colors. Final production Chromium passed four
+  applicable tests in 111.07 seconds; outage passed two applicable tests with no
+  stale result.
+- Rehearsed latest Pages rollback, domain/CNAME inverse and migration-predecessor
+  Pages rollback, verified the old root and API, then restored from a fresh
+  inventory/plan/journal and requalified all live bytes and workflows.
+- Detached review reproduced one Major partial-journal recovery gap. Repair
+  `dba0602` makes partial create/activation/delete response loss resumable and
+  digest-bound; detached re-review passes all six attacks with no open finding.
+- Final local evidence: 606 Python tests passed with one inherited FreeGS skip
+  in 639.23 seconds; 75 web unit and 45 local Chromium tests passed; all 3,618
+  original checksums and the single-Kernel guard pass; canonical gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.

@@ -41,14 +41,17 @@ deterministic complete ZIP, strict case import/export, bounded non-secret
 IndexedDB history, presentation exports and explicit same-state exact-GEQDSK
 recomputation; every scientific byte still originates from the Python Kernel.
 M13 independently qualifies the live Kernel/API/browser path in Chromium,
-Firefox and digest-pinned WebKit. M14 is accepted with limitations: the frozen
-37-file client is live at `https://openfusionlab.com`, and the authenticated
-single-Python-Kernel service is exposed only through the healthy outbound
-Tunnel at `https://api.openfusionlab.com`. Preview, production exact/download,
-connector/API outage, Pages rollback and the complete domain/API inverse and
-restore all passed with zero open Critical/Major finding. See
-`docs/CLOUDFLARE_DEPLOYMENT.md` for live evidence and the M15 token-rotation,
-backup and capacity limitations.
+Firefox and digest-pinned WebKit. M14 and the follow-up two-mode domain release
+are accepted: the frozen 37-file client is live primarily at
+`https://equilibrium.openfusionlab.com`, while `https://openfusionlab.com`
+remains a compatibility entry that preserves path, query and fragment during
+redirect. The authenticated single-Python-Kernel service is exposed only
+through the healthy outbound Tunnel at `https://api.openfusionlab.com`.
+Current-response exact/GEQDSK, four-family target-shape forward design,
+connector outage, backup/restore, Pages/domain rollback and full restoration all
+passed with zero open Critical/Major finding. See
+`docs/CLOUDFLARE_DEPLOYMENT.md` for live evidence and remaining M15 backup and
+capacity limitations.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -98,9 +101,10 @@ unresolved critical/major findings cannot pass. See:
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 
 M13 real-service semantic parity, cross-browser, accessibility, visual and
-performance qualification is accepted. M14 live deployment, recovery,
-adversarial repair and rollback/restore are accepted with limitations.
-Independent M15 release acceptance is next and has not started.
+performance qualification is accepted. M14 deployment and OFL-DOMAIN-002's
+two-mode subdomain release, recovery, adversarial repair and rollback/restore
+are accepted. Independent M15 availability/capacity qualification is next and
+has not started.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 
@@ -158,16 +162,17 @@ The live browser gate is executable in three explicit modes:
   --origin https://<deployment>.openfusionlab.pages.dev --mode preview \
   --output output/deployment/preview-browser.json
 .venv/bin/python -m scripts.run_remote_browser_qualification \
-  --origin https://openfusionlab.com --mode production --env .env \
+  --origin https://equilibrium.openfusionlab.com --mode production --env .env \
   --output output/deployment/production-browser.json
 .venv/bin/python -m scripts.run_remote_browser_qualification \
-  --origin https://openfusionlab.com --mode outage \
+  --origin https://equilibrium.openfusionlab.com --mode outage \
   --output output/deployment/outage-browser.json
 ```
 
 `SameSite=Strict` is not weakened: the complete authenticated browser journey
-runs only at the final same-site apex. Pre-apex `pages.dev` checks are static,
-readiness/protected-preflight and Python protocol checks.
+runs only at the final product subdomain. Pre-production `pages.dev` checks are
+static, readiness/protected-preflight and Python protocol checks. The root host
+does not calculate; its accepted client redirects to the product subdomain.
 
 ## Inspect the accepted product design evidence
 

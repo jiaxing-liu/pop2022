@@ -237,8 +237,10 @@ in `.env` or secret files must never be added as command-line literals.
    weakened to make this stage look green.
 
 8. Only after those valid pre-apex protocol gates succeed, associate the apex,
-   reduce API CORS to `https://openfusionlab.com`, recreate API, and repeat remote
-   validation at the final origins:
+   establish the accepted Pages origin, then use the OFL-DOMAIN-002 addendum
+   below to retain root compatibility while making
+   `https://equilibrium.openfusionlab.com` primary. Final API CORS is the exact
+   two-origin list for root and product subdomain:
 
    ```bash
    .venv/bin/python -m deployment.cloudflare_release associate-domain \
@@ -265,7 +267,7 @@ in `.env` or secret files must never be added as command-line literals.
 
    ```bash
    .venv/bin/python -m scripts.run_remote_browser_qualification \
-     --origin https://openfusionlab.com \
+     --origin https://equilibrium.openfusionlab.com \
      --mode production \
      --env .env \
      --output output/deployment/production-browser.json
@@ -279,7 +281,7 @@ in `.env` or secret files must never be added as command-line literals.
 
    ```bash
    .venv/bin/python -m scripts.run_remote_browser_qualification \
-     --origin https://openfusionlab.com \
+     --origin https://equilibrium.openfusionlab.com \
      --mode outage \
      --output output/deployment/outage-browser.json
    ```
@@ -360,3 +362,44 @@ M14 is accepted with limitations. Final evidence records:
 
 Rotate/narrow the conversation-exposed API token and add a physically separate
 backup/capacity qualification in M15. M15 has not started.
+
+## OFL-DOMAIN-002 current production addendum
+
+The product origin is now `https://equilibrium.openfusionlab.com`; the root
+Pages domain is retained and the client performs an exact fixed-origin redirect
+while preserving path, query and fragment. `api.openfusionlab.com` and Tunnel
+ingress are unchanged. Production CORS contains exactly the root and product
+origins.
+
+The task-specific tool is `deployment.site_domain_migration`. It consumes a
+fresh private Cloudflare inventory, emits a redacted hash-bound plan and writes
+a private inverse journal before every possible external mutation. It can own
+only the exact Pages association and proxied product-subdomain CNAME. Applying
+or rolling back with canonical, target, root, API or unrelated-DNS drift fails
+closed.
+
+Current frozen evidence:
+
+- service image `openfusionlab-equilibrium-service:1.1.0-domain002-fix1`,
+  Kernel 1.0.0, service 1.1.0 and schema 3;
+- final Pages bundle
+  `76ec52316ee256dbc36587c5754187ed818cb87c59df11286d9de47a4d90b44e`;
+- one Pages project, nine DNS records and three pre-existing Tunnel records;
+- 24/24 container checks, no host origin port and one networkless worker;
+- final Chromium: four applicable production tests passed in 111.07 seconds,
+  including legacy redirect, current exact/GEQDSK and target forward/artifact;
+- connector outage: two applicable tests passed with no stale success;
+- online pre-schema-3 backup plus networkless fresh-root restore passed;
+- Pages, domain/CNAME and predecessor deployment rollback passed, followed by a
+  fresh inventory/plan/journal restoration and repeat live qualification.
+
+The detached review found that early apply/rollback response loss could leave an
+unusable `applying` journal. Repair `dba0602` records write intent first and
+resumes digest-bound partial apply/rollback journals idempotently. Failure
+injection covers domain/DNS create, activation read, DNS/domain delete and
+cross-migration journal rejection.
+
+If a later Pages deployment changes the canonical ID after domain activation,
+first use that deployment's Pages inverse to restore the canonical ID bound by
+the domain journal. Then run the domain inverse. Never edit a private journal or
+delete a target record manually to bypass the drift guard.
