@@ -816,3 +816,40 @@ command records otherwise.
   original source or accepted physical convention was introduced. Final test,
   detached-review, deployment and acceptance evidence are recorded in
   `workflow/tasks/OFL-UI-003/`.
+
+## 2026-07-17 - OFL-UI-003 repair, rollback rehearsal and acceptance
+
+- Detached review found six Major gaps: stale demonstration-scale wording,
+  incomplete Jacobian presentation, undisclosed frozen numerical settings,
+  rank-deficient mirrored matching minima, blank SI coil-current exports and no
+  additive Kernel-1.1.0 golden corpus. Repair `ec04e0b` resolves all six while
+  preserving the accepted Kernel-1.0.0 corpus.
+- A clean detached repair replay passed 16 targeted real-Kernel/artifact/golden
+  tests in 121.48 seconds. Full local evidence passed 624 Python tests with one
+  inherited FreeGS environment skip, 82 web unit tests and 53 Chromium tests;
+  all 580 English and 580 Chinese keys matched.
+- Built `openfusionlab-equilibrium-service:1.3.0-ui003` at image
+  `sha256:b8dec6a6d9b91f4985d6e84a9be1b9aa8a8c6c51df780919598fa81c3fd7c108`.
+  A 421-file pre-upgrade backup and non-root networkless fresh-root restore
+  passed before API/worker replacement. Production remains no-host-port with
+  one networkless worker; final container evidence passed 24/24 checks.
+- Deployed web 1.2.0 bundle
+  `a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99`.
+  A first live run exposed only Minor F008 in remote-test URL/locator
+  assumptions; `7cbf21f` fixes the test contract without changing product or
+  science behavior.
+- Rehearsed connector outage and Pages rollback to the predecessor bundle,
+  validated both, restored the exact target bundle and waited for custom-domain
+  edge convergence. Final remote validation matched all 44 served files plus
+  headers/CORS/readiness; service 1.3.0 and Kernel 1.1.0 passed.
+- The final production Chromium journey passed four applicable scenarios in
+  269.21 seconds: English/Chinese public routes, login/current exact/ZIP,
+  independent asymmetric target, no export, Mode A, Mode B, SI PF-current CSV,
+  both gfiles, accessibility and reflow. Two mode-exclusive scenarios were
+  intentionally skipped.
+- All 3,618 original checksums pass; the accepted Kernel-1.0.0 corpus has no
+  diff; the canonical gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+  `OFL-UI-003` is accepted with explicit fixed-boundary GEQDSK,
+  single-host/capacity and exact-X QPSI limitations. No reverse LCFS, browser
+  Kernel, registration or M15 work was added.

@@ -386,7 +386,7 @@ only the exact Pages association and proxied product-subdomain CNAME. Applying
 or rolling back with canonical, target, root, API or unrelated-DNS drift fails
 closed.
 
-Current frozen evidence after OFL-TARGET-002:
+OFL-TARGET-002 predecessor evidence:
 
 - service image `openfusionlab-equilibrium-service:1.2.0-target-artifacts`,
   image ID
@@ -419,3 +419,40 @@ If a later Pages deployment changes the canonical ID after domain activation,
 first use that deployment's Pages inverse to restore the canonical ID bound by
 the domain journal. Then run the domain inverse. Never edit a private journal or
 delete a target record manually to bypass the drift guard.
+
+## OFL-UI-003 accepted live addendum
+
+The current accepted production client is web 1.2.0 at
+`https://equilibrium.openfusionlab.com`; API/Tunnel ingress remains
+`https://api.openfusionlab.com`. The root domain remains the compatibility
+redirect, and final API CORS contains exactly the root and product origins.
+
+Frozen release evidence:
+
+- Pages target bundle
+  `a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99`,
+  47 local manifest files and 44 remotely served/verified files;
+- restored Pages deployment `https://6586bde3.openfusionlab.pages.dev`, branch
+  `main`, source ref `7cbf21f81656b719fe10d9b12cd9ff369f2aae16`;
+- service image `openfusionlab-equilibrium-service:1.3.0-ui003`, image ID
+  `sha256:b8dec6a6d9b91f4985d6e84a9be1b9aa8a8c6c51df780919598fa81c3fd7c108`,
+  service 1.3.0 and Kernel 1.1.0;
+- one Pages project, nine DNS records and three Tunnel records; no DNS/Tunnel
+  configuration changed during this release;
+- final container evidence 24/24, no host API port, one networkless worker and
+  exact two-origin CORS;
+- final protocol smoke passed login, preview, exact GEQDSK, manifest and every
+  artifact byte in 82.21 seconds;
+- final post-rollback Chromium passed four applicable production scenarios in
+  269.21 seconds, including English/Chinese, exact response, target no-export,
+  Mode A/Mode B gfiles and SI PF-current CSV; connector outage exposed no stale
+  success;
+- Pages rollback to the accepted predecessor bundle and exact redeployment of
+  the target bundle both passed independent remote validation;
+- pre-upgrade 421-file backup and non-root networkless fresh-root restore
+  passed.
+
+Target-design gfiles remain explicitly experimental fixed-boundary artifacts
+with `production_ready=false`. The single-host/single-worker availability and
+capacity domain plus off-host backup remain M15 inputs; no M15 work is included
+in this release.

@@ -125,6 +125,19 @@ additive Kernel-1.1.0 corpus, point the current generator/live tests at it, and
 prove that corresponding semantic projections differ only in
 `kernel_version`.
 
+### OFL-UI-003-F008 — Minor — live qualification assumed pre-i18n canonical URLs and a globally unique export note
+
+The first production Chromium replay reached the deployed UI and Kernel, but
+two test assertions still expected `/` and `/explorer` rather than their
+canonical `/en` routes, and one unscoped text locator matched more than one
+truthful `production_ready=false` disclosure. No product, artifact or science
+assertion failed.
+
+Required repair: assert the canonical localized routes and scope the export
+truth assertion to its export-note region. Replay the complete production
+journey after Pages rollback and restoration rather than converting either
+failure into a skip.
+
 ## Checks that passed
 
 - Mode B derived a positive field and reproduced the signed target current
@@ -157,5 +170,15 @@ single-Kernel guard passed, every old/new golden pair differed only by
 the main worktree because original POP directories and the canonical generated
 gfile are deliberately untracked and therefore absent from detached worktrees.
 
-**Final verdict: PASS.** F001–F005 and F007 are resolved. F006 remains
+The first live Chromium qualification then identified Minor F008 in the remote
+test contract. Commit `7cbf21f81656b719fe10d9b12cd9ff369f2aae16`
+aligned only those URL/locator assertions. After a production Pages rollback
+to the accepted predecessor and restoration of the exact new bundle, all 44
+served assets matched their frozen hashes and the complete production browser
+journey passed four applicable tests in 269.21 seconds. The journey exercised
+English and Chinese public routes, login, exact response/download, the
+independent asymmetric target, no-export behavior, Mode A, Mode B, SI coil
+currents, both gfiles, accessibility and reflow.
+
+**Final verdict: PASS.** F001–F005, F007 and F008 are resolved. F006 remains
 withdrawn. No open Critical, Major or Minor finding remains.

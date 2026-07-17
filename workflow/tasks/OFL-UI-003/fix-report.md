@@ -1,6 +1,9 @@
 # OFL-UI-003 — adversarial repair report
 
-Repair commit: `ec04e0b5625af5ef74735fff271890b5022f63ec`.
+Scientific/product repair commit:
+`ec04e0b5625af5ef74735fff271890b5022f63ec`.
+Final live-test contract repair:
+`7cbf21f81656b719fe10d9b12cd9ff369f2aae16`.
 
 ## Resolved findings
 
@@ -12,6 +15,7 @@ Repair commit: `ec04e0b5625af5ef74735fff271890b5022f63ec`.
 | F004 | Published and enforced `2*N_groups` minimum for mirrored shared-current presets and `N_groups` for independent presets | real symmetric M=7 is rejected before solve; real asymmetric M=N=14 succeeds through the direct path; browser rejects 7 and accepts 50 |
 | F005 | Routed the resolved `PhysicalScale` through the forward artifact writer and populated `current_a_if_scaled` only for physical exports | normalized bundle stays blank; real Mode B bundle agrees with Kernel `pf_currents_a` for every group |
 | F007 | Preserved the accepted Kernel 1.0.0 corpus and added a separate Kernel 1.1.0 corpus used by current generation/live tests | byte-level old-corpus Git diff is empty; all eight old/new semantic projections differ only in `kernel_version`; generator check is byte exact |
+| F008 | Updated the remote browser contract to expect canonical `/en` routes and scoped `production_ready=false` to the export note; no product or physics behavior changed | full post-rollback production Chromium replay: four applicable passed, two mode-specific skipped, 269.21 s |
 
 F006 was withdrawn during initial review because exact source inspection did not
 reproduce the suspected duplicate entries; no code change was made for it.
@@ -44,6 +48,9 @@ reproduce the suspected duplicate entries; no code change was made for it.
 | `sha256sum -c --quiet reference/original_checksums.sha256` | all 3,618 original entries passed in the source-bearing main worktree |
 | `sha256sum output/symmetric_baseline/gfile` | `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5` unchanged |
 | staged secret-value and token-shape scan | zero matches |
+| final remote asset/API validation | 44 served files match bundle `a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99`; service 1.3.0 and Kernel 1.1.0 |
+| final production Chromium after rollback/restore | 4 applicable passed, 2 mode-specific skipped in 269.21 s |
+| final container evidence | 24/24 checks passed; API has no host port and the worker has no network |
 
 The one skip is unchanged: FreeGS 0.8.2 critical-point comparison requires
 Python 3.12/NumPy 1.26. It is independent of these UI, transport and forward-
@@ -69,7 +76,8 @@ as a detached failure.
 
 ## Re-review verdict
 
-**PASS.** All six Major findings are resolved with executable regressions. No
-Critical, Major or Minor finding remains open. Physics equations, COCOS 3,
+**PASS.** All six Major findings and the one live-test Minor finding are
+resolved with executable regressions. No Critical, Major or Minor finding
+remains open. Physics equations, COCOS 3,
 normalization, signs, `2*pi`, Q policy, original sources, accepted Kernel 1.0.0
 goldens and canonical gfile are unchanged.

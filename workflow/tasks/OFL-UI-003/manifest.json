@@ -5,7 +5,7 @@
     "title": "Kernel capability parity, bilingual interface, and explicit GEQDSK scales",
     "kind": "ui",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "db5e5d53530f9b7dd0c7ab6341eae2ececeec31f",
     "goal": "Expose every qualified user-useful Kernel capability, complete English and Simplified Chinese presentation, and add two explicit target-design GEQDSK physical-scale modes while preserving one Python Kernel and frozen physics.",
@@ -96,7 +96,7 @@
     "implementation": "workflow/tasks/OFL-UI-003/implementation-report.md",
     "review": "workflow/tasks/OFL-UI-003/adversarial-review.md",
     "fix": "workflow/tasks/OFL-UI-003/fix-report.md",
-    "acceptance": ""
+    "acceptance": "workflow/tasks/OFL-UI-003/acceptance.md"
   },
   "implementation": {
     "commit": "b90db9a1b85b95623cb76481fad7b782fb03c98c",
@@ -178,11 +178,19 @@
         "summary": "Kernel 1.1.0 had no additive versioned golden corpus.",
         "evidence": "Live golden tests failed on version metadata, while editing the accepted Kernel 1.0.0 corpus would violate the frozen baseline.",
         "required_action": "Preserve old goldens and create a byte-exact versioned Kernel 1.1.0 corpus."
+      },
+      {
+        "id": "OFL-UI-003-F008",
+        "severity": "minor",
+        "status": "resolved",
+        "summary": "The live browser gate assumed pre-i18n canonical paths and an unscoped export-note locator.",
+        "evidence": "The deployed product and scientific paths succeeded, while two remote assertions expected bare routes or globally unique production-ready text.",
+        "required_action": "Assert canonical localized routes, scope the export truth locator and replay the complete production journey after rollback/restoration."
       }
     ]
   },
   "fix": {
-    "commit": "ec04e0b5625af5ef74735fff271890b5022f63ec",
+    "commit": "7cbf21f81656b719fe10d9b12cd9ff369f2aae16",
     "regression_tests": [
       {
         "command": "python -m pytest -q",
@@ -203,13 +211,22 @@
         "command": "source checksums, canonical gfile and secret scan",
         "outcome": "passed",
         "evidence": "All 3618 originals passed; gfile SHA-256 stayed 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5; zero protected values were staged."
+      },
+      {
+        "command": "post-rollback remote assets, API, production Chromium and container evidence",
+        "outcome": "passed",
+        "evidence": "44 served assets matched bundle a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99; four production browser journeys passed in 269.21 seconds; service 1.3.0, Kernel 1.1.0 and 24/24 container checks passed."
       }
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass_with_limitations",
+    "accepted_ref": "7cbf21f81656b719fe10d9b12cd9ff369f2aae16",
     "accepted_finding_ids": [],
-    "limitations": []
+    "limitations": [
+      "Target-design GEQDSK remains an experimental fixed-boundary research export with production_ready=false; it is not a free-boundary or exact-current certificate.",
+      "The campus desktop, local disk and single exact worker remain one availability and capacity domain until independent M15 qualification.",
+      "Exact-X QPSI retains the documented last-strictly-interior boundary hold; this task does not broaden its validation domain."
+    ]
   }
 }
