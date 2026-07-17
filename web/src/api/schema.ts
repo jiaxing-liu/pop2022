@@ -260,6 +260,20 @@ function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 
   if (limiting < 0 || limiting >= preset.x_points.length) {
     throw new ContractValidationError(`${label} limiting X-point index is invalid`);
   }
+  const numerics = object(preset.numerics, `${label}.numerics`);
+  const matchingPointCount = integer(
+    numerics.matching_point_count,
+    `${label}.numerics.matching_point_count`,
+  );
+  const matchingEta = finite(numerics.matching_eta, `${label}.numerics.matching_eta`);
+  if (
+    matchingPointCount < groupIds.length ||
+    matchingPointCount > 200 ||
+    matchingEta <= 0 ||
+    numerics.matching_point_mode !== "arclength_full"
+  ) {
+    throw new ContractValidationError(`${label} matching numerics are invalid`);
+  }
   return {
     preset_id: presetId,
     label: string(preset.label, `${label}.label`),
@@ -280,13 +294,18 @@ function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 
     outer_midplane_R_hat: finite(preset.outer_midplane_R_hat, `${label}.outer_midplane_R_hat`),
     filaments,
     current_group_ids: groupIds,
+    numerics: {
+      matching_point_count: matchingPointCount,
+      matching_eta: matchingEta,
+      matching_point_mode: "arclength_full",
+    },
   };
 }
 
 function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
   const capability = object(value, "target-design capability");
   if (
-    capability.contract_version !== "1.1.0" ||
+    capability.contract_version !== "1.2.0" ||
     capability.operation !== "forward" ||
     capability.execution !== "asynchronous_server_python_kernel"
   ) {
@@ -302,9 +321,9 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
     throw new ContractValidationError("target-design truth policy is invalid");
   }
   const geqdsk = object(capability.experimental_geqdsk, "target-design experimental GEQDSK");
-  const configSha = string(
-    geqdsk.physical_config_sha256,
-    "target-design experimental GEQDSK config SHA-256",
+  const templateSha = string(
+    geqdsk.template_physical_config_sha256,
+    "target-design experimental GEQDSK template SHA-256",
   );
   const runtime = pair(
     geqdsk.estimated_additional_runtime_s,
@@ -314,25 +333,67 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
     geqdsk.limitations,
     "target-design experimental GEQDSK limitations",
   );
-  const actualConfig = canonicalJsonBytes(geqdsk.physical_config);
-  const acceptedConfig = canonicalJsonBytes(targetDesignGeqdskPreset.physical_config);
+  const defaults = object(geqdsk.defaults, "target-design experimental GEQDSK defaults");
+  const config = targetDesignGeqdskPreset.physical_config;
+  const radius = config.reference_major_radius_m;
+  const field = config.reference_magnetic_field_t;
+  const expectedDefaults = {
+    format_version: "1.0.0",
+    scale_mode: "reference_field",
+    reference_major_radius_m: radius,
+    reference_magnetic_field_t: field,
+    target_plasma_current_a: null,
+    rcentr_over_r0: config.rcentr_m / radius,
+    bcentr_over_bref: config.bcentr_t / field,
+    pressure: structuredClone(config.pressure),
+    grid_hat: {
+      R_min_hat: config.grid.R_min_m / radius,
+      R_max_hat: config.grid.R_max_m / radius,
+      Z_min_hat: config.grid.Z_min_m / radius,
+      Z_max_hat: config.grid.Z_max_m / radius,
+      NR: config.grid.NW,
+      NZ: config.grid.NH,
+    },
+    limiter_hat: { mode: "none", points_hat: [] },
+  };
+  const actualDefaults = canonicalJsonBytes(defaults);
+  const acceptedDefaults = canonicalJsonBytes(expectedDefaults);
+  const scaleModes = Array.isArray(geqdsk.scale_modes) ? geqdsk.scale_modes : [];
+  const frozen = object(geqdsk.frozen, "target-design experimental GEQDSK frozen settings");
+  const frozenQ = canonicalJsonBytes(frozen.q_profile);
+  const acceptedQ = canonicalJsonBytes(config.q_profile);
+  const frozenValidation = canonicalJsonBytes(frozen.validation);
+  const acceptedValidation = canonicalJsonBytes(config.validation);
   if (
     geqdsk.available !== true ||
     geqdsk.requested_by_default !== false ||
     geqdsk.production_ready !== false ||
-    configSha !== targetDesignGeqdskPreset.physical_config_sha256 ||
-    !/^[0-9a-f]{64}$/.test(configSha) ||
-    actualConfig.length !== acceptedConfig.length ||
-    actualConfig.some((item, index) => item !== acceptedConfig[index])
+    templateSha !== targetDesignGeqdskPreset.physical_config_sha256 ||
+    !/^[0-9a-f]{64}$/.test(templateSha) ||
+    !identicalArray(scaleModes, ["reference_field", "target_plasma_current"]) ||
+    actualDefaults.length !== acceptedDefaults.length ||
+    actualDefaults.some((item, index) => item !== acceptedDefaults[index]) ||
+    frozen.cocos !== 3 ||
+    frozen.toroidal_field_sign !== 1 ||
+    frozen.plasma_current_sign !== -1 ||
+    frozen.f_branch_sign !== 1 ||
+    frozen.flux_convention !== "poloidal_flux_wb_per_rad" ||
+    frozen.two_pi_convention !== "psi_equals_poloidal_flux_over_2pi" ||
+    frozen.f_reference_policy !== "boundary_equals_rcentr_times_bcentr" ||
+    frozenQ.length !== acceptedQ.length ||
+    frozenQ.some((item, index) => item !== acceptedQ[index]) ||
+    frozenValidation.length !== acceptedValidation.length ||
+    frozenValidation.some((item, index) => item !== acceptedValidation[index])
   ) {
     throw new ContractValidationError(
       "target-design experimental GEQDSK capability differs from the tracked explicit preset",
     );
   }
   const ranges = object(capability.editable_ranges, "target-design ranges");
+  const geqdskRanges = object(geqdsk.editable_ranges, "target-design GEQDSK ranges");
   const envelope = object(capability.protected_plasma_envelope, "protected plasma envelope");
   const immutable = stringArray(capability.immutable_fields, "target-design immutable fields");
-  for (const required of ["geometry", "integration", "output_grid", "solver", "current_groups", "experimental_geqdsk_physical_config"]) {
+  for (const required of ["geometry_except_matching_point_count_and_eta", "integration", "output_grid", "solver", "current_groups", "experimental_geqdsk_sign_cocos_q_and_validation_settings"]) {
     if (!immutable.includes(required)) {
       throw new ContractValidationError("target-design immutable fields are incomplete");
     }
@@ -353,7 +414,7 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
     throw new ContractValidationError("protected plasma envelope is invalid");
   }
   return {
-    contract_version: "1.1.0",
+    contract_version: "1.2.0",
     operation: "forward",
     execution: "asynchronous_server_python_kernel",
     truth: {
@@ -366,10 +427,33 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
       available: true,
       requested_by_default: false,
       production_ready: false,
-      physical_config_sha256: configSha,
-      physical_config: structuredClone(
-        targetDesignGeqdskPreset.physical_config,
-      ) as unknown as TargetDesignCapabilityV1["experimental_geqdsk"]["physical_config"],
+      template_physical_config_sha256: templateSha,
+      scale_modes: ["reference_field", "target_plasma_current"],
+      defaults: structuredClone(expectedDefaults) as unknown as TargetDesignCapabilityV1["experimental_geqdsk"]["defaults"],
+      target_current_default_a: finite(geqdsk.target_current_default_a, "target current default"),
+      editable_ranges: {
+        reference_major_radius_m: pair(geqdskRanges.reference_major_radius_m, "R0 range"),
+        reference_magnetic_field_t: pair(geqdskRanges.reference_magnetic_field_t, "B reference range"),
+        target_plasma_current_a: pair(geqdskRanges.target_plasma_current_a, "target current range"),
+        rcentr_over_r0: pair(geqdskRanges.rcentr_over_r0, "RCENTR ratio range"),
+        bcentr_over_bref: pair(geqdskRanges.bcentr_over_bref, "BCENTR ratio range"),
+        reference_pressure_pa: pair(geqdskRanges.reference_pressure_pa, "pressure range"),
+        R_hat: pair(geqdskRanges.R_hat, "GEQDSK R range"),
+        Z_hat: pair(geqdskRanges.Z_hat, "GEQDSK Z range"),
+        grid_count: pair(geqdskRanges.grid_count, "GEQDSK grid-count range"),
+        limiter_point_count: pair(geqdskRanges.limiter_point_count, "limiter count range"),
+      },
+      frozen: {
+        cocos: 3,
+        toroidal_field_sign: 1,
+        plasma_current_sign: -1,
+        f_branch_sign: 1,
+        flux_convention: "poloidal_flux_wb_per_rad",
+        two_pi_convention: "psi_equals_poloidal_flux_over_2pi",
+        f_reference_policy: "boundary_equals_rcentr_times_bcentr",
+        q_profile: structuredClone(config.q_profile) as unknown as TargetDesignCapabilityV1["experimental_geqdsk"]["frozen"]["q_profile"],
+        validation: structuredClone(config.validation) as unknown as TargetDesignCapabilityV1["experimental_geqdsk"]["frozen"]["validation"],
+      },
       estimated_additional_runtime_s: runtime,
       limitations,
     },
@@ -382,6 +466,8 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
       midplane_R_hat: pair(ranges.midplane_R_hat, "midplane range"),
       coil_R_hat: pair(ranges.coil_R_hat, "PF coil R range"),
       coil_Z_hat: pair(ranges.coil_Z_hat, "PF coil Z range"),
+      matching_point_count_max: integer(ranges.matching_point_count_max, "matching-point maximum"),
+      matching_eta_options: numberArray(ranges.matching_eta_options, "matching eta options"),
     },
     protected_plasma_envelope: parsedEnvelope,
     immutable_fields: immutable,

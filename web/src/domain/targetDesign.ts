@@ -1,6 +1,7 @@
 import { ContractValidationError } from "@/api/errors";
 import type {
   ForwardSuccessV1,
+  PhysicalExportRequestV1,
   ServiceJobV1,
   TargetDesignCapabilityV1,
   TargetDesignPresetV1,
@@ -16,11 +17,88 @@ export interface TargetDesignDraft {
   inner_midplane_R_hat: number;
   outer_midplane_R_hat: number;
   filaments: Array<{ id: string; R_hat: number; Z_hat: number }>;
+  matching_point_count: number;
+  matching_eta: number;
 }
 
 export interface DesignValidation {
   valid: boolean;
   errors: string[];
+}
+
+export interface PhysicalExportValidation {
+  valid: boolean;
+  errors: string[];
+}
+
+export function physicalExportDefaults(
+  capability: TargetDesignCapabilityV1,
+): PhysicalExportRequestV1 {
+  return structuredClone(capability.experimental_geqdsk.defaults);
+}
+
+export function physicalExportWithMode(
+  current: PhysicalExportRequestV1,
+  capability: TargetDesignCapabilityV1,
+  scaleMode: PhysicalExportRequestV1["scale_mode"],
+): PhysicalExportRequestV1 {
+  const next = structuredClone(current);
+  next.scale_mode = scaleMode;
+  if (scaleMode === "reference_field") {
+    next.reference_magnetic_field_t =
+      capability.experimental_geqdsk.defaults.reference_magnetic_field_t;
+    next.target_plasma_current_a = null;
+  } else {
+    next.reference_magnetic_field_t = null;
+    next.target_plasma_current_a =
+      capability.experimental_geqdsk.target_current_default_a;
+  }
+  return next;
+}
+
+export function validatePhysicalExport(
+  value: PhysicalExportRequestV1,
+  capability: TargetDesignCapabilityV1,
+): PhysicalExportValidation {
+  const errors: string[] = [];
+  const ranges = capability.experimental_geqdsk.editable_ranges;
+  const bounded = (candidate: number | null, range: readonly [number, number]) =>
+    candidate !== null && Number.isFinite(candidate) && candidate >= range[0] && candidate <= range[1];
+  if (!bounded(value.reference_major_radius_m, ranges.reference_major_radius_m)) {
+    errors.push("Reference major radius is outside the published range.");
+  }
+  if (value.scale_mode === "reference_field") {
+    if (!bounded(value.reference_magnetic_field_t, ranges.reference_magnetic_field_t) || value.target_plasma_current_a !== null) {
+      errors.push("Reference-field mode requires a positive reference field and no target plasma current.");
+    }
+  } else if (
+    value.scale_mode !== "target_plasma_current" ||
+    value.reference_magnetic_field_t !== null ||
+    !bounded(value.target_plasma_current_a, ranges.target_plasma_current_a)
+  ) {
+    errors.push("Target-current mode requires a signed negative target current and no reference-field input.");
+  }
+  if (!bounded(value.rcentr_over_r0, ranges.rcentr_over_r0)) errors.push("RCENTR/R0 is outside the published range.");
+  if (!bounded(value.bcentr_over_bref, ranges.bcentr_over_bref)) errors.push("BCENTR/Bref is outside the published range.");
+  if (!bounded(value.pressure.reference_pressure_pa, ranges.reference_pressure_pa)) errors.push("Reference pressure is outside the published range.");
+  if (!['axis', 'boundary'].includes(value.pressure.reference_surface)) errors.push("Pressure reference surface is invalid.");
+  if (!['error', 'warn_experimental'].includes(value.pressure.negative_policy)) errors.push("Negative-pressure policy is invalid.");
+  const grid = value.grid_hat;
+  if (
+    !bounded(grid.R_min_hat, ranges.R_hat) || !bounded(grid.R_max_hat, ranges.R_hat) || grid.R_min_hat >= grid.R_max_hat ||
+    !bounded(grid.Z_min_hat, ranges.Z_hat) || !bounded(grid.Z_max_hat, ranges.Z_hat) || grid.Z_min_hat >= grid.Z_max_hat ||
+    !Number.isInteger(grid.NR) || !Number.isInteger(grid.NZ) ||
+    !bounded(grid.NR, ranges.grid_count) || !bounded(grid.NZ, ranges.grid_count)
+  ) errors.push("GEQDSK normalized grid bounds or counts are invalid.");
+  const limiter = value.limiter_hat;
+  if (limiter.mode === "none") {
+    if (limiter.points_hat.length !== 0) errors.push("Limiter points must be empty when limiter mode is none.");
+  } else if (
+    limiter.mode !== "user" ||
+    !bounded(limiter.points_hat.length, ranges.limiter_point_count) ||
+    limiter.points_hat.some((point) => !bounded(point.R_hat, ranges.R_hat) || !bounded(point.Z_hat, ranges.Z_hat))
+  ) errors.push("User limiter points are outside the published range or count.");
+  return { valid: errors.length === 0, errors };
 }
 
 export function draftFromPreset(preset: TargetDesignPresetV1): TargetDesignDraft {
@@ -33,6 +111,8 @@ export function draftFromPreset(preset: TargetDesignPresetV1): TargetDesignDraft
     inner_midplane_R_hat: preset.inner_midplane_R_hat,
     outer_midplane_R_hat: preset.outer_midplane_R_hat,
     filaments: preset.filaments.map(({ id, R_hat, Z_hat }) => ({ id, R_hat, Z_hat })),
+    matching_point_count: preset.numerics.matching_point_count,
+    matching_eta: preset.numerics.matching_eta,
   };
 }
 
@@ -52,6 +132,16 @@ export function validateTargetDesign(
     draft.preset_sha256 !== preset.preset_sha256
   ) {
     errors.push("Preset identity differs from the published capability.");
+  }
+  if (
+    !Number.isInteger(draft.matching_point_count) ||
+    draft.matching_point_count < preset.current_group_ids.length ||
+    draft.matching_point_count > ranges.matching_point_count_max
+  ) {
+    errors.push("Matching-point count is outside the published range.");
+  }
+  if (!ranges.matching_eta_options.includes(draft.matching_eta)) {
+    errors.push("Matching eta is not one of the validated options.");
   }
   if (
     !inRange(draft.source.a_hat, ranges.source_hat) ||
@@ -158,19 +248,23 @@ export function makeForwardRequest(
   requestId: string,
   draft: TargetDesignDraft,
   capability: TargetDesignCapabilityV1,
-  experimentalGeqdsk: boolean = capability.experimental_geqdsk.requested_by_default,
+  physicalExport: PhysicalExportRequestV1 | null = null,
 ): TargetDesignRequestV1 {
+  const {
+    matching_point_count,
+    matching_eta,
+    ...design
+  } = structuredClone(draft);
   return {
-    contract_version: "1.1.0",
+    contract_version: "1.2.0",
     request_id: requestId,
     operation: "forward",
     payload: {
-      design: structuredClone(draft),
+      design,
+      numerics: { matching_point_count, matching_eta },
       export: {
-        experimental_geqdsk: experimentalGeqdsk,
-        physical_config_sha256: experimentalGeqdsk
-          ? capability.experimental_geqdsk.physical_config_sha256
-          : null,
+        experimental_geqdsk: physicalExport !== null,
+        physical_export: physicalExport === null ? null : structuredClone(physicalExport),
       },
     },
   };
@@ -208,11 +302,26 @@ export function forwardFromJob(
     result.provenance.case_id !== preset.preset_id ||
     !/^[0-9a-f]{64}$/.test(result.provenance.input_sha256) ||
     (request.payload.export.experimental_geqdsk
-      ? result.provenance.physical_config_sha256 !== request.payload.export.physical_config_sha256
-      : result.provenance.physical_config_sha256 !== undefined) ||
+      ? (
+          !/^[0-9a-f]{64}$/.test(result.provenance.physical_config_sha256 ?? "") ||
+          !/^[0-9a-f]{64}$/.test(result.provenance.physical_export_request_sha256 ?? "") ||
+          result.data.physical_export === null ||
+          result.data.physical_export.physical_config_sha256 !== result.provenance.physical_config_sha256 ||
+          result.data.physical_export.request?.physical_export_request_sha256 !== result.provenance.physical_export_request_sha256 ||
+          result.data.physical_export.request?.scale_mode !== request.payload.export.physical_export?.scale_mode
+        )
+      : (
+          result.provenance.physical_config_sha256 !== undefined ||
+          result.provenance.physical_export_request_sha256 !== undefined ||
+          result.data.physical_export !== null
+        )) ||
     result.artifact_manifest_sha256 !== job.artifact_manifest_sha256 ||
     result.artifacts.length < 1 ||
     result.data.critical_points.x_points.length !== preset.x_points.length ||
+    result.data.numerics.matching_point_count !== request.payload.numerics.matching_point_count ||
+    result.data.numerics.matching_eta !== request.payload.numerics.matching_eta ||
+    result.data.numerics.response_matrix_shape[0] !== request.payload.numerics.matching_point_count ||
+    result.data.numerics.response_matrix_shape[1] !== preset.current_group_ids.length ||
     (() => {
       const actual = Object.keys(result.data.pf_currents_hat);
       const expected = new Set(preset.current_group_ids);

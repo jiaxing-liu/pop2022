@@ -55,10 +55,14 @@ def _request(
                     for item in preset["filaments"]
                 ],
             },
+            "numerics": {
+                "matching_point_count": preset["numerics"]["matching_point_count"],
+                "matching_eta": preset["numerics"]["matching_eta"],
+            },
             "export": {
                 "experimental_geqdsk": experimental_geqdsk,
-                "physical_config_sha256": (
-                    mapping["experimental_geqdsk"]["physical_config_sha256"]
+                "physical_export": (
+                    deepcopy(mapping["experimental_geqdsk"]["defaults"])
                     if experimental_geqdsk
                     else None
                 ),
@@ -74,7 +78,7 @@ def test_target_design_capability_publishes_four_tracked_presets() -> None:
     assert tuple(item["preset_id"] for item in mapping["presets"]) == PRESET_IDS
     assert mapping["operation"] == "forward"
     assert mapping["execution"] == "asynchronous_server_python_kernel"
-    assert mapping["contract_version"] == "1.1.0"
+    assert mapping["contract_version"] == "1.2.0"
     assert mapping["truth"] == {
         "is_equilibrium": True,
         "qualification_status": "numerically_validated_forward_only",
@@ -84,10 +88,14 @@ def test_target_design_capability_publishes_four_tracked_presets() -> None:
     assert mapping["experimental_geqdsk"]["available"] is True
     assert mapping["experimental_geqdsk"]["requested_by_default"] is False
     assert mapping["experimental_geqdsk"]["production_ready"] is False
-    assert len(mapping["experimental_geqdsk"]["physical_config_sha256"]) == 64
-    assert mapping["experimental_geqdsk"]["physical_config"][
-        "two_pi_convention"
-    ] == "psi_equals_poloidal_flux_over_2pi"
+    assert len(mapping["experimental_geqdsk"]["template_physical_config_sha256"]) == 64
+    assert mapping["experimental_geqdsk"]["frozen"]["two_pi_convention"] == (
+        "psi_equals_poloidal_flux_over_2pi"
+    )
+    assert mapping["experimental_geqdsk"]["scale_modes"] == [
+        "reference_field", "target_plasma_current"
+    ]
+    assert mapping["editable_ranges"]["matching_point_count_max"] == 200
     for preset in capability.presets:
         assert len(preset.preset_sha256) == 64
         assert preset.preset_sha256 == __import__("hashlib").sha256(
@@ -110,10 +118,12 @@ def test_target_design_geqdsk_python_identity_certificate_matches_config() -> No
         "format_version": "1.0.0",
         "canonicalization": "python_json_sort_keys_compact",
         "source": "reference/inputs/target_design_geqdsk_physical_scale.json",
-        "physical_config_sha256": published["physical_config_sha256"],
+        "physical_config_sha256": published["template_physical_config_sha256"],
     }
     assert identity["physical_config_sha256"] == hashlib.sha256(
-        canonical_json_bytes(published["physical_config"])
+        canonical_json_bytes(json.loads(
+            (ROOT / "reference/inputs/target_design_geqdsk_physical_scale.json").read_text()
+        ))
     ).hexdigest()
 
 
@@ -139,6 +149,7 @@ def test_compact_design_reconstructs_a_kernel_validated_case(preset_id: str) -> 
     assert case["shape"]["family"] == trusted["shape"]["family"]
     assert case["coils"]["current_groups"] == trusted["coils"]["current_groups"]
     assert "physical_config" not in reconstructed["payload"]
+    assert "physical_export" not in reconstructed["payload"]
 
 
 def test_experimental_geqdsk_request_is_explicit_and_hash_bound() -> None:
@@ -149,15 +160,13 @@ def test_experimental_geqdsk_request_is_explicit_and_hash_bound() -> None:
     parsed = KernelRequest.from_mapping(reconstructed)
 
     assert parsed.operation == "forward"
-    assert reconstructed["payload"]["physical_config"] == capability.to_mapping()[
+    assert reconstructed["payload"]["physical_export"] == capability.to_mapping()[
         "experimental_geqdsk"
-    ]["physical_config"]
-    assert reconstructed["payload"]["physical_config"]["case_label"] == (
-        "OFL TARGET DESIGN EXPERIMENTAL"
-    )
+    ]["defaults"]
+    assert reconstructed["payload"]["physical_export"]["scale_mode"] == "reference_field"
 
-    compact["payload"]["export"]["physical_config_sha256"] = "0" * 64
-    with pytest.raises(TargetDesignError, match="physical-config SHA-256"):
+    compact["payload"]["export"]["physical_export"] = None
+    with pytest.raises(TargetDesignError, match="must be an object"):
         capability.reconstruct_kernel_request(compact)
 
 
@@ -255,7 +264,7 @@ def test_failed_requested_geqdsk_is_atomic_and_has_no_stale_result(
         ),
         (
             lambda request: request["payload"]["export"].update(
-                physical_config_sha256="0" * 64
+                physical_export={}
             ),
             "must be null",
         ),
@@ -485,9 +494,14 @@ def test_every_real_target_can_publish_experimental_geqdsk(
 
     assert response.success, response.errors
     assert response.truth["geqdsk_export_allowed"] is False
-    assert response.provenance["physical_config_sha256"] == capability.to_mapping()[
-        "experimental_geqdsk"
-    ]["physical_config_sha256"]
+    config_sha256 = response.provenance["physical_config_sha256"]
+    assert len(config_sha256) == 64
+    assert response.data["physical_export"]["physical_config_sha256"] == config_sha256
+    physical_export = kernel_request["payload"]["physical_export"]
+    physical_export_sha256 = hashlib.sha256(
+        canonical_json_bytes(physical_export)
+    ).hexdigest()
+    assert response.provenance["physical_export_request_sha256"] == physical_export_sha256
     assert response.status == "success_with_warnings"
     paths = {item.relative_path for item in response.artifacts}
     assert {
@@ -510,9 +524,6 @@ def test_every_real_target_can_publish_experimental_geqdsk(
     assert metadata["gfile_fields"]["NW"] == 65
     assert metadata["gfile_fields"]["NH"] == 67
 
-    config_sha256 = capability.to_mapping()["experimental_geqdsk"][
-        "physical_config_sha256"
-    ]
     response_path = tmp_path / f"{preset_id}-response.json"
     response_path.write_bytes(canonical_json_bytes(response.to_mapping()))
     validated, _ = load_and_validate_response(
@@ -520,18 +531,21 @@ def test_every_real_target_can_publish_experimental_geqdsk(
         settings=settings,
         expected_operation="forward",
         expected_request_sha256=response.request_sha256,
-        expected_forward_physical_config_sha256=config_sha256,
+        expected_forward_physical_export_request_sha256=physical_export_sha256,
     )
     assert validated["provenance"]["physical_config_sha256"] == config_sha256
 
     if preset_id == "asymmetric_baseline":
+        tampered = response.to_mapping()
+        tampered["provenance"]["physical_export_request_sha256"] = "0" * 64
+        response_path.write_bytes(canonical_json_bytes(tampered))
         with pytest.raises(ArtifactIntegrityError, match="provenance"):
             load_and_validate_response(
                 response_path,
                 settings=settings,
                 expected_operation="forward",
                 expected_request_sha256=response.request_sha256,
-                expected_forward_physical_config_sha256="0" * 64,
+                expected_forward_physical_export_request_sha256=physical_export_sha256,
             )
         tampered = response.to_mapping()
         tampered["artifacts"] = [
@@ -546,7 +560,7 @@ def test_every_real_target_can_publish_experimental_geqdsk(
                 settings=settings,
                 expected_operation="forward",
                 expected_request_sha256=response.request_sha256,
-                expected_forward_physical_config_sha256=config_sha256,
+                expected_forward_physical_export_request_sha256=physical_export_sha256,
             )
 
     if preset_id != "asymmetric_baseline":
@@ -571,3 +585,40 @@ def test_every_real_target_can_publish_experimental_geqdsk(
     eqdsk_comparison = compare_payloads(internal, eqdsk_fields(gfile))
     assert freeqdsk_comparison["passed"], freeqdsk_comparison
     assert eqdsk_comparison["passed"], eqdsk_comparison
+
+
+def test_target_current_scale_derives_field_and_never_overrides_current(
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    compact = _request(capability, experimental_geqdsk=True)
+    target_current = capability.to_mapping()["experimental_geqdsk"][
+        "target_current_default_a"
+    ]
+    requested = compact["payload"]["export"]["physical_export"]
+    requested["scale_mode"] = "target_plasma_current"
+    requested["reference_magnetic_field_t"] = None
+    requested["target_plasma_current_a"] = target_current
+    kernel_request = capability.reconstruct_kernel_request(compact)
+
+    assert "physical_config" not in kernel_request["payload"]
+    response = KernelFacade(repository=ROOT).execute(
+        kernel_request,
+        artifact_directory=tmp_path / "target-current-experimental",
+    )
+
+    assert response.success, response.errors
+    export = response.data["physical_export"]
+    summary = export["request"]
+    assert summary["scale_mode"] == "target_plasma_current"
+    assert summary["target_plasma_current_a"] == pytest.approx(target_current)
+    assert summary["calculated_plasma_current_a"] == pytest.approx(
+        target_current, rel=1.0e-12, abs=1.0e-8
+    )
+    assert summary["current_target_relative_error"] <= 1.0e-12
+    assert export["unit_conversion"]["reference_magnetic_field_t"] == pytest.approx(
+        3.2, rel=1.0e-11
+    )
+    assert export["geqdsk"]["CURRENT_a"] == pytest.approx(
+        summary["calculated_plasma_current_a"], rel=1.0e-8, abs=1.0e-4
+    )

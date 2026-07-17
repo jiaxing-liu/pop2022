@@ -12,6 +12,7 @@ From this directory:
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
 npm run contracts:check
+npm run i18n:check
 npm run test:unit
 npm run build
 ```
@@ -42,9 +43,8 @@ do not install a system browser for this project.
 `npm run contracts` copies the Python-owned TypeScript transport declarations
 and JSON Schema from `reference/contracts/kernel/v1/`, then generates a
 standalone Ajv validator and immutable JSON/TypeScript copies of the accepted
-interactive capability. It also freezes the complete target-design
-demonstration GEQDSK configuration and canonical SHA-256 from
-`reference/inputs/target_design_geqdsk_physical_scale.json`.
+interactive capability. It also freezes the target-design physical template
+identity and compact request schema used by both explicit GEQDSK scale modes.
 `npm run contracts:check` is non-mutating and fails if
 any generated file or its SHA-256 manifest drifts. The service independently
 recomputes the capability certificate, while the client compares every accepted
@@ -70,9 +70,16 @@ browser submits the full accepted physical preset generated from the repository
 and verifies same-state, same-current and production-ready truth before exposing
 its artifacts. Target-shape design always exposes the verified forward bundle,
 including a prominent PF-current CSV, and may explicitly request a separately
-labelled experimental gfile using its published demonstration scale. That file
-remains `production_ready=false` and is not free-boundary-qualified. There is no
+labelled experimental gfile using either `(R0, B_ref)` or `(R0, signed target
+Ip)`. The Python Kernel resolves the full configuration and returns submitted,
+derived and calculated SI quantities. That file remains
+`production_ready=false` and is not free-boundary-qualified. There is no
 browser GEQDSK writer and no hidden physical default in either path.
+
+English and Simplified Chinese use canonical `/en/...` and `/zh-Hans/...`
+routes. React Intl changes presentation only; scientific payloads, identities
+and downloaded bytes remain locale-independent. Run `npm run i18n:check` to
+enforce catalog parity and ICU-message compilation.
 
 M13 owns full real-service Python-to-browser golden parity, Firefox/WebKit and
 performance qualification; deployment remains M14.

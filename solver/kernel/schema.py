@@ -317,9 +317,49 @@ def _definitions() -> dict[str, Any]:
             ),
         },
     )
+    physical_export = _closed(
+        [
+            "format_version",
+            "scale_mode",
+            "reference_major_radius_m",
+            "reference_magnetic_field_t",
+            "target_plasma_current_a",
+            "rcentr_over_r0",
+            "bcentr_over_bref",
+            "pressure",
+            "grid_hat",
+            "limiter_hat",
+        ],
+        {
+            "format_version": {"const": "1.0.0"},
+            "scale_mode": {"enum": ["reference_field", "target_plasma_current"]},
+            "reference_major_radius_m": NUMBER,
+            "reference_magnetic_field_t": {"oneOf": [NUMBER, {"type": "null"}]},
+            "target_plasma_current_a": {"oneOf": [NUMBER, {"type": "null"}]},
+            "rcentr_over_r0": NUMBER,
+            "bcentr_over_bref": NUMBER,
+            "pressure": _closed(
+                ["reference_surface", "reference_pressure_pa", "negative_policy"],
+                {
+                    "reference_surface": {"enum": ["axis", "boundary"]},
+                    "reference_pressure_pa": NUMBER,
+                    "negative_policy": {"enum": ["error", "warn_experimental"]},
+                },
+            ),
+            "grid_hat": grid_hat,
+            "limiter_hat": _closed(
+                ["mode", "points_hat"],
+                {
+                    "mode": {"enum": ["none", "user"]},
+                    "points_hat": {"type": "array", "items": coordinate},
+                },
+            ),
+        },
+    )
     return {
         "forward_case": forward_case,
         "physical_config": physical_config,
+        "physical_export": physical_export,
         "current_delta": {
             "type": "object",
             "minProperties": 1,
@@ -362,6 +402,9 @@ def request_schema() -> dict[str, Any]:
                         "case": {"$ref": "#/$defs/forward_case"},
                         "physical_config": {
                             "$ref": "#/$defs/physical_config"
+                        },
+                        "physical_export": {
+                            "$ref": "#/$defs/physical_export"
                         },
                     },
                 ),
@@ -513,6 +556,171 @@ def _forward_data() -> dict[str, Any]:
             "maximum_decomposition_error_hat": NUMBER,
         },
     )
+    numerics_fields = {
+        "matching_point_count": INTEGER,
+        "coil_unknown_count": INTEGER,
+        "matching_eta": NUMBER,
+        "matching_point_mode": STRING,
+        "pf_method": STRING,
+        "response_matrix_shape": _vector(INTEGER, nonempty=True),
+        "singular_values": _vector(NUMBER, nonempty=True),
+        "rank_tolerance": NUMBER,
+        "fit_residual_norm": NUMBER,
+        "fit_relative_residual": NUMBER,
+        "fit_maximum_error_hat": NUMBER,
+        "fit_rms_error_hat": NUMBER,
+        "holdout_maximum_error_hat": NUMBER,
+        "holdout_rms_error_hat": NUMBER,
+        "holdout_relative_error": NUMBER,
+        "current_vector_norm_hat": NUMBER,
+        "coefficient_matrix_rank": INTEGER,
+        "coefficient_condition_number": NUMBER,
+        "coefficient_singular_values": _vector(NUMBER, nonempty=True),
+        "coefficient_maximum_residual_hat": NUMBER,
+        "coefficient_independent_maximum_difference_hat": NUMBER,
+        "green_epsilon_hat2": NUMBER,
+        "integration_grid_shape": _vector(INTEGER, nonempty=True),
+        "contour_grid_shape": _vector(INTEGER, nonempty=True),
+        "output_grid_shape": _vector(INTEGER, nonempty=True),
+        "canonical_curve_points": INTEGER,
+        "ray_count": INTEGER,
+    }
+    summary_fields = {
+        "plasma_current_hat": NUMBER,
+        "plasma_area_hat2": NUMBER,
+        "plasma_source_point_count": INTEGER,
+        "lcfs_area_hat2": NUMBER,
+        "lcfs_perimeter_hat": NUMBER,
+        "matching_area_hat2": NUMBER,
+        "matching_perimeter_hat": NUMBER,
+        "stage_elapsed_time_s": _numeric_object(),
+        "maximum_interior_analytic_error_hat": NUMBER,
+        "rms_interior_analytic_error_hat": NUMBER,
+    }
+    nullable_number = {"oneOf": [NUMBER, {"type": "null"}]}
+    export_request = _closed(
+        [
+            "scale_mode",
+            "physical_export_request_sha256",
+            "resolved_physical_config_sha256",
+            "target_plasma_current_a",
+            "calculated_plasma_current_a",
+            "plasma_current_hat",
+            "current_target_relative_error",
+            "rcentr_over_r0",
+            "bcentr_over_bref",
+        ],
+        {
+            "scale_mode": STRING,
+            "physical_export_request_sha256": SHA256,
+            "resolved_physical_config_sha256": SHA256,
+            "target_plasma_current_a": nullable_number,
+            "calculated_plasma_current_a": NUMBER,
+            "plasma_current_hat": NUMBER,
+            "current_target_relative_error": nullable_number,
+            "rcentr_over_r0": NUMBER,
+            "bcentr_over_bref": NUMBER,
+        },
+    )
+    unit_fields = {
+        "reference_major_radius_m": NUMBER,
+        "reference_magnetic_field_t": NUMBER,
+        "mu0_h_per_m": NUMBER,
+        "length_scale_m": NUMBER,
+        "flux_scale_wb_per_rad": NUMBER,
+        "pressure_scale_pa": NUMBER,
+        "f_scale_m_t": NUMBER,
+        "current_density_scale_a_per_m2": NUMBER,
+        "current_scale_a": NUMBER,
+        "pprime_scale_pa_per_wb_per_rad": NUMBER,
+        "ffprim_scale_t": NUMBER,
+        "flux_convention": STRING,
+        "two_pi_convention": STRING,
+    }
+    geqdsk_fields = {
+        "NW": INTEGER,
+        "NH": INTEGER,
+        "CURRENT_a": NUMBER,
+        "SIMAG_wb_per_rad": NUMBER,
+        "SIBRY_wb_per_rad": NUMBER,
+        "RCENTR_m": NUMBER,
+        "BCENTR_t": NUMBER,
+        "q_validation_status": STRING,
+        "build_status": STRING,
+        "production_ready": {"const": False},
+        "external_compatibility_status": STRING,
+    }
+    build_diagnostic_fields = {
+        "axis_total_flux_error_hat": NUMBER,
+        "axis_total_relative_flux_error": NUMBER,
+        "boundary_maximum_flux_error_hat": NUMBER,
+        "boundary_rms_flux_error_hat": NUMBER,
+        "boundary_maximum_relative_flux_error": NUMBER,
+        "maximum_interior_flux_error_hat": NUMBER,
+        "maximum_interior_relative_flux_error": NUMBER,
+        "maximum_decomposition_error_hat": NUMBER,
+        "f_boundary_relative_error": NUMBER,
+        "pressure_derivative_relative_error": NUMBER,
+        "f_derivative_relative_error": NUMBER,
+        "lcfs_point_count": INTEGER,
+        "lcfs_orientation": STRING,
+        "limiter_mode": STRING,
+        "limiter_point_count": INTEGER,
+        "array_axis_order": _vector(STRING, nonempty=True),
+    }
+    current_fields = {
+        "current_hat": NUMBER,
+        "current_a": NUMBER,
+        "normalization_relative_error": NUMBER,
+        "ampere_current_a": nullable_number,
+        "ampere_relative_error": nullable_number,
+        "computed_plasma_current_sign": INTEGER,
+        "declared_plasma_current_sign": INTEGER,
+        "status": STRING,
+    }
+    profile_fields = {
+        "maximum_pressure_reconstruction_error_pa": NUMBER,
+        "maximum_f_squared_reconstruction_error_m2_t2": NUMBER,
+        "maximum_pprime_finite_difference_error": NUMBER,
+        "maximum_ffprim_finite_difference_error": NUMBER,
+    }
+    q_fields = {
+        "q_axis": NUMBER,
+        "q_boundary": NUMBER,
+        "boundary_method": STRING,
+        "last_direct_profile_index": INTEGER,
+        "maximum_formula_relative_difference": NUMBER,
+        "maximum_ray_contour_relative_difference": NUMBER,
+        "axis_first_relative_difference": NUMBER,
+        "maximum_adjacent_relative_jump": NUMBER,
+        "status": STRING,
+    }
+    physical_export = _closed(
+        [
+            "request",
+            "resolved_physical_config",
+            "physical_config_sha256",
+            "unit_conversion",
+            "pf_currents_a",
+            "geqdsk",
+            "diagnostics",
+            "current_diagnostics",
+            "profile_consistency",
+            "q_diagnostics",
+        ],
+        {
+            "request": {"oneOf": [export_request, {"type": "null"}]},
+            "resolved_physical_config": _definitions()["physical_config"],
+            "physical_config_sha256": SHA256,
+            "unit_conversion": _closed(list(unit_fields), unit_fields),
+            "pf_currents_a": _numeric_object(),
+            "geqdsk": _closed(list(geqdsk_fields), geqdsk_fields),
+            "diagnostics": _closed(list(build_diagnostic_fields), build_diagnostic_fields),
+            "current_diagnostics": _closed(list(current_fields), current_fields),
+            "profile_consistency": _closed(list(profile_fields), profile_fields),
+            "q_diagnostics": _closed(list(q_fields), q_fields),
+        },
+    )
     return _closed(
         [
             "case_id",
@@ -522,6 +730,9 @@ def _forward_data() -> dict[str, Any]:
             "geometry",
             "grid",
             "diagnostics",
+            "numerics",
+            "summary",
+            "physical_export",
         ],
         {
             "case_id": STRING,
@@ -533,6 +744,9 @@ def _forward_data() -> dict[str, Any]:
                 ("psi_plasma_hat", "psi_coils_hat", "psi_total_hat")
             ),
             "diagnostics": diagnostics,
+            "numerics": _closed(list(numerics_fields), numerics_fields),
+            "summary": _closed(list(summary_fields), summary_fields),
+            "physical_export": {"oneOf": [physical_export, {"type": "null"}]},
         },
     )
 
@@ -796,6 +1010,7 @@ def response_schema() -> dict[str, Any]:
                 "case_id": STRING,
                 "input_sha256": SHA256,
                 "physical_config_sha256": SHA256,
+                "physical_export_request_sha256": SHA256,
             },
         ),
         data=_forward_data(),
@@ -989,6 +1204,19 @@ export interface PhysicalConfigV1 {{
   }};
 }}
 
+export interface PhysicalExportRequestV1 {{
+  format_version: '1.0.0';
+  scale_mode: 'reference_field' | 'target_plasma_current';
+  reference_major_radius_m: number;
+  reference_magnetic_field_t: number | null;
+  target_plasma_current_a: number | null;
+  rcentr_over_r0: number;
+  bcentr_over_bref: number;
+  pressure: {{ reference_surface: 'axis' | 'boundary'; reference_pressure_pa: number; negative_policy: 'error' | 'warn_experimental' }};
+  grid_hat: HatGridSpecV1;
+  limiter_hat: {{ mode: 'none' | 'user'; points_hat: Array<{{ R_hat: number; Z_hat: number }}> }};
+}}
+
 export interface CurrentIdentityV1 {{
   domain_certificate_id: string;
   exact_anchor_id: string;
@@ -997,7 +1225,7 @@ export interface CurrentIdentityV1 {{
 
 export type KernelRequestV1 =
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'capabilities'; payload: Record<string, never> }}
-  | {{ contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: {{ case: ForwardCaseV1; physical_config?: PhysicalConfigV1 }} }}
+  | {{ contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: {{ case: ForwardCaseV1; physical_config?: PhysicalConfigV1; physical_export?: PhysicalExportRequestV1 }} }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'preview'; payload: CurrentIdentityV1 & {{ include_response_jacobian: boolean }} }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact'; payload: CurrentIdentityV1 }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & {{ physical_config: PhysicalConfigV1 }} }};
@@ -1055,6 +1283,49 @@ export interface ForwardDataV1 {{
     maximum_matching_error_hat: number; lcfs_flux_error_hat: number;
     maximum_decomposition_error_hat: number;
   }};
+  numerics: {{
+    matching_point_count: number; coil_unknown_count: number; matching_eta: number;
+    matching_point_mode: string; pf_method: string; response_matrix_shape: number[];
+    singular_values: number[]; rank_tolerance: number; fit_residual_norm: number;
+    fit_relative_residual: number; fit_maximum_error_hat: number; fit_rms_error_hat: number;
+    holdout_maximum_error_hat: number; holdout_rms_error_hat: number; holdout_relative_error: number;
+    current_vector_norm_hat: number; coefficient_matrix_rank: number;
+    coefficient_condition_number: number; coefficient_singular_values: number[];
+    coefficient_maximum_residual_hat: number; coefficient_independent_maximum_difference_hat: number;
+    green_epsilon_hat2: number; integration_grid_shape: number[]; contour_grid_shape: number[];
+    output_grid_shape: number[]; canonical_curve_points: number; ray_count: number;
+  }};
+  summary: {{
+    plasma_current_hat: number; plasma_area_hat2: number; plasma_source_point_count: number;
+    lcfs_area_hat2: number; lcfs_perimeter_hat: number; matching_area_hat2: number;
+    matching_perimeter_hat: number; stage_elapsed_time_s: Record<string, number>;
+    maximum_interior_analytic_error_hat: number; rms_interior_analytic_error_hat: number;
+  }};
+  physical_export: null | {{
+    request: null | {{
+      scale_mode: string; physical_export_request_sha256: string;
+      resolved_physical_config_sha256: string; target_plasma_current_a: number | null;
+      calculated_plasma_current_a: number; plasma_current_hat: number;
+      current_target_relative_error: number | null; rcentr_over_r0: number; bcentr_over_bref: number;
+    }};
+    resolved_physical_config: PhysicalConfigV1; physical_config_sha256: string;
+    unit_conversion: {{
+      reference_major_radius_m: number; reference_magnetic_field_t: number; mu0_h_per_m: number;
+      length_scale_m: number; flux_scale_wb_per_rad: number; pressure_scale_pa: number;
+      f_scale_m_t: number; current_density_scale_a_per_m2: number; current_scale_a: number;
+      pprime_scale_pa_per_wb_per_rad: number; ffprim_scale_t: number;
+      flux_convention: string; two_pi_convention: string;
+    }};
+    pf_currents_a: Record<string, number>;
+    geqdsk: {{
+      NW: number; NH: number; CURRENT_a: number; SIMAG_wb_per_rad: number;
+      SIBRY_wb_per_rad: number; RCENTR_m: number; BCENTR_t: number;
+      q_validation_status: string; build_status: string; production_ready: false;
+      external_compatibility_status: string;
+    }};
+    diagnostics: JsonObject; current_diagnostics: JsonObject;
+    profile_consistency: JsonObject; q_diagnostics: JsonObject;
+  }};
 }}
 
 export interface PreviewDiagnosticsV1 {{
@@ -1109,7 +1380,7 @@ export interface GEQDSKSummaryV1 {{
 
 export interface KernelResponseCommonV1 {{
   contract_version: '1.0.0';
-  kernel_version: '1.0.0';
+  kernel_version: typeof KERNEL_VERSION;
   status: string;
   conventions: KernelConventionsV1;
   elapsed_time_s: number;
@@ -1133,7 +1404,7 @@ export type ForwardSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelope
   request_id: string; request_sha256: string; operation: 'forward';
   model: 'solovev_fixed_boundary_green_pf'; success: true;
   truth: {{ is_equilibrium: true; geqdsk_export_allowed: false; qualification_status: 'numerically_validated_forward_only' }};
-  provenance: {{ case_id: string; input_sha256: string; physical_config_sha256?: string }}; data: ForwardDataV1; errors: [];
+  provenance: {{ case_id: string; input_sha256: string; physical_config_sha256?: string; physical_export_request_sha256?: string }}; data: ForwardDataV1; errors: [];
 }};
 
 export type PreviewSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {{

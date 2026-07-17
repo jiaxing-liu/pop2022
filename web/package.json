@@ -1,6 +1,6 @@
 {
   "name": "openfusionlab-web",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "private": true,
   "description": "Thin static client for the OpenFusionLab Python Kernel service.",
   "type": "module",
@@ -8,10 +8,11 @@
   "scripts": {
     "contracts": "node scripts/sync-contracts.mjs",
     "contracts:check": "node scripts/sync-contracts.mjs --check",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "dev": "npm run contracts && vite",
-    "build": "npm run contracts:check && tsc -b && vite build && node scripts/check-build.mjs && node scripts/check-performance-budgets.mjs",
+    "build": "npm run contracts:check && npm run i18n:check && tsc -b && vite build && node scripts/check-build.mjs && node scripts/check-performance-budgets.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "test:unit": "npm run contracts:check && vitest run",
+    "test:unit": "npm run contracts:check && npm run i18n:check && vitest run",
     "test:parity": "npm run contracts:check && node scripts/check-live-parity.mjs",
     "test:e2e": "npm run build && PLAYWRIGHT_BROWSERS_PATH=../design/.browsers playwright test",
     "test:qualification:host": "npm run build && PLAYWRIGHT_BROWSERS_PATH=../design/.browsers playwright test --config=playwright.qualification.config.ts --project=chromium --project=firefox",
@@ -27,9 +28,11 @@
     "fflate": "0.8.2",
     "react": "19.2.7",
     "react-dom": "19.2.7",
+    "react-intl": "10.1.17",
     "react-router-dom": "7.18.1"
   },
   "devDependencies": {
+    "@formatjs/cli": "6.16.14",
     "@playwright/test": "1.61.1",
     "@testing-library/react": "16.3.2",
     "@testing-library/user-event": "14.6.1",

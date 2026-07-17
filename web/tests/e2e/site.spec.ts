@@ -30,17 +30,50 @@ test("public routes are local, responsive and scientifically explicit", async ({
   expect(external).toEqual([]);
 });
 
+test("localized routes preserve path and query while changing presentation only", async ({ page }) => {
+  await installMockService(page, { authenticated: false });
+  await page.goto("/zh-Hans/model?source=locale-test#contract");
+  await expect(page.getByRole("heading", { name: "模型、约定与限制" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+  await page.getByLabel("语言").selectOption("en");
+  await expect(page).toHaveURL(/\/en\/model\?source=locale-test#contract$/);
+  await expect(page.getByRole("heading", { name: "Model, conventions and limits" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("English and Simplified Chinese submit identical scientific target payloads", async ({ page }) => {
+  const log = await installMockService(page);
+
+  await page.goto("/en/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await page.getByRole("spinbutton", { name: /Matching-point count/ }).fill("50");
+  await page.getByLabel("η").selectOption("0.001");
+  await page.getByLabel("Generate experimental GEQDSK").check();
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect.poll(() => log.forwardRequests.length).toBe(1);
+
+  await page.goto("/zh-Hans/explorer");
+  await page.getByRole("tab", { name: /目标形状设计/ }).click();
+  await page.getByRole("spinbutton", { name: /匹配点数量/ }).fill("50");
+  await page.getByLabel("η").selectOption("0.001");
+  await page.getByLabel("生成实验性 GEQDSK").check();
+  await page.getByRole("button", { name: "求解目标形状" }).click();
+  await expect.poll(() => log.forwardRequests.length).toBe(2);
+
+  expect(log.forwardRequests[1]?.payload).toEqual(log.forwardRequests[0]?.payload);
+});
+
 test("login follows one-use challenge and never persists credentials", async ({ page }) => {
   const log = await installMockService(page, { authenticated: false });
   await page.goto("/explorer");
-  await expect(page).toHaveURL(/\/login\?next=%2Fexplorer|\/login\?next=\/explorer/);
+  await expect(page).toHaveURL(/\/en\/login\?next=(%2Fen%2Fexplorer|\/en\/explorer)/);
   await page.getByLabel("Username").fill("jxliu");
   await page.getByLabel("Password").fill("temporary-test-secret");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect.poll(() => new URL(page.url()).pathname).toBe("/explorer");
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/en/explorer");
   await expect(page.getByRole("heading", { name: "Equilibrium Explorer", exact: true })).toBeVisible();
   expect(log.loginBodies).toEqual([{ username: "jxliu", passwordPresent: true }]);
-  expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: [], session: [] });
+  expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: ["openfusionlab.locale"], session: [] });
 });
 
 test("login failure is explicit and clears the password field", async ({ page }) => {
@@ -84,15 +117,24 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(14);
 
   await page.getByLabel("Axis R̂").fill("1.01");
+  await page.getByRole("spinbutton", { name: /Matching-point count/ }).fill("50");
+  await page.getByLabel("η").selectOption("0.001");
   await page.getByRole("button", { name: "Solve target shape" }).click();
   await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
   await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(14);
+  await page.getByRole("button", { name: "Plasma flux" }).click();
+  await expect(page.getByRole("button", { name: "Plasma flux" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".equilibrium-plot desc")).toContainText("Plasma flux");
+  await page.getByRole("button", { name: "Total flux" }).click();
   await expect(page.getByText("Experimental GEQDSK not requested", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Download coil currents/ })).toBeVisible();
   expect(log.forwardRequests).toHaveLength(1);
   const design = log.forwardRequests[0]?.payload.design;
   expect(design.magnetic_axis.R_hat).toBe(1.01);
   expect(design.filaments).toHaveLength(14);
+  expect(log.forwardRequests[0]?.payload.numerics).toEqual({ matching_point_count: 50, matching_eta: 0.001 });
+  await expect(page.getByText("50 × 7", { exact: true })).toBeVisible();
+  await expect(page.getByText("numpy_svd_lstsq", { exact: true })).toBeVisible();
   expect(design).not.toHaveProperty("output_grid");
   expect(design).not.toHaveProperty("solver");
   expect(design).not.toHaveProperty("current_groups");
@@ -122,19 +164,31 @@ test("target design can request and download a clearly experimental GEQDSK", asy
   await page.goto("/explorer");
   await page.getByRole("tab", { name: /Target shape design/ }).click();
   await page.getByLabel("Generate experimental GEQDSK").check();
-  await expect(page.getByText(/R₀ = 1.7 m and B₀ = 3.2 T/)).toBeVisible();
+  await expect(page.getByLabel("Reference major radius")).toHaveValue("1.7");
+  await expect(page.getByLabel("Reference magnetic field")).toHaveValue("3.2");
   await page.getByRole("button", { name: "Solve target shape" }).click();
   await expect(page.getByText("Experimental GEQDSK ready", { exact: true })).toBeVisible();
-  await expect(page.getByText(/production_ready=false/)).toBeVisible();
+  await expect(page.locator(".export-note")).toContainText("production_ready=false");
   expect(log.forwardRequests.at(-1)?.payload.export).toEqual({
     experimental_geqdsk: true,
-    physical_config_sha256: serviceCapabilities.target_design.experimental_geqdsk.physical_config_sha256,
+    physical_export: serviceCapabilities.target_design.experimental_geqdsk.defaults,
   });
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download experimental GEQDSK/ }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("gfile");
   await page.getByText(/All artifact downloads/).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.getByLabel(/B · Target plasma current/).check();
+  await expect(page.getByLabel("Signed target plasma current")).toHaveValue("-6030.5779049");
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByText("Experimental GEQDSK ready", { exact: true })).toBeVisible();
+  expect(log.forwardRequests.at(-1)?.payload.export.physical_export).toMatchObject({
+    scale_mode: "target_plasma_current",
+    reference_magnetic_field_t: null,
+    target_plasma_current_a: -6030.5779049,
+  });
+  await expect(page.getByText("Submitted target CURRENT", { exact: true })).toBeVisible();
+  await expect(page.getByText("Calculated CURRENT", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
@@ -182,6 +236,31 @@ test("target shape design has deterministic responsive visual evidence", async (
     maxDiffPixelRatio: 0,
   });
 });
+
+for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 1024 }, tablet: { width: 1024, height: 1366 }, mobile: { width: 390, height: 844 }, reflow: { width: 720, height: 900 } })) {
+  test(`Simplified Chinese scientific views remain deterministic at ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await installMockService(page);
+    await page.goto("/zh-Hans/explorer");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+    await expect(page.locator(".equilibrium-plot")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await expect(page).toHaveScreenshot(`zh-preview-${name}.png`, {
+      animations: "disabled",
+      maxDiffPixelRatio: 0,
+    });
+
+    await page.getByRole("tab", { name: /目标形状设计/ }).click();
+    await expect(page.getByText("仅输入几何", { exact: true })).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await expect(page.locator(".target-layout")).toHaveScreenshot(`zh-target-${name}.png`, {
+      animations: "disabled",
+      maxDiffPixelRatio: 0,
+    });
+  });
+}
 
 test("preview pending, warning and failure states remain non-equilibrium", async ({ browser }) => {
   const pendingContext = await browser.newContext({ baseURL: "http://127.0.0.1:4184" });
@@ -349,7 +428,7 @@ test("an offline API fails closed with a visible diagnostic", async ({ page }) =
 test("an expired session fails closed and returns to login", async ({ page }) => {
   await installMockService(page, { previewUnauthorized: true });
   await page.goto("/explorer");
-  await expect(page).toHaveURL(/\/login\?next=%2Fexplorer|\/login\?next=\/explorer/);
+  await expect(page).toHaveURL(/\/en\/login\?next=(%2Fen%2Fexplorer|\/en\/explorer)/);
   await expect(page.getByRole("heading", { name: "Sign in to Equilibrium Explorer" })).toBeVisible();
   await expect(page.locator(".equilibrium-plot")).toHaveCount(0);
 });

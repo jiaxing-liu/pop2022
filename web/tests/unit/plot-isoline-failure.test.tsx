@@ -8,6 +8,7 @@ vi.mock("d3-contour", () => ({
 }));
 
 import { EquilibriumPlot, type PlotGrid } from "@/components/EquilibriumPlot";
+import { LocaleBoundary } from "@/i18n";
 import { previewResponse } from "../fixtures";
 
 describe("display-only contour isolation", () => {
@@ -19,12 +20,14 @@ describe("display-only contour isolation", () => {
     } satisfies PlotGrid;
 
     const { container } = render(
-      <EquilibriumPlot
-        grid={grid}
-        boundary={response.data.boundary.points_hat}
-        criticalPoints={response.data.critical_points}
-        label="frozen-source preview"
-      />,
+      <LocaleBoundary locale="en">
+        <EquilibriumPlot
+          grid={grid}
+          boundary={response.data.boundary.points_hat}
+          criticalPoints={response.data.critical_points}
+          label="frozen-source preview"
+        />
+      </LocaleBoundary>,
     );
 
     expect(container.querySelectorAll(".display-isoline")).toHaveLength(0);

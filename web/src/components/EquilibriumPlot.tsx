@@ -2,6 +2,7 @@ import { contours } from "d3-contour";
 import { useId, useMemo } from "react";
 
 import type { CriticalPointsV1 } from "@/generated/kernel-contracts";
+import { useI18n } from "@/i18n";
 
 export interface PlotGrid {
   axis_order: ["Z", "R"];
@@ -186,6 +187,7 @@ export function EquilibriumPlot({
   currents?: Record<string, number>;
   view?: "detail" | "machine";
 }) {
+  const { t } = useI18n();
   const clipId = useId().replaceAll(":", "");
   const validation = validatePlotGrid(grid);
   const drawing = useMemo(() => {
@@ -202,11 +204,21 @@ export function EquilibriumPlot({
   }, [boundary, filaments, grid, matchingSurface, validation.valid, view]);
 
   if (!validation.valid || drawing === null) {
-    return <div className="plot-error" role="alert"><strong>Plot rejected</strong><p>{validation.error}</p><p>No geometry has been inferred.</p></div>;
+    return <div className="plot-error" role="alert"><strong>{t("plot.rejected")}</strong><p>{validation.error}</p><p>{t("plot.noGeometry")}</p></div>;
   }
   const { transform } = drawing;
   const axis = point(transform, criticalPoints.magnetic_axis.R_hat, criticalPoints.magnetic_axis.Z_hat);
-  const summary = `${label}. R spans ${transform.rMin.toFixed(3)} to ${transform.rMax.toFixed(3)} R-hat; Z spans ${transform.zMin.toFixed(3)} to ${transform.zMax.toFixed(3)} Z-hat. Magnetic axis at R ${criticalPoints.magnetic_axis.R_hat.toPrecision(6)}, Z ${criticalPoints.magnetic_axis.Z_hat.toPrecision(6)}. ${criticalPoints.x_points.length} X points and ${filaments.length} PF filaments are shown.`;
+  const summary = t("plot.summary", {
+    label,
+    rMin: transform.rMin.toFixed(3),
+    rMax: transform.rMax.toFixed(3),
+    zMin: transform.zMin.toFixed(3),
+    zMax: transform.zMax.toFixed(3),
+    axisR: criticalPoints.magnetic_axis.R_hat.toPrecision(6),
+    axisZ: criticalPoints.magnetic_axis.Z_hat.toPrecision(6),
+    xCount: criticalPoints.x_points.length,
+    coilCount: filaments.length,
+  });
 
   return (
     <figure className="equilibrium-frame">
@@ -239,12 +251,12 @@ export function EquilibriumPlot({
           const placement = filamentLabel(item);
           return <g key={item.id} className={negative ? "negative" : "positive"} data-filament-id={item.id} data-r-hat={item.R_hat} data-z-hat={item.Z_hat} transform={`translate(${x},${y})`}><circle r="7" /><text x={placement.x} y={placement.y} textAnchor={placement.anchor}>{item.id}</text></g>;
         })}</g>
-        <g className="axis-mark" data-r-hat={criticalPoints.magnetic_axis.R_hat} data-z-hat={criticalPoints.magnetic_axis.Z_hat} transform={`translate(${axis[0]},${axis[1]})`}><path d="M-8 0H8M0-8V8" /><text x="11" y="-9">axis</text></g>
+        <g className="axis-mark" data-r-hat={criticalPoints.magnetic_axis.R_hat} data-z-hat={criticalPoints.magnetic_axis.Z_hat} transform={`translate(${axis[0]},${axis[1]})`}><path d="M-8 0H8M0-8V8" /><text x="11" y="-9">{t("plot.axis")}</text></g>
         <g className="x-marks">{criticalPoints.x_points.map((item, index) => { const [x, y] = point(transform, item.R_hat, item.Z_hat); return <g key={item.id ?? index} data-r-hat={item.R_hat} data-z-hat={item.Z_hat} transform={`translate(${x},${y})`}><path d="M-7-7L7 7M7-7L-7 7" /><text x="11" y="4">X{index + 1}</text></g>; })}</g>
         <text className="axis-label" x={transform.x + transform.width / 2} y={608} textAnchor="middle">R / R₀</text>
         <text className="axis-label" transform={`translate(18 ${transform.y + transform.height / 2}) rotate(-90)`} textAnchor="middle">Z / R₀</text>
       </svg>
-      <figcaption><span><i className="legend-line display" />Display isolines</span><span><i className="legend-line boundary" />Kernel LCFS</span>{drawing.matching ? <span><i className="legend-line matching" />Matching surface</span> : null}{filaments.length ? <span><i className="legend-coil" />PF filaments</span> : null}<span>R horizontal · Z vertical · equal physical aspect</span></figcaption>
+      <figcaption><span><i className="legend-line display" />{t("plot.isolines")}</span><span><i className="legend-line boundary" />{t("plot.lcfs")}</span>{drawing.matching ? <span><i className="legend-line matching" />{t("plot.matching")}</span> : null}{filaments.length ? <span><i className="legend-coil" />{t("plot.coils")}</span> : null}<span>{t("plot.axes")}</span></figcaption>
       <p className="plot-summary">{summary}</p>
     </figure>
   );

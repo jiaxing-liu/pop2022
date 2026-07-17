@@ -4,6 +4,9 @@ import {
   draftFromPreset,
   forwardFromJob,
   makeForwardRequest,
+  physicalExportDefaults,
+  physicalExportWithMode,
+  validatePhysicalExport,
   validateTargetDesign,
 } from "@/domain/targetDesign";
 import { targetTruthFor } from "@/explorer/TargetDesignPage";
@@ -23,6 +26,41 @@ describe("target-design boundary", () => {
     expect(request.payload.design).not.toHaveProperty("output_grid");
     expect(request.payload.design).not.toHaveProperty("solver");
     expect(request.payload.design).not.toHaveProperty("current_groups");
+    expect(request.payload.numerics).toEqual({
+      matching_point_count: preset.numerics.matching_point_count,
+      matching_eta: preset.numerics.matching_eta,
+    });
+  });
+
+  it("publishes bounded square or overdetermined matching controls", () => {
+    const preset = targetDesign.presets[0]!;
+    const draft = draftFromPreset(preset);
+    draft.matching_point_count = 200;
+    draft.matching_eta = 1e-3;
+    expect(validateTargetDesign(draft, preset, targetDesign)).toEqual({ valid: true, errors: [] });
+    expect(makeForwardRequest("forward-matching-controls", draft, targetDesign).payload.numerics).toEqual({
+      matching_point_count: 200,
+      matching_eta: 1e-3,
+    });
+
+    draft.matching_point_count = preset.current_group_ids.length - 1;
+    expect(validateTargetDesign(draft, preset, targetDesign).errors.join(" ")).toMatch(/Matching-point count/);
+    draft.matching_point_count = preset.current_group_ids.length;
+    draft.matching_eta = 0.123;
+    expect(validateTargetDesign(draft, preset, targetDesign).errors.join(" ")).toMatch(/Matching eta/);
+  });
+
+  it("keeps both physical scale modes explicit in the forward request", () => {
+    const preset = targetDesign.presets[0]!;
+    const modeA = physicalExportDefaults(targetDesign);
+    expect(validatePhysicalExport(modeA, targetDesign)).toEqual({ valid: true, errors: [] });
+    expect(makeForwardRequest("mode-a", draftFromPreset(preset), targetDesign, modeA).payload.export.physical_export).toEqual(modeA);
+
+    const modeB = physicalExportWithMode(modeA, targetDesign, "target_plasma_current");
+    expect(modeB.reference_magnetic_field_t).toBeNull();
+    expect(modeB.target_plasma_current_a).toBe(targetDesign.experimental_geqdsk.target_current_default_a);
+    expect(validatePhysicalExport(modeB, targetDesign)).toEqual({ valid: true, errors: [] });
+    expect(makeForwardRequest("mode-b", draftFromPreset(preset), targetDesign, modeB).payload.export.physical_export).toEqual(modeB);
   });
 
   it("rejects symmetry, protected-envelope and topology mutations", () => {
@@ -110,7 +148,7 @@ describe("target-design boundary", () => {
       "forward-experimental-geqdsk-test",
       draftFromPreset(preset),
       targetDesign,
-      true,
+      physicalExportDefaults(targetDesign),
     );
     const completed = forwardJob(
       "succeeded",
@@ -121,8 +159,7 @@ describe("target-design boundary", () => {
 
     expect(request.payload.export).toEqual({
       experimental_geqdsk: true,
-      physical_config_sha256:
-        targetDesign.experimental_geqdsk.physical_config_sha256,
+      physical_export: targetDesign.experimental_geqdsk.defaults,
     });
     expect(
       forwardFromJob(completed, request, preset).artifacts.some(

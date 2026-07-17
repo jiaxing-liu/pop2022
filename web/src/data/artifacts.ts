@@ -6,9 +6,9 @@ import { asObject, exactKeys, parseCanonicalJson, prettyJsonBytes, sha256 } from
 
 export interface KernelArtifactManifestV1 {
   format_version: "1.0.0";
-  kernel_version: "1.0.0";
+  kernel_version: string;
   request_sha256: string;
-  operation: "exact" | "exact_geqdsk";
+  operation: "forward" | "exact" | "exact_geqdsk";
   artifacts: ArtifactDescriptorV1[];
 }
 
@@ -133,7 +133,7 @@ export async function verifyKernelManifest(
   return {
     manifest: {
       format_version: "1.0.0",
-      kernel_version: "1.0.0",
+      kernel_version: expected.kernelVersion,
       request_sha256: expected.requestSha256,
       operation: expected.operation,
       artifacts: descriptors,

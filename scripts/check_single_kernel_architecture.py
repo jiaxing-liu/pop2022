@@ -19,6 +19,7 @@ WEB_RUNTIME_DEPENDENCIES = frozenset(
         "fflate",
         "react",
         "react-dom",
+        "react-intl",
         "react-router-dom",
     }
 )
@@ -216,7 +217,6 @@ def validate_web_client(
     forbidden_runtime = {
         "WebAssembly": "browser WebAssembly runtime",
         "pyodide": "browser Python runtime",
-        "localStorage": "browser credential/result localStorage",
         "sessionStorage": "browser credential/result sessionStorage",
         "console.log": "browser response logging",
         "console.debug": "browser response logging",
@@ -226,6 +226,24 @@ def validate_web_client(
         r"(?:from\s+|import\s*\()[\"']([^\"']+)[\"']"
     )
     for path, source in sources.items():
+        if "localStorage" in source:
+            if path != "web/src/i18n/index.tsx":
+                errors.append(f"browser credential/result localStorage is forbidden in {path}")
+            else:
+                calls = re.findall(
+                    r"window\.localStorage\.(getItem|setItem)\(([^)]*)\)", source
+                )
+                if (
+                    'const STORAGE_KEY = "openfusionlab.locale";' not in source
+                    or calls
+                    != [
+                        ("getItem", "STORAGE_KEY"),
+                        ("setItem", "STORAGE_KEY, locale"),
+                    ]
+                ):
+                    errors.append(
+                        "locale storage must use only the fixed openfusionlab.locale preference"
+                    )
         for token, label in forbidden_runtime.items():
             if token in source:
                 errors.append(f"{label} is forbidden in {path}")

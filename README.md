@@ -57,13 +57,24 @@ downloads. See
 capacity limitations.
 
 The target-shape workflow publishes its complete verified forward artifact
-bundle, with a prominent signed PF-current CSV. An opt-in control can also run
-the generic Stage-2.5 exporter using the fully disclosed demonstration scale
-`R0=1.7 m`, `B0=3.2 T`; the resulting gfile, metadata and component NPZ remain
-explicitly experimental (`production_ready=false`) and do not inherit the
-certificate-bound exact-current qualification. The live asymmetric gfile is
-non-square (`NW=65`, `NH=67`) and is independently readable by FreeQDSK 0.5.2
-and eqdsk 0.8.0.
+bundle, with a prominent signed PF-current CSV. Its expert matching controls
+expose the qualified point-count and `eta` ranges: a square system uses the
+accepted direct path, while an overdetermined system uses SVD least squares and
+reports matrix shape, rank, condition, singular values, fit and hold-out errors.
+An opt-in control can also run the generic Stage-2.5 exporter with either
+explicit `(R0, B_ref)` or `(R0, signed target Ip)` scale input. In the latter,
+the sole Python Kernel derives `B_ref` and cross-checks the integrated current;
+it never overrides `CURRENT`. The resulting gfile, metadata and component NPZ
+remain explicitly experimental (`production_ready=false`) and do not inherit
+the certificate-bound exact-current qualification.
+
+The static client has canonical English and Simplified Chinese routes under
+`/en/...` and `/zh-Hans/...`. Locale changes presentation only: scientific
+request bytes, hashes and downloadable files are invariant. Target shape,
+magnetic axis, X points, midplane constraints, PF filament positions, matching
+controls, flux decomposition, observables, diagnostics and safe GEQDSK inputs
+are all visible in the client; frozen COCOS/sign/`2*pi` and sensitive numerical
+thresholds remain read-only.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -111,6 +122,9 @@ unresolved critical/major findings cannot pass. See:
 - [CLOUDFLARE_DEPLOYMENT.md](docs/CLOUDFLARE_DEPLOYMENT.md)
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
+- [KERNEL_UI_CAPABILITY_MATRIX.md](docs/KERNEL_UI_CAPABILITY_MATRIX.md)
+- [I18N_ARCHITECTURE.md](docs/I18N_ARCHITECTURE.md)
+- [TARGET_GEQDSK_SCALE_INPUTS.md](docs/TARGET_GEQDSK_SCALE_INPUTS.md)
 
 M13 real-service semantic parity, cross-browser, accessibility, visual and
 performance qualification is accepted. M14 deployment and OFL-DOMAIN-002's
@@ -133,6 +147,7 @@ Playwright browser path resolves consistently:
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
 npm run contracts:check
+npm run i18n:check
 npm run test:unit
 npm run build
 npm run test:e2e

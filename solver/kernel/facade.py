@@ -78,7 +78,10 @@ class KernelFacade:
             else:
                 artifact_output_required = request.operation == "exact_geqdsk" or (
                     request.operation == "forward"
-                    and "physical_config" in request.payload
+                    and (
+                        "physical_config" in request.payload
+                        or "physical_export" in request.payload
+                    )
                 )
                 if artifact_output_required and artifact_directory is None:
                     raise ContractError(

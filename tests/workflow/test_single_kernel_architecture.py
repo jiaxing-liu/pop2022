@@ -153,6 +153,22 @@ def test_thin_web_client_mutations_are_rejected() -> None:
     persisted_secret["web/src/persist.ts"] = "localStorage.setItem('csrf', token)"
     assert not validate_web_client(persisted_secret, package=package, index_html=index_html)["success"]
 
+    changed_locale_key = copy.deepcopy(sources)
+    changed_locale_key["web/src/i18n/index.tsx"] = changed_locale_key[
+        "web/src/i18n/index.tsx"
+    ].replace("openfusionlab.locale", "openfusionlab.session")
+    assert not validate_web_client(
+        changed_locale_key, package=package, index_html=index_html
+    )["success"]
+
+    locale_file_secret = copy.deepcopy(sources)
+    locale_file_secret["web/src/i18n/index.tsx"] += (
+        "\nwindow.localStorage.setItem(STORAGE_KEY, 'credential');\n"
+    )
+    assert not validate_web_client(
+        locale_file_secret, package=package, index_html=index_html
+    )["success"]
+
     runtime_math = copy.deepcopy(package)
     runtime_math["dependencies"]["mathjs"] = "0.0.0-test"
     assert not validate_web_client(sources, package=runtime_math, index_html=index_html)["success"]

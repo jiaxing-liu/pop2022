@@ -107,9 +107,20 @@ def test_pf_solver_reports_rank_condition_and_residual() -> None:
     rhs = matrix @ expected_current
     solution = solve_pf_currents(matrix, rhs, flux_span_hat=1.0)
     assert solution.success
+    assert solution.method == "numpy_svd_lstsq"
     assert solution.matrix_rank == 2
     np.testing.assert_allclose(solution.currents_hat, expected_current, atol=2e-15)
     assert solution.maximum_matching_error < 2e-15
+
+    square = matrix[:2]
+    direct = solve_pf_currents(
+        square,
+        square @ expected_current,
+        flux_span_hat=1.0,
+    )
+    assert direct.success
+    assert direct.method == "numpy_solve_with_svd_diagnostics"
+    np.testing.assert_allclose(direct.currents_hat, expected_current, atol=2e-15)
 
 
 def test_pf_solver_rejects_bad_systems() -> None:

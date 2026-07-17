@@ -11,6 +11,7 @@ describe("Python-generated Kernel golden evidence", () => {
   it("validates Python semantic goldens after restoring non-scientific transport fields", () => {
     const fullEnvelope = <T extends object>(golden: T) => ({
       ...golden,
+      kernel_version: "1.1.0",
       artifacts: "artifacts" in golden ? golden.artifacts : [],
       artifact_manifest_sha256: null,
       elapsed_time_s: 0,

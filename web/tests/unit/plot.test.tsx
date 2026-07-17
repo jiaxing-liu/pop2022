@@ -4,11 +4,16 @@ import { describe, expect, it } from "vitest";
 import { EquilibriumPlot, gridValueZR, validatePlotGrid, type PlotGrid } from "@/components/EquilibriumPlot";
 import { draftFromPreset } from "@/domain/targetDesign";
 import { InputGeometryPreview } from "@/explorer/TargetDesignPage";
+import { LocaleBoundary } from "@/i18n";
 import { previewResponse, targetDesign } from "../fixtures";
 
 function grid(): PlotGrid {
   const response = previewResponse();
   return { ...response.data.grid, psi_hat: response.data.grid.psi_preview_hat };
+}
+
+function renderLocalized(element: React.ReactNode) {
+  return render(<LocaleBoundary locale="en">{element}</LocaleBoundary>);
 }
 
 describe("R-Z display transport", () => {
@@ -30,7 +35,7 @@ describe("R-Z display transport", () => {
 
   it("maps R horizontally and increasing Z upward with returned marks", () => {
     const response = previewResponse();
-    const { container } = render(<EquilibriumPlot grid={grid()} boundary={response.data.boundary.points_hat} criticalPoints={response.data.critical_points} label="test" />);
+    const { container } = renderLocalized(<EquilibriumPlot grid={grid()} boundary={response.data.boundary.points_hat} criticalPoints={response.data.critical_points} label="test" />);
     const axis = container.querySelector(".axis-mark") as SVGGElement;
     const xs = [...container.querySelectorAll(".x-marks > g")] as SVGGElement[];
     expect(axis.dataset.rHat).toBe("1");
@@ -51,7 +56,7 @@ describe("R-Z display transport", () => {
       { id: "PF1L", group_id: "PF1_pair", R_hat: 0.6, Z_hat: -0.8 },
       { id: "PF2U", group_id: "PF2_pair", R_hat: 1.5, Z_hat: 0.7 },
     ];
-    const { container } = render(<EquilibriumPlot grid={grid()} boundary={response.data.boundary.points_hat} criticalPoints={response.data.critical_points} label="machine" filaments={filaments} currents={{ PF1_pair: -1, PF2_pair: 2 }} view="machine" />);
+    const { container } = renderLocalized(<EquilibriumPlot grid={grid()} boundary={response.data.boundary.points_hat} criticalPoints={response.data.critical_points} label="machine" filaments={filaments} currents={{ PF1_pair: -1, PF2_pair: 2 }} view="machine" />);
     expect(container.querySelectorAll(".pf-filaments > g")).toHaveLength(3);
     expect(container.querySelectorAll(".pf-filaments > .negative")).toHaveLength(2);
     expect(container.textContent).toContain("PF2U");
@@ -66,7 +71,7 @@ describe("R-Z display transport", () => {
       Z_min_hat: -0.24,
       Z_max_hat: 0.21,
     };
-    const { container } = render(
+    const { container } = renderLocalized(
       <InputGeometryPreview draft={draftFromPreset(preset)} envelope={envelope} />,
     );
     const element = container.querySelector(".protected-envelope") as SVGRectElement;

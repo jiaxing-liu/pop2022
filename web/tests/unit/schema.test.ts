@@ -9,7 +9,7 @@ describe("runtime contracts", () => {
     expect(parseKernelResponse(exactResponse()).operation).toBe("exact");
     expect(parseCapabilities(serviceCapabilities).interactive.group_ids).toHaveLength(7);
     expect(parseCapabilities(serviceCapabilities).target_design.presets).toHaveLength(4);
-    expect(parseCapabilities(serviceCapabilities).target_design.experimental_geqdsk.physical_config_sha256)
+    expect(parseCapabilities(serviceCapabilities).target_design.experimental_geqdsk.template_physical_config_sha256)
       .toBe("7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890");
   });
 
@@ -46,11 +46,11 @@ describe("runtime contracts", () => {
     expect(() => parseCapabilities(badTargetTopology)).toThrow(/group topology/);
 
     const badTargetConfig = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
-    badTargetConfig.target_design.experimental_geqdsk.physical_config.grid.NW += 2;
+    badTargetConfig.target_design.experimental_geqdsk.defaults.grid_hat.NR += 2;
     expect(() => parseCapabilities(badTargetConfig)).toThrow(/tracked explicit preset/);
 
     const badTargetConfigHash = structuredClone(serviceCapabilities) as unknown as Record<string, any>;
-    badTargetConfigHash.target_design.experimental_geqdsk.physical_config_sha256 = "0".repeat(64);
+    badTargetConfigHash.target_design.experimental_geqdsk.template_physical_config_sha256 = "0".repeat(64);
     expect(() => parseCapabilities(badTargetConfigHash)).toThrow(/tracked explicit preset/);
   });
 

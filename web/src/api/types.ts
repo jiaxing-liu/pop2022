@@ -8,6 +8,7 @@ import type {
   KernelResponseV1,
   PreviewSuccessV1,
   PhysicalConfigV1,
+  PhysicalExportRequestV1,
 } from "@/generated/kernel-contracts";
 
 export type {
@@ -20,6 +21,7 @@ export type {
   KernelResponseV1,
   PreviewSuccessV1,
   PhysicalConfigV1,
+  PhysicalExportRequestV1,
 };
 
 export interface InteractiveCapabilityV1 {
@@ -79,10 +81,15 @@ export interface TargetDesignPresetV1 {
   outer_midplane_R_hat: number;
   filaments: Array<TargetDesignFilamentV1 & { group_id: string }>;
   current_group_ids: string[];
+  numerics: {
+    matching_point_count: number;
+    matching_eta: number;
+    matching_point_mode: "arclength_full";
+  };
 }
 
 export interface TargetDesignCapabilityV1 {
-  contract_version: "1.1.0";
+  contract_version: "1.2.0";
   operation: "forward";
   execution: "asynchronous_server_python_kernel";
   truth: {
@@ -95,8 +102,33 @@ export interface TargetDesignCapabilityV1 {
     available: true;
     requested_by_default: false;
     production_ready: false;
-    physical_config_sha256: string;
-    physical_config: PhysicalConfigV1;
+    template_physical_config_sha256: string;
+    scale_modes: Array<"reference_field" | "target_plasma_current">;
+    defaults: PhysicalExportRequestV1;
+    target_current_default_a: number;
+    editable_ranges: {
+      reference_major_radius_m: [number, number];
+      reference_magnetic_field_t: [number, number];
+      target_plasma_current_a: [number, number];
+      rcentr_over_r0: [number, number];
+      bcentr_over_bref: [number, number];
+      reference_pressure_pa: [number, number];
+      R_hat: [number, number];
+      Z_hat: [number, number];
+      grid_count: [number, number];
+      limiter_point_count: [number, number];
+    };
+    frozen: {
+      cocos: 3;
+      toroidal_field_sign: 1;
+      plasma_current_sign: -1;
+      f_branch_sign: 1;
+      flux_convention: "poloidal_flux_wb_per_rad";
+      two_pi_convention: "psi_equals_poloidal_flux_over_2pi";
+      f_reference_policy: "boundary_equals_rcentr_times_bcentr";
+      q_profile: PhysicalConfigV1["q_profile"];
+      validation: PhysicalConfigV1["validation"];
+    };
     estimated_additional_runtime_s: [number, number];
     limitations: string[];
   };
@@ -109,6 +141,8 @@ export interface TargetDesignCapabilityV1 {
     midplane_R_hat: [number, number];
     coil_R_hat: [number, number];
     coil_Z_hat: [number, number];
+    matching_point_count_max: number;
+    matching_eta_options: number[];
   };
   protected_plasma_envelope: {
     R_min_hat: number;
@@ -121,7 +155,7 @@ export interface TargetDesignCapabilityV1 {
 }
 
 export interface TargetDesignRequestV1 {
-  contract_version: "1.1.0";
+  contract_version: "1.2.0";
   request_id: string;
   operation: "forward";
   payload: {
@@ -135,9 +169,13 @@ export interface TargetDesignRequestV1 {
       outer_midplane_R_hat: number;
       filaments: TargetDesignFilamentV1[];
     };
+    numerics: {
+      matching_point_count: number;
+      matching_eta: number;
+    };
     export: {
       experimental_geqdsk: boolean;
-      physical_config_sha256: string | null;
+      physical_export: PhysicalExportRequestV1 | null;
     };
   };
 }

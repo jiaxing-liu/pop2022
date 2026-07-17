@@ -20,7 +20,7 @@ from solver.geqdsk.config import config_from_mapping
 from solver.kernel.contracts import CONTRACT_VERSION as KERNEL_CONTRACT_VERSION
 
 
-TARGET_DESIGN_CONTRACT_VERSION = "1.1.0"
+TARGET_DESIGN_CONTRACT_VERSION = "1.2.0"
 PRESET_IDS = (
     "symmetric_baseline",
     "symmetric_high_elongation",
@@ -47,6 +47,8 @@ X_Z_RANGE = (-0.15, 0.15)
 MIDPLANE_R_RANGE = (0.82, 1.18)
 COIL_R_RANGE = (0.55, 1.60)
 COIL_Z_RANGE = (-0.90, 0.90)
+MATCHING_POINT_COUNT_MAX = 200
+MATCHING_ETA_OPTIONS = (1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2)
 PROTECTED_PLASMA_ENVELOPE = {
     "R_min_hat": 0.82,
     "R_max_hat": 1.18,
@@ -184,6 +186,11 @@ class TargetPreset:
                 str(group["id"])
                 for group in self.case["coils"]["current_groups"]
             ],
+            "numerics": {
+                "matching_point_count": self.case["geometry"]["matching_point_count"],
+                "matching_eta": self.case["geometry"]["matching_eta"],
+                "matching_point_mode": self.case["geometry"]["matching_point_mode"],
+            },
         }
 
 
@@ -194,6 +201,10 @@ class TargetDesignCapability:
     experimental_geqdsk_config_sha256: str
 
     def to_mapping(self) -> dict[str, Any]:
+        config = self.experimental_geqdsk_config
+        radius = float(config["reference_major_radius_m"])
+        field = float(config["reference_magnetic_field_t"])
+        grid = config["grid"]
         return {
             "contract_version": TARGET_DESIGN_CONTRACT_VERSION,
             "operation": "forward",
@@ -208,8 +219,51 @@ class TargetDesignCapability:
                 "available": True,
                 "requested_by_default": False,
                 "production_ready": False,
-                "physical_config_sha256": self.experimental_geqdsk_config_sha256,
-                "physical_config": deepcopy(self.experimental_geqdsk_config),
+                "template_physical_config_sha256": self.experimental_geqdsk_config_sha256,
+                "scale_modes": ["reference_field", "target_plasma_current"],
+                "defaults": {
+                    "format_version": "1.0.0",
+                    "scale_mode": "reference_field",
+                    "reference_major_radius_m": radius,
+                    "reference_magnetic_field_t": field,
+                    "target_plasma_current_a": None,
+                    "rcentr_over_r0": float(config["rcentr_m"]) / radius,
+                    "bcentr_over_bref": float(config["bcentr_t"]) / field,
+                    "pressure": deepcopy(config["pressure"]),
+                    "grid_hat": {
+                        "R_min_hat": float(grid["R_min_m"]) / radius,
+                        "R_max_hat": float(grid["R_max_m"]) / radius,
+                        "Z_min_hat": float(grid["Z_min_m"]) / radius,
+                        "Z_max_hat": float(grid["Z_max_m"]) / radius,
+                        "NR": int(grid["NW"]),
+                        "NZ": int(grid["NH"]),
+                    },
+                    "limiter_hat": {"mode": "none", "points_hat": []},
+                },
+                "target_current_default_a": -6030.5779049,
+                "editable_ranges": {
+                    "reference_major_radius_m": [0.1, 20.0],
+                    "reference_magnetic_field_t": [0.05, 20.0],
+                    "target_plasma_current_a": [-1.0e8, -1.0],
+                    "rcentr_over_r0": [0.1, 3.0],
+                    "bcentr_over_bref": [0.05, 3.0],
+                    "reference_pressure_pa": [0.0, 1.0e9],
+                    "R_hat": [0.1, 3.0],
+                    "Z_hat": [-2.0, 2.0],
+                    "grid_count": [33, 257],
+                    "limiter_point_count": [3, 256],
+                },
+                "frozen": {
+                    "cocos": 3,
+                    "toroidal_field_sign": 1,
+                    "plasma_current_sign": -1,
+                    "f_branch_sign": 1,
+                    "flux_convention": "poloidal_flux_wb_per_rad",
+                    "two_pi_convention": "psi_equals_poloidal_flux_over_2pi",
+                    "f_reference_policy": "boundary_equals_rcentr_times_bcentr",
+                    "q_profile": deepcopy(config["q_profile"]),
+                    "validation": deepcopy(config["validation"]),
+                },
                 "estimated_additional_runtime_s": [30, 90],
                 "limitations": [
                     "demonstration SI scale; not recovered machine data",
@@ -227,6 +281,8 @@ class TargetDesignCapability:
                 "midplane_R_hat": list(MIDPLANE_R_RANGE),
                 "coil_R_hat": list(COIL_R_RANGE),
                 "coil_Z_hat": list(COIL_Z_RANGE),
+                "matching_point_count_max": MATCHING_POINT_COUNT_MAX,
+                "matching_eta_options": list(MATCHING_ETA_OPTIONS),
             },
             "protected_plasma_envelope": dict(PROTECTED_PLASMA_ENVELOPE),
             "immutable_fields": [
@@ -236,11 +292,11 @@ class TargetDesignCapability:
                 "flux_gauge",
                 "limiting_x_point_index",
                 "current_groups",
-                "geometry",
+                "geometry_except_matching_point_count_and_eta",
                 "integration",
                 "output_grid",
                 "solver",
-                "experimental_geqdsk_physical_config",
+                "experimental_geqdsk_sign_cocos_q_and_validation_settings",
             ],
             "presets": [preset.to_mapping() for preset in self.presets],
         }
@@ -265,27 +321,28 @@ class TargetDesignCapability:
             raise TargetDesignError("target-design operation must be forward")
         request_id = _string(request, "request_id", "request")
         payload = _exact(
-            request["payload"], label="payload", required=("design", "export")
+            request["payload"],
+            label="payload",
+            required=("design", "numerics", "export"),
         )
         export = _exact(
             payload["export"],
             label="payload.export",
-            required=("experimental_geqdsk", "physical_config_sha256"),
+            required=("experimental_geqdsk", "physical_export"),
         )
         experimental_geqdsk = export["experimental_geqdsk"]
         if not isinstance(experimental_geqdsk, bool):
             raise TargetDesignError(
                 "payload.export.experimental_geqdsk must be boolean"
             )
-        requested_config_sha = export["physical_config_sha256"]
-        if experimental_geqdsk:
-            if requested_config_sha != self.experimental_geqdsk_config_sha256:
-                raise TargetDesignError(
-                    "experimental GEQDSK physical-config SHA-256 mismatch"
-                )
-        elif requested_config_sha is not None:
+        physical_export = export["physical_export"]
+        if experimental_geqdsk and not isinstance(physical_export, Mapping):
             raise TargetDesignError(
-                "physical_config_sha256 must be null when experimental GEQDSK is disabled"
+                "payload.export.physical_export must be an object when GEQDSK is enabled"
+            )
+        if not experimental_geqdsk and physical_export is not None:
+            raise TargetDesignError(
+                "payload.export.physical_export must be null when GEQDSK is disabled"
             )
         design = _exact(
             payload["design"],
@@ -445,6 +502,29 @@ class TargetDesignCapability:
                         "symmetric-family PF filaments must remain mirrored U/L pairs"
                     )
 
+        numerics = _exact(
+            payload.get("numerics"),
+            label="payload.numerics",
+            required=("matching_point_count", "matching_eta"),
+        )
+        matching_count_raw = numerics["matching_point_count"]
+        if (
+            isinstance(matching_count_raw, bool)
+            or not isinstance(matching_count_raw, int)
+            or matching_count_raw < len(preset.case["coils"]["current_groups"])
+            or matching_count_raw > MATCHING_POINT_COUNT_MAX
+        ):
+            raise TargetDesignError(
+                "payload.numerics.matching_point_count is outside the published range"
+            )
+        eta = _finite(
+            numerics, "matching_eta", "payload.numerics", (MATCHING_ETA_OPTIONS[0], MATCHING_ETA_OPTIONS[-1])
+        )
+        if eta not in MATCHING_ETA_OPTIONS:
+            raise TargetDesignError(
+                "payload.numerics.matching_eta is not a published validated option"
+            )
+
         case = {field: deepcopy(preset.case[field]) for field in CASE_FIELDS}
         case["source"] = source_values
         case["shape"]["magnetic_axis"] = axis
@@ -452,11 +532,11 @@ class TargetDesignCapability:
         case["shape"]["inner_midplane_R_hat"] = inner
         case["shape"]["outer_midplane_R_hat"] = outer
         case["coils"]["filaments"] = filaments
+        case["geometry"]["matching_point_count"] = matching_count_raw
+        case["geometry"]["matching_eta"] = eta
         kernel_payload: dict[str, Any] = {"case": case}
         if experimental_geqdsk:
-            kernel_payload["physical_config"] = deepcopy(
-                self.experimental_geqdsk_config
-            )
+            kernel_payload["physical_export"] = deepcopy(physical_export)
         return {
             "contract_version": KERNEL_CONTRACT_VERSION,
             "request_id": request_id,

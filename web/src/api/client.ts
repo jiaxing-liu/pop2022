@@ -288,8 +288,8 @@ export class ApiClient {
       design.filaments.some((item, index) => item.id !== preset.filaments[index]?.id)
       || typeof exportRequest.experimental_geqdsk !== "boolean"
       || (exportRequest.experimental_geqdsk
-        ? exportRequest.physical_config_sha256 !== capability.experimental_geqdsk.physical_config_sha256
-        : exportRequest.physical_config_sha256 !== null)
+        ? exportRequest.physical_export === null
+        : exportRequest.physical_export !== null)
     ) {
       throw new ContractValidationError(
         "target-design request differs from the published preset topology",

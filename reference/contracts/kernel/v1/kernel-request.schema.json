@@ -667,6 +667,155 @@
         "validation"
       ],
       "type": "object"
+    },
+    "physical_export": {
+      "additionalProperties": false,
+      "properties": {
+        "bcentr_over_bref": {
+          "type": "number"
+        },
+        "format_version": {
+          "const": "1.0.0"
+        },
+        "grid_hat": {
+          "additionalProperties": false,
+          "properties": {
+            "NR": {
+              "type": "integer"
+            },
+            "NZ": {
+              "type": "integer"
+            },
+            "R_max_hat": {
+              "type": "number"
+            },
+            "R_min_hat": {
+              "type": "number"
+            },
+            "Z_max_hat": {
+              "type": "number"
+            },
+            "Z_min_hat": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "R_min_hat",
+            "R_max_hat",
+            "Z_min_hat",
+            "Z_max_hat",
+            "NR",
+            "NZ"
+          ],
+          "type": "object"
+        },
+        "limiter_hat": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "none",
+                "user"
+              ]
+            },
+            "points_hat": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "R_hat": {
+                    "type": "number"
+                  },
+                  "Z_hat": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "R_hat",
+                  "Z_hat"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "points_hat"
+          ],
+          "type": "object"
+        },
+        "pressure": {
+          "additionalProperties": false,
+          "properties": {
+            "negative_policy": {
+              "enum": [
+                "error",
+                "warn_experimental"
+              ]
+            },
+            "reference_pressure_pa": {
+              "type": "number"
+            },
+            "reference_surface": {
+              "enum": [
+                "axis",
+                "boundary"
+              ]
+            }
+          },
+          "required": [
+            "reference_surface",
+            "reference_pressure_pa",
+            "negative_policy"
+          ],
+          "type": "object"
+        },
+        "rcentr_over_r0": {
+          "type": "number"
+        },
+        "reference_magnetic_field_t": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference_major_radius_m": {
+          "type": "number"
+        },
+        "scale_mode": {
+          "enum": [
+            "reference_field",
+            "target_plasma_current"
+          ]
+        },
+        "target_plasma_current_a": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "format_version",
+        "scale_mode",
+        "reference_major_radius_m",
+        "reference_magnetic_field_t",
+        "target_plasma_current_a",
+        "rcentr_over_r0",
+        "bcentr_over_bref",
+        "pressure",
+        "grid_hat",
+        "limiter_hat"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://openfusionlab.com/contracts/kernel/v1/kernel-request.schema.json",
@@ -717,6 +866,9 @@
             },
             "physical_config": {
               "$ref": "#/$defs/physical_config"
+            },
+            "physical_export": {
+              "$ref": "#/$defs/physical_export"
             }
           },
           "required": [

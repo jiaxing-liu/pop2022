@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 
 CONTRACT_VERSION = "1.0.0"
-KERNEL_VERSION = "1.0.0"
+KERNEL_VERSION = "1.1.0"
 KERNEL_MODEL = "openfusionlab_kernel"
 OPERATIONS = (
     "capabilities",
@@ -584,6 +584,56 @@ def _validate_physical_config_structure(value: Any) -> None:
         _number_field(validation, field, "physical_config.validation")
 
 
+def _validate_physical_export_structure(value: Any) -> None:
+    export = _exact_fields(
+        value,
+        label="physical_export",
+        required=(
+            "format_version",
+            "scale_mode",
+            "reference_major_radius_m",
+            "reference_magnetic_field_t",
+            "target_plasma_current_a",
+            "rcentr_over_r0",
+            "bcentr_over_bref",
+            "pressure",
+            "grid_hat",
+            "limiter_hat",
+        ),
+    )
+    for field in ("format_version", "scale_mode"):
+        _string_field(export, field, "physical_export")
+    for field in ("reference_major_radius_m", "rcentr_over_r0", "bcentr_over_bref"):
+        _number_field(export, field, "physical_export")
+    for field in ("reference_magnetic_field_t", "target_plasma_current_a"):
+        if export[field] is not None:
+            _number_field(export, field, "physical_export")
+    pressure = _exact_fields(
+        export["pressure"],
+        label="physical_export.pressure",
+        required=("reference_surface", "reference_pressure_pa", "negative_policy"),
+    )
+    for field in ("reference_surface", "negative_policy"):
+        _string_field(pressure, field, "physical_export.pressure")
+    _number_field(pressure, "reference_pressure_pa", "physical_export.pressure")
+    grid = _exact_fields(
+        export["grid_hat"], label="physical_export.grid_hat", required=_GRID_FIELDS
+    )
+    for field in _GRID_FIELDS[:4]:
+        _number_field(grid, field, "physical_export.grid_hat")
+    for field in _GRID_FIELDS[4:]:
+        _integer_field(grid, field, "physical_export.grid_hat")
+    limiter = _exact_fields(
+        export["limiter_hat"],
+        label="physical_export.limiter_hat",
+        required=("mode", "points_hat"),
+    )
+    _string_field(limiter, "mode", "physical_export.limiter_hat")
+    points = _array_field(limiter, "points_hat", "physical_export.limiter_hat")
+    for index, point in enumerate(points):
+        _validate_coordinate(point, f"physical_export.limiter_hat.points_hat[{index}]")
+
+
 @dataclass(frozen=True)
 class KernelRequest:
     contract_version: str
@@ -622,11 +672,18 @@ class KernelRequest:
                 payload,
                 label="payload",
                 required=("case",),
-                optional=("physical_config",),
+                optional=("physical_config", "physical_export"),
             )
             _validate_case_structure(payload["case"])
+            if "physical_config" in payload and "physical_export" in payload:
+                raise ContractError(
+                    "invalid_request",
+                    "forward payload cannot include both physical_config and physical_export",
+                )
             if "physical_config" in payload:
                 _validate_physical_config_structure(payload["physical_config"])
+            if "physical_export" in payload:
+                _validate_physical_export_structure(payload["physical_export"])
         elif operation == "preview":
             _validate_current_payload(
                 payload, include_jacobian=True, include_config=False

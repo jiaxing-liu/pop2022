@@ -1,3 +1,5 @@
+import { useI18n } from "@/i18n";
+
 export type TruthTone = "preview" | "info" | "success" | "warning" | "danger" | "neutral";
 
 export interface TruthBannerProps {
@@ -11,6 +13,7 @@ export interface TruthBannerProps {
 }
 
 export function TruthBanner({ tone, eyebrow, title, detail, badge, progress, action }: TruthBannerProps) {
+  const { t } = useI18n();
   const live = tone === "danger" || tone === "warning" ? "assertive" : "polite";
   return (
     <section className="truth-banner section-shell" data-tone={tone} aria-live={live} aria-atomic="true">
@@ -27,7 +30,7 @@ export function TruthBanner({ tone, eyebrow, title, detail, badge, progress, act
         {action}
       </div>
       {progress !== undefined && progress !== null ? (
-        <div className="progress-track" role="progressbar" aria-label="Job progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.max(0, progress))}>
+        <div className="progress-track" role="progressbar" aria-label={t("truth.progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.max(0, progress))}>
           <span style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
         </div>
       ) : null}

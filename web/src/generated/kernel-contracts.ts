@@ -2,7 +2,7 @@
 // Transport declarations only: this file contains no scientific algorithm.
 
 export const CONTRACT_VERSION = '1.0.0' as const;
-export const KERNEL_VERSION = '1.0.0' as const;
+export const KERNEL_VERSION = '1.1.0' as const;
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 export type JsonObject = { [key: string]: JsonValue };
@@ -72,6 +72,19 @@ export interface PhysicalConfigV1 {
   };
 }
 
+export interface PhysicalExportRequestV1 {
+  format_version: '1.0.0';
+  scale_mode: 'reference_field' | 'target_plasma_current';
+  reference_major_radius_m: number;
+  reference_magnetic_field_t: number | null;
+  target_plasma_current_a: number | null;
+  rcentr_over_r0: number;
+  bcentr_over_bref: number;
+  pressure: { reference_surface: 'axis' | 'boundary'; reference_pressure_pa: number; negative_policy: 'error' | 'warn_experimental' };
+  grid_hat: HatGridSpecV1;
+  limiter_hat: { mode: 'none' | 'user'; points_hat: Array<{ R_hat: number; Z_hat: number }> };
+}
+
 export interface CurrentIdentityV1 {
   domain_certificate_id: string;
   exact_anchor_id: string;
@@ -80,7 +93,7 @@ export interface CurrentIdentityV1 {
 
 export type KernelRequestV1 =
   | { contract_version: '1.0.0'; request_id: string; operation: 'capabilities'; payload: Record<string, never> }
-  | { contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: { case: ForwardCaseV1; physical_config?: PhysicalConfigV1 } }
+  | { contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: { case: ForwardCaseV1; physical_config?: PhysicalConfigV1; physical_export?: PhysicalExportRequestV1 } }
   | { contract_version: '1.0.0'; request_id: string; operation: 'preview'; payload: CurrentIdentityV1 & { include_response_jacobian: boolean } }
   | { contract_version: '1.0.0'; request_id: string; operation: 'exact'; payload: CurrentIdentityV1 }
   | { contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & { physical_config: PhysicalConfigV1 } };
@@ -138,6 +151,49 @@ export interface ForwardDataV1 {
     maximum_matching_error_hat: number; lcfs_flux_error_hat: number;
     maximum_decomposition_error_hat: number;
   };
+  numerics: {
+    matching_point_count: number; coil_unknown_count: number; matching_eta: number;
+    matching_point_mode: string; pf_method: string; response_matrix_shape: number[];
+    singular_values: number[]; rank_tolerance: number; fit_residual_norm: number;
+    fit_relative_residual: number; fit_maximum_error_hat: number; fit_rms_error_hat: number;
+    holdout_maximum_error_hat: number; holdout_rms_error_hat: number; holdout_relative_error: number;
+    current_vector_norm_hat: number; coefficient_matrix_rank: number;
+    coefficient_condition_number: number; coefficient_singular_values: number[];
+    coefficient_maximum_residual_hat: number; coefficient_independent_maximum_difference_hat: number;
+    green_epsilon_hat2: number; integration_grid_shape: number[]; contour_grid_shape: number[];
+    output_grid_shape: number[]; canonical_curve_points: number; ray_count: number;
+  };
+  summary: {
+    plasma_current_hat: number; plasma_area_hat2: number; plasma_source_point_count: number;
+    lcfs_area_hat2: number; lcfs_perimeter_hat: number; matching_area_hat2: number;
+    matching_perimeter_hat: number; stage_elapsed_time_s: Record<string, number>;
+    maximum_interior_analytic_error_hat: number; rms_interior_analytic_error_hat: number;
+  };
+  physical_export: null | {
+    request: null | {
+      scale_mode: string; physical_export_request_sha256: string;
+      resolved_physical_config_sha256: string; target_plasma_current_a: number | null;
+      calculated_plasma_current_a: number; plasma_current_hat: number;
+      current_target_relative_error: number | null; rcentr_over_r0: number; bcentr_over_bref: number;
+    };
+    resolved_physical_config: PhysicalConfigV1; physical_config_sha256: string;
+    unit_conversion: {
+      reference_major_radius_m: number; reference_magnetic_field_t: number; mu0_h_per_m: number;
+      length_scale_m: number; flux_scale_wb_per_rad: number; pressure_scale_pa: number;
+      f_scale_m_t: number; current_density_scale_a_per_m2: number; current_scale_a: number;
+      pprime_scale_pa_per_wb_per_rad: number; ffprim_scale_t: number;
+      flux_convention: string; two_pi_convention: string;
+    };
+    pf_currents_a: Record<string, number>;
+    geqdsk: {
+      NW: number; NH: number; CURRENT_a: number; SIMAG_wb_per_rad: number;
+      SIBRY_wb_per_rad: number; RCENTR_m: number; BCENTR_t: number;
+      q_validation_status: string; build_status: string; production_ready: false;
+      external_compatibility_status: string;
+    };
+    diagnostics: JsonObject; current_diagnostics: JsonObject;
+    profile_consistency: JsonObject; q_diagnostics: JsonObject;
+  };
 }
 
 export interface PreviewDiagnosticsV1 {
@@ -192,7 +248,7 @@ export interface GEQDSKSummaryV1 {
 
 export interface KernelResponseCommonV1 {
   contract_version: '1.0.0';
-  kernel_version: '1.0.0';
+  kernel_version: typeof KERNEL_VERSION;
   status: string;
   conventions: KernelConventionsV1;
   elapsed_time_s: number;
@@ -216,7 +272,7 @@ export type ForwardSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelope
   request_id: string; request_sha256: string; operation: 'forward';
   model: 'solovev_fixed_boundary_green_pf'; success: true;
   truth: { is_equilibrium: true; geqdsk_export_allowed: false; qualification_status: 'numerically_validated_forward_only' };
-  provenance: { case_id: string; input_sha256: string; physical_config_sha256?: string }; data: ForwardDataV1; errors: [];
+  provenance: { case_id: string; input_sha256: string; physical_config_sha256?: string; physical_export_request_sha256?: string }; data: ForwardDataV1; errors: [];
 };
 
 export type PreviewSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {

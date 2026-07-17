@@ -196,7 +196,7 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       const manifest = {
         artifacts: forward ? published.result.artifacts : geqdsk ? [...geqdskArtifacts] : [exactArtifact],
         format_version: "1.0.0",
-        kernel_version: "1.0.0",
+        kernel_version: "1.1.0",
         operation: forward ? "forward" : geqdsk ? "exact_geqdsk" : "exact",
         request_sha256: forward ? "d".repeat(64) : geqdsk ? "e".repeat(64) : "f".repeat(64),
       };
@@ -251,6 +251,15 @@ export async function installMockService(page: Page, options: MockOptions = {}):
             requestedPreset ?? "symmetric_baseline",
             requestedExperimental,
           );
+          const submitted = log.forwardRequests.at(-1)!;
+          response.data.numerics.matching_point_count = submitted.payload.numerics.matching_point_count;
+          response.data.numerics.matching_eta = submitted.payload.numerics.matching_eta;
+          response.data.numerics.response_matrix_shape[0] = submitted.payload.numerics.matching_point_count;
+          if (requestedExperimental && response.data.physical_export !== null) {
+            const physical = submitted.payload.export.physical_export;
+            response.data.physical_export.request!.scale_mode = physical.scale_mode;
+            response.data.physical_export.request!.target_plasma_current_a = physical.target_plasma_current_a;
+          }
           if (options.forwardWarning) {
             response.status = "success_with_warnings";
             response.warnings = [

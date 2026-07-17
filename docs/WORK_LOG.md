@@ -787,3 +787,32 @@ command records otherwise.
   gfile remains
   `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
   M15 has not started.
+
+## 2026-07-17 - Kernel/UI capability parity, bilingual client and explicit scales
+
+- Started critical workflow `OFL-UI-003` from accepted ref `db5e5d5`. Audited
+  Kernel, service and browser surfaces into
+  `docs/KERNEL_UI_CAPABILITY_MATRIX.md`; safe qualified controls are exposed,
+  derived algorithms and diagnostics are read-only, and sensitive/unimplemented
+  numerical variants remain absent.
+- Target design now exposes bounded matching-point count and validated `eta`
+  options. Results explain square versus overdetermined SVD least squares and
+  show matrix dimensions, rank, condition, singular values, residuals, dense
+  hold-out error, current amplification, coefficient/geometry/stage diagnostics
+  and plasma/PF/total flux decomposition.
+- Forward experimental GEQDSK accepts two compact physical-scale modes:
+  explicit `(R0, B_ref)` or `(R0, signed target Ip)`. The Kernel derives the
+  reference field for target-current mode and verifies calculated integrated
+  current; `CURRENT` is never overridden. Pressure, normalized non-square grid
+  and user limiter are explicit, while COCOS 3, signs, F branch, `2*pi`, Q and
+  validation controls remain frozen.
+- Added English and Simplified Chinese canonical routes using pinned React Intl
+  and FormatJS catalogs. Locale is presentation-only; a browser regression
+  compares canonical scientific payloads across locales. Chinese desktop,
+  tablet, mobile and 200-percent-reflow states have deterministic visual and
+  accessibility evidence.
+- The architecture remains one server-side Python scientific Kernel. No
+  TypeScript/WebAssembly solver, new equilibrium model, free-boundary expansion,
+  original source or accepted physical convention was introduced. Final test,
+  detached-review, deployment and acceptance evidence are recorded in
+  `workflow/tasks/OFL-UI-003/`.

@@ -16,7 +16,7 @@ function manifestValue() {
   return {
     artifacts: [exactArtifact],
     format_version: "1.0.0",
-    kernel_version: "1.0.0",
+    kernel_version: "1.1.0",
     operation: "exact",
     request_sha256: "f".repeat(64),
   };
@@ -27,7 +27,7 @@ async function verifiedManifest() {
     manifestSha256: exactManifestSha256,
     requestSha256: "f".repeat(64),
     operation: "exact",
-    kernelVersion: "1.0.0",
+    kernelVersion: "1.1.0",
     descriptors: [exactArtifact],
     maxArtifactBytes: 1024,
   });
@@ -70,7 +70,7 @@ test("fails closed on manifest reorder, duplicate, identity and byte mutation", 
       manifestSha256: await sha256(bytes),
       requestSha256: "f".repeat(64),
       operation: "exact",
-      kernelVersion: "1.0.0",
+      kernelVersion: "1.1.0",
       descriptors: [exactArtifact],
       maxArtifactBytes: 1024,
     })).rejects.toThrow();
@@ -78,7 +78,7 @@ test("fails closed on manifest reorder, duplicate, identity and byte mutation", 
   const noncanonical = new TextEncoder().encode(JSON.stringify(manifestValue()));
   await expect(verifyKernelManifest(noncanonical, {
     manifestSha256: await sha256(noncanonical), requestSha256: "f".repeat(64), operation: "exact",
-    kernelVersion: "1.0.0", descriptors: [exactArtifact], maxArtifactBytes: 1024,
+    kernelVersion: "1.1.0", descriptors: [exactArtifact], maxArtifactBytes: 1024,
   })).rejects.toThrow("canonical");
 });
 
@@ -116,7 +116,7 @@ test("rejects every reserved package-path collision before ZIP creation", async 
     const bytes = prettyJsonBytes(value);
     const manifest = await verifyKernelManifest(bytes, {
       manifestSha256: await sha256(bytes), requestSha256: "f".repeat(64), operation: "exact",
-      kernelVersion: "1.0.0", descriptors: [reserved], maxArtifactBytes: 1024,
+      kernelVersion: "1.1.0", descriptors: [reserved], maxArtifactBytes: 1024,
     });
     const artifact = await verifyArtifactDownload({
       bytes: resultBytes, contentType: "application/json", contentLength: "3",

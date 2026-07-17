@@ -50,6 +50,7 @@ def load_and_validate_response(
     expected_operation: str,
     expected_request_sha256: str,
     expected_forward_physical_config_sha256: str | None = None,
+    expected_forward_physical_export_request_sha256: str | None = None,
 ) -> tuple[dict[str, Any], str]:
     if (
         not response_path.is_file()
@@ -121,12 +122,29 @@ def load_and_validate_response(
         physical_config_sha256 = response.get("provenance", {}).get(
             "physical_config_sha256"
         )
-        if expected_forward_physical_config_sha256 is None:
-            if physical_config_sha256 is not None or experimental_paths:
+        physical_export_sha256 = response.get("provenance", {}).get(
+            "physical_export_request_sha256"
+        )
+        if (
+            expected_forward_physical_config_sha256 is not None
+            and expected_forward_physical_export_request_sha256 is not None
+        ):
+            raise ArtifactIntegrityError(
+                "forward cannot expect both concrete and scale-request GEQDSK identity"
+            )
+        if (
+            expected_forward_physical_config_sha256 is None
+            and expected_forward_physical_export_request_sha256 is None
+        ):
+            if (
+                physical_config_sha256 is not None
+                or physical_export_sha256 is not None
+                or experimental_paths
+            ):
                 raise ArtifactIntegrityError(
                     "ordinary forward response contains unrequested experimental GEQDSK evidence"
                 )
-        else:
+        elif expected_forward_physical_config_sha256 is not None:
             if (
                 re.fullmatch(
                     r"[0-9a-f]{64}", expected_forward_physical_config_sha256
@@ -144,9 +162,47 @@ def load_and_validate_response(
                 raise ArtifactIntegrityError(
                     "forward experimental GEQDSK artifact set is incomplete or unexpected"
                 )
-    elif expected_forward_physical_config_sha256 is not None:
+            if physical_export_sha256 is not None:
+                raise ArtifactIntegrityError(
+                    "concrete forward physical config has unexpected scale-request identity"
+                )
+        else:
+            expected_scale_sha = expected_forward_physical_export_request_sha256
+            if re.fullmatch(r"[0-9a-f]{64}", str(expected_scale_sha)) is None:
+                raise ArtifactIntegrityError(
+                    "expected forward physical-export request identity is invalid"
+                )
+            if physical_export_sha256 != expected_scale_sha:
+                raise ArtifactIntegrityError(
+                    "forward physical-export provenance does not match the admitted request"
+                )
+            if re.fullmatch(r"[0-9a-f]{64}", str(physical_config_sha256)) is None:
+                raise ArtifactIntegrityError(
+                    "forward resolved physical-config identity is invalid"
+                )
+            export_data = response.get("data", {}).get("physical_export")
+            if not isinstance(export_data, Mapping):
+                raise ArtifactIntegrityError("forward response lacks resolved physical-export data")
+            request_data = export_data.get("request")
+            if (
+                not isinstance(request_data, Mapping)
+                or request_data.get("physical_export_request_sha256") != expected_scale_sha
+                or request_data.get("resolved_physical_config_sha256") != physical_config_sha256
+                or export_data.get("physical_config_sha256") != physical_config_sha256
+            ):
+                raise ArtifactIntegrityError(
+                    "forward physical-export response identities are inconsistent"
+                )
+            if experimental_paths != _FORWARD_EXPERIMENTAL_GEQDSK_PATHS:
+                raise ArtifactIntegrityError(
+                    "forward experimental GEQDSK artifact set is incomplete or unexpected"
+                )
+    elif (
+        expected_forward_physical_config_sha256 is not None
+        or expected_forward_physical_export_request_sha256 is not None
+    ):
         raise ArtifactIntegrityError(
-            "forward physical-config identity cannot be used for a non-forward response"
+            "forward physical identity cannot be used for a non-forward response"
         )
     if expected_operation != "forward":
         if response.get("status") != "qualified_exact" or truth.get(

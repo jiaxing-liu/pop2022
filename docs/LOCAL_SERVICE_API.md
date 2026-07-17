@@ -170,20 +170,33 @@ unqualified request. The browser still obtains every field, geometry, and result
 from the Python Kernel; this member contains no response coefficient or solver.
 
 The separate `target_design` capability publishes four trusted forward
-families and their editable geometry envelope. Its compact contract is `1.1.0`.
-The request has an exact `export` object: experimental GEQDSK is disabled by
-default and, when enabled, must carry the SHA-256 of the complete physical
-configuration in that capability. The service reconstructs Kernel v1 from the
-trusted cases and never accepts a browser-invented scale. Target forward truth
-remains `numerically_validated_forward_only` with
-`geqdsk_export_allowed=false`; optional files under
-`experimental_geqdsk/` are non-production artifacts. The worker parent derives
-the canonical physical-config SHA-256 from the admitted Kernel request and
-requires the child response to carry that exact provenance plus exactly the
-gfile, metadata JSON and component NPZ. An ordinary forward job must carry none
-of that optional evidence. Every successful forward response must include
-`forward/coil_currents.csv`; duplicate paths or a missing/extra optional export
-fail before bundle installation.
+families and their editable geometry envelope. Its compact contract is `1.2.0`.
+The exact request contains `design`, `numerics` and `export` objects. Numerics
+expose integer matching-point count from the number of current groups through
+200 and only the capability-published `eta` values. The Python Kernel chooses
+the already qualified square or overdetermined SVD least-squares solve; the
+browser does not select or implement a matrix algorithm.
+
+Experimental GEQDSK is disabled by default. When enabled, `physical_export`
+must contain the complete compact scale request rather than a browser-invented
+physical configuration. Two modes are accepted: explicit `(R0, B_ref)` and
+explicit `(R0, signed target Ip)`. The second derives a positive `B_ref` inside
+the Kernel from normalized integrated plasma current and cross-checks the
+calculated `CURRENT`; it never substitutes a requested current into the file.
+Pressure reference, normalized non-square grid and optional user limiter are
+also explicit. COCOS 3, signs, `2*pi`, F branch and Q/validation controls remain
+frozen and read-only.
+
+The service reconstructs Kernel v1 from trusted cases and the admitted compact
+request. Target forward truth remains `numerically_validated_forward_only` with
+`geqdsk_export_allowed=false`; optional files under `experimental_geqdsk/` are
+fixed-boundary, non-production artifacts. The worker parent derives the compact
+request and resolved physical-configuration identities from the admitted
+Kernel request and requires the child response to carry exact provenance plus
+exactly the gfile, metadata JSON and component NPZ. An ordinary forward job
+must carry none of that optional evidence. Every successful forward response
+must include `forward/coil_currents.csv`; duplicate paths or a missing/extra
+optional export fail before bundle installation.
 
 The manifest route is not a database reconstruction. It returns the exact
 Kernel-written `manifest.json` only after `Database.bundle_for_job` proves the

@@ -303,6 +303,14 @@ class Worker:
                     and "physical_config" in job["request"]["payload"]
                     else None
                 ),
+                expected_forward_physical_export_request_sha256=(
+                    hashlib.sha256(
+                        canonical_json_bytes(job["request"]["payload"]["physical_export"])
+                    ).hexdigest()
+                    if job["kind"] == "forward"
+                    and "physical_export" in job["request"]["payload"]
+                    else None
+                ),
             )
             if not response["success"]:
                 self.database.finish_failure(

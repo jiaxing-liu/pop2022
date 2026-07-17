@@ -3,8 +3,8 @@
 ## Status and boundary
 
 `solver.kernel` is the sole supported product-facing entry point to the accepted
-Python scientific implementation.  Contract version `1.0.0` and Kernel version
-`1.0.0` expose transport-neutral synchronous calls; HTTP, authentication,
+Python scientific implementation. Contract version `1.0.0` and Kernel version
+`1.1.0` expose transport-neutral synchronous calls; HTTP, authentication,
 database state, queues, cancellation, deadlines, containers and browser code
 remain outside this package.
 
@@ -61,22 +61,41 @@ Kernel version.
 | Operation | Payload | Equilibrium truth | Artifact behavior |
 |---|---|---:|---|
 | `capabilities` | empty | no | none |
-| `forward` | Stage-2 `case`; optional complete `physical_config` | yes, reference-only | Stage-2 bundle; experimental GEQDSK requires a fresh artifact directory |
+| `forward` | Stage-2 `case`; optional compact `physical_export` or legacy complete `physical_config` | yes, reference-only | Stage-2 bundle; experimental GEQDSK requires a fresh artifact directory |
 | `preview` | certificate, anchor, all signed current deltas, Jacobian flag | no | optional preview bundle |
 | `exact` | certificate, anchor, all signed current deltas | yes | optional exact-state bundle |
 | `exact_geqdsk` | exact payload plus complete physical configuration | yes | required evidence-bound bundle |
 
 The forward case excludes the source file's documentation-only `validation`
-block.  All scientific fields are retained; reference artifact paths are not a
-product input. A complete optional `physical_config` invokes the generic
-Stage-2.5 builder and can produce `experimental_geqdsk/gfile`, its metadata and
-its component NPZ. Build, profile, current, q, project-reader round-trip and
-independent fixed-width checks must pass before those files are published. The
-forward truth flags do not change and metadata remains
-`production_ready=false`. A forward request containing `physical_config` fails
-with `artifact_output_required` before scientific execution when the caller does
-not supply a fresh out-of-band artifact directory; it cannot report export
-success with an empty artifact set.
+block. All scientific fields are retained; reference artifact paths are not a
+product input. Forward accepts at most one of two explicitly different export
+inputs:
+
+- `physical_config` is the legacy, complete Stage-2.5 physical configuration;
+- `physical_export` is compact product input version `1.0.0`. It offers either
+  `(R0, B_ref)` or `(R0, signed target Ip)`, plus explicit pressure reference,
+  normalized GEQDSK grid and optional user limiter. Target-current mode derives
+  `B_ref = mu0 Ip_target / (R0 Ip_hat)` and never overrides computed `CURRENT`.
+
+The compact input is resolved inside the Python Kernel against the frozen
+physical template. The response carries both compact-request and resolved-
+configuration SHA-256 identities, submitted/derived/calculated SI quantities,
+unit scales, profiles, PF currents in amperes, and complete GEQDSK validation.
+Both paths invoke the same generic Stage-2.5 builder and may produce
+`experimental_geqdsk/gfile`, its metadata and component NPZ. Build, profile,
+current, q, project-reader round-trip and independent fixed-width checks must
+pass before those files are published. The forward truth flags do not change
+and metadata remains `production_ready=false`. A forward request containing
+either export input fails with `artifact_output_required` before scientific
+execution when the caller does not supply a fresh out-of-band artifact
+directory; it cannot report export success with an empty artifact set.
+
+Matching point count and `eta` remain ordinary fields of the complete forward
+case. The accepted PF solver chooses a square direct solve when rows equal coil
+unknowns and SVD least squares when rows exceed unknowns. More matching points
+improve surface sampling but do not repair linearly dependent response columns;
+rank, condition number, singular values, fit residual and dense hold-out error
+remain mandatory diagnostics rather than hidden success criteria.
 
 `preview` uses the exact-state anchor and a frozen plasma source.  Its field,
 critical-point and boundary response is useful for interaction, but it is never

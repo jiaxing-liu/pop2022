@@ -27,7 +27,8 @@ from solver.geqdsk.free_boundary import (
 from solver.geqdsk.writer import serialize_geqdsk
 from solver.geqdsk.validation import GEQDSKBuildResult, build_geqdsk
 from solver.kernel.contracts import ContractError, OperationOutcome
-from solver.reference.contour_geometry import without_duplicate_endpoint
+from solver.kernel.physical_export import resolve_physical_export
+from solver.reference.contour_geometry import perimeter, signed_area, without_duplicate_endpoint
 from solver.reference.forward_solver import ForwardEquilibrium, solve_forward_equilibrium
 from solver.reference.io import case_from_mapping, load_case
 from solver.reference.output import write_forward_outputs
@@ -43,6 +44,7 @@ class KernelResources:
     domain_certificate: Path
     qualification_report: Path
     external_geqdsk_validation: Path
+    target_design_geqdsk_config: Path
 
     @classmethod
     def defaults(cls, repository: str | Path | None = None) -> "KernelResources":
@@ -60,6 +62,8 @@ class KernelResources:
             / "reference/expected_outputs/free_boundary_m6_qualification.json",
             external_geqdsk_validation=root
             / "reference/expected_outputs/free_boundary_m6_geqdsk_validation/validation.json",
+            target_design_geqdsk_config=root
+            / "reference/inputs/target_design_geqdsk_physical_scale.json",
         )
 
     def _validate(self, *paths: Path) -> None:
@@ -85,6 +89,9 @@ class KernelResources:
             self.qualification_report,
             self.external_geqdsk_validation,
         )
+
+    def validate_target_design_geqdsk(self) -> None:
+        self._validate(self.target_design_geqdsk_config)
 
 
 def _jsonify(value: Any) -> Any:
@@ -389,6 +396,7 @@ class ScientificBackend:
             )
         geqdsk_build: GEQDSKBuildResult | None = None
         geqdsk_config = None
+        physical_export_summary: dict[str, Any] | None = None
         if "physical_config" in payload:
             config_mapping = payload["physical_config"]
             config_raw = json.dumps(
@@ -401,6 +409,29 @@ class ScientificBackend:
                 config_mapping,
                 raw_bytes=config_raw,
             )
+            provenance["physical_config_sha256"] = geqdsk_config.config_sha256
+            geqdsk_build = build_geqdsk(result, geqdsk_config)
+            if not geqdsk_build.success:
+                return _failed(
+                    case.model,
+                    geqdsk_build.status,
+                    list(geqdsk_build.errors),
+                    warnings=list(
+                        dict.fromkeys((*result.warnings, *geqdsk_build.warnings))
+                    ),
+                    provenance=provenance,
+                )
+        elif "physical_export" in payload:
+            self.resources.validate_target_design_geqdsk()
+            request_mapping = payload["physical_export"]
+            _, geqdsk_config, physical_export_summary = resolve_physical_export(
+                result,
+                request_mapping,
+                template_path=self.resources.target_design_geqdsk_config,
+            )
+            provenance["physical_export_request_sha256"] = physical_export_summary[
+                "physical_export_request_sha256"
+            ]
             provenance["physical_config_sha256"] = geqdsk_config.config_sha256
             geqdsk_build = build_geqdsk(result, geqdsk_config)
             if not geqdsk_build.success:
@@ -455,7 +486,107 @@ class ScientificBackend:
                 "lcfs_flux_error_hat": result.lcfs_validation.maximum_error_hat,
                 "maximum_decomposition_error_hat": components.maximum_decomposition_error_hat,
             },
+            "numerics": {
+                "matching_point_count": len(result.matching_points.points_hat),
+                "coil_unknown_count": len(case.current_groups),
+                "matching_eta": result.matching_surface.eta,
+                "matching_point_mode": case.geometry.matching_point_mode,
+                "pf_method": result.pf_solution.method,
+                "response_matrix_shape": list(result.pf_solution.response_matrix.shape),
+                "singular_values": result.pf_solution.singular_values.tolist(),
+                "rank_tolerance": result.pf_solution.rank_tolerance,
+                "fit_residual_norm": result.pf_solution.residual_norm,
+                "fit_relative_residual": result.pf_solution.relative_residual,
+                "fit_maximum_error_hat": result.pf_solution.maximum_matching_error,
+                "fit_rms_error_hat": result.pf_solution.rms_matching_error,
+                "holdout_maximum_error_hat": result.matching_validation.maximum_error_hat,
+                "holdout_rms_error_hat": result.matching_validation.rms_error_hat,
+                "holdout_relative_error": result.matching_validation.maximum_relative_to_span,
+                "current_vector_norm_hat": float(np.linalg.norm(result.pf_solution.currents_hat)),
+                "coefficient_matrix_rank": result.coefficient_numpy.matrix_rank,
+                "coefficient_condition_number": result.coefficient_numpy.condition_number,
+                "coefficient_singular_values": result.coefficient_numpy.singular_values.tolist(),
+                "coefficient_maximum_residual_hat": result.coefficient_numpy.max_abs_residual,
+                "coefficient_independent_maximum_difference_hat": result.maximum_coefficient_difference_hat,
+                "green_epsilon_hat2": case.integration.green_epsilon_hat2,
+                "integration_grid_shape": [case.integration.grid.NZ, case.integration.grid.NR],
+                "contour_grid_shape": [case.geometry.contour_grid.NZ, case.geometry.contour_grid.NR],
+                "output_grid_shape": [case.output_grid.NZ, case.output_grid.NR],
+                "canonical_curve_points": case.geometry.canonical_curve_points,
+                "ray_count": case.geometry.ray_count,
+            },
+            "summary": {
+                "plasma_current_hat": result.plasma_source.plasma_current_hat,
+                "plasma_area_hat2": result.plasma_source.plasma_area_hat2,
+                "plasma_source_point_count": len(result.plasma_source.R_hat),
+                "lcfs_area_hat2": abs(signed_area(result.lcfs.exact_curve.points_hat)),
+                "lcfs_perimeter_hat": perimeter(result.lcfs.exact_curve.points_hat),
+                "matching_area_hat2": abs(signed_area(result.matching_surface.ray_curve.points_hat)),
+                "matching_perimeter_hat": perimeter(result.matching_surface.ray_curve.points_hat),
+                "stage_elapsed_time_s": dict(result.stage_elapsed_time_s),
+                "maximum_interior_analytic_error_hat": components.maximum_interior_analytic_error_hat,
+                "rms_interior_analytic_error_hat": components.rms_interior_analytic_error_hat,
+            },
+            "physical_export": None,
         }
+        if geqdsk_build is not None and geqdsk_config is not None:
+            scale = geqdsk_config.scale
+            data["physical_export"] = {
+                "request": (
+                    None
+                    if physical_export_summary is None
+                    else {
+                        key: value
+                        for key, value in physical_export_summary.items()
+                        if key not in {"resolved_physical_config", "unit_conversion"}
+                    }
+                ),
+                "resolved_physical_config": _jsonify(geqdsk_config.raw_config),
+                "physical_config_sha256": geqdsk_config.config_sha256,
+                "unit_conversion": scale.summary(),
+                "pf_currents_a": {
+                    group.id: float(scale.current_to_si(current))
+                    for group, current in zip(
+                        case.current_groups, result.pf_solution.currents_hat, strict=True
+                    )
+                },
+                "geqdsk": {
+                    "NW": geqdsk_build.data.nw,
+                    "NH": geqdsk_build.data.nh,
+                    "CURRENT_a": geqdsk_build.data.current_a,
+                    "SIMAG_wb_per_rad": geqdsk_build.data.simag_wb_per_rad,
+                    "SIBRY_wb_per_rad": geqdsk_build.data.sibry_wb_per_rad,
+                    "RCENTR_m": geqdsk_build.data.rcentr_m,
+                    "BCENTR_t": geqdsk_build.data.bcentr_t,
+                    "q_validation_status": geqdsk_build.q_profile.status,
+                    "build_status": geqdsk_build.status,
+                    "production_ready": False,
+                    "external_compatibility_status": geqdsk_build.external_compatibility_status,
+                },
+                "diagnostics": _jsonify(geqdsk_build.diagnostics),
+                "current_diagnostics": {
+                    "current_hat": geqdsk_build.current.current_hat,
+                    "current_a": geqdsk_build.current.current_a,
+                    "normalization_relative_error": geqdsk_build.current.normalization_relative_error,
+                    "ampere_current_a": geqdsk_build.current.ampere_current_a,
+                    "ampere_relative_error": geqdsk_build.current.ampere_relative_error,
+                    "computed_plasma_current_sign": geqdsk_build.current.computed_plasma_current_sign,
+                    "declared_plasma_current_sign": geqdsk_build.current.declared_plasma_current_sign,
+                    "status": geqdsk_build.current.status,
+                },
+                "profile_consistency": _jsonify(geqdsk_build.profiles.consistency),
+                "q_diagnostics": {
+                    "q_axis": geqdsk_build.q_profile.q_axis,
+                    "q_boundary": geqdsk_build.q_profile.q_boundary,
+                    "boundary_method": geqdsk_build.q_profile.boundary_method,
+                    "last_direct_profile_index": geqdsk_build.q_profile.last_direct_profile_index,
+                    "maximum_formula_relative_difference": geqdsk_build.q_profile.maximum_formula_relative_difference,
+                    "maximum_ray_contour_relative_difference": geqdsk_build.q_profile.maximum_ray_contour_relative_difference,
+                    "axis_first_relative_difference": geqdsk_build.q_profile.axis_first_relative_difference,
+                    "maximum_adjacent_relative_jump": geqdsk_build.q_profile.maximum_adjacent_relative_jump,
+                    "status": geqdsk_build.q_profile.status,
+                },
+            }
 
         def writer(root: Path) -> None:
             write_forward_outputs(

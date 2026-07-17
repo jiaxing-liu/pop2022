@@ -93,7 +93,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "model": {
           "const": "openfusionlab_kernel"
@@ -568,11 +568,892 @@
               ],
               "type": "object"
             },
+            "numerics": {
+              "additionalProperties": false,
+              "properties": {
+                "canonical_curve_points": {
+                  "type": "integer"
+                },
+                "coefficient_condition_number": {
+                  "type": "number"
+                },
+                "coefficient_independent_maximum_difference_hat": {
+                  "type": "number"
+                },
+                "coefficient_matrix_rank": {
+                  "type": "integer"
+                },
+                "coefficient_maximum_residual_hat": {
+                  "type": "number"
+                },
+                "coefficient_singular_values": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "coil_unknown_count": {
+                  "type": "integer"
+                },
+                "contour_grid_shape": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "current_vector_norm_hat": {
+                  "type": "number"
+                },
+                "fit_maximum_error_hat": {
+                  "type": "number"
+                },
+                "fit_relative_residual": {
+                  "type": "number"
+                },
+                "fit_residual_norm": {
+                  "type": "number"
+                },
+                "fit_rms_error_hat": {
+                  "type": "number"
+                },
+                "green_epsilon_hat2": {
+                  "type": "number"
+                },
+                "holdout_maximum_error_hat": {
+                  "type": "number"
+                },
+                "holdout_relative_error": {
+                  "type": "number"
+                },
+                "holdout_rms_error_hat": {
+                  "type": "number"
+                },
+                "integration_grid_shape": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "matching_eta": {
+                  "type": "number"
+                },
+                "matching_point_count": {
+                  "type": "integer"
+                },
+                "matching_point_mode": {
+                  "type": "string"
+                },
+                "output_grid_shape": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "pf_method": {
+                  "type": "string"
+                },
+                "rank_tolerance": {
+                  "type": "number"
+                },
+                "ray_count": {
+                  "type": "integer"
+                },
+                "response_matrix_shape": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "singular_values": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "matching_point_count",
+                "coil_unknown_count",
+                "matching_eta",
+                "matching_point_mode",
+                "pf_method",
+                "response_matrix_shape",
+                "singular_values",
+                "rank_tolerance",
+                "fit_residual_norm",
+                "fit_relative_residual",
+                "fit_maximum_error_hat",
+                "fit_rms_error_hat",
+                "holdout_maximum_error_hat",
+                "holdout_rms_error_hat",
+                "holdout_relative_error",
+                "current_vector_norm_hat",
+                "coefficient_matrix_rank",
+                "coefficient_condition_number",
+                "coefficient_singular_values",
+                "coefficient_maximum_residual_hat",
+                "coefficient_independent_maximum_difference_hat",
+                "green_epsilon_hat2",
+                "integration_grid_shape",
+                "contour_grid_shape",
+                "output_grid_shape",
+                "canonical_curve_points",
+                "ray_count"
+              ],
+              "type": "object"
+            },
             "pf_currents_hat": {
               "additionalProperties": {
                 "type": "number"
               },
               "minProperties": 1,
+              "type": "object"
+            },
+            "physical_export": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "current_diagnostics": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ampere_current_a": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ampere_relative_error": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "computed_plasma_current_sign": {
+                          "type": "integer"
+                        },
+                        "current_a": {
+                          "type": "number"
+                        },
+                        "current_hat": {
+                          "type": "number"
+                        },
+                        "declared_plasma_current_sign": {
+                          "type": "integer"
+                        },
+                        "normalization_relative_error": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "current_hat",
+                        "current_a",
+                        "normalization_relative_error",
+                        "ampere_current_a",
+                        "ampere_relative_error",
+                        "computed_plasma_current_sign",
+                        "declared_plasma_current_sign",
+                        "status"
+                      ],
+                      "type": "object"
+                    },
+                    "diagnostics": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "array_axis_order": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "axis_total_flux_error_hat": {
+                          "type": "number"
+                        },
+                        "axis_total_relative_flux_error": {
+                          "type": "number"
+                        },
+                        "boundary_maximum_flux_error_hat": {
+                          "type": "number"
+                        },
+                        "boundary_maximum_relative_flux_error": {
+                          "type": "number"
+                        },
+                        "boundary_rms_flux_error_hat": {
+                          "type": "number"
+                        },
+                        "f_boundary_relative_error": {
+                          "type": "number"
+                        },
+                        "f_derivative_relative_error": {
+                          "type": "number"
+                        },
+                        "lcfs_orientation": {
+                          "type": "string"
+                        },
+                        "lcfs_point_count": {
+                          "type": "integer"
+                        },
+                        "limiter_mode": {
+                          "type": "string"
+                        },
+                        "limiter_point_count": {
+                          "type": "integer"
+                        },
+                        "maximum_decomposition_error_hat": {
+                          "type": "number"
+                        },
+                        "maximum_interior_flux_error_hat": {
+                          "type": "number"
+                        },
+                        "maximum_interior_relative_flux_error": {
+                          "type": "number"
+                        },
+                        "pressure_derivative_relative_error": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "axis_total_flux_error_hat",
+                        "axis_total_relative_flux_error",
+                        "boundary_maximum_flux_error_hat",
+                        "boundary_rms_flux_error_hat",
+                        "boundary_maximum_relative_flux_error",
+                        "maximum_interior_flux_error_hat",
+                        "maximum_interior_relative_flux_error",
+                        "maximum_decomposition_error_hat",
+                        "f_boundary_relative_error",
+                        "pressure_derivative_relative_error",
+                        "f_derivative_relative_error",
+                        "lcfs_point_count",
+                        "lcfs_orientation",
+                        "limiter_mode",
+                        "limiter_point_count",
+                        "array_axis_order"
+                      ],
+                      "type": "object"
+                    },
+                    "geqdsk": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "BCENTR_t": {
+                          "type": "number"
+                        },
+                        "CURRENT_a": {
+                          "type": "number"
+                        },
+                        "NH": {
+                          "type": "integer"
+                        },
+                        "NW": {
+                          "type": "integer"
+                        },
+                        "RCENTR_m": {
+                          "type": "number"
+                        },
+                        "SIBRY_wb_per_rad": {
+                          "type": "number"
+                        },
+                        "SIMAG_wb_per_rad": {
+                          "type": "number"
+                        },
+                        "build_status": {
+                          "type": "string"
+                        },
+                        "external_compatibility_status": {
+                          "type": "string"
+                        },
+                        "production_ready": {
+                          "const": false
+                        },
+                        "q_validation_status": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "NW",
+                        "NH",
+                        "CURRENT_a",
+                        "SIMAG_wb_per_rad",
+                        "SIBRY_wb_per_rad",
+                        "RCENTR_m",
+                        "BCENTR_t",
+                        "q_validation_status",
+                        "build_status",
+                        "production_ready",
+                        "external_compatibility_status"
+                      ],
+                      "type": "object"
+                    },
+                    "pf_currents_a": {
+                      "additionalProperties": {
+                        "type": "number"
+                      },
+                      "minProperties": 1,
+                      "type": "object"
+                    },
+                    "physical_config_sha256": {
+                      "pattern": "^[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "profile_consistency": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "maximum_f_squared_reconstruction_error_m2_t2": {
+                          "type": "number"
+                        },
+                        "maximum_ffprim_finite_difference_error": {
+                          "type": "number"
+                        },
+                        "maximum_pprime_finite_difference_error": {
+                          "type": "number"
+                        },
+                        "maximum_pressure_reconstruction_error_pa": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "maximum_pressure_reconstruction_error_pa",
+                        "maximum_f_squared_reconstruction_error_m2_t2",
+                        "maximum_pprime_finite_difference_error",
+                        "maximum_ffprim_finite_difference_error"
+                      ],
+                      "type": "object"
+                    },
+                    "q_diagnostics": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "axis_first_relative_difference": {
+                          "type": "number"
+                        },
+                        "boundary_method": {
+                          "type": "string"
+                        },
+                        "last_direct_profile_index": {
+                          "type": "integer"
+                        },
+                        "maximum_adjacent_relative_jump": {
+                          "type": "number"
+                        },
+                        "maximum_formula_relative_difference": {
+                          "type": "number"
+                        },
+                        "maximum_ray_contour_relative_difference": {
+                          "type": "number"
+                        },
+                        "q_axis": {
+                          "type": "number"
+                        },
+                        "q_boundary": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "q_axis",
+                        "q_boundary",
+                        "boundary_method",
+                        "last_direct_profile_index",
+                        "maximum_formula_relative_difference",
+                        "maximum_ray_contour_relative_difference",
+                        "axis_first_relative_difference",
+                        "maximum_adjacent_relative_jump",
+                        "status"
+                      ],
+                      "type": "object"
+                    },
+                    "request": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bcentr_over_bref": {
+                              "type": "number"
+                            },
+                            "calculated_plasma_current_a": {
+                              "type": "number"
+                            },
+                            "current_target_relative_error": {
+                              "oneOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "physical_export_request_sha256": {
+                              "pattern": "^[0-9a-f]{64}$",
+                              "type": "string"
+                            },
+                            "plasma_current_hat": {
+                              "type": "number"
+                            },
+                            "rcentr_over_r0": {
+                              "type": "number"
+                            },
+                            "resolved_physical_config_sha256": {
+                              "pattern": "^[0-9a-f]{64}$",
+                              "type": "string"
+                            },
+                            "scale_mode": {
+                              "type": "string"
+                            },
+                            "target_plasma_current_a": {
+                              "oneOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "scale_mode",
+                            "physical_export_request_sha256",
+                            "resolved_physical_config_sha256",
+                            "target_plasma_current_a",
+                            "calculated_plasma_current_a",
+                            "plasma_current_hat",
+                            "current_target_relative_error",
+                            "rcentr_over_r0",
+                            "bcentr_over_bref"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "resolved_physical_config": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bcentr_t": {
+                          "type": "number"
+                        },
+                        "case_label": {
+                          "type": "string"
+                        },
+                        "f_profile": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "branch_sign": {
+                              "enum": [
+                                -1,
+                                1
+                              ]
+                            },
+                            "reference_f_m_t": {
+                              "type": "number"
+                            },
+                            "reference_psi_hat": {
+                              "type": "number"
+                            },
+                            "reference_surface": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "reference_surface",
+                            "reference_f_m_t",
+                            "branch_sign"
+                          ],
+                          "type": "object"
+                        },
+                        "flux_convention": {
+                          "const": "poloidal_flux_wb_per_rad"
+                        },
+                        "format_version": {
+                          "type": "string"
+                        },
+                        "grid": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "NH": {
+                              "type": "integer"
+                            },
+                            "NW": {
+                              "type": "integer"
+                            },
+                            "R_max_m": {
+                              "type": "number"
+                            },
+                            "R_min_m": {
+                              "type": "number"
+                            },
+                            "Z_max_m": {
+                              "type": "number"
+                            },
+                            "Z_min_m": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "R_min_m",
+                            "R_max_m",
+                            "Z_min_m",
+                            "Z_max_m",
+                            "NW",
+                            "NH"
+                          ],
+                          "type": "object"
+                        },
+                        "limiter": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "mode": {
+                              "enum": [
+                                "none",
+                                "user",
+                                "demonstration"
+                              ]
+                            },
+                            "points_m": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "R_m": {
+                                    "type": "number"
+                                  },
+                                  "Z_m": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "R_m",
+                                  "Z_m"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "points_m"
+                          ],
+                          "type": "object"
+                        },
+                        "plasma_current_sign": {
+                          "enum": [
+                            -1,
+                            1
+                          ]
+                        },
+                        "pressure": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "negative_policy": {
+                              "type": "string"
+                            },
+                            "reference_pressure_pa": {
+                              "type": "number"
+                            },
+                            "reference_psi_hat": {
+                              "type": "number"
+                            },
+                            "reference_surface": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "reference_surface",
+                            "reference_pressure_pa",
+                            "negative_policy"
+                          ],
+                          "type": "object"
+                        },
+                        "q_profile": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "axis_first_relative_tolerance": {
+                              "type": "number"
+                            },
+                            "boundary_extrapolation": {
+                              "type": "string"
+                            },
+                            "boundary_fit_count": {
+                              "type": "integer"
+                            },
+                            "contour_flux_tolerance_hat": {
+                              "type": "number"
+                            },
+                            "contour_point_count": {
+                              "type": "integer"
+                            },
+                            "maximum_adjacent_relative_jump": {
+                              "type": "number"
+                            },
+                            "method_relative_tolerance": {
+                              "type": "number"
+                            },
+                            "minimum_gradient_hat": {
+                              "type": "number"
+                            },
+                            "ray_bracket_samples": {
+                              "type": "integer"
+                            },
+                            "ray_count": {
+                              "type": "integer"
+                            },
+                            "root_flux_tolerance_hat": {
+                              "type": "number"
+                            },
+                            "segment_quadrature_order": {
+                              "type": "integer"
+                            },
+                            "validation_fractions": {
+                              "items": {
+                                "type": "number"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "ray_count",
+                            "ray_bracket_samples",
+                            "root_flux_tolerance_hat",
+                            "contour_flux_tolerance_hat",
+                            "minimum_gradient_hat",
+                            "segment_quadrature_order",
+                            "contour_point_count",
+                            "method_relative_tolerance",
+                            "axis_first_relative_tolerance",
+                            "maximum_adjacent_relative_jump",
+                            "boundary_fit_count",
+                            "boundary_extrapolation",
+                            "validation_fractions"
+                          ],
+                          "type": "object"
+                        },
+                        "rcentr_m": {
+                          "type": "number"
+                        },
+                        "reference_magnetic_field_t": {
+                          "type": "number"
+                        },
+                        "reference_major_radius_m": {
+                          "type": "number"
+                        },
+                        "toroidal_field_sign": {
+                          "enum": [
+                            -1,
+                            1
+                          ]
+                        },
+                        "two_pi_convention": {
+                          "const": "psi_equals_poloidal_flux_over_2pi"
+                        },
+                        "validation": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "current_ampere_relative_failure": {
+                              "type": "number"
+                            },
+                            "current_normalization_relative_failure": {
+                              "type": "number"
+                            },
+                            "f_boundary_relative_tolerance": {
+                              "type": "number"
+                            },
+                            "maximum_axis_relative_flux_error": {
+                              "type": "number"
+                            },
+                            "maximum_boundary_relative_flux_error": {
+                              "type": "number"
+                            },
+                            "maximum_interior_relative_flux_error": {
+                              "type": "number"
+                            },
+                            "profile_derivative_relative_tolerance": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "maximum_boundary_relative_flux_error",
+                            "maximum_axis_relative_flux_error",
+                            "maximum_interior_relative_flux_error",
+                            "current_normalization_relative_failure",
+                            "current_ampere_relative_failure",
+                            "f_boundary_relative_tolerance",
+                            "profile_derivative_relative_tolerance"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "format_version",
+                        "case_label",
+                        "reference_major_radius_m",
+                        "reference_magnetic_field_t",
+                        "rcentr_m",
+                        "bcentr_t",
+                        "toroidal_field_sign",
+                        "plasma_current_sign",
+                        "flux_convention",
+                        "two_pi_convention",
+                        "pressure",
+                        "f_profile",
+                        "grid",
+                        "limiter",
+                        "q_profile",
+                        "validation"
+                      ],
+                      "type": "object"
+                    },
+                    "unit_conversion": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "current_density_scale_a_per_m2": {
+                          "type": "number"
+                        },
+                        "current_scale_a": {
+                          "type": "number"
+                        },
+                        "f_scale_m_t": {
+                          "type": "number"
+                        },
+                        "ffprim_scale_t": {
+                          "type": "number"
+                        },
+                        "flux_convention": {
+                          "type": "string"
+                        },
+                        "flux_scale_wb_per_rad": {
+                          "type": "number"
+                        },
+                        "length_scale_m": {
+                          "type": "number"
+                        },
+                        "mu0_h_per_m": {
+                          "type": "number"
+                        },
+                        "pprime_scale_pa_per_wb_per_rad": {
+                          "type": "number"
+                        },
+                        "pressure_scale_pa": {
+                          "type": "number"
+                        },
+                        "reference_magnetic_field_t": {
+                          "type": "number"
+                        },
+                        "reference_major_radius_m": {
+                          "type": "number"
+                        },
+                        "two_pi_convention": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reference_major_radius_m",
+                        "reference_magnetic_field_t",
+                        "mu0_h_per_m",
+                        "length_scale_m",
+                        "flux_scale_wb_per_rad",
+                        "pressure_scale_pa",
+                        "f_scale_m_t",
+                        "current_density_scale_a_per_m2",
+                        "current_scale_a",
+                        "pprime_scale_pa_per_wb_per_rad",
+                        "ffprim_scale_t",
+                        "flux_convention",
+                        "two_pi_convention"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "request",
+                    "resolved_physical_config",
+                    "physical_config_sha256",
+                    "unit_conversion",
+                    "pf_currents_a",
+                    "geqdsk",
+                    "diagnostics",
+                    "current_diagnostics",
+                    "profile_consistency",
+                    "q_diagnostics"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "summary": {
+              "additionalProperties": false,
+              "properties": {
+                "lcfs_area_hat2": {
+                  "type": "number"
+                },
+                "lcfs_perimeter_hat": {
+                  "type": "number"
+                },
+                "matching_area_hat2": {
+                  "type": "number"
+                },
+                "matching_perimeter_hat": {
+                  "type": "number"
+                },
+                "maximum_interior_analytic_error_hat": {
+                  "type": "number"
+                },
+                "plasma_area_hat2": {
+                  "type": "number"
+                },
+                "plasma_current_hat": {
+                  "type": "number"
+                },
+                "plasma_source_point_count": {
+                  "type": "integer"
+                },
+                "rms_interior_analytic_error_hat": {
+                  "type": "number"
+                },
+                "stage_elapsed_time_s": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "minProperties": 1,
+                  "type": "object"
+                }
+              },
+              "required": [
+                "plasma_current_hat",
+                "plasma_area_hat2",
+                "plasma_source_point_count",
+                "lcfs_area_hat2",
+                "lcfs_perimeter_hat",
+                "matching_area_hat2",
+                "matching_perimeter_hat",
+                "stage_elapsed_time_s",
+                "maximum_interior_analytic_error_hat",
+                "rms_interior_analytic_error_hat"
+              ],
               "type": "object"
             }
           },
@@ -583,7 +1464,10 @@
             "critical_points",
             "geometry",
             "grid",
-            "diagnostics"
+            "diagnostics",
+            "numerics",
+            "summary",
+            "physical_export"
           ],
           "type": "object"
         },
@@ -596,7 +1480,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "model": {
           "const": "solovev_fixed_boundary_green_pf"
@@ -615,6 +1499,10 @@
               "type": "string"
             },
             "physical_config_sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "physical_export_request_sha256": {
               "pattern": "^[0-9a-f]{64}$",
               "type": "string"
             }
@@ -1281,7 +2169,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "model": {
           "const": "frozen_source_preview"
@@ -1798,7 +2686,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "model": {
           "const": "solovev_free_boundary_fixed_ip_paxis"
@@ -2320,7 +3208,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "model": {
           "const": "solovev_free_boundary_fixed_ip_paxis"
@@ -2481,7 +3369,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "model": {
           "type": "string"

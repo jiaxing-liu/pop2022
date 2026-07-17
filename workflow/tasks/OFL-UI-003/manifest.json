@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-UI-003",
+    "title": "Kernel capability parity, bilingual interface, and explicit GEQDSK scales",
+    "kind": "ui",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "db5e5d53530f9b7dd0c7ab6341eae2ececeec31f",
+    "goal": "Expose every qualified user-useful Kernel capability, complete English and Simplified Chinese presentation, and add two explicit target-design GEQDSK physical-scale modes while preserving one Python Kernel and frozen physics.",
+    "context": [
+      "The deployed React client currently hides qualified matching, forward-diagnostic, preview-Jacobian, and GEQDSK scale capabilities already implemented by the Python Kernel.",
+      "Target design supports four tracked presets but its experimental GEQDSK uses one fixed demonstration scale.",
+      "The accepted architecture is Cloudflare static delivery plus a local containerized service and one maintainable Python scientific Kernel."
+    ],
+    "scope_in": [
+      "Kernel-to-UI capability audit and exposure of bounded matching point count, eta, complete diagnostics, observables, and opt-in response Jacobian.",
+      "Two target-design GEQDSK scale modes, explicit profile/grid/limiter inputs, resolved SI summaries, strict identity binding, and artifact downloads.",
+      "URL-addressed English and Simplified Chinese across the public and protected application with locale-independent scientific requests and files.",
+      "Responsive and accessible design, Figma evidence, automated browser/kernel/service tests, detached review, deployment, and live verification."
+    ],
+    "scope_out": [
+      "A second browser scientific implementation, TypeScript or WebAssembly Kernel, free-boundary expansion, reverse LCFS, or a new equilibrium model.",
+      "Editable COCOS, sign, two-pi, Green epsilon, failure thresholds, Q integration thresholds, or unimplemented regularization algorithms.",
+      "Modification of original POP sources, accepted scientific reference outputs, canonical gfile, or the selected self-hosted deployment architecture."
+    ],
+    "constraints": [
+      "COCOS 3, psi=Phi_p/(2*pi), no extra 2*pi, source/current/field signs, normalization, array order, and accepted exact GEQDSK behavior remain frozen.",
+      "Target-current mode derives a positive reference field from integrated normalized current and never overrides computed CURRENT.",
+      "Target-design GEQDSK remains fixed-boundary experimental and production_ready=false; exact certificate export remains separate.",
+      "Locale may change presentation only; numerical payloads, hashes, CSV, NPZ and GEQDSK bytes remain invariant.",
+      "Only qualified controls are editable; sensitive Kernel thresholds and unqualified algorithms remain read-only or absent."
+    ],
+    "done_when": [
+      "The capability matrix has an explicit disposition for all Kernel/service/UI features and every safe qualified user capability is represented.",
+      "Matching controls and complete forward/preview/exact diagnostics are usable and tested without changing frozen defaults.",
+      "Both explicit physical-scale modes build validated experimental gfiles and display submitted, derived and calculated SI information.",
+      "English and Simplified Chinese canonical routes cover all pages and states while producing identical scientific requests and artifacts.",
+      "Detached adversarial review leaves no open critical or major finding and live desktop/mobile English/Chinese smoke checks pass."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [
+      "Only existing fixed-boundary target and frozen-source/exact response capabilities are exposed; no new physical model is introduced."
+    ],
+    "normalization": [
+      "R_hat=R/R0, Z_hat=Z/R0, psi_hat=psi/(R0^2*B0), and current_hat=mu0*I/(R0*B0) remain unchanged."
+    ],
+    "sign_conventions": [
+      "COCOS 3, psi=R*A_phi=Phi_p/(2*pi), B_R=-(1/R)dpsi/dZ, B_Z=(1/R)dpsi/dR, and no extra 2*pi remain frozen.",
+      "-dp/dpsi=a, -F*dF/dpsi=b, Jphi=-aR-b/R, and the accepted current/toroidal-field/F/q signs remain frozen."
+    ],
+    "independent_validation": [
+      "Python contract, service reconstruction, GEQDSK build/reader/validation, numerical regressions, checksums, and artifact identity checks.",
+      "TypeScript schema, cross-locale request parity, browser golden files, Playwright interactions/accessibility/reflow, and raw artifact re-import/hash checks."
+    ]
+  },
+  "design": {
+    "design_system": [
+      "Existing repository semantic tokens, Instrument Sans and JetBrains Mono with audited CJK fallbacks, plot-first precision-instrument hierarchy, and explicit scientific units/status.",
+      "Figma evidence file hRIocs0wLUjkz3LbghgbLH reconciled with code and browser screenshots; repository tokens remain authoritative."
+    ],
+    "states": [
+      "matching square and overdetermined, valid and invalid eta/count, warning/failure, job active/cancelled, and stale retained result",
+      "GEQDSK export off, scale mode A, scale mode B, target-current sign mismatch, validated output and artifact failure",
+      "response Jacobian disabled/loading/success/failure and English/Chinese long-label layouts"
+    ],
+    "viewports": [
+      "1440x1024 desktop",
+      "1024x1366 tablet",
+      "390x844 mobile",
+      "720x900 200-percent reflow"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA with keyboard-operable tabs, disclosures and inputs; visible focus; 44px primary targets; non-color status cues; explicit units/ranges; and screen-reader plot/status summaries.",
+    "visual_validation": [
+      "Deterministic Playwright screenshots for English and Chinese target-design and response states at all viewports.",
+      "Automated axe, overflow, focus, route, localization-completeness and scientific-truth assertions.",
+      "Figma composition inspection plus detached visual/scientific-truth attack-pack review."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {"name": "openfusionlab-delivery", "kind": "skill", "decision": "used", "reason": "Enforces specification, implementation, detached review, repair and acceptance gates."},
+      {"name": "Figma plugin", "kind": "plugin", "decision": "used", "reason": "Creates and reconciles bilingual complex-control design evidence in file hRIocs0wLUjkz3LbghgbLH."},
+      {"name": "React Intl / FormatJS", "kind": "dependency", "decision": "used", "reason": "Provides ICU messages, locale provider, extraction and verification for English and Simplified Chinese."},
+      {"name": "Playwright and axe-core", "kind": "tool", "decision": "used", "reason": "Validate interactions, accessibility, localization, responsiveness and live deployment."},
+      {"name": "Opendesign", "kind": "plugin", "decision": "unavailable", "reason": "No callable trusted Opendesign capability is present in this session."},
+      {"name": "imagegen", "kind": "skill", "decision": "skipped", "reason": "This scientific instrument requires code-native controls and vector plots, not raster artwork."},
+      {"name": "browser scientific port", "kind": "tool", "decision": "skipped", "reason": "It would create a second Kernel and violate the selected maintainable architecture."}
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-UI-003/task-spec.md",
+    "implementation": "",
+    "review": "",
+    "fix": "",
+    "acceptance": ""
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}

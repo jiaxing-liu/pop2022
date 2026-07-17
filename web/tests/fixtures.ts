@@ -4,6 +4,7 @@ import type {
   ExactRequestV1,
   ForwardSuccessV1,
   InteractiveCapabilityV1,
+  PhysicalConfigV1,
   PreviewSuccessV1,
   ServiceCapabilitiesV1,
   ServiceJobV1,
@@ -69,11 +70,16 @@ function targetPreset(
     current_group_ids: symmetry === "independent"
       ? filaments.map((item) => item.id)
       : filamentCoordinates.map(([id]) => `${id}_pair`),
+    numerics: {
+      matching_point_count: symmetry === "independent" ? 140 : 100,
+      matching_eta: 1e-6,
+      matching_point_mode: "arclength_full",
+    },
   };
 }
 
 export const targetDesign = {
-  contract_version: "1.1.0",
+  contract_version: "1.2.0",
   operation: "forward",
   execution: "asynchronous_server_python_kernel",
   truth: {
@@ -86,8 +92,33 @@ export const targetDesign = {
     available: true,
     requested_by_default: false,
     production_ready: false,
-    physical_config_sha256: targetDesignGeqdskPreset.physical_config_sha256,
-    physical_config: structuredClone(targetDesignGeqdskPreset.physical_config),
+    template_physical_config_sha256: targetDesignGeqdskPreset.physical_config_sha256,
+    scale_modes: ["reference_field", "target_plasma_current"],
+    defaults: {
+      format_version: "1.0.0",
+      scale_mode: "reference_field",
+      reference_major_radius_m: 1.7,
+      reference_magnetic_field_t: 3.2,
+      target_plasma_current_a: null,
+      rcentr_over_r0: 1,
+      bcentr_over_bref: 1,
+      pressure: structuredClone(targetDesignGeqdskPreset.physical_config.pressure),
+      grid_hat: { R_min_hat: 0.9, R_max_hat: 1.1, Z_min_hat: -0.1, Z_max_hat: 0.1, NR: 65, NZ: 67 },
+      limiter_hat: { mode: "none", points_hat: [] },
+    },
+    target_current_default_a: -6030.5779049,
+    editable_ranges: {
+      reference_major_radius_m: [0.1, 20], reference_magnetic_field_t: [0.05, 20], target_plasma_current_a: [-1e8, -1],
+      rcentr_over_r0: [0.1, 3], bcentr_over_bref: [0.05, 3], reference_pressure_pa: [0, 1e9],
+      R_hat: [0.1, 3], Z_hat: [-2, 2], grid_count: [33, 257], limiter_point_count: [3, 256],
+    },
+    frozen: {
+      cocos: 3, toroidal_field_sign: 1, plasma_current_sign: -1, f_branch_sign: 1,
+      flux_convention: "poloidal_flux_wb_per_rad", two_pi_convention: "psi_equals_poloidal_flux_over_2pi",
+      f_reference_policy: "boundary_equals_rcentr_times_bcentr",
+      q_profile: structuredClone(targetDesignGeqdskPreset.physical_config.q_profile),
+      validation: structuredClone(targetDesignGeqdskPreset.physical_config.validation),
+    },
     estimated_additional_runtime_s: [30, 90],
     limitations: [
       "demonstration SI scale; not recovered machine data",
@@ -99,10 +130,11 @@ export const targetDesign = {
   editable_ranges: {
     source_hat: [-5, 5], magnetic_axis_R_hat: [0.85, 1.15], magnetic_axis_Z_hat: [-0.12, 0.12],
     x_point_R_hat: [0.82, 1.18], x_point_Z_hat: [-0.15, 0.15], midplane_R_hat: [0.82, 1.18],
-    coil_R_hat: [0.55, 1.6], coil_Z_hat: [-0.9, 0.9],
+    coil_R_hat: [0.55, 1.6], coil_Z_hat: [-0.9, 0.9], matching_point_count_max: 200,
+    matching_eta_options: [1e-6, 1e-5, 1e-4, 1e-3, 1e-2],
   },
   protected_plasma_envelope: { R_min_hat: 0.82, R_max_hat: 1.18, Z_min_hat: -0.18, Z_max_hat: 0.18 },
-  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_groups", "geometry", "integration", "output_grid", "solver", "experimental_geqdsk_physical_config"],
+  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_groups", "geometry_except_matching_point_count_and_eta", "integration", "output_grid", "solver", "experimental_geqdsk_sign_cocos_q_and_validation_settings"],
   presets: [
     targetPreset("symmetric_baseline", "Symmetric baseline", "up_down_symmetric_4term", "up_down_mirrored", "3"),
     targetPreset("symmetric_high_elongation", "Symmetric high elongation", "up_down_symmetric_4term", "up_down_mirrored", "4"),
@@ -113,7 +145,7 @@ export const targetDesign = {
 
 const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
   contract_version: "1.0.0",
-  kernel_version: "1.0.0",
+  kernel_version: "1.1.0",
   request_id: "test-capabilities",
   request_sha256: "a".repeat(64),
   operation: "capabilities",
@@ -146,7 +178,7 @@ const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
 export const serviceCapabilities: ServiceCapabilitiesV1 = {
   kernel: kernelCapability,
   service: {
-    service_version: "1.2.0",
+    service_version: "1.3.0",
     contract_version: "1.0.0",
     schema_version: 3,
     limits: { request_bytes: 1048576, artifact_bytes: 536870912, queued_jobs: 4, owner_nonterminal_jobs: 2, attempts: 2, deadline_seconds: 900 },
@@ -173,7 +205,7 @@ export const exactArtifact = {
   size_bytes: 3,
   sha256: "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
 };
-export const exactManifestSha256 = "be076eee183434e411008964b96304aed9b1ab77e8b7e96711f4c1cee902f968";
+export const exactManifestSha256 = "5e042cc46f96c5d0e338e05de79e4a23f34f1c0d4a0d6116d8289e5be666ecbf";
 export const geqdskArtifacts = [
   {
     relative_path: "geqdsk/gfile",
@@ -183,11 +215,11 @@ export const geqdskArtifacts = [
   },
   exactArtifact,
 ] as const;
-export const geqdskManifestSha256 = "3603f9077eae02b5eb7dea7f6ecd4dc737fd26f2a97e66c1c2135e634862996e";
+export const geqdskManifestSha256 = "57bdb2eda0db99cf86ffbd2c1a09137ba768b7e5a8b07d3e273d51f328d9b91a";
 
 export function previewResponse(id = "preview-test"): PreviewSuccessV1 {
   return {
-    contract_version: "1.0.0", kernel_version: "1.0.0", request_id: id, request_sha256: "b".repeat(64), operation: "preview", model: "frozen_source_preview", success: true, status: "preview_ready",
+    contract_version: "1.0.0", kernel_version: "1.1.0", request_id: id, request_sha256: "b".repeat(64), operation: "preview", model: "frozen_source_preview", success: true, status: "preview_ready",
     truth: { is_equilibrium: false, geqdsk_export_allowed: false, qualification_status: "non_equilibrium_preview" }, conventions,
     provenance: { case_id: "symmetric_baseline", domain_certificate_id: interactive.domain_certificate_id, exact_anchor_id: interactive.exact_anchor_id, preview_anchor_id: "c".repeat(64) },
     data: {
@@ -204,7 +236,7 @@ export function previewResponse(id = "preview-test"): PreviewSuccessV1 {
 
 export function exactResponse(id = "exact-test"): ExactSuccessV1 {
   return {
-    contract_version: "1.0.0", kernel_version: "1.0.0", request_id: id, request_sha256: "f".repeat(64), operation: "exact", model: "solovev_free_boundary_fixed_ip_paxis", success: true, status: "qualified_local_v1",
+    contract_version: "1.0.0", kernel_version: "1.1.0", request_id: id, request_sha256: "f".repeat(64), operation: "exact", model: "solovev_free_boundary_fixed_ip_paxis", success: true, status: "qualified_local_v1",
     truth: { is_equilibrium: true, geqdsk_export_allowed: true, qualification_status: "qualified_local_v1" }, conventions,
     provenance: { domain_certificate_id: interactive.domain_certificate_id, exact_anchor_id: interactive.exact_anchor_id, state_id: "1".repeat(64) },
     data: {
@@ -261,7 +293,7 @@ export function forwardResponse(
     ?? targetDesign.presets[0]!;
   const orderedGroups = [...preset.current_group_ids].sort();
   return {
-    contract_version: "1.0.0", kernel_version: "1.0.0", request_id: id,
+    contract_version: "1.0.0", kernel_version: "1.1.0", request_id: id,
     request_sha256: "d".repeat(64), operation: "forward", model: "solovev_fixed_boundary_green_pf",
     success: true,
     truth: { is_equilibrium: true, geqdsk_export_allowed: false, qualification_status: "numerically_validated_forward_only" },
@@ -270,7 +302,7 @@ export function forwardResponse(
       case_id: preset.preset_id,
       input_sha256: "9".repeat(64),
       ...(experimentalGeqdsk
-        ? { physical_config_sha256: targetDesign.experimental_geqdsk.physical_config_sha256 }
+        ? { physical_config_sha256: targetDesign.experimental_geqdsk.template_physical_config_sha256, physical_export_request_sha256: "7".repeat(64) }
         : {}),
     },
     data: {
@@ -286,6 +318,70 @@ export function forwardResponse(
       },
       grid: { axis_order: ["Z", "R"], shape: [3, 5], R_hat: R, Z_hat: Z, psi_plasma_hat: Z.map(() => R.map(() => 0.25)), psi_coils_hat: Z.map(() => R.map(() => 0.75)), psi_total_hat: psi },
       diagnostics: { matrix_rank: 7, condition_number: 10, relative_residual: 1e-10, maximum_matching_error_hat: 2e-10, lcfs_flux_error_hat: 3e-10, maximum_decomposition_error_hat: 4e-15 },
+      numerics: {
+        matching_point_count: preset.numerics.matching_point_count, coil_unknown_count: preset.current_group_ids.length,
+        matching_eta: preset.numerics.matching_eta, matching_point_mode: "arclength_full", pf_method: "numpy_svd_lstsq",
+        response_matrix_shape: [preset.numerics.matching_point_count, preset.current_group_ids.length], singular_values: [2, 1, 0.5], rank_tolerance: 1e-12,
+        fit_residual_norm: 1e-9, fit_relative_residual: 1e-10, fit_maximum_error_hat: 2e-10, fit_rms_error_hat: 1e-10,
+        holdout_maximum_error_hat: 3e-10, holdout_rms_error_hat: 2e-10, holdout_relative_error: 4e-10,
+        current_vector_norm_hat: 12, coefficient_matrix_rank: 4, coefficient_condition_number: 20,
+        coefficient_singular_values: [4, 2, 1, 0.2], coefficient_maximum_residual_hat: 1e-12,
+        coefficient_independent_maximum_difference_hat: 2e-12, green_epsilon_hat2: 1e-10,
+        integration_grid_shape: [100, 100], contour_grid_shape: [200, 200], output_grid_shape: [3, 5],
+        canonical_curve_points: 512, ray_count: 360,
+      },
+      summary: {
+        plasma_current_hat: -0.002, plasma_area_hat2: 0.02, plasma_source_point_count: 1024,
+        lcfs_area_hat2: 0.021, lcfs_perimeter_hat: 0.7, matching_area_hat2: 0.019, matching_perimeter_hat: 0.65,
+        stage_elapsed_time_s: { coefficients: 0.01, matching: 0.5 }, maximum_interior_analytic_error_hat: 1e-9,
+        rms_interior_analytic_error_hat: 2e-10,
+      },
+      physical_export: experimentalGeqdsk ? {
+        request: {
+          scale_mode: "reference_field", physical_export_request_sha256: "7".repeat(64),
+          resolved_physical_config_sha256: targetDesign.experimental_geqdsk.template_physical_config_sha256,
+          target_plasma_current_a: null, calculated_plasma_current_a: -6030.5779049,
+          plasma_current_hat: -0.002, current_target_relative_error: null, rcentr_over_r0: 1, bcentr_over_bref: 1,
+        },
+        resolved_physical_config: structuredClone(targetDesignGeqdskPreset.physical_config) as unknown as PhysicalConfigV1,
+        physical_config_sha256: targetDesign.experimental_geqdsk.template_physical_config_sha256,
+        unit_conversion: {
+          reference_major_radius_m: 1.7, reference_magnetic_field_t: 3.2, mu0_h_per_m: 1.2566370614359173e-6,
+          length_scale_m: 1.7, flux_scale_wb_per_rad: 9.248, pressure_scale_pa: 8148733,
+          f_scale_m_t: 5.44, current_density_scale_a_per_m2: 1497928, current_scale_a: 4329014,
+          pprime_scale_pa_per_wb_per_rad: 881118, ffprim_scale_t: 3.2,
+          flux_convention: "poloidal_flux_wb_per_rad", two_pi_convention: "psi_equals_poloidal_flux_over_2pi",
+        },
+        pf_currents_a: Object.fromEntries(orderedGroups.map((group, index) => [group, (index + 1) * 1000])),
+        geqdsk: { NW: 65, NH: 67, CURRENT_a: -6030.5779049, SIMAG_wb_per_rad: 0, SIBRY_wb_per_rad: 0.1, RCENTR_m: 1.7, BCENTR_t: 3.2, q_validation_status: "validated", build_status: "experimental", production_ready: false, external_compatibility_status: "baseline_tooling_only" },
+        diagnostics: {
+          axis_total_flux_error_hat: 1e-10, axis_total_relative_flux_error: 1e-10,
+          boundary_maximum_flux_error_hat: 2e-10, boundary_rms_flux_error_hat: 1e-10,
+          boundary_maximum_relative_flux_error: 2e-10, maximum_interior_flux_error_hat: 3e-10,
+          maximum_interior_relative_flux_error: 3e-10, maximum_decomposition_error_hat: 4e-15,
+          f_boundary_relative_error: 1e-12, pressure_derivative_relative_error: 1e-12,
+          f_derivative_relative_error: 1e-12, lcfs_point_count: 512,
+          lcfs_orientation: "counter_clockwise", limiter_mode: "none", limiter_point_count: 0,
+          array_axis_order: ["Z", "R"],
+        },
+        current_diagnostics: {
+          current_hat: -0.002, current_a: -6030.5779049, normalization_relative_error: 0,
+          ampere_current_a: -6029.6, ampere_relative_error: 1.6e-4,
+          computed_plasma_current_sign: -1, declared_plasma_current_sign: -1, status: "success",
+        },
+        profile_consistency: {
+          maximum_pressure_reconstruction_error_pa: 0,
+          maximum_f_squared_reconstruction_error_m2_t2: 4e-15,
+          maximum_pprime_finite_difference_error: 8e-9,
+          maximum_ffprim_finite_difference_error: 3e-10,
+        },
+        q_diagnostics: {
+          q_axis: 1.1, q_boundary: 3.2, boundary_method: "interior_extrapolation",
+          last_direct_profile_index: 63, maximum_formula_relative_difference: 2e-3,
+          maximum_ray_contour_relative_difference: 3e-3, axis_first_relative_difference: 1e-3,
+          maximum_adjacent_relative_jump: 2e-2, status: "validated",
+        },
+      } : null,
     },
     artifacts: experimentalGeqdsk
       ? [forwardArtifact, forwardCoilArtifact, ...forwardExperimentalArtifacts]
