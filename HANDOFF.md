@@ -2,6 +2,88 @@
 
 ## Current milestone
 
+`OFL-TARGET-002` is accepted. The canonical-order asymmetric target failure is
+fixed at `https://equilibrium.openfusionlab.com`; target results now provide
+integrity-verified coil-current and complete artifact downloads plus an
+explicitly requested experimental fixed-boundary GEQDSK. The service still uses
+one server-side Python Kernel. No M15 work has started.
+
+## Branch and refs
+
+- Accepted evidence ref:
+  `1b50a2fcae471a90477cbf4de1145e45a39c9787`.
+- Final repair/test ref:
+  `225e7e9b6d711fd3d10f3edc47c54d71a138a9bb`.
+- Target artifact release branch: `codex/target-artifacts-hotfix`.
+- Frozen release tag after merge: `target-design-artifacts-v1-accepted`.
+
+## Completed
+
+- Replaced order-sensitive asymmetric topology comparison with exact,
+  duplicate-safe current-group set membership; all four presets pass real
+  Kernel/service solves.
+- Added a prominent verified PF-current CSV and verified complete artifact
+  list. Opt-in GEQDSK publishes gfile, metadata and components atomically with
+  explicit `R0=1.7 m`, `B0=3.2 T`, COCOS 3 and
+  `production_ready=false`.
+- Resolved six adversarial Major findings covering stale results, artifact
+  destination/request binding, Pages propagation, cross-runtime config
+  identity and expanded-list overflow.
+- Deployed service 1.2.0 and Pages v1.1.2. Public Chromium completed the real
+  asymmetric normal/export/download journey; both independent readers parsed
+  the downloaded non-square gfile.
+- Preserved every original checksum, the single-Kernel architecture, all frozen
+  physical conventions and the canonical Stage-2.5 gfile.
+
+## Tests and evidence
+
+```text
+complete Python: 621 passed, 1 inherited FreeGS skip in 910.44 s
+target service: 33 passed in 293.36 s
+web unit: 77 passed
+local Chromium: 46 passed
+web production build: 253189 B raw / 79301 B gzip eager
+production remote validation: PASS, 34 assets, Kernel 1.0.0
+production Chromium: 4 applicable passed in 195.93 s
+live gfile: FreeQDSK 0.5.2 and eqdsk 0.8.0 PASS; NW=65, NH=67
+original checksums: all 3,618 passed
+single-Kernel guard: PASS
+canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
+Pages bundle: cb1efb6a0abce04edea6f2ae151220f84401bd5dac0c9e8a70e02e7df0ecce39
+```
+
+## Known limitations and next-stage inputs
+
+- Target GEQDSK is an experimental fixed-boundary research export using an
+  explicit demonstration scale. It is not free-boundary or production-ready.
+- The asymmetric PF response condition number is about `1.16e10`; rank and
+  residual gates pass, but small perturbations can be amplified in solved coil
+  currents. This warning is unrelated to the repaired identity bug.
+- Exact-X QPSI retains the documented last-interior endpoint policy.
+- Campus host/local disk/single worker, off-host backup, capacity boundary and
+  token rotation remain independent M15 work. M15 has not started.
+
+## Do not change
+
+- Original sources/checksums, accepted outputs and canonical gfile.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction,
+  `2*pi`, QPSI policy and accepted current-domain certificate.
+- One independently callable Python Kernel; browser code remains transport,
+  visualization and verified-download logic only.
+- Secret values: never print, commit, log or embed them in client/downloads.
+
+## Next recommended milestone
+
+Start M15 only as a new task/branch with the same specification, implementation,
+detached adversarial review, repair and acceptance workflow. Do not fold M15,
+registration, a second Kernel or broader physics into this accepted release.
+
+---
+
+# Previous OFL-DOMAIN-002 handoff
+
+## Current milestone
+
 `OFL-DOMAIN-002` is accepted. The two-mode Equilibrium Explorer is live
 primarily at `https://equilibrium.openfusionlab.com`; the root host preserves
 path, query and fragment while redirecting to that product origin. Protected

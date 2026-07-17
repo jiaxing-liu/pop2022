@@ -28,6 +28,7 @@ Repair range: `6b61c85` through
 | final production remote validation | PASS: 34 served assets, Kernel 1.0.0 |
 | final production Chromium | 4 applicable tests passed in 195.93 s, including verified coil CSV and experimental gfile downloads |
 | live asymmetric gfile | FreeQDSK 0.5.2 and eqdsk 0.8.0 matched semantic fields; `NW=65`, `NH=67` |
+| complete repository | 621 passed and one inherited FreeGS environment skip in 910.44 s |
 | original/source and architecture guards | all 3,618 source checksums, one-Kernel guard and `git diff --check` passed |
 | canonical gfile SHA-256 | unchanged `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5` |
 

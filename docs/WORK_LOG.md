@@ -780,7 +780,9 @@ command records otherwise.
   production Chromium passed four applicable target-artifact scenarios in
   195.93 seconds. The downloaded 99,573-byte asymmetric gfile (`NW=65`,
   `NH=67`) matched FreeQDSK 0.5.2 and eqdsk 0.8.0.
-- Target service has 33 passes; web unit has 77 and local Chromium 46 passes.
+- The complete repository reports 621 passes and one inherited FreeGS
+  environment skip in 910.44 seconds. Target service has 33 passes; web unit
+  has 77 and local Chromium 46 passes.
   All 3,618 original checksums and the one-Kernel guard pass; the canonical
   gfile remains
   `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.

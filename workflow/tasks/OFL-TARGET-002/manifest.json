@@ -5,7 +5,7 @@
     "title": "Target-design identity repair and experimental artifact export",
     "kind": "geqdsk",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "26ba7e602cfaa489c71e5613544431bad8c799ee",
     "goal": "Make every published target-shape preset, especially the up-down asymmetric baseline, survive service canonicalization and expose integrity-verified forward artifacts including PF currents and an explicitly requested experimental GEQDSK without changing frozen physics or production qualification claims.",
@@ -277,6 +277,11 @@
         "evidence": "both readers matched all compared scalar/profile/PSIRZ/boundary fields; NW=65, NH=67, file size 99573 bytes"
       },
       {
+        "command": "python -m pytest -q",
+        "outcome": "passed",
+        "evidence": "621 passed and one inherited FreeGS environment skip in 910.44 seconds"
+      },
+      {
         "command": "sha256sum -c --quiet reference/original_checksums.sha256 && python scripts/check_single_kernel_architecture.py && sha256sum output/symmetric_baseline/gfile",
         "outcome": "passed",
         "evidence": "3618 originals and one-Kernel guard passed; canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
@@ -284,8 +289,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "1b50a2fcae471a90477cbf4de1145e45a39c9787",
     "accepted_finding_ids": [],
     "limitations": []
   }
