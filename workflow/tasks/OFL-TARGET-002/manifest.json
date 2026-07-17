@@ -5,7 +5,7 @@
     "title": "Target-design identity repair and experimental artifact export",
     "kind": "geqdsk",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "26ba7e602cfaa489c71e5613544431bad8c799ee",
     "goal": "Make every published target-shape preset, especially the up-down asymmetric baseline, survive service canonicalization and expose integrity-verified forward artifacts including PF currents and an explicitly requested experimental GEQDSK without changing frozen physics or production qualification claims.",
@@ -126,8 +126,44 @@
     "acceptance": "workflow/tasks/OFL-TARGET-002/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "0b3d77a",
+    "tests": [
+      {
+        "command": "python -m pytest tests/service/test_target_design.py -q",
+        "outcome": "passed",
+        "evidence": "32 passed in 294.25 seconds"
+      },
+      {
+        "command": "python -m pytest tests/service/test_target_design.py::test_every_real_target_preset_preserves_current_group_membership -q",
+        "outcome": "passed",
+        "evidence": "all four ordinary target presets passed in 57.59 seconds"
+      },
+      {
+        "command": "python -m pytest tests/service/test_target_design.py::test_every_real_target_can_publish_experimental_geqdsk -q",
+        "outcome": "passed",
+        "evidence": "all four generic GEQDSK builds passed in 199.95 seconds; final asymmetric dual-reader rerun passed in 53.50 seconds"
+      },
+      {
+        "command": "python -m pytest tests/kernel -q",
+        "outcome": "passed",
+        "evidence": "34 passed in 91.35 seconds"
+      },
+      {
+        "command": "npm --prefix web run test:unit && npm --prefix web run test:e2e",
+        "outcome": "passed",
+        "evidence": "77 unit tests and 46 Chromium tests passed"
+      },
+      {
+        "command": "npm --prefix web run build",
+        "outcome": "passed",
+        "evidence": "contracts, TypeScript, Vite and budgets passed at 253140 raw and 79290 gzip eager bytes"
+      },
+      {
+        "command": "sha256sum -c --quiet reference/original_checksums.sha256 && python scripts/check_single_kernel_architecture.py && sha256sum output/symmetric_baseline/gfile",
+        "outcome": "passed",
+        "evidence": "3618 original checksums and one-Kernel guard passed; canonical gfile remains 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5"
+      }
+    ]
   },
   "review": {
     "mode": "",
