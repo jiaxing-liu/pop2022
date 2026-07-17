@@ -5,7 +5,7 @@
     "title": "Target-design identity repair and experimental artifact export",
     "kind": "geqdsk",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "26ba7e602cfaa489c71e5613544431bad8c799ee",
     "goal": "Make every published target-shape preset, especially the up-down asymmetric baseline, survive service canonicalization and expose integrity-verified forward artifacts including PF currents and an explicitly requested experimental GEQDSK without changing frozen physics or production qualification claims.",
@@ -131,7 +131,7 @@
       {
         "command": "python -m pytest tests/service/test_target_design.py -q",
         "outcome": "passed",
-        "evidence": "32 passed in 294.25 seconds"
+        "evidence": "33 passed in 293.36 seconds"
       },
       {
         "command": "python -m pytest tests/service/test_target_design.py::test_every_real_target_preset_preserves_current_group_membership -q",
@@ -156,7 +156,7 @@
       {
         "command": "npm --prefix web run build",
         "outcome": "passed",
-        "evidence": "contracts, TypeScript, Vite and budgets passed at 253140 raw and 79290 gzip eager bytes"
+        "evidence": "contracts, TypeScript, Vite and budgets passed at 253189 raw and 79301 gzip eager bytes"
       },
       {
         "command": "sha256sum -c --quiet reference/original_checksums.sha256 && python scripts/check_single_kernel_architecture.py && sha256sum output/symmetric_baseline/gfile",
@@ -205,7 +205,7 @@
       {
         "id": "TARGET-F004",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "A Pages propagation race can immutable-cache the SPA fallback at a newly referenced asset URL.",
         "evidence": "The immutable deployment URL served the expected 2278-byte chunk, while the product-domain canonical path returned the 1474-byte index fallback as a cache HIT; a query-isolated probe later matched the expected SHA.",
         "required_action": "Version the asset namespace and probe propagation with disposable query keys before validating canonical immutable URLs."
@@ -213,7 +213,7 @@
       {
         "id": "TARGET-F005",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Python and JavaScript canonical number serialization assign different SHA-256 identities to the same target GEQDSK physical mapping.",
         "evidence": "The live service publishes 7c16cad28d4fc31bb455ccb3431f760d35c68be772aed2f55cd98aa03062c890 while the browser generator freezes 3c47e52803dbffad79fa62d38be26570664de3ac81daad7ac830c98173f9f5cd; the only mapping difference is numeric lexical representation such as 0.0 versus 0.",
         "required_action": "Freeze the Python-canonical hash as a tracked certificate, verify it from Python, consume it in browser contract generation, and retain full mapping mutation checks."
@@ -221,7 +221,7 @@
       {
         "id": "TARGET-F006",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Expanded target artifact paths overflow the desktop document after successful experimental downloads.",
         "evidence": "The production Chromium gate measured document scrollWidth 1491 at clientWidth 1440 after expanding all 20 asymmetric experimental artifacts; long paths retain intrinsic button width in the narrow result rail.",
         "required_action": "Constrain artifact controls and text wrappers, wrap long labels, and add expanded-list desktop/mobile overflow regressions."
@@ -229,12 +229,12 @@
     ]
   },
   "fix": {
-    "commit": "6b61c85",
+    "commit": "225e7e9b6d711fd3d10f3edc47c54d71a138a9bb",
     "regression_tests": [
       {
         "command": "python -m pytest tests/service/test_target_design.py -q",
         "outcome": "passed",
-        "evidence": "32 passed in 281.59 seconds including all ordinary/experimental target families and parent-boundary mutations"
+        "evidence": "33 passed in 293.36 seconds including all ordinary/experimental target families, parent-boundary mutations and the tracked Python configuration certificate"
       },
       {
         "command": "python -m pytest tests/kernel tests/service/test_worker_and_backup.py tests/service/test_artifact_manifest.py -q",
@@ -250,6 +250,31 @@
         "command": "detached focused pytest attacks at 6b61c85",
         "outcome": "passed",
         "evidence": "3 original-attack paths passed in 67.42 seconds, including asymmetric GEQDSK"
+      },
+      {
+        "command": "detached configuration-identity review at c4bb580",
+        "outcome": "passed",
+        "evidence": "3 focused Python certificate checks and 3 browser schema/config mutation checks passed"
+      },
+      {
+        "command": "detached expanded-artifact layout review at d4b6003",
+        "outcome": "passed",
+        "evidence": "production build and one desktop/mobile expanded-list Chromium regression passed"
+      },
+      {
+        "command": "python scripts/validate_remote_deployment.py --base-url https://equilibrium.openfusionlab.com",
+        "outcome": "passed",
+        "evidence": "34 served assets matched the 37-file release manifest after disposable propagation probes; Kernel 1.0.0"
+      },
+      {
+        "command": "production Chromium target-artifact journey",
+        "outcome": "passed",
+        "evidence": "4 applicable tests passed in 195.93 seconds: asymmetric solve, verified coil CSV, opt-in gfile/metadata, full artifact expansion, axe and responsive gates"
+      },
+      {
+        "command": "FreeQDSK 0.5.2 and eqdsk 0.8.0 live asymmetric gfile reads",
+        "outcome": "passed",
+        "evidence": "both readers matched all compared scalar/profile/PSIRZ/boundary fields; NW=65, NH=67, file size 99573 bytes"
       },
       {
         "command": "sha256sum -c --quiet reference/original_checksums.sha256 && python scripts/check_single_kernel_architecture.py && sha256sum output/symmetric_baseline/gfile",

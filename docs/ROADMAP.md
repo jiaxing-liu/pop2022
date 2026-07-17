@@ -150,14 +150,18 @@ import and versioned browser-local non-secret history after four-Major repair.
 
 ### M14–M15 — Cloudflare deployment and independent release acceptance
 
-State: M14 and follow-up OFL-DOMAIN-002 are accepted. The 37-file two-mode client
+State: M14, follow-up OFL-DOMAIN-002 and OFL-TARGET-002 are accepted. The
+versioned 37-file two-mode client
 is live primarily at `equilibrium.openfusionlab.com`; `openfusionlab.com` is a
 path/query/fragment-preserving compatibility entry. The authenticated API uses a
 healthy outbound Tunnel with no host port and one networkless Python worker.
 Current exact/verified GEQDSK, four-family target forward design, connector
 outage, schema-3 backup/restore, Pages/domain rollback and restoration passed
-with all unrelated DNS preserved. The domain review's partial-journal Major is
-resolved. M15 is the next independent availability/capacity milestone.
+with all unrelated DNS preserved. Target design now accepts canonicalized
+asymmetric group order and offers integrity-verified coil-current plus opt-in
+experimental GEQDSK artifacts. The domain and target reviews' Major findings
+are resolved. M15 is the next independent availability/capacity milestone and
+has not started.
 
 Deploy preview-first with tested rollback and secret hygiene, then configure
 Pages at `equilibrium.openfusionlab.com` with the root compatibility alias and

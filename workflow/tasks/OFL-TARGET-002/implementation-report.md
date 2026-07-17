@@ -33,7 +33,8 @@ remains `geqdsk_export_allowed=false`; metadata and UI say
 
 - Base ref: `26ba7e602cfaa489c71e5613544431bad8c799ee`.
 - Specification: `89b73296a72cd1fe9b2e87dbd5e0557c9ff75842`.
-- Implementation commit: `0b3d77a`.
+- Initial implementation commit: `0b3d77a`.
+- Final repair/test ref: `225e7e9b6d711fd3d10f3edc47c54d71a138a9bb`.
 
 ## Files changed
 
@@ -57,14 +58,14 @@ eqdsk 0.8.0, Node.js 24.18.0 and npm 12.0.1.
 
 | Command | Result | Duration/evidence |
 |---|---|---|
-| target-design service file | 32 passed | 294.25 s |
+| target-design service file | 33 passed | 293.36 s |
 | all four ordinary target Kernel runs | 4 passed | 57.59 s |
 | all four opted-in GEQDSK runs | 4 passed | 199.95 s |
 | final asymmetric GEQDSK plus both external readers | passed | 53.50 s |
 | `pytest tests/kernel -q` | 34 passed | 91.35 s |
 | `npm run test:unit` | 77 passed in 15 files | 3.00 s |
 | `npm run test:e2e` | 46 passed | 1.7 min |
-| `npm run build` | passed contracts, TypeScript, Vite and budgets | 253140 raw / 79290 gzip eager bytes |
+| `npm run build` | passed contracts, TypeScript, Vite and budgets | 253189 raw / 79301 gzip eager bytes |
 | single-Kernel architecture guard | passed | one Python Kernel, one worker, 35 browser runtime files |
 
 ## Baseline/integrity checks
@@ -89,6 +90,17 @@ eqdsk 0.8.0, Node.js 24.18.0 and npm 12.0.1.
 - The asymmetric PF response condition number is about `1.16e10`: above the
   `1e9` warning threshold and below the `1e13` failure threshold. Rank and
   residual gates pass; conditioning is not the transport-identity bug.
+
+## Production qualification addendum
+
+Pages release `v1.1.2` uses a versioned asset namespace and has bundle SHA-256
+`cb1efb6a0abce04edea6f2ae151220f84401bd5dac0c9e8a70e02e7df0ecce39`.
+Remote validation matched 34 served assets. The final public Chromium journey
+passed four applicable scenarios in 195.93 seconds, including a normal
+asymmetric solve, integrity-verified coil-current CSV, opt-in gfile/metadata,
+the expanded artifact list, accessibility and responsive layout. The live
+gfile is non-square (`NW=65`, `NH=67`) and passed FreeQDSK 0.5.2 and eqdsk 0.8.0
+semantic comparisons. Its metadata remains `production_ready=false`.
 
 ## Review handoff
 

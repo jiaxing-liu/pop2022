@@ -49,7 +49,10 @@ redirect. The authenticated single-Python-Kernel service is exposed only
 through the healthy outbound Tunnel at `https://api.openfusionlab.com`.
 Current-response exact/GEQDSK, four-family target-shape forward design,
 connector outage, backup/restore, Pages/domain rollback and full restoration all
-passed with zero open Critical/Major finding. See
+passed with zero open Critical/Major finding. The follow-up target-artifact
+release also fixes canonical-order rejection of the asymmetric preset and
+publishes integrity-verified coil-current and optional experimental GEQDSK
+downloads. See
 `docs/CLOUDFLARE_DEPLOYMENT.md` for live evidence and remaining M15 backup and
 capacity limitations.
 
@@ -58,7 +61,9 @@ bundle, with a prominent signed PF-current CSV. An opt-in control can also run
 the generic Stage-2.5 exporter using the fully disclosed demonstration scale
 `R0=1.7 m`, `B0=3.2 T`; the resulting gfile, metadata and component NPZ remain
 explicitly experimental (`production_ready=false`) and do not inherit the
-certificate-bound exact-current qualification.
+certificate-bound exact-current qualification. The live asymmetric gfile is
+non-square (`NW=65`, `NH=67`) and is independently readable by FreeQDSK 0.5.2
+and eqdsk 0.8.0.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,
@@ -110,8 +115,9 @@ unresolved critical/major findings cannot pass. See:
 M13 real-service semantic parity, cross-browser, accessibility, visual and
 performance qualification is accepted. M14 deployment and OFL-DOMAIN-002's
 two-mode subdomain release, recovery, adversarial repair and rollback/restore
-are accepted. Independent M15 availability/capacity qualification is next and
-has not started.
+are accepted. OFL-TARGET-002's asymmetric identity repair and verified target
+artifact release is also accepted. Independent M15 availability/capacity
+qualification is next and has not started.
 Every milestone repeats specification, implementation, detached adversarial
 review, repair and acceptance.
 

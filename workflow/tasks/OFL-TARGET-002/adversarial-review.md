@@ -168,3 +168,35 @@ Constrain artifact controls and their text wrappers to the containing grid,
 wrap long path/media labels without clipping the download control, and add a
 local regression that expands the complete experimental artifact list before
 checking desktop and mobile document widths.
+
+## Final focused re-review
+
+The three production-propagation findings were repaired without changing a
+physical value or accepted reference artifact:
+
+- `TARGET-F004` is resolved by the versioned `assets/v<semver>/` namespace and
+  disposable-query propagation probe. The final `v1.1.2` validator downloaded
+  all 34 remotely served assets and matched the frozen 37-file bundle manifest
+  before the canonical immutable keys were exercised.
+- `TARGET-F005` is resolved by the tracked Python-canonical configuration
+  certificate at
+  `reference/expected_outputs/target_design_geqdsk_physical_config.identity.json`.
+  Python recomputes the certificate from the complete mapping; the browser
+  consumes that identity while still comparing every physical field and fails
+  closed on field or certificate mutation. A detached tree at `c4bb580` passed
+  three Python checks and three browser schema/config attacks.
+- `TARGET-F006` is resolved by bounded artifact controls, `min-width: 0` and
+  anywhere-wrapped path/media text. A detached tree at `d4b6003` built the
+  release and passed the expanded 20-artifact desktop/mobile overflow test.
+
+The final public Chromium journey at `https://equilibrium.openfusionlab.com`
+passed four applicable scenarios in 195.93 seconds. It solved the asymmetric
+preset, verified the signed coil-current CSV, opted into the experimental
+GEQDSK, verified the gfile and metadata, expanded the full artifact list, ran
+axe and found no horizontal overflow. The downloaded 99,573-byte non-square
+gfile (`NW=65`, `NH=67`) was then read independently by FreeQDSK 0.5.2 and
+eqdsk 0.8.0 with zero semantic field difference.
+
+All six Major findings are resolved. No Critical, Major, Minor or Nit finding
+remains open. COCOS 3, Wb/rad, all signs, normalization, `2*pi`, QPSI policy,
+the single Python Kernel and the canonical accepted gfile remain unchanged.

@@ -386,16 +386,24 @@ only the exact Pages association and proxied product-subdomain CNAME. Applying
 or rolling back with canonical, target, root, API or unrelated-DNS drift fails
 closed.
 
-Current frozen evidence:
+Current frozen evidence after OFL-TARGET-002:
 
-- service image `openfusionlab-equilibrium-service:1.1.0-domain002-fix1`,
-  Kernel 1.0.0, service 1.1.0 and schema 3;
+- service image `openfusionlab-equilibrium-service:1.2.0-target-artifacts`,
+  image ID
+  `sha256:c28fea2a3d370d458f628ed4aa4cabe993209bc5e585409ea2385c283f7521ac`,
+  Kernel 1.0.0, service 1.2.0 and schema 3;
 - final Pages bundle
-  `76ec52316ee256dbc36587c5754187ed818cb87c59df11286d9de47a4d90b44e`;
+  `cb1efb6a0abce04edea6f2ae151220f84401bd5dac0c9e8a70e02e7df0ecce39`
+  with versioned `assets/v1.1.2/` paths;
 - one Pages project, nine DNS records and three pre-existing Tunnel records;
 - 24/24 container checks, no host origin port and one networkless worker;
-- final Chromium: four applicable production tests passed in 111.07 seconds,
-  including legacy redirect, current exact/GEQDSK and target forward/artifact;
+- final target-artifact Chromium: four applicable production tests passed in
+  195.93 seconds, including the asymmetric solve, verified coil-current CSV,
+  opt-in experimental gfile/metadata, full artifact expansion, axe and
+  responsive layout;
+- remote validation matched all 34 served assets before canonical immutable
+  fetch; the live non-square asymmetric gfile passed FreeQDSK 0.5.2 and eqdsk
+  0.8.0 semantic reads;
 - connector outage: two applicable tests passed with no stale success;
 - online pre-schema-3 backup plus networkless fresh-root restore passed;
 - Pages, domain/CNAME and predecessor deployment rollback passed, followed by a

@@ -56,8 +56,9 @@
   is limiting. All four tracked target families can now produce an explicitly
   requested generic forward GEQDSK with the complete demonstration SI
   configuration. All four pass project writer/reader and fixed-width checks;
-  the asymmetric output also passes FreeQDSK 0.5.2 and eqdsk 0.8.0 semantic
-  reads. These files remain `production_ready=false` because they are not
+  the downloaded production asymmetric output (`NW=65`, `NH=67`, 99,573 bytes)
+  also passes FreeQDSK 0.5.2 and eqdsk 0.8.0 semantic reads with no compared
+  field difference. These files remain `production_ready=false` because they are not
   certificate-bound free-boundary exact states.
 
 ## Deliberate exclusions

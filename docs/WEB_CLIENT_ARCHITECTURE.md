@@ -52,7 +52,13 @@ from `supported_current_domain.json`. M12 also generates the complete accepted
 physical GEQDSK preset from `exact-geqdsk-zero.request.json` plus its canonical
 SHA-256. It separately freezes the target-design demonstration scale from
 `target_design_geqdsk_physical_scale.json`; the browser cannot fill
-scale/profile/sign fields from hidden defaults.
+scale/profile/sign fields from hidden defaults. Because Python and JavaScript
+serialize integral-valued JSON numbers differently (`0.0` versus `0`), the
+Python-canonical SHA-256 is frozen in the tracked
+`target_design_geqdsk_physical_config.identity.json` certificate. A Python test
+recomputes that certificate from the source mapping. The browser consumes the
+certificate but still compares the complete numerical mapping, so the
+cross-runtime identity rule does not weaken field-level validation.
 Ajv is therefore a development dependency rather than a runtime compiler; the
 production Content Security Policy does not need `unsafe-eval`. The standalone
 validator is a lazy chunk loaded only for capabilities, preview and exact-job

@@ -759,3 +759,29 @@ command records otherwise.
   in 639.23 seconds; 75 web unit and 45 local Chromium tests passed; all 3,618
   original checksums and the single-Kernel guard pass; canonical gfile remains
   `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+
+## 2026-07-17 - Target identity repair and verified artifact release
+
+- Reproduced the reported `asymmetric_baseline` browser failure while the
+  Python Kernel itself succeeded. The browser treated JSON object enumeration
+  order as topology identity after database canonicalization. Current groups
+  now use exact duplicate-safe set membership; all four presets complete real
+  Kernel/service paths.
+- Added a prominent integrity-verified `forward/coil_currents.csv` download and
+  complete artifact list. The disabled-by-default experimental export uses the
+  explicit tracked `R0=1.7 m`, `B0=3.2 T`, COCOS-3 configuration and publishes
+  gfile, metadata and component NPZ atomically while retaining
+  `production_ready=false`.
+- Detached review found and repaired six Major publication/UI defects: stale
+  same-revision result binding, missing export destination, parent/request
+  provenance binding, Pages fallback-cache propagation, cross-language JSON
+  number identity and expanded artifact-list overflow. No finding remains open.
+- Deployed service 1.2.0 and Pages v1.1.2. Remote validation matched 34 assets;
+  production Chromium passed four applicable target-artifact scenarios in
+  195.93 seconds. The downloaded 99,573-byte asymmetric gfile (`NW=65`,
+  `NH=67`) matched FreeQDSK 0.5.2 and eqdsk 0.8.0.
+- Target service has 33 passes; web unit has 77 and local Chromium 46 passes.
+  All 3,618 original checksums and the one-Kernel guard pass; the canonical
+  gfile remains
+  `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+  M15 has not started.
