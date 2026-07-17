@@ -63,7 +63,7 @@ test.afterEach(async ({ page }) => {
 test("deployed public surface is exact, accessible and responsive", async ({ page }) => {
   const response = await page.goto("/", { waitUntil: "networkidle" });
   expect(response?.status()).toBe(200);
-  expect(page.url()).toBe(staticOrigin + "/");
+  expect(page.url()).toBe(staticOrigin + "/en");
   await expect(page.getByRole("heading", { name: /Shape the field/ })).toBeVisible();
   await expect(page.locator("body")).toContainText("COCOS 3");
   await noDocumentOverflow(page);
@@ -122,7 +122,7 @@ test("final same-site browser completes login, preview, exact and verified downl
   await page.getByLabel("Username").fill(username as string);
   await page.getByLabel("Password").fill(password as string);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(staticOrigin + "/explorer");
+  await expect(page).toHaveURL(staticOrigin + "/en/explorer");
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText("Frozen-source preview", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Kernel says export-eligible")).toHaveCount(0);
@@ -157,7 +157,7 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
   await page.getByLabel("Username").fill(username as string);
   await page.getByLabel("Password").fill(password as string);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(staticOrigin + "/explorer");
+  await expect(page).toHaveURL(staticOrigin + "/en/explorer");
   await page.getByRole("tab", { name: /Target shape design/ }).click();
   await expect(page.getByLabel("Trusted preset family").locator("option")).toHaveCount(4);
   await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
@@ -195,7 +195,7 @@ test("final same-site browser completes the target-shape Python Kernel workflow"
     name: /^(Target shape solved by the Python Kernel|Review the Kernel diagnostics)$/,
   })).toBeVisible();
   await expect(page.getByText("Experimental GEQDSK ready", { exact: true })).toBeVisible();
-  await expect(page.getByText(/production_ready=false/)).toBeVisible();
+  await expect(page.locator(".export-note")).toContainText("production_ready=false");
 
   const gfileDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download experimental GEQDSK/ }).click();
