@@ -2,6 +2,103 @@
 
 ## Current milestone
 
+`OFL-DOMAIN-002` is accepted. The two-mode Equilibrium Explorer is live
+primarily at `https://equilibrium.openfusionlab.com`; the root host preserves
+path, query and fragment while redirecting to that product origin. Protected
+compute continues through `https://api.openfusionlab.com` to the same single
+server-side Python Kernel. No browser scientific solver exists and M15 has not
+started.
+
+## Branch and refs
+
+- Release branch: `codex/equilibrium-subdomain-deployment`.
+- Accepted predecessor: `bf07ab4317c30fdbd2825ef4fe984f46c371b740`.
+- Implementation review ref: `965a768`.
+- Partial-journal repair ref: `dba0602`.
+- Accepted evidence ref:
+  `308c874aa0027b82ad7012de26a59a65bb9fc0bf`.
+- Intended frozen tag after fast-forward merge:
+  `equilibrium-two-mode-v1-accepted`.
+
+## Completed
+
+- Released PF-current response and four-family target-shape forward design at
+  the product subdomain; the legacy root performs only a compatibility redirect.
+- Upgraded the local API/worker to service 1.1.0/schema 3 while retaining Kernel
+  1.0.0, one networkless worker, no origin host port and exact two-origin CORS.
+- Preserved 24 jobs and 13 artifact bundles; database integrity is OK and zero
+  jobs are active.
+- Verified an 88-file online backup and networkless fresh-root restore before
+  migration.
+- Qualified real current exact/GEQDSK and target forward/artifact journeys,
+  responsive behavior, accessibility and connector outage at the final origin.
+- Rehearsed Pages, task-domain/CNAME and predecessor deployment rollback, then
+  restored through a fresh inventory/plan/journal and repeated live checks.
+- Repaired the detached review's one Major partial-journal recovery defect;
+  interrupted create/read/delete response paths now resume idempotently and
+  reject drift or cross-migration journals.
+- Preserved every original checksum, frozen physics convention, canonical
+  GEQDSK byte and unrelated Cloudflare record.
+
+## Tests and evidence
+
+```text
+complete Python after repair: 606 passed, 1 inherited FreeGS skip in 639.23 s
+deployment + single-Kernel focused suite: 122 passed
+partial-operation repair suite: 14 passed
+workflow suite: 36 passed
+web unit: 75 passed
+local Chromium: 45 passed
+web production build: passed; eager JS 252896 B raw / 79240 B gzip
+production remote validation: PASS, 34 assets, Kernel 1.0.0
+production Chromium: 4 applicable passed in 111.07 s
+connector outage Chromium: 2 applicable passed in 6.36 s
+production container evidence: 24/24 passed
+backup/restore and complete rollback/restoration: passed
+original checksums: all 3,618 passed
+canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
+Pages bundle: 76ec52316ee256dbc36587c5754187ed818cb87c59df11286d9de47a4d90b44e
+```
+
+## Known limitations and next-stage inputs
+
+- The campus desktop, local disk and single exact worker are one availability
+  and capacity domain. M15 must qualify a physically separate encrypted backup
+  and the intended protected-beta/public capacity boundary.
+- The deployment token disclosed through the operator channel must be revoked or
+  rotated and narrowed before M15; it is not required for Pages serving or
+  Tunnel runtime.
+- Registration is deliberately absent. Compute remains one protected-operator
+  beta while public documentation and frozen examples remain public.
+- The bounded changed-current domain and exact-X QPSI last-interior endpoint
+  policy remain explicit scientific limitations.
+- The optional FreeGS 0.8.2 comparison remains skipped under Python 3.14/NumPy 2;
+  accepted independent physics and GEQDSK evidence does not depend on it.
+
+## Do not change
+
+- Original sources/checksums, accepted outputs and canonical gfile.
+- COCOS 3, `psi=Phi_p/(2*pi)`, signs, normalization, PF-current direction,
+  `2*pi`, accepted current-domain certificate and failure semantics.
+- Single independently callable Python scientific Kernel; browser code remains
+  transport, visualization and verified-download logic only.
+- Secret values: never print, commit, log, pass as command literals or embed in
+  browser/static/downloaded artifacts.
+
+## Next recommended milestone
+
+Start M15 only as a new task/branch and repeat specification, clean-environment
+implementation evidence, detached scientific/security/UI attack, repair and
+acceptance. Its first work is token rotation, physically separate backup and
+capacity qualification. Do not add a second Kernel, registration, broader
+physics or product features inside that review.
+
+---
+
+# Previous M14 handoff
+
+## Current milestone
+
 M14 `OFL-DEPLOY-001` is accepted with limitations. The immutable static client
 is live at `https://openfusionlab.com`; protected compute reaches the same
 server-side Python scientific Kernel through the outbound-only Tunnel at
