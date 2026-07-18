@@ -34,6 +34,8 @@ def test_manual_deployment_runbook_contract() -> None:
         "scripts.run_remote_browser_qualification",
         "reference/original_checksums.sha256",
         "one-Python-Kernel",
+        "COMPOSE=(",
+        '"${COMPOSE[@]}" --profile maintenance',
     ):
         assert marker in text, marker
 
@@ -44,6 +46,8 @@ def test_manual_deployment_runbook_contract() -> None:
         "docker compose down -v",
         "docker volume prune",
         "git reset --hard",
+        "web/src/path/to/edited-file",
+        "$COMPOSE ",
     ):
         assert marker not in shell, marker
 

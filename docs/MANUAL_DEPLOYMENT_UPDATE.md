@@ -134,11 +134,12 @@ npm run test:parity
 cd ..
 ```
 
-Stage only exact edited paths. Replace the illustrative source path with the
-real tracked files:
+Stage only exact edited paths. The version files are known; inspect
+`git status --short`, then add each real edited source path in a separate
+explicit command:
 
 ```bash
-git add -- web/package.json web/package-lock.json web/src/path/to/edited-file
+git add -- web/package.json web/package-lock.json
 git commit -m "feat(web): describe the release"
 ```
 
@@ -279,13 +280,17 @@ from [OPERATIONS_AND_RECOVERY.md](OPERATIONS_AND_RECOVERY.md).
 Compose reads its outside-Git data file directly; the shell does not execute it:
 
 ```bash
-COMPOSE='docker compose --env-file /home/cloud/software/openfusionlab/equilibrium/runtime/deployment.env -f deployment/compose.yaml'
+COMPOSE=(
+  docker compose
+  --env-file /home/cloud/software/openfusionlab/equilibrium/runtime/deployment.env
+  -f deployment/compose.yaml
+)
 
-$COMPOSE --profile maintenance run --rm backup \
+"${COMPOSE[@]}" --profile maintenance run --rm backup \
   backup /backups/pre-next-service-YYYYMMDDTHHMMZ
-$COMPOSE --profile maintenance run --rm backup \
+"${COMPOSE[@]}" --profile maintenance run --rm backup \
   verify-backup /backups/pre-next-service-YYYYMMDDTHHMMZ
-$COMPOSE run --rm --no-deps worker integrity
+"${COMPOSE[@]}" run --rm --no-deps worker integrity
 ```
 
 Restore only to a fresh outside-Git drill root, never over the live root. The
@@ -300,7 +305,7 @@ secret, allowed-origin and Tunnel values unchanged. Review only the intended
 non-secret values without displaying the file.
 
 ```bash
-$COMPOSE build api
+"${COMPOSE[@]}" build api
 docker image inspect openfusionlab-equilibrium-service:NEXT_UNIQUE_TAG \
   --format '{{.Id}}'
 ```
@@ -309,10 +314,10 @@ Record tag, image ID, source commit, service/Kernel/schema versions, backup ID
 and tests. After zero active jobs and the verified restore drill:
 
 ```bash
-$COMPOSE stop worker api
-$COMPOSE --profile maintenance run --rm init-data
-$COMPOSE up -d --no-deps --force-recreate api worker
-$COMPOSE ps
+"${COMPOSE[@]}" stop worker api
+"${COMPOSE[@]}" --profile maintenance run --rm init-data
+"${COMPOSE[@]}" up -d --no-deps --force-recreate api worker
+"${COMPOSE[@]}" ps
 ```
 
 Do not stop or recreate `cloudflared`. The API healthcheck uses
