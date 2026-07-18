@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiClient } from "@/api/client";
 import type { PreviewRequestV1 } from "@/api/types";
-import { draftFromPreset, makeForwardRequest } from "@/domain/targetDesign";
+import {
+  addCoil,
+  currentGroupIds,
+  draftFromPreset,
+  makeExperimentalExactRequest,
+  makeForwardRequest,
+} from "@/domain/targetDesign";
 import { forwardJob, interactive, previewResponse, responseJacobian, serviceCapabilities, targetDesign } from "../fixtures";
 
 describe("API transport", () => {
@@ -158,7 +164,7 @@ describe("API transport", () => {
     });
   });
 
-  it("admits only a published target-design topology as a forward job", async () => {
+  it("admits a valid bounded dynamic topology and rejects a forged topology", async () => {
     const preset = targetDesign.presets[0]!;
     const request = makeForwardRequest(
       "forward-client-test",
@@ -181,9 +187,58 @@ describe("API transport", () => {
     await client.capabilities();
 
     await expect(client.submitForward(request, "forward-client-key-123")).resolves.toMatchObject({ kind: "forward" });
+    const dynamicDraft = draftFromPreset(preset);
+    addCoil(dynamicDraft, preset.symmetry);
+    const dynamic = makeForwardRequest("forward-client-dynamic", dynamicDraft, targetDesign);
+    await expect(client.submitForward(dynamic, "forward-client-key-234")).resolves.toMatchObject({ kind: "forward" });
     const forged = structuredClone(request);
     forged.payload.design.filaments[0]!.id = "PF2U";
     await expect(client.submitForward(forged, "forward-client-key-456")).rejects.toThrow(/topology/);
-    expect(calls.filter((path) => path === "/v1/jobs")).toHaveLength(1);
+    expect(calls.filter((path) => path === "/v1/jobs")).toHaveLength(2);
+  });
+
+  it("validates experimental topology and typed currents without treating JSON key order as physics", async () => {
+    const preset = targetDesign.presets[0]!;
+    const draft = draftFromPreset(preset);
+    addCoil(draft, preset.symmetry);
+    const groups = currentGroupIds(draft);
+    const request = makeExperimentalExactRequest(
+      "experimental-client-test",
+      draft,
+      Object.fromEntries(groups.map((group, index) => [group, index === 0 ? 0.5 : 0])),
+    );
+    const calls: string[] = [];
+    const transport = vi.fn((input: URL | RequestInfo) => {
+      const pathname = new URL(String(input)).pathname;
+      calls.push(pathname);
+      const value = pathname === "/v1/session"
+        ? { authenticated: true, username: "jxliu", csrf_token: "csrf" }
+        : pathname === "/v1/capabilities"
+          ? serviceCapabilities
+          : { job: { ...forwardJob("queued", request.request_id), kind: "experimental_exact" }, created: true };
+      return Promise.resolve(new Response(JSON.stringify(value), { status: pathname === "/v1/jobs" ? 201 : 200, headers: { "Content-Type": "application/json" } }));
+    });
+    const client = new ApiClient("https://api.openfusionlab.com", transport as typeof fetch);
+    await client.restoreSession();
+    await client.capabilities();
+
+    await expect(client.submitExperimentalExact(request, "experimental-client-key-123")).resolves.toMatchObject({ kind: "experimental_exact" });
+
+    const reordered = structuredClone(request);
+    reordered.payload.delta_currents_hat = Object.fromEntries(
+      [...groups].reverse().map((group) => [group, 0]),
+    );
+    await expect(client.submitExperimentalExact(reordered, "experimental-client-key-234"))
+      .resolves.toMatchObject({ kind: "experimental_exact" });
+
+    const missing = structuredClone(request);
+    delete missing.payload.delta_currents_hat[groups[0]!];
+    await expect(client.submitExperimentalExact(missing, "experimental-client-key-missing"))
+      .rejects.toThrow(/incompatible/);
+
+    const excessive = structuredClone(request);
+    excessive.payload.delta_currents_hat[groups[0]!] = 1000.01;
+    await expect(client.submitExperimentalExact(excessive, "experimental-client-key-345")).rejects.toThrow(/incompatible/);
+    expect(calls.filter((path) => path === "/v1/jobs")).toHaveLength(2);
   });
 });

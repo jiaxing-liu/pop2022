@@ -3,6 +3,7 @@ import type {
   CapabilitiesSuccessV1,
   ExactGEQDSKSuccessV1,
   ExactSuccessV1,
+  ExperimentalExactSuccessV1,
   ForwardSuccessV1,
   KernelRequestV1,
   KernelResponseV1,
@@ -16,6 +17,7 @@ export type {
   ArtifactDescriptorV1,
   ExactGEQDSKSuccessV1,
   ExactSuccessV1,
+  ExperimentalExactSuccessV1,
   ForwardSuccessV1,
   KernelRequestV1,
   KernelResponseV1,
@@ -64,6 +66,7 @@ export interface HatCoordinateV1 {
 
 export interface TargetDesignFilamentV1 extends HatCoordinateV1 {
   id: string;
+  group_id: string;
 }
 
 export interface TargetDesignPresetV1 {
@@ -79,7 +82,7 @@ export interface TargetDesignPresetV1 {
   limiting_x_point_index: number;
   inner_midplane_R_hat: number;
   outer_midplane_R_hat: number;
-  filaments: Array<TargetDesignFilamentV1 & { group_id: string }>;
+  filaments: TargetDesignFilamentV1[];
   current_group_ids: string[];
   numerics: {
     matching_point_count: number;
@@ -90,7 +93,7 @@ export interface TargetDesignPresetV1 {
 }
 
 export interface TargetDesignCapabilityV1 {
-  contract_version: "1.2.0";
+  contract_version: "1.3.0";
   operation: "forward";
   execution: "asynchronous_server_python_kernel";
   truth: {
@@ -144,6 +147,8 @@ export interface TargetDesignCapabilityV1 {
     coil_Z_hat: [number, number];
     matching_point_count_max: number;
     matching_eta_options: number[];
+    current_group_count: [number, number];
+    filament_count_max: number;
   };
   protected_plasma_envelope: {
     R_min_hat: number;
@@ -156,7 +161,7 @@ export interface TargetDesignCapabilityV1 {
 }
 
 export interface TargetDesignRequestV1 {
-  contract_version: "1.2.0";
+  contract_version: "1.3.0";
   request_id: string;
   operation: "forward";
   payload: {
@@ -193,7 +198,7 @@ export type JobState =
 
 export interface ServiceJobV1 {
   id: string;
-  kind: "forward" | "exact" | "exact_geqdsk";
+  kind: "forward" | "exact" | "exact_geqdsk" | "experimental_exact";
   state: JobState;
   attempt_count: number;
   created_at: number;
@@ -224,3 +229,14 @@ export interface LoginChallengeV1 {
 export type PreviewRequestV1 = Extract<KernelRequestV1, { operation: "preview" }>;
 export type ExactRequestV1 = Extract<KernelRequestV1, { operation: "exact" }>;
 export type ExactGEQDSKRequestV1 = Extract<KernelRequestV1, { operation: "exact_geqdsk" }>;
+
+export interface ExperimentalExactRequestV1 {
+  contract_version: "1.3.0";
+  request_id: string;
+  operation: "experimental_exact";
+  payload: {
+    design: TargetDesignRequestV1["payload"]["design"];
+    numerics: TargetDesignRequestV1["payload"]["numerics"];
+    delta_currents_hat: Record<string, number>;
+  };
+}

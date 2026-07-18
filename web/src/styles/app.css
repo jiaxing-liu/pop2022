@@ -214,10 +214,24 @@ summary { min-height: var(--ofl-size-touch); display: flex; align-items: center;
 .metric-list dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .state-diagnostic { margin-top: var(--ofl-space-5); padding: var(--ofl-space-4); color: var(--ofl-color-warning); background: var(--ofl-color-warning-soft); border-left: 3px solid var(--ofl-color-warning); }
 .state-diagnostic[data-tone="danger"] { color: var(--ofl-color-danger); background: var(--ofl-color-danger-soft); border-color: var(--ofl-color-danger); }
+.state-diagnostic[data-tone="success"] { color: var(--ofl-color-success); background: var(--ofl-color-success-soft); border-color: var(--ofl-color-success); }
 .state-diagnostic h3 { margin: 0; max-height: 4.2em; overflow: hidden; font: var(--ofl-font-size-sm) var(--ofl-font-mono); }
 .state-diagnostic p:last-child { margin-bottom: 0; font-size: var(--ofl-font-size-xs); }
 .state-diagnostic ul { margin: var(--ofl-space-2) 0 0; padding-left: var(--ofl-space-5); font-size: var(--ofl-font-size-xs); }
 .diagnostic-details { margin-top: var(--ofl-space-4); }
+
+.response-topology { margin-block: var(--ofl-space-5); padding: var(--ofl-space-5); background: var(--ofl-color-surface); border: var(--ofl-border-hairline) solid var(--ofl-color-line); border-radius: var(--ofl-radius-md); box-shadow: var(--ofl-shadow-low); }
+.topology-actions, .topology-toolbar, .response-baseline-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ofl-space-3); }
+.topology-actions { justify-content: flex-end; }
+.topology-toolbar { margin-top: var(--ofl-space-4); justify-content: space-between; color: var(--ofl-color-ink-muted); font-size: var(--ofl-font-size-xs); }
+.response-topology-grid { display: grid; grid-template-columns: repeat(4, minmax(13rem, 1fr)); gap: var(--ofl-space-3); }
+.response-topology-grid .design-group { margin-top: var(--ofl-space-3); }
+.response-topology-grid label, .response-baseline-controls label { min-width: 0; display: grid; gap: var(--ofl-space-1); color: var(--ofl-color-ink-muted); font-size: var(--ofl-font-size-xs); }
+.response-topology-grid input, .response-baseline-controls input { min-width: 0; width: 100%; min-height: var(--ofl-size-touch); padding: 0 var(--ofl-space-3); color: var(--ofl-color-ink); background: var(--ofl-color-surface-raised); border: var(--ofl-border-hairline) solid var(--ofl-color-line-strong); border-radius: var(--ofl-radius-sm); }
+.topology-remove { width: 100%; margin-top: var(--ofl-space-3); color: var(--ofl-color-danger); }
+.response-baseline-controls { margin-top: var(--ofl-space-4); padding-top: var(--ofl-space-4); border-top: var(--ofl-border-hairline) solid var(--ofl-color-line); }
+.response-baseline-controls label { width: min(15rem, 100%); }
+.response-baseline-controls > span { margin-right: auto; color: var(--ofl-color-ink-muted); font-size: var(--ofl-font-size-xs); }
 
 .target-layout { padding-block: var(--ofl-space-6) var(--ofl-space-16); display: grid; grid-template-columns: minmax(22rem, 0.8fr) minmax(34rem, 1.45fr) minmax(19rem, 0.72fr); align-items: start; gap: var(--ofl-space-4); }
 .design-controls, .target-visual, .target-results { min-width: 0; padding: var(--ofl-space-5); background: var(--ofl-color-surface); border: var(--ofl-border-hairline) solid var(--ofl-color-line); border-radius: var(--ofl-radius-md); box-shadow: var(--ofl-shadow-low); }
@@ -232,6 +246,12 @@ summary { min-height: var(--ofl-size-touch); display: flex; align-items: center;
 .coordinate-row { min-width: 0; padding-bottom: var(--ofl-space-3); display: grid; grid-template-columns: minmax(5.5rem, 0.55fr) repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--ofl-space-2); border-bottom: var(--ofl-border-hairline) solid var(--ofl-color-line); }
 .coordinate-row:last-child { padding-bottom: 0; border-bottom: 0; }
 .coordinate-row > strong { padding-top: 1.85rem; font: var(--ofl-font-size-xs) var(--ofl-font-mono); }
+.topology-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--ofl-space-3); }
+.topology-heading .field-detail { margin-top: 0; }
+.coil-coordinate-row { grid-template-columns: minmax(5.5rem, 0.55fr) repeat(2, minmax(0, 1fr)) var(--ofl-size-touch); }
+.coil-remove { width: var(--ofl-size-touch); min-height: var(--ofl-size-touch); margin-top: 1.35rem; color: var(--ofl-color-danger); background: var(--ofl-color-surface-raised); border: var(--ofl-border-hairline) solid var(--ofl-color-line-strong); border-radius: var(--ofl-radius-sm); cursor: pointer; }
+.coil-remove:disabled { opacity: 0.45; cursor: not-allowed; }
+.coil-add { width: 100%; margin-top: var(--ofl-space-4); }
 .design-errors { margin-top: var(--ofl-space-5); padding: var(--ofl-space-4); color: var(--ofl-color-danger); background: var(--ofl-color-danger-soft); border-left: 3px solid var(--ofl-color-danger); font-size: var(--ofl-font-size-sm); }
 .design-errors ul { margin-bottom: 0; padding-left: var(--ofl-space-5); }
 .geometry-preview { margin: var(--ofl-space-4) 0 0; }
@@ -342,6 +362,7 @@ summary { min-height: var(--ofl-size-touch); display: flex; align-items: center;
 .history-note { margin-bottom: 0; }
 
 @media (max-width: 74rem) {
+  .response-topology-grid { grid-template-columns: repeat(2, minmax(13rem, 1fr)); }
   .hero { min-height: auto; grid-template-columns: minmax(0, 1fr) minmax(22rem, 0.72fr); }
   .instrument-grid { grid-template-columns: var(--ofl-size-control-rail) minmax(26rem, 1fr); }
   .diagnostic-rail { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--ofl-space-5); }
@@ -411,6 +432,11 @@ summary { min-height: var(--ofl-size-touch); display: flex; align-items: center;
   .mode-switch { grid-template-columns: 1fr; }
   .mode-switch button { min-width: 0; }
   .mode-context { display: grid; }
+  .response-topology { width: calc(100% - 1.25rem); padding: var(--ofl-space-4); }
+  .response-topology .panel-heading, .topology-actions { display: grid; justify-content: stretch; }
+  .response-topology-grid { grid-template-columns: 1fr; }
+  .response-baseline-controls { display: grid; }
+  .response-baseline-controls label { width: 100%; }
   .case-selector { grid-template-columns: 1fr; }
   .case-selector p { grid-column: auto; }
   .truth-banner { width: calc(100% - 1.25rem); padding: var(--ofl-space-4); grid-template-columns: 1fr; gap: var(--ofl-space-3); }

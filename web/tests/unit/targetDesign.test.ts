@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addCoil,
+  currentGroupIds,
   draftFromPreset,
   forwardFromJob,
   makeForwardRequest,
+  makeExperimentalExactRequest,
+  matchingPointCountMinimum,
   physicalExportDefaults,
   physicalExportWithMode,
   validatePhysicalExport,
   validateTargetDesign,
+  removeCoil,
 } from "@/domain/targetDesign";
 import { targetTruthFor } from "@/explorer/TargetDesignPage";
 import { forwardJob, forwardResponse, serviceCapabilities, targetDesign } from "../fixtures";
@@ -58,6 +63,69 @@ describe("target-design boundary", () => {
     const asymmetricDraft = draftFromPreset(asymmetric);
     asymmetricDraft.matching_point_count = asymmetric.current_group_ids.length;
     expect(validateTargetDesign(asymmetricDraft, asymmetric, targetDesign)).toEqual({ valid: true, errors: [] });
+  });
+
+  it("adds and removes complete mirrored pairs and independent filaments", () => {
+    const symmetric = targetDesign.presets[0]!;
+    const symmetricDraft = draftFromPreset(symmetric);
+    const initialGroups = currentGroupIds(symmetricDraft);
+    addCoil(symmetricDraft, symmetric.symmetry);
+    expect(currentGroupIds(symmetricDraft)).toHaveLength(initialGroups.length + 1);
+    const addedGroup = currentGroupIds(symmetricDraft).at(-1)!;
+    expect(symmetricDraft.filaments.filter((item) => item.group_id === addedGroup)).toHaveLength(2);
+    expect(validateTargetDesign(symmetricDraft, symmetric, targetDesign)).toEqual({ valid: true, errors: [] });
+    removeCoil(symmetricDraft, symmetric.symmetry, addedGroup);
+    expect(currentGroupIds(symmetricDraft)).toEqual(initialGroups);
+
+    const asymmetric = targetDesign.presets.find((item) => item.preset_id === "asymmetric_baseline")!;
+    const asymmetricDraft = draftFromPreset(asymmetric);
+    addCoil(asymmetricDraft, asymmetric.symmetry);
+    const independent = asymmetricDraft.filaments.at(-1)!;
+    expect(independent.group_id).toBe(independent.id);
+    expect(matchingPointCountMinimum(asymmetricDraft, asymmetric.symmetry)).toBe(
+      currentGroupIds(asymmetricDraft).length,
+    );
+    expect(validateTargetDesign(asymmetricDraft, asymmetric, targetDesign)).toEqual({ valid: true, errors: [] });
+  });
+
+  it("accepts deterministic Kernel ordering after an old coil number is removed and re-added", () => {
+    const preset = targetDesign.presets[0]!;
+    const draft = draftFromPreset(preset);
+    removeCoil(draft, preset.symmetry, "PF3_pair");
+    addCoil(draft, preset.symmetry);
+    expect(currentGroupIds(draft).at(-1)).toBe("PF3_pair");
+    const request = makeForwardRequest("readded-order", draft, targetDesign);
+    const finished = forwardJob("succeeded", request.request_id);
+    const response = finished.result;
+    if (!response?.success || response.operation !== "forward") {
+      throw new Error("forward fixture did not produce a forward success");
+    }
+    const canonical = [...preset.current_group_ids];
+    response.data.response_baseline.group_ids = canonical;
+    response.data.response_baseline.baseline_currents_hat = canonical.map(
+      (group) => response.data.pf_currents_hat[group]!,
+    );
+    response.data.response_baseline.per_group_scale_hat = canonical.map(() => 0.1);
+    expect(forwardFromJob(finished, request, preset).data.response_baseline.group_ids)
+      .toEqual(canonical);
+  });
+
+  it("rejects orphan mirrored filaments and binds experimental current groups", () => {
+    const preset = targetDesign.presets[0]!;
+    const draft = draftFromPreset(preset);
+    draft.filaments.pop();
+    expect(validateTargetDesign(draft, preset, targetDesign).errors.join(" ")).toMatch(/mirrored PF/);
+
+    const valid = draftFromPreset(preset);
+    const groups = currentGroupIds(valid);
+    const request = makeExperimentalExactRequest(
+      "experimental-target-test",
+      valid,
+      Object.fromEntries(groups.map((group) => [group, 0.5])),
+    );
+    expect(request.operation).toBe("experimental_exact");
+    expect(Object.keys(request.payload.delta_currents_hat)).toEqual(groups);
+    expect(request.payload.design.filaments).toEqual(valid.filaments);
   });
 
   it("keeps both physical scale modes explicit in the forward request", () => {

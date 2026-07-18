@@ -1,13 +1,21 @@
 import type {
   ExactRequestV1,
   ExactSuccessV1,
+  ExperimentalExactRequestV1,
+  ExperimentalExactSuccessV1,
   InteractiveCapabilityV1,
   PreviewSuccessV1,
   ServiceCapabilitiesV1,
   ServiceJobV1,
 } from "@/api/types";
 import { ContractValidationError } from "@/api/errors";
-import { initialCurrentText, validateCurrents, type CurrentValidation } from "@/domain/currentDomain";
+import {
+  domainFromCapability,
+  initialCurrentText,
+  validateCurrents,
+  type CurrentDomainV1,
+  type CurrentValidation,
+} from "@/domain/currentDomain";
 
 export interface PreviewState {
   phase: "idle" | "pending" | "ready" | "failed";
@@ -22,12 +30,12 @@ export interface ExactRecord {
   revision: number;
   jobId: string;
   resultSha256: string | null;
-  response: ExactSuccessV1;
+  response: ExactSuccessV1 | ExperimentalExactSuccessV1;
 }
 
 export interface ExactState {
   requestId: string | null;
-  request: ExactRequestV1 | null;
+  request: ExactRequestV1 | ExperimentalExactRequestV1 | null;
   revision: number | null;
   job: ServiceJobV1 | null;
   errorCode: string | null;
@@ -39,6 +47,7 @@ export interface ExplorerState {
   phase: "loading" | "ready" | "failed";
   capabilities: ServiceCapabilitiesV1 | null;
   capabilityError: string | null;
+  activeDomain: CurrentDomainV1 | null;
   currentText: Record<string, string>;
   validation: CurrentValidation | null;
   revision: number;
@@ -50,6 +59,7 @@ export const initialExplorerState: ExplorerState = {
   phase: "loading",
   capabilities: null,
   capabilityError: null,
+  activeDomain: null,
   currentText: {},
   validation: null,
   revision: 0,
@@ -60,36 +70,63 @@ export const initialExplorerState: ExplorerState = {
 export type ExplorerAction =
   | { type: "CAPABILITIES_READY"; capabilities: ServiceCapabilitiesV1 }
   | { type: "CAPABILITIES_FAILED"; error: string }
+  | { type: "DOMAIN_CHANGED"; domain: CurrentDomainV1 | null }
   | { type: "CURRENT_CHANGED"; id: string; value: string }
   | { type: "RESTORE_CURRENTS"; values: Record<string, string> }
   | { type: "RESET_CURRENTS" }
   | { type: "PREVIEW_STARTED"; revision: number; requestId: string }
   | { type: "PREVIEW_READY"; revision: number; requestId: string; response: PreviewSuccessV1 }
   | { type: "PREVIEW_FAILED"; revision: number; requestId: string; code: string; error: string }
-  | { type: "JOB_STARTED"; revision: number; request: ExactRequestV1; job: ServiceJobV1 }
+  | { type: "JOB_STARTED"; revision: number; request: ExactRequestV1 | ExperimentalExactRequestV1; job: ServiceJobV1 }
   | { type: "JOB_UPDATED"; job: ServiceJobV1 }
-  | { type: "EXACT_READY"; revision: number; job: ServiceJobV1; response: ExactSuccessV1 }
+  | { type: "EXACT_READY"; revision: number; job: ServiceJobV1; response: ExactSuccessV1 | ExperimentalExactSuccessV1 }
   | { type: "EXACT_FAILED"; job: ServiceJobV1 | null; code: string; error: string };
 
-function capabilityDomain(state: ExplorerState): InteractiveCapabilityV1 | null {
-  return state.capabilities?.interactive ?? null;
+function capabilityDomain(state: ExplorerState): CurrentDomainV1 | null {
+  return state.activeDomain;
 }
 
 export function explorerReducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
   switch (action.type) {
     case "CAPABILITIES_READY": {
-      const currentText = initialCurrentText(action.capabilities.interactive);
+      const activeDomain = domainFromCapability(action.capabilities.interactive);
+      const currentText = initialCurrentText(activeDomain);
       return {
         ...state,
         phase: "ready",
         capabilities: action.capabilities,
+        activeDomain,
         capabilityError: null,
         currentText,
-        validation: validateCurrents(currentText, action.capabilities.interactive),
+        validation: validateCurrents(currentText, activeDomain),
       };
     }
     case "CAPABILITIES_FAILED":
       return { ...state, phase: "failed", capabilityError: action.error };
+    case "DOMAIN_CHANGED": {
+      const revision = state.revision + 1;
+      if (action.domain === null) {
+        return {
+          ...state,
+          activeDomain: null,
+          currentText: {},
+          validation: null,
+          revision,
+          preview: { phase: "idle", revision, requestId: null, response: null, errorCode: null, error: null },
+          exact: { ...state.exact, errorCode: null, error: null },
+        };
+      }
+      const currentText = initialCurrentText(action.domain);
+      return {
+        ...state,
+        activeDomain: action.domain,
+        currentText,
+        validation: validateCurrents(currentText, action.domain),
+        revision,
+        preview: { phase: "idle", revision, requestId: null, response: null, errorCode: null, error: null },
+        exact: { ...state.exact, errorCode: null, error: null },
+      };
+    }
     case "CURRENT_CHANGED": {
       const domain = capabilityDomain(state);
       if (domain === null) return state;
@@ -214,6 +251,60 @@ export function exactFromJob(
     !identicalArray(response.data.currents_hat, expectedCurrents)
   ) {
     throw new ContractValidationError("Exact result truth, capability or request identity is invalid.");
+  }
+  return response;
+}
+
+export function experimentalExactFromJob(
+  job: ServiceJobV1,
+  request: ExperimentalExactRequestV1,
+  domain: CurrentDomainV1,
+): ExperimentalExactSuccessV1 {
+  if (
+    job.kind !== "experimental_exact" ||
+    job.state !== "succeeded" ||
+    job.result === null ||
+    job.result_sha256 === null ||
+    !/^[0-9a-f]{64}$/.test(job.result_sha256) ||
+    job.artifact_manifest_sha256 === null ||
+    !/^[0-9a-f]{64}$/.test(job.artifact_manifest_sha256)
+  ) {
+    throw new ContractValidationError("Experimental exact job identity or result SHA-256 is invalid.");
+  }
+  const response = job.result;
+  const designGroups = [...new Set(request.payload.design.filaments.map((item) => item.group_id))];
+  const groups = domain.group_ids;
+  const deltas = groups.map((group) => request.payload.delta_currents_hat[group]);
+  const expectedCurrents = domain.baseline_currents_hat.map(
+    (baseline, index) => baseline + (deltas[index] as number),
+  );
+  if (
+    !response.success ||
+    response.operation !== "experimental_exact" ||
+    response.request_id !== request.request_id ||
+    !response.truth.is_equilibrium ||
+    response.truth.geqdsk_export_allowed ||
+    response.truth.qualification_status !== "experimental_unqualified" ||
+    response.artifact_manifest_sha256 !== job.artifact_manifest_sha256 ||
+    response.artifacts.length === 0 ||
+    new Set(response.artifacts.map((item) => item.relative_path)).size !== response.artifacts.length ||
+    designGroups.length !== groups.length ||
+    designGroups.some((group) => !groups.includes(group)) ||
+    !identicalArray(Object.keys(request.payload.delta_currents_hat), groups) ||
+    deltas.some((delta) => typeof delta !== "number" || !Number.isFinite(delta)) ||
+    response.provenance.case_id !== request.payload.design.preset_id ||
+    response.provenance.qualification_status !== "experimental_unqualified" ||
+    !/^[0-9a-f]{64}$/.test(response.provenance.input_sha256) ||
+    !/^[0-9a-f]{64}$/.test(response.provenance.forward_anchor_id) ||
+    !/^[0-9a-f]{64}$/.test(response.provenance.exact_anchor_id) ||
+    response.provenance.bridge_status !== "success" ||
+    response.provenance.state_id !== response.data.state_id ||
+    !/^[0-9a-f]{64}$/.test(response.data.state_id) ||
+    response.data.case_id !== request.payload.design.preset_id ||
+    !identicalArray(response.data.group_ids, groups) ||
+    !identicalArray(response.data.currents_hat, expectedCurrents)
+  ) {
+    throw new ContractValidationError("Experimental exact result truth, topology or request identity is invalid.");
   }
   return response;
 }
