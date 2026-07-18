@@ -5,7 +5,7 @@
     "title": "Experimental PF response and dynamic coil topology",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "de775a63c663177d6bb5ee9acf58ccbbd57fbf4c",
     "goal": "Let users explore materially larger prescribed PF-current changes and add or remove bounded PF coil groups in both Explorer modes while preserving the frozen qualified path, one Python scientific Kernel and fail-closed truth semantics.",
@@ -120,7 +120,31 @@
     "fix": "workflow/tasks/OFL-RSP-004/fix-report.md",
     "acceptance": "workflow/tasks/OFL-RSP-004/acceptance.md"
   },
-  "implementation": {"commit": "", "tests": []},
+  "implementation": {
+    "commit": "0163275788f714bbae4543ddec6c0c54f20b3dce",
+    "tests": [
+      {
+        "command": "python -m pytest focused real dynamic forward and experimental exact tests",
+        "outcome": "passed",
+        "evidence": "4 passed in 179.53 seconds"
+      },
+      {
+        "command": "python -m pytest tests/kernel/test_goldens.py tests/kernel/test_contracts.py tests/kernel/test_clean_import_and_schema.py -q",
+        "outcome": "passed",
+        "evidence": "23 passed in 65.61 seconds"
+      },
+      {
+        "command": "npm run test:unit",
+        "outcome": "passed",
+        "evidence": "16 files and 89 tests passed"
+      },
+      {
+        "command": "npx playwright test --update-snapshots",
+        "outcome": "passed",
+        "evidence": "56 passed after visual inspection at accepted viewports"
+      }
+    ]
+  },
   "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
