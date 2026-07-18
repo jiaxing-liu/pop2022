@@ -1,5 +1,11 @@
 # Cloudflare deployment runbook and validation state
 
+For recurring releases and newcomer handoff, start with
+[MANUAL_DEPLOYMENT_UPDATE.md](MANUAL_DEPLOYMENT_UPDATE.md). This document keeps
+the detailed one-time Cloudflare transaction and historical validation record;
+the companion runbook separates routine frontend and service/Kernel updates and
+uses the currently accepted runtime paths and identities.
+
 ## Architecture and current decision
 
 OpenFusionLab uses one maintainable Python scientific Kernel. The browser is a

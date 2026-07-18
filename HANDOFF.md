@@ -9,6 +9,13 @@ including expert matching controls, complete forward/response diagnostics and
 two explicit target-design GEQDSK physical-scale modes. The browser remains a
 thin transport/visualization client for one server-side Python Kernel.
 
+Routine manual release and recovery steps are centralized in
+[`docs/MANUAL_DEPLOYMENT_UPDATE.md`](docs/MANUAL_DEPLOYMENT_UPDATE.md). It
+records the Pages Direct Upload plus campus-host container topology, current
+outside-Git paths, separate frontend/service lanes, validation gates and
+data-aware rollback. Re-inventory live identities before a future mutation;
+the snapshot values are not reusable defaults.
+
 ## Branch and refs
 
 - Accepted code/evidence ref:

@@ -130,6 +130,7 @@ unresolved critical/major findings cannot pass. See:
 - [LOCAL_CONTAINER_ARCHITECTURE.md](docs/LOCAL_CONTAINER_ARCHITECTURE.md)
 - [OPERATIONS_AND_RECOVERY.md](docs/OPERATIONS_AND_RECOVERY.md)
 - [CLOUDFLARE_DEPLOYMENT.md](docs/CLOUDFLARE_DEPLOYMENT.md)
+- [MANUAL_DEPLOYMENT_UPDATE.md](docs/MANUAL_DEPLOYMENT_UPDATE.md)
 - [KERNEL_CONTRACT_V1.md](docs/KERNEL_CONTRACT_V1.md)
 - [LOCAL_SERVICE_API.md](docs/LOCAL_SERVICE_API.md)
 - [KERNEL_UI_CAPABILITY_MATRIX.md](docs/KERNEL_UI_CAPABILITY_MATRIX.md)
@@ -193,6 +194,13 @@ Cloudflare inventory/plan/apply commands, required token permissions, staged
 preview ordering, remote validation and rollback are documented in
 [CLOUDFLARE_DEPLOYMENT.md](docs/CLOUDFLARE_DEPLOYMENT.md). `.env` is parsed as
 data and no secret value is accepted on these command lines.
+
+For routine handoff and future manual updates, use
+[MANUAL_DEPLOYMENT_UPDATE.md](docs/MANUAL_DEPLOYMENT_UPDATE.md). It separates
+frontend-only, service/Kernel and schema-migration release lanes; records the
+current outside-Git runtime paths; and includes validation and data-aware
+rollback steps. The existing Pages project uses Direct Upload, so `git push`
+alone does not update the public site.
 
 The live browser gate is executable in three explicit modes:
 

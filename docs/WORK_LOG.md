@@ -853,3 +853,20 @@ command records otherwise.
   `OFL-UI-003` is accepted with explicit fixed-boundary GEQDSK,
   single-host/capacity and exact-X QPSI limitations. No reverse LCFS, browser
   Kernel, registration or M15 work was added.
+
+## 2026-07-18 - Manual deployment and operator handoff runbook
+
+- Started documentation task `OFL-OPS-004` from accepted `main` ref
+  `2876ce70eebf8d6e2c0abe52656dfcc7fb65132c` without changing live Cloudflare,
+  Docker, DNS, Tunnel, data, secrets or scientific code.
+- Added `docs/MANUAL_DEPLOYMENT_UPDATE.md` as the recurring source for the
+  accepted Direct Upload client and campus-host API/worker/one-Python-Kernel
+  deployment. It separates frontend-only, service/Kernel and schema-migration
+  paths and includes preview, production qualification, backup, restore and
+  rollback stop conditions.
+- Added a documentation regression for current paths, release identities, CLI
+  boundaries, relative links and forbidden destructive/secret-sourcing
+  commands. README, Cloudflare deployment reference and HANDOFF now link to the
+  operator runbook.
+- Original untracked POP trees remain untouched. M15, reverse LCFS,
+  registration, a browser Kernel and infrastructure redesign have not started.
