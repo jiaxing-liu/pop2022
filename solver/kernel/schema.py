@@ -1183,7 +1183,7 @@ def response_schema() -> dict[str, Any]:
             },
         ),
         data=_exact_data(geqdsk=False),
-        artifact_mode="optional",
+        artifact_mode="required",
     )
     failure = _closed(
         _RESPONSE_FIELDS,

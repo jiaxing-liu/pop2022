@@ -51,6 +51,7 @@
         "execution": "synchronous_kernel_call_async_at_service_boundary"
       },
       "experimental_exact": {
+        "artifact_output_required": true,
         "artifacts": true,
         "execution": "synchronous_kernel_call_async_at_service_boundary",
         "is_equilibrium_on_success": true,

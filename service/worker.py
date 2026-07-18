@@ -295,6 +295,11 @@ class Worker:
                 settings=self.settings,
                 expected_operation=job["kind"],
                 expected_request_sha256=job["kernel_request_sha256"],
+                expected_case=(
+                    job["request"]["payload"]["case"]
+                    if job["kind"] in {"forward", "experimental_exact"}
+                    else None
+                ),
                 expected_forward_physical_config_sha256=(
                     hashlib.sha256(
                         canonical_json_bytes(job["request"]["payload"]["physical_config"])

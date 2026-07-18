@@ -263,6 +263,7 @@ def test_capabilities_freeze_single_kernel_and_conventions() -> None:
     assert response.conventions["two_pi"].startswith("no_extra_2pi")
     assert "experimental_exact" in response.data["operations"]
     assert response.data["operations"]["experimental_exact"]["production_qualified"] is False
+    assert response.data["operations"]["experimental_exact"]["artifact_output_required"] is True
 
 
 def test_experimental_exact_contract_is_closed_topology_bound_and_bounded() -> None:

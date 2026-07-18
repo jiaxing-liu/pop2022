@@ -162,6 +162,7 @@ CAPABILITIES_DATA: Mapping[str, Any] = freeze_json(
             "experimental_exact": {
                 "execution": "synchronous_kernel_call_async_at_service_boundary",
                 "artifacts": True,
+                "artifact_output_required": True,
                 "is_equilibrium_on_success": True,
                 "production_qualified": False,
             },

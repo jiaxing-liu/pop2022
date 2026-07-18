@@ -19,7 +19,12 @@ from service.design import (
 )
 from solver.kernel import KernelRequest
 from solver.kernel import KernelFacade
-from solver.kernel.contracts import canonical_json_bytes
+from solver.kernel.contracts import (
+    CONTRACT_VERSION,
+    CONVENTIONS,
+    KERNEL_VERSION,
+    canonical_json_bytes,
+)
 
 
 def _request(
@@ -274,6 +279,187 @@ def test_real_dynamic_mirrored_pair_reaches_the_python_forward_kernel(
     assert set(response.data["pf_currents_hat"]) == set(
         response.data["response_baseline"]["group_ids"]
     )
+
+
+def test_experimental_truth_gate_binds_case_hash_and_group_order(
+    settings,
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    kernel_request = capability.reconstruct_experimental_kernel_request(
+        _experimental_request(capability)
+    )
+    case = kernel_request["payload"]["case"]
+    expected_groups = [group["id"] for group in case["coils"]["current_groups"]]
+    request_sha256 = "c" * 64
+    state_id = "d" * 64
+    critical_point = {
+        "id": "axis",
+        "classification": "minimum",
+        "R_hat": 1.0,
+        "Z_hat": 0.0,
+        "psi_hat": 0.0,
+        "gradient_norm": 0.0,
+    }
+    response = {
+        "contract_version": CONTRACT_VERSION,
+        "kernel_version": KERNEL_VERSION,
+        "request_id": "experimental-truth-gate",
+        "request_sha256": request_sha256,
+        "operation": "experimental_exact",
+        "model": "solovev_free_boundary_fixed_ip_paxis",
+        "success": True,
+        "status": "experimental_exact",
+        "truth": {
+            "is_equilibrium": True,
+            "geqdsk_export_allowed": False,
+            "qualification_status": "experimental_unqualified",
+        },
+        "conventions": json.loads(canonical_json_bytes(CONVENTIONS)),
+        "provenance": {
+            "case_id": case["case_id"],
+            "input_sha256": hashlib.sha256(canonical_json_bytes(case)).hexdigest(),
+            "qualification_status": "experimental_unqualified",
+            "forward_anchor_id": "8" * 64,
+            "exact_anchor_id": "7" * 64,
+            "bridge_status": "success",
+            "state_id": state_id,
+        },
+        "data": {
+            "case_id": case["case_id"],
+            "state_id": state_id,
+            "group_ids": expected_groups,
+            "currents_hat": [0.0] * len(expected_groups),
+            "source_parameters_hat": {"a_hat": 1.0, "b_hat": -1.0},
+            "observables": {"axis_R_hat": 1.0},
+            "critical_points": {
+                "magnetic_axis": critical_point,
+                "x_points": [
+                    {
+                        **critical_point,
+                        "id": "x0",
+                        "classification": "saddle",
+                        "R_hat": 0.95,
+                        "Z_hat": 0.06,
+                    }
+                ],
+                "limiting_x_point_index": 0,
+            },
+            "lcfs": {
+                "orientation": "counter_clockwise",
+                "points_hat": [[0.95, 0.0], [1.05, 0.0], [0.95, 0.0]],
+                "psi_boundary_hat": 1.0e-4,
+            },
+            "grid": {
+                "axis_order": ["Z", "R"],
+                "shape": [1, 1],
+                "R_hat": [1.0],
+                "Z_hat": [0.0],
+                "psi_plasma_hat": [[0.0]],
+                "psi_coils_hat": [[0.0]],
+                "psi_total_hat": [[0.0]],
+            },
+            "diagnostics": {
+                "nonlinear_relative_update": 0.0,
+                "pde_relative_residual": 0.0,
+                "green_boundary_relative_residual": 0.0,
+                "boundary_cache_relative_error": 0.0,
+                "current_relative_error": 0.0,
+                "plasma_current_hat": -1.0e-3,
+                "plasma_current_target_hat": -1.0e-3,
+            },
+        },
+        "artifacts": [
+            {
+                "relative_path": "exact/result.json",
+                "media_type": "application/json",
+                "size_bytes": 3,
+                "sha256": "a" * 64,
+            }
+        ],
+        "artifact_manifest_sha256": "b" * 64,
+        "elapsed_time_s": 0.01,
+        "warnings": [],
+        "errors": [],
+    }
+    response_path = tmp_path / "experimental-truth-response.json"
+    response_path.write_bytes(canonical_json_bytes(response))
+
+    validated, _ = load_and_validate_response(
+        response_path,
+        settings=settings,
+        expected_operation="experimental_exact",
+        expected_request_sha256=request_sha256,
+        expected_case=case,
+    )
+    assert validated["data"]["group_ids"] == expected_groups
+
+    response["data"]["group_ids"].reverse()
+    response["data"]["currents_hat"].reverse()
+    response_path.write_bytes(canonical_json_bytes(response))
+    with pytest.raises(ArtifactIntegrityError, match="admitted case identity"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="experimental_exact",
+            expected_request_sha256=request_sha256,
+            expected_case=case,
+        )
+
+
+def test_real_added_independent_filament_solves_forward_and_fails_exact_atomically(
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    forward_compact = _request(capability, "asymmetric_baseline")
+    added_filament = {
+        "id": "PF8U",
+        "group_id": "PF8U",
+        "R_hat": 0.57,
+        "Z_hat": 0.82,
+    }
+    forward_compact["payload"]["design"]["filaments"].append(added_filament)
+    forward_compact["payload"]["numerics"]["matching_point_count"] = 100
+    forward_request = capability.reconstruct_kernel_request(forward_compact)
+    forward_response = KernelFacade(repository=ROOT).execute(
+        forward_request,
+        artifact_directory=tmp_path / "added-independent-forward",
+    )
+    assert forward_response.success, forward_response.errors
+    assert forward_response.data["diagnostics"]["matrix_rank"] == 15
+    assert forward_response.data["numerics"]["response_matrix_shape"] == (100, 15)
+    assert tuple(forward_response.data["response_baseline"]["group_ids"])[-1] == "PF8U"
+
+    compact = _experimental_request(capability, "asymmetric_baseline")
+    compact["payload"]["design"]["filaments"].append(
+        {
+            "id": "PF8U",
+            "group_id": "PF8U",
+            "R_hat": 0.57,
+            "Z_hat": 0.82,
+        }
+    )
+    compact["payload"]["delta_currents_hat"]["PF8U"] = 0.0
+    compact["payload"]["numerics"]["matching_point_count"] = 100
+    kernel_request = capability.reconstruct_experimental_kernel_request(compact)
+    case = kernel_request["payload"]["case"]
+    expected_groups = [group["id"] for group in case["coils"]["current_groups"]]
+    bundle = tmp_path / "added-independent-experimental"
+
+    response = KernelFacade(repository=ROOT).execute(
+        kernel_request,
+        artifact_directory=bundle,
+    )
+
+    assert not response.success
+    assert response.status == "nonlinear_not_converged"
+    assert any("maximum_iterations=400" in error for error in response.errors)
+    assert response.truth["is_equilibrium"] is False
+    assert response.truth["geqdsk_export_allowed"] is False
+    assert response.data == {}
+    assert response.artifacts == ()
+    assert response.artifact_manifest_sha256 is None
+    assert not bundle.exists()
 
 
 @pytest.mark.parametrize(
@@ -582,11 +768,51 @@ def test_real_forward_kernel_artifact_passes_service_truth_gate(
         settings=settings,
         expected_operation="forward",
         expected_request_sha256=response.request_sha256,
+        expected_case=kernel_request["payload"]["case"],
     )
 
     assert validated["truth"]["geqdsk_export_allowed"] is False
     assert validated["data"]["case_id"] == "symmetric_baseline"
     assert len(response_sha256) == 64
+
+    foreign_case = response.to_mapping()
+    foreign_case["provenance"]["case_id"] = "foreign-case"
+    foreign_case["data"]["case_id"] = "foreign-case"
+    response_path.write_bytes(canonical_json_bytes(foreign_case))
+    with pytest.raises(ArtifactIntegrityError, match="admitted case identity"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+            expected_case=kernel_request["payload"]["case"],
+        )
+
+    foreign_input = response.to_mapping()
+    foreign_input["provenance"]["input_sha256"] = "0" * 64
+    response_path.write_bytes(canonical_json_bytes(foreign_input))
+    with pytest.raises(ArtifactIntegrityError, match="admitted case identity"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+            expected_case=kernel_request["payload"]["case"],
+        )
+
+    foreign_order = response.to_mapping()
+    foreign_order["data"]["response_baseline"]["group_ids"].reverse()
+    foreign_order["data"]["response_baseline"]["baseline_currents_hat"].reverse()
+    foreign_order["data"]["response_baseline"]["per_group_scale_hat"].reverse()
+    response_path.write_bytes(canonical_json_bytes(foreign_order))
+    with pytest.raises(ArtifactIntegrityError, match="admitted case identity"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+            expected_case=kernel_request["payload"]["case"],
+        )
 
     reordered = response.to_mapping()
     explicit_groups = list(reversed(reordered["data"]["response_baseline"]["group_ids"]))

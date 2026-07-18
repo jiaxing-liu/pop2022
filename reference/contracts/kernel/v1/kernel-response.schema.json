@@ -69,6 +69,7 @@
                 "execution": "synchronous_kernel_call_async_at_service_boundary"
               },
               "experimental_exact": {
+                "artifact_output_required": true,
                 "artifacts": true,
                 "execution": "synchronous_kernel_call_async_at_service_boundary",
                 "is_equilibrium_on_success": true,
@@ -3570,44 +3571,10 @@
     },
     {
       "additionalProperties": false,
-      "allOf": [
-        {
-          "oneOf": [
-            {
-              "properties": {
-                "artifact_manifest_sha256": {
-                  "type": "null"
-                },
-                "artifacts": {
-                  "maxItems": 0
-                }
-              }
-            },
-            {
-              "properties": {
-                "artifact_manifest_sha256": {
-                  "pattern": "^[0-9a-f]{64}$",
-                  "type": "string"
-                },
-                "artifacts": {
-                  "minItems": 1
-                }
-              }
-            }
-          ]
-        }
-      ],
       "properties": {
         "artifact_manifest_sha256": {
-          "oneOf": [
-            {
-              "pattern": "^[0-9a-f]{64}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
         },
         "artifacts": {
           "items": {
@@ -3637,6 +3604,7 @@
             ],
             "type": "object"
           },
+          "minItems": 1,
           "type": "array"
         },
         "contract_version": {

@@ -748,6 +748,26 @@ class ScientificBackend:
             forward,
             legacy_grid_value_hat=float(forward.plasma_source.plasma_current_hat),
         )
+        invariant_refined = False
+        refinable_invariant_errors = {
+            "area/ray invariant did not converge",
+            "Green-theorem invariant did not converge",
+            "independent invariant paths disagree",
+        }
+        if (
+            not invariant.success
+            and invariant.errors
+            and set(invariant.errors) <= refinable_invariant_errors
+        ):
+            invariant = compute_anchor_current(
+                forward,
+                ray_counts_a=(1024, 2048, 4096),
+                ray_counts_b=(64, 128, 256),
+                legacy_grid_value_hat=float(
+                    forward.plasma_source.plasma_current_hat
+                ),
+            )
+            invariant_refined = invariant.success
         if not invariant.success:
             return _failed(
                 "solovev_free_boundary_fixed_ip_paxis",
@@ -813,6 +833,13 @@ class ScientificBackend:
                 (
                     *forward.warnings,
                     *result.warnings,
+                    *(
+                        (
+                            "continuum current invariant required refined independent quadrature",
+                        )
+                        if invariant_refined
+                        else ()
+                    ),
                     "experimental prescribed-current equilibrium; outside the frozen production qualification certificate",
                 )
             )

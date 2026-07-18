@@ -163,6 +163,12 @@ def test_experimental_exact_zero_uses_the_submitted_topology_without_claiming_qu
             "delta_currents_hat": {group: 0.0 for group in groups},
         },
     }
+    without_output = KernelFacade(repository=Path.cwd()).execute(request)
+    assert not without_output.success
+    assert without_output.status == "artifact_output_required"
+    assert without_output.artifacts == ()
+    assert without_output.artifact_manifest_sha256 is None
+
     output = tmp_path / "experimental-exact"
     response = KernelFacade(repository=Path.cwd()).execute(
         request,

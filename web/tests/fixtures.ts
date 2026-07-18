@@ -167,7 +167,7 @@ const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
       capabilities: { artifacts: false, execution: "synchronous" },
       exact: { artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary" },
       exact_geqdsk: { artifact_output_required: true, artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary" },
-      experimental_exact: { artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary", is_equilibrium_on_success: true, production_qualified: false },
+      experimental_exact: { artifact_output_required: true, artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary", is_equilibrium_on_success: true, production_qualified: false },
       forward: { artifacts: true, execution: "synchronous_kernel_call" },
       preview: { artifacts: true, execution: "prepared_synchronous_kernel_call", is_equilibrium: false },
     },
