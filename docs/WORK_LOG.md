@@ -870,3 +870,10 @@ command records otherwise.
   operator runbook.
 - Original untracked POP trees remain untouched. M15, reverse LCFS,
   registration, a browser Kernel and infrastructure redesign have not started.
+- Role-separated adversarial review found two Minor copy/paste hazards: a fake
+  source path and a scalar Compose command prefix. Fix `c909fbe` removes both
+  and adds regressions; 39 workflow and 53 Cloudflare release tests pass, all
+  3,618 original checksums and the one-Kernel guard pass, and the canonical
+  gfile remains `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
+- `OFL-OPS-004` is accepted at `cd99bcd` with zero open finding. No live or
+  scientific state changed.

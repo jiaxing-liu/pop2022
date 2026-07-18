@@ -9,6 +9,10 @@ including expert matching controls, complete forward/response diagnostics and
 two explicit target-design GEQDSK physical-scale modes. The browser remains a
 thin transport/visualization client for one server-side Python Kernel.
 
+Documentation task `OFL-OPS-004` is also accepted: it adds the recurring manual
+deployment/update runbook without changing the live release or scientific
+baseline.
+
 Routine manual release and recovery steps are centralized in
 [`docs/MANUAL_DEPLOYMENT_UPDATE.md`](docs/MANUAL_DEPLOYMENT_UPDATE.md). It
 records the Pages Direct Upload plus campus-host container topology, current
@@ -17,6 +21,11 @@ data-aware rollback. Re-inventory live identities before a future mutation;
 the snapshot values are not reusable defaults.
 
 ## Branch and refs
+
+- Operator-runbook branch: `codex/manual-deployment-runbook`.
+- Operator-runbook accepted ref:
+  `cd99bcd1f8bd2535fe9e2b8795aeaee31dc42489`.
+- Operator-runbook implementation/fix refs: `b21a1a3` / `c909fbe`.
 
 - Accepted code/evidence ref:
   `7cbf21f81656b719fe10d9b12cd9ff369f2aae16`.

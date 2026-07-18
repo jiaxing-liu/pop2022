@@ -5,7 +5,7 @@
     "title": "Manual deployment update and operator handoff runbook",
     "kind": "documentation",
     "risk": "medium",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "2876ce70eebf8d6e2c0abe52656dfcc7fb65132c",
     "goal": "Provide a secret-safe, version-aware and rollback-complete manual deployment runbook that lets a new operator update the accepted Cloudflare Pages client or campus-host container service without changing frozen science or unrelated infrastructure.",
@@ -178,8 +178,8 @@
     ]
   },
   "acceptance": {
-    "decision": "",
-    "accepted_ref": "",
+    "decision": "pass",
+    "accepted_ref": "cd99bcd1f8bd2535fe9e2b8795aeaee31dc42489",
     "accepted_finding_ids": [],
     "limitations": []
   }
