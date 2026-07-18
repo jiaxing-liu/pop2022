@@ -205,6 +205,30 @@ test("target shape design adds, removes and solves a bounded mirrored coil pair"
   await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(16);
 });
 
+test("target shape design adds, removes and solves a bounded independent filament", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /Add independent filament/ }).click();
+  await expect(page.getByText("15 current groups", { exact: true })).toBeVisible();
+  await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(15);
+  await page.getByRole("button", { name: "Remove current group PF8U" }).click();
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Add independent filament/ }).click();
+
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments).toHaveLength(15);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments.at(-1)).toMatchObject({
+    id: "PF8U",
+    group_id: "PF8U",
+  });
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(15);
+});
+
 test("target design can request and download a clearly experimental GEQDSK", async ({ page }) => {
   const log = await installMockService(page);
   await page.goto("/explorer");
@@ -410,6 +434,36 @@ test("PF response can add, remove and solve a custom mirrored topology", async (
   expect(log.exactRequests.at(-1)?.operation).toBe("experimental_exact");
   expect(log.exactRequests.at(-1)?.payload.design.filaments).toHaveLength(16);
   await expect(page.locator(".equilibrium-frame .pf-filaments > g, .equilibrium-plot .pf-filaments > g")).toHaveCount(16);
+});
+
+test("PF response can add, remove and solve a custom independent topology", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByLabel("Qualified case").selectOption("asymmetric_baseline");
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add independent filament" }).click();
+  await expect(page.getByText("15 current groups", { exact: true })).toBeVisible();
+  await expect(page.getByText("Dynamic minimum: 15 matching points", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Remove current group PF8U" }).click();
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add independent filament" }).click();
+
+  await page.getByRole("button", { name: "Build response baseline" }).click();
+  await expect(page.getByText("Custom experimental baseline active", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel("Total Î")).toHaveCount(15);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments).toHaveLength(15);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments.at(-1)).toMatchObject({
+    id: "PF8U",
+    group_id: "PF8U",
+  });
+
+  await page.getByRole("button", { name: "Run experimental exact solve" }).click();
+  await expect(page.getByRole("heading", { name: "Converged outside the frozen production certificate" })).toBeVisible({ timeout: 10_000 });
+  expect(log.exactRequests.at(-1)?.operation).toBe("experimental_exact");
+  expect(log.exactRequests.at(-1)?.payload.design.filaments).toHaveLength(15);
+  expect(Object.keys(log.exactRequests.at(-1)?.payload.delta_currents_hat ?? {})).toHaveLength(15);
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g, .equilibrium-plot .pf-filaments > g")).toHaveCount(15);
 });
 
 test("a coupled-domain boundary input is accepted without clipping", async ({ page }) => {
