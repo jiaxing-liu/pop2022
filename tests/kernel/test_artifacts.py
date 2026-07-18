@@ -145,3 +145,31 @@ def test_destination_symlink_parent_and_empty_manifest_are_rejected(tmp_path) ->
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="nonempty"):
         verify_artifact_bundle(destination)
+
+
+def test_historical_manifest_requires_an_explicit_known_kernel_version(tmp_path) -> None:
+    destination = tmp_path / "historical-bundle"
+
+    def producer(root: Path) -> None:
+        (root / "value.txt").write_text("immutable\n", encoding="utf-8")
+
+    publish_artifacts(
+        destination,
+        request_sha256="8" * 64,
+        operation="exact",
+        producer=producer,
+    )
+    manifest_path = destination / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["kernel_version"] = "1.1.0"
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="version mismatch"):
+        verify_artifact_bundle(destination)
+    assert verify_artifact_bundle(
+        destination, expected_kernel_version="1.1.0"
+    )
+    with pytest.raises(ValueError, match="unsupported"):
+        verify_artifact_bundle(destination, expected_kernel_version="9.9.9")

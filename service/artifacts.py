@@ -13,7 +13,11 @@ from typing import Any, BinaryIO, Mapping, Protocol
 from jsonschema import Draft202012Validator
 
 from service.config import Settings
-from solver.kernel.artifacts import MANIFEST_NAME, verify_artifact_bundle
+from solver.kernel.artifacts import (
+    KNOWN_ARTIFACT_KERNEL_VERSIONS,
+    MANIFEST_NAME,
+    verify_artifact_bundle,
+)
 from solver.kernel.contracts import canonical_json_bytes, loads_strict
 
 
@@ -41,6 +45,13 @@ def _real_directory(path: Path) -> Path:
     if not path.is_dir() or path.is_symlink() or path.resolve() != path:
         raise ArtifactIntegrityError(f"unsafe artifact directory: {path.name}")
     return path
+
+
+def _stored_kernel_version(result: Mapping[str, Any]) -> str:
+    version = result.get("kernel_version")
+    if version not in KNOWN_ARTIFACT_KERNEL_VERSIONS:
+        raise ArtifactIntegrityError("stored result kernel version is unsupported")
+    return str(version)
 
 
 def load_and_validate_response(
@@ -477,6 +488,7 @@ def read_verified_manifest(
         or result.get("artifact_manifest_sha256") != manifest_sha
     ):
         raise ArtifactIntegrityError("stored result and bundle identity differ")
+    stored_kernel_version = _stored_kernel_version(result)
     root = settings.artifact_root.resolve()
     directory = root / Path(storage)
     try:
@@ -489,6 +501,7 @@ def read_verified_manifest(
             expected_request_sha256=str(bundle["request_sha256"]),
             expected_operation=str(bundle["operation"]),
             expected_manifest_sha256=manifest_sha,
+            expected_kernel_version=stored_kernel_version,
         )
     except (OSError, ValueError) as error:
         raise ArtifactIntegrityError("stored artifact bundle failed verification") from error
@@ -563,11 +576,20 @@ def audit_artifact_store(
             errors.append(f"bundle {manifest_sha} has a noncanonical storage path")
             continue
         try:
+            stored_result = row["result_json"]
+            result_bytes = (
+                stored_result.encode("utf-8")
+                if isinstance(stored_result, str)
+                else bytes(stored_result)
+            )
+            result = loads_strict(result_bytes)
+            stored_kernel_version = _stored_kernel_version(result)
             descriptors = verify_artifact_bundle(
                 root / Path(expected_path),
                 expected_request_sha256=row["request_sha256"],
                 expected_operation=row["operation"],
                 expected_manifest_sha256=manifest_sha,
+                expected_kernel_version=stored_kernel_version,
             )
         except Exception:
             errors.append(f"bundle {manifest_sha} failed content verification")

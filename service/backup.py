@@ -14,7 +14,9 @@ import uuid
 
 from service.config import Settings
 from service.database import Database
+from service.artifacts import _stored_kernel_version
 from solver.kernel.artifacts import verify_artifact_bundle
+from solver.kernel.contracts import loads_strict
 
 
 MANIFEST = "MANIFEST.sha256"
@@ -69,13 +71,23 @@ def _regular_tree(root: Path) -> list[Path]:
     return sorted(paths, key=lambda item: item.relative_to(root).as_posix())
 
 
-def _snapshot_bundles(snapshot_db: Path) -> list[tuple[str, str, str]]:
+def _snapshot_bundles(snapshot_db: Path) -> list[tuple[str, str, str, str, str]]:
     connection = sqlite3.connect(snapshot_db)
     try:
         rows = connection.execute(
-            "SELECT DISTINCT b.manifest_sha256,b.request_sha256,b.operation,b.storage_relpath FROM artifact_bundles b JOIN jobs j ON j.artifact_manifest_sha256=b.manifest_sha256 WHERE j.state='succeeded' ORDER BY b.manifest_sha256"
+            "SELECT DISTINCT b.manifest_sha256,b.request_sha256,b.operation,"
+            "b.storage_relpath,j.result_json FROM artifact_bundles b JOIN jobs j "
+            "ON j.artifact_manifest_sha256=b.manifest_sha256 "
+            "WHERE j.state='succeeded' ORDER BY b.manifest_sha256"
         ).fetchall()
-        return [(row[0], row[1], row[2], row[3]) for row in rows]
+        result: list[tuple[str, str, str, str, str]] = []
+        for row in rows:
+            stored = row[4]
+            result_mapping = loads_strict(
+                stored.encode("utf-8") if isinstance(stored, str) else bytes(stored)
+            )
+            result.append((row[0], row[1], row[2], row[3], _stored_kernel_version(result_mapping)))
+        return result
     finally:
         connection.close()
 
@@ -162,7 +174,13 @@ def create_backup(settings: Settings, destination: Path) -> Path:
         _validate_snapshot_semantics(snapshot)
 
         artifact_backup = temporary / "artifacts"
-        for manifest_sha, request_sha, operation, storage_relpath in _snapshot_bundles(snapshot):
+        for (
+            manifest_sha,
+            request_sha,
+            operation,
+            storage_relpath,
+            kernel_version,
+        ) in _snapshot_bundles(snapshot):
             relative = _safe_relative(storage_relpath)
             source_bundle = settings.artifact_root / Path(relative)
             verify_artifact_bundle(
@@ -170,6 +188,7 @@ def create_backup(settings: Settings, destination: Path) -> Path:
                 expected_request_sha256=request_sha,
                 expected_operation=operation,
                 expected_manifest_sha256=manifest_sha,
+                expected_kernel_version=kernel_version,
             )
             target_bundle = artifact_backup / Path(relative)
             target_bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -179,6 +198,7 @@ def create_backup(settings: Settings, destination: Path) -> Path:
                 expected_request_sha256=request_sha,
                 expected_operation=operation,
                 expected_manifest_sha256=manifest_sha,
+                expected_kernel_version=kernel_version,
             )
 
         files = _regular_tree(temporary)
@@ -295,14 +315,19 @@ def restore_backup(backup: Path, destination: Path, template: Settings) -> Path:
         integrity = database.integrity()
         if not integrity["success"]:
             raise BackupError("restored database integrity failed")
-        for manifest_sha, request_sha, operation, storage_relpath in _snapshot_bundles(
-            restored.database_path
-        ):
+        for (
+            manifest_sha,
+            request_sha,
+            operation,
+            storage_relpath,
+            kernel_version,
+        ) in _snapshot_bundles(restored.database_path):
             verify_artifact_bundle(
                 restored.artifact_root / Path(_safe_relative(storage_relpath)),
                 expected_request_sha256=request_sha,
                 expected_operation=operation,
                 expected_manifest_sha256=manifest_sha,
+                expected_kernel_version=kernel_version,
             )
         return final
     except Exception:

@@ -1162,7 +1162,12 @@ class Database:
             return [
                 dict(row)
                 for row in connection.execute(
-                    "SELECT DISTINCT b.* FROM artifact_bundles b JOIN jobs j ON j.artifact_manifest_sha256=b.manifest_sha256 WHERE j.state='succeeded' ORDER BY b.manifest_sha256"
+                    "SELECT b.*,(SELECT j2.result_json FROM jobs j2 "
+                    "WHERE j2.artifact_manifest_sha256=b.manifest_sha256 "
+                    "AND j2.state='succeeded' ORDER BY j2.id LIMIT 1) AS result_json "
+                    "FROM artifact_bundles b WHERE EXISTS (SELECT 1 FROM jobs j "
+                    "WHERE j.artifact_manifest_sha256=b.manifest_sha256 "
+                    "AND j.state='succeeded') ORDER BY b.manifest_sha256"
                 )
             ]
         finally:

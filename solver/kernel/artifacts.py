@@ -22,6 +22,7 @@ from solver.kernel.contracts import (
 
 
 MANIFEST_NAME = "manifest.json"
+KNOWN_ARTIFACT_KERNEL_VERSIONS = frozenset({"1.0.0", "1.1.0", "1.2.0"})
 
 
 def _canonical_path(path: str | Path, *, must_exist: bool) -> Path:
@@ -190,6 +191,7 @@ def verify_artifact_bundle(
     expected_request_sha256: str | None = None,
     expected_operation: str | None = None,
     expected_manifest_sha256: str | None = None,
+    expected_kernel_version: str = KERNEL_VERSION,
 ) -> tuple[ArtifactDescriptor, ...]:
     root = _canonical_path(directory, must_exist=True)
     if not root.is_dir() or root.is_symlink():
@@ -210,7 +212,12 @@ def verify_artifact_bundle(
         "artifacts",
     }:
         raise ValueError("artifact manifest fields are invalid")
-    if manifest["format_version"] != CONTRACT_VERSION or manifest["kernel_version"] != KERNEL_VERSION:
+    if expected_kernel_version not in KNOWN_ARTIFACT_KERNEL_VERSIONS:
+        raise ValueError("expected artifact kernel version is unsupported")
+    if (
+        manifest["format_version"] != CONTRACT_VERSION
+        or manifest["kernel_version"] != expected_kernel_version
+    ):
         raise ValueError("artifact manifest version mismatch")
     if (
         not isinstance(manifest["request_sha256"], str)
