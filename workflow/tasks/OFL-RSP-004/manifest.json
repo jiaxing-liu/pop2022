@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-RSP-004",
+    "title": "Experimental PF response and dynamic coil topology",
+    "kind": "free_boundary",
+    "risk": "critical",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "de775a63c663177d6bb5ee9acf58ccbbd57fbf4c",
+    "goal": "Let users explore materially larger prescribed PF-current changes and add or remove bounded PF coil groups in both Explorer modes while preserving the frozen qualified path, one Python scientific Kernel and fail-closed truth semantics.",
+    "context": [
+      "The accepted radius-0.02 qualified exact domain and production GEQDSK certificate remain frozen.",
+      "The accepted M4 per-group trust radii provide a useful experimental scale but are not a scientific certificate.",
+      "Both target-design and current-response inputs already reach the single Python Kernel through the authenticated local service."
+    ],
+    "scope_in": [
+      "Three truthful PF-current tiers: qualified exact, experimental exact and high-risk exploration.",
+      "Bounded add/remove controls for complete mirrored coil pairs and independent filaments in both Explorer modes.",
+      "Dynamic matching-point admission, deterministic group identity, service persistence, artifacts and responsive bilingual UI.",
+      "Independent regressions, adversarial review, functional Git commits, remote push and live campus/Cloudflare deployment."
+    ],
+    "scope_out": [
+      "Changing COCOS, signs, 2*pi, normalization, QPSI policy or the radius-0.02 qualification certificate.",
+      "A browser scientific Kernel, arbitrary current multipliers, arbitrary multi-filament circuits, M15 registration or PWSO work.",
+      "Claiming experimental continuation or experimental GEQDSK is production-qualified."
+    ],
+    "constraints": [
+      "Exactly one Python scientific Kernel remains authoritative.",
+      "The canonical qualified request and canonical gfile remain byte and semantics stable.",
+      "Dynamic topology is bounded to 2 through 16 current groups and at most 32 filaments; coordinates must be finite, distinct and outside the protected plasma envelope.",
+      "Mirrored topology consists only of complete upper/lower pairs with multiplier 1; independent topology assigns one group per filament.",
+      "Experimental failure publishes no stale or previous result as new success."
+    ],
+    "done_when": [
+      "Canonical qualified exact and production GEQDSK regressions are unchanged.",
+      "Both modes can add and remove admitted mirrored pairs or independent filaments and solve through the real service/Kernel.",
+      "Current controls cover at least ten M4 trust scales and normally ten percent of each baseline current, and label all three truth tiers.",
+      "Dynamic response results and verified artifacts remain bound to the submitted topology.",
+      "Unit, Kernel, service, browser, accessibility, responsive and deployment acceptance tests pass.",
+      "Detached read-only adversarial review has no open Critical or Major finding."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [
+      "The strict radius-0.02 path remains the only qualified local response domain.",
+      "Outside that certificate, fixed-Ip/fixed-axis-pressure continuation is an experimental model and may fail or change topology.",
+      "A custom topology first solves its target-shape forward baseline before prescribed-current continuation."
+    ],
+    "normalization": [
+      "All interactive currents use the existing dimensionless I_hat convention and existing SI conversion paths.",
+      "The normalized current distance is sqrt(sum((delta_I_hat / per_group_scale_hat)^2)); no new factor is introduced."
+    ],
+    "sign_conventions": [
+      "COCOS 3, psi=Phi_p/(2*pi), frozen BR/BZ/F/Ip/q signs and no extra 2*pi.",
+      "A positive UI delta means the existing positive current-group direction; group multipliers remain +1."
+    ],
+    "independent_validation": [
+      "Path A: replay the frozen canonical capability and exact/GEQDSK goldens, checksums and canonical gfile hash.",
+      "Path B: reconstruct dynamic group membership and response columns independently from submitted filaments, then verify zero-delta anchor, finite-difference paths, return paths, topology mutation failures and fail-atomic publication."
+    ]
+  },
+  "design": {
+    "design_system": [
+      "Retain the accepted OpenFusionLab tokens, scientific plot grammar, field controls, truth banners and verified-download components.",
+      "Use explicit qualified, experimental and high-risk language; never communicate qualification by color alone."
+    ],
+    "states": [
+      "canonical qualified ready/preview/queued/exact success/GEQDSK success",
+      "experimental topology baseline required/building/ready/failed",
+      "experimental exact queued/running/success/warning/failure/stale",
+      "high-risk exploration warning/topology loss/nonconvergence",
+      "coil add/remove/minimum/maximum/invalid-coordinate and verified artifact states"
+    ],
+    "viewports": [
+      "desktop 1440x1024",
+      "tablet 1024x1366",
+      "mobile 390x844",
+      "small landscape 720x900 and 200 percent zoom"
+    ],
+    "accessibility_standard": "WCAG 2.2 AA with keyboard-operable coil controls, persistent labels/descriptions, semantic status, visible focus and no color-only truth distinction.",
+    "visual_validation": [
+      "Playwright screenshots and overflow checks for both modes, all truth tiers and dynamic upper/lower or independent coil lists.",
+      "Inspect long group labels, minimum matching-count correction, mobile controls, plot coil identity and stale-result behavior."
+    ]
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "This critical Kernel/service/browser/deployment change requires specification, implementation, adversarial review, repair and acceptance gates."
+      },
+      {
+        "name": "Figma design skills",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "The accepted design system and components are extended in place; this task does not create a new page or design-system primitive."
+      },
+      {
+        "name": "Playwright and axe-core",
+        "kind": "dependency",
+        "decision": "used",
+        "reason": "Dynamic topology, responsive layouts, truth-state transitions and accessibility require real browser evidence."
+      },
+      {
+        "name": "imagegen",
+        "kind": "skill",
+        "decision": "skipped",
+        "reason": "All visuals are deterministic scientific plots and code-native controls; no raster asset is needed."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-RSP-004/task-spec.md",
+    "implementation": "workflow/tasks/OFL-RSP-004/implementation-report.md",
+    "review": "workflow/tasks/OFL-RSP-004/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-RSP-004/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-RSP-004/acceptance.md"
+  },
+  "implementation": {"commit": "", "tests": []},
+  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "fix": {"commit": "", "regression_tests": []},
+  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+}
