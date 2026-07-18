@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "OFL-OPS-004",
+    "title": "Manual deployment update and operator handoff runbook",
+    "kind": "documentation",
+    "risk": "medium",
+    "status": "specified",
+    "owner": "Codex",
+    "base_ref": "2876ce70eebf8d6e2c0abe52656dfcc7fb65132c",
+    "goal": "Provide a secret-safe, version-aware and rollback-complete manual deployment runbook that lets a new operator update the accepted Cloudflare Pages client or campus-host container service without changing frozen science or unrelated infrastructure.",
+    "context": [
+      "The accepted production client is a Vite/React static bundle deployed to Cloudflare Pages by Direct Upload, not by Git integration.",
+      "The API and worker run from one versioned application image on the campus desktop; cloudflared is a separate pinned connector and no application port is published to the host.",
+      "Persistent data, backups, secrets and private Cloudflare state live outside Git; the repository .env is strict-parsed data and must never be sourced or printed.",
+      "The current accepted release is web 1.2.0, service 1.3.0, Kernel 1.1.0 and Pages bundle a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99."
+    ],
+    "scope_in": [
+      "A durable architecture and responsibility map for Pages, DNS, Tunnel, API, worker, Python Kernel and local persistent state.",
+      "A manual front-end-only release procedure with version bump, tests, asset manifest, preview, production promotion, validation and Pages rollback.",
+      "A manual service/Kernel release procedure with unique image identity, backup, migration, readiness, protocol/browser evidence and rollback semantics.",
+      "A command/reference table for current runtime paths, accepted versions and evidence, plus explicit dangerous-operation and secret-handling prohibitions.",
+      "Repository navigation links and an executable documentation regression test for the handoff contract."
+    ],
+    "scope_out": [
+      "Any live Cloudflare, DNS, Tunnel, Pages, Docker, database, runtime or secret mutation.",
+      "Any scientific, numerical, COCOS, sign, normalization, 2pi, GEQDSK or accepted-output change.",
+      "M15 availability/capacity work, registration, reverse LCFS, a browser Kernel or a second scientific implementation.",
+      "Switching the existing Pages project from Direct Upload to Git integration or creating a new deployment architecture."
+    ],
+    "constraints": [
+      "Never print, source, commit or embed .env values, passwords, tokens, session material or Tunnel credentials.",
+      "Never delete original sources, runtime roots, Docker volumes, backups, historical deployments or unrelated Cloudflare resources.",
+      "Every deployable frontend-byte change requires a web semantic-version bump because asset URLs are immutable-version namespaced.",
+      "A routine frontend release must not mutate DNS, Tunnel or API; a routine service release must not mutate Pages or DNS unless a separately specified contract change requires it.",
+      "Database/schema rollback must use a verified compatible backup/restore plan; restarting an older image over migrated data is not presented as safe rollback.",
+      "Commands must match the repository CLI and current accepted runtime layout while marking release-specific IDs and versions as values to re-inventory before future use."
+    ],
+    "done_when": [
+      "A newcomer can identify which component to update and which components must remain untouched.",
+      "The frontend path documents build, test, immutable asset freeze, preview, production validation and exact Pages rollback.",
+      "The service path documents backup, optional migration, unique image build, controlled replacement, complete validation and data-aware rollback.",
+      "The runbook records current accepted versions, hashes and outside-Git runtime roots without exposing any secret value.",
+      "README, Cloudflare deployment documentation and HANDOFF link to the runbook.",
+      "An automated regression rejects forbidden secret/destructive command patterns, missing referenced repository paths and drift from Direct Upload branch constraints.",
+      "Role-separated adversarial review finds no open Critical or Major issue and the workflow acceptance gate passes."
+    ]
+  },
+  "science": {
+    "touches_frozen_baseline": false,
+    "assumptions": [],
+    "normalization": [],
+    "sign_conventions": [],
+    "independent_validation": []
+  },
+  "design": {
+    "design_system": [],
+    "states": [],
+    "viewports": [],
+    "accessibility_standard": "",
+    "visual_validation": []
+  },
+  "capabilities": {
+    "considered": [
+      {
+        "name": "openfusionlab-delivery",
+        "kind": "skill",
+        "decision": "used",
+        "reason": "Repository-mandated specification, implementation, adversarial review, repair and acceptance workflow."
+      },
+      {
+        "name": "deployment.cloudflare_release CLI",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "The runbook is checked against the repository's actual Direct Upload, inventory, validation and rollback command surface."
+      },
+      {
+        "name": "Docker Compose",
+        "kind": "tool",
+        "decision": "used",
+        "reason": "The accepted local API, worker and connector lifecycle is expressed through the existing container topology."
+      },
+      {
+        "name": "Figma or image generation",
+        "kind": "plugin",
+        "decision": "skipped",
+        "reason": "This is an operator documentation task with no visual design or raster asset deliverable."
+      }
+    ]
+  },
+  "artifacts": {
+    "spec": "workflow/tasks/OFL-OPS-004/task-spec.md",
+    "implementation": "workflow/tasks/OFL-OPS-004/implementation-report.md",
+    "review": "workflow/tasks/OFL-OPS-004/adversarial-review.md",
+    "fix": "workflow/tasks/OFL-OPS-004/fix-report.md",
+    "acceptance": "workflow/tasks/OFL-OPS-004/acceptance.md"
+  },
+  "implementation": {
+    "commit": "",
+    "tests": []
+  },
+  "review": {
+    "mode": "",
+    "reviewer": "",
+    "reviewed_ref": "",
+    "adversarial_checks": [],
+    "findings": []
+  },
+  "fix": {
+    "commit": "",
+    "regression_tests": []
+  },
+  "acceptance": {
+    "decision": "",
+    "accepted_ref": "",
+    "accepted_finding_ids": [],
+    "limitations": []
+  }
+}
