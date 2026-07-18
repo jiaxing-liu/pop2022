@@ -5,7 +5,7 @@
     "title": "Manual deployment update and operator handoff runbook",
     "kind": "documentation",
     "risk": "medium",
-    "status": "specified",
+    "status": "implemented",
     "owner": "Codex",
     "base_ref": "2876ce70eebf8d6e2c0abe52656dfcc7fb65132c",
     "goal": "Provide a secret-safe, version-aware and rollback-complete manual deployment runbook that lets a new operator update the accepted Cloudflare Pages client or campus-host container service without changing frozen science or unrelated infrastructure.",
@@ -96,8 +96,29 @@
     "acceptance": "workflow/tasks/OFL-OPS-004/acceptance.md"
   },
   "implementation": {
-    "commit": "",
-    "tests": []
+    "commit": "b21a1a352e32757a51b9e6ca59e9ac06c13355f9",
+    "tests": [
+      {
+        "command": "/home/cloud/software/openfusionlab/equilibrium/.venv/bin/python -m pytest tests/workflow/test_manual_deployment_runbook.py -q",
+        "outcome": "passed",
+        "evidence": "3 passed; required topology/identity/CLI markers, relative links, repository paths and forbidden shell commands"
+      },
+      {
+        "command": "/home/cloud/software/openfusionlab/equilibrium/.venv/bin/python -m pytest tests/workflow -q",
+        "outcome": "passed",
+        "evidence": "39 passed in 0.99 s"
+      },
+      {
+        "command": "CLI help replay for deploy-pages, rollback-pages, remote_validation, container_evidence, deployment smoke, remote browser qualification and service backup commands",
+        "outcome": "passed",
+        "evidence": "All documented module/command entry points parsed --help successfully with the project Python"
+      },
+      {
+        "command": "git diff --check and focused tracked-document secret scan",
+        "outcome": "passed",
+        "evidence": "No whitespace errors and no Cloudflare token, literal password, Bearer header or CF_API_TOKEN assignment in task artifacts"
+      }
+    ]
   },
   "review": {
     "mode": "",
