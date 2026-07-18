@@ -5,7 +5,7 @@
     "title": "Experimental PF response and dynamic coil topology",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "de775a63c663177d6bb5ee9acf58ccbbd57fbf4c",
     "goal": "Let users explore materially larger prescribed PF-current changes and add or remove bounded PF coil groups in both Explorer modes while preserving the frozen qualified path, one Python scientific Kernel and fail-closed truth semantics.",
@@ -145,7 +145,47 @@
       }
     ]
   },
-  "review": {"mode": "", "reviewer": "", "reviewed_ref": "", "adversarial_checks": [], "findings": []},
+  "review": {
+    "mode": "detached",
+    "reviewer": "Codex role-separated read-only audit in /tmp/ofl-rsp004-review",
+    "reviewed_ref": "0163275788f714bbae4543ddec6c0c54f20b3dce",
+    "adversarial_checks": [
+      "frozen qualified-path and production-GEQDSK separation",
+      "dynamic mirrored and independent topology reconstruction",
+      "transport-order-independent group identity",
+      "worker response publication versus admitted request",
+      "real Kernel and browser evidence for both topology families",
+      "artifact-output contract consistency",
+      "stale-result, failure atomicity and truth-label dominance",
+      "current range, coupled tau tiers, responsive and accessibility states"
+    ],
+    "findings": [
+      {
+        "id": "RSP004-F001",
+        "severity": "major",
+        "status": "open",
+        "summary": "Worker publication does not independently bind dynamic response case hash, case ID and group order to the admitted request.",
+        "evidence": "service/worker.py passes request SHA but service/artifacts.py compares only response-internal dynamic case and topology identities.",
+        "required_action": "Derive expected case ID, canonical input SHA and ordered groups from the stored Kernel request and reject every mismatch before DB success."
+      },
+      {
+        "id": "RSP004-F002",
+        "severity": "major",
+        "status": "open",
+        "summary": "An added independent filament lacks real Kernel experimental-exact and browser add/remove/solve evidence.",
+        "evidence": "Independent reconstruction and unit tests exist, but real added-coil and Playwright exact paths cover only mirrored pairs.",
+        "required_action": "Add real asymmetric added-filament forward/exact execution and an independent-family Playwright add/remove/baseline/exact regression."
+      },
+      {
+        "id": "RSP004-F003",
+        "severity": "minor",
+        "status": "open",
+        "summary": "Experimental exact can succeed without artifacts although capability metadata says artifact output is required.",
+        "evidence": "KernelFacade artifact_output_required excludes experimental_exact and its response schema uses optional artifact mode.",
+        "required_action": "Require an artifact destination, make the success schema nonempty-artifact required and add a no-destination regression."
+      }
+    ]
+  },
   "fix": {"commit": "", "regression_tests": []},
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }
