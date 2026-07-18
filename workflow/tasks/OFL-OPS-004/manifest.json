@@ -5,7 +5,7 @@
     "title": "Manual deployment update and operator handoff runbook",
     "kind": "documentation",
     "risk": "medium",
-    "status": "implemented",
+    "status": "reviewed",
     "owner": "Codex",
     "base_ref": "2876ce70eebf8d6e2c0abe52656dfcc7fb65132c",
     "goal": "Provide a secret-safe, version-aware and rollback-complete manual deployment runbook that lets a new operator update the accepted Cloudflare Pages client or campus-host container service without changing frozen science or unrelated infrastructure.",
@@ -121,11 +121,36 @@
     ]
   },
   "review": {
-    "mode": "",
-    "reviewer": "",
-    "reviewed_ref": "",
-    "adversarial_checks": [],
-    "findings": []
+    "mode": "role_separated",
+    "reviewer": "Codex operator-safety and newcomer-handoff adversary",
+    "reviewed_ref": "b21a1a352e32757a51b9e6ca59e9ac06c13355f9",
+    "adversarial_checks": [
+      "Reconstructed the required deployment topology and release lanes from the specification without using the builder summary, then compared every claim with the accepted Compose and CLI surfaces.",
+      "Executed help parsing for every documented Python deployment/service entry point and parsed the live Compose file with its protected env file in quiet mode.",
+      "Checked every runbook relative link and referenced repository path, and confirmed current outside-Git runtime/private-state paths exist with restrictive modes.",
+      "Scanned fenced shell examples for secret sourcing, whole-tree staging, destructive Docker/Git operations and command-line credential literals.",
+      "Attacked frontend/service separation, immutable asset versioning, image identity, active-job stop conditions and schema-aware rollback for paths that could silently damage data or unrelated infrastructure.",
+      "Replayed 53 Cloudflare release regressions, all 39 workflow tests, original-source checksums, the canonical gfile hash and the one-Python-Kernel guard.",
+      "Read every shell block as a newcomer and searched for placeholder paths, unsafe word splitting and commands that appear copyable but are not literal operator commands."
+    ],
+    "findings": [
+      {
+        "id": "OFL-OPS-004-F001",
+        "severity": "minor",
+        "status": "open",
+        "summary": "The exact-path staging example contains a deliberately nonexistent source path inside an otherwise copyable shell block.",
+        "evidence": "docs/MANUAL_DEPLOYMENT_UPDATE.md shows web/src/path/to/edited-file; prose says to replace it, but a newcomer can still copy a command that necessarily fails.",
+        "required_action": "Keep only known-existing version paths in the code block and require exact edited source paths in prose/status review."
+      },
+      {
+        "id": "OFL-OPS-004-F002",
+        "severity": "minor",
+        "status": "open",
+        "summary": "The Compose command prefix is stored as a scalar shell string and relies on unquoted word splitting.",
+        "evidence": "COMPOSE='docker compose ...' followed by $COMPOSE works for current space-free paths but is brittle and trains an unsafe shell composition pattern.",
+        "required_action": "Use a Bash array and quoted array expansion for every Compose invocation; add a regression for the array form."
+      }
+    ]
   },
   "fix": {
     "commit": "",
