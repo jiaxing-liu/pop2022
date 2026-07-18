@@ -49,6 +49,7 @@ def load_and_validate_response(
     settings: Settings,
     expected_operation: str,
     expected_request_sha256: str,
+    expected_case: Mapping[str, Any] | None = None,
     expected_forward_physical_config_sha256: str | None = None,
     expected_forward_physical_export_request_sha256: str | None = None,
 ) -> tuple[dict[str, Any], str]:
@@ -76,6 +77,40 @@ def load_and_validate_response(
         raise ArtifactIntegrityError("child response request identity mismatch")
     if not response.get("success"):
         return dict(response), hashlib.sha256(canonical_json_bytes(response)).hexdigest()
+    if expected_case is not None and expected_operation not in {
+        "forward",
+        "experimental_exact",
+    }:
+        raise ArtifactIntegrityError(
+            "case identity cannot be supplied for this response operation"
+        )
+    expected_case_id: str | None = None
+    expected_case_sha256: str | None = None
+    expected_group_ids: list[str] | None = None
+    if expected_case is not None:
+        case_id = expected_case.get("case_id")
+        coils = expected_case.get("coils")
+        groups = coils.get("current_groups") if isinstance(coils, Mapping) else None
+        if (
+            not isinstance(case_id, str)
+            or not case_id
+            or not isinstance(groups, list)
+            or not groups
+            or any(
+                not isinstance(group, Mapping)
+                or not isinstance(group.get("id"), str)
+                or not group["id"]
+                for group in groups
+            )
+        ):
+            raise ArtifactIntegrityError("admitted case identity is malformed")
+        expected_case_id = case_id
+        expected_case_sha256 = hashlib.sha256(
+            canonical_json_bytes(expected_case)
+        ).hexdigest()
+        expected_group_ids = [str(group["id"]) for group in groups]
+        if len(expected_group_ids) != len(set(expected_group_ids)):
+            raise ArtifactIntegrityError("admitted case repeats current groups")
     truth = response.get("truth", {})
     if expected_operation == "forward":
         status = response.get("status")
@@ -103,6 +138,97 @@ def load_and_validate_response(
             or re.fullmatch(r"[0-9a-f]{64}", provenance["input_sha256"]) is None
         ):
             raise ArtifactIntegrityError("forward result identity is inconsistent")
+        response_baseline = data.get("response_baseline")
+        pf_currents = data.get("pf_currents_hat")
+        if not isinstance(response_baseline, Mapping) or not isinstance(
+            pf_currents, Mapping
+        ):
+            raise ArtifactIntegrityError("forward response baseline is missing")
+        groups = response_baseline.get("group_ids")
+        baseline_currents = response_baseline.get("baseline_currents_hat")
+        scales = response_baseline.get("per_group_scale_hat")
+        available = response_baseline.get("available")
+        anchor_id = response_baseline.get("anchor_id")
+        if (
+            not isinstance(groups, list)
+            or not isinstance(baseline_currents, list)
+            or not isinstance(scales, list)
+            # Canonical JSON sorts mapping keys, so the serialized order of
+            # pf_currents_hat is not a scientific ordering contract.  The
+            # explicit group_ids array is the ordering contract.
+            or len(groups) != len(pf_currents)
+            or set(groups) != set(pf_currents)
+            or len(baseline_currents) != len(groups)
+            or any(
+                baseline_currents[index] != pf_currents[group]
+                for index, group in enumerate(groups)
+            )
+            or (
+                available is True
+                and (
+                    not isinstance(anchor_id, str)
+                    or re.fullmatch(r"[0-9a-f]{64}", anchor_id) is None
+                    or len(scales) != len(groups)
+                    or any(
+                        isinstance(value, bool)
+                        or not isinstance(value, (int, float))
+                        or value <= 0
+                        for value in scales
+                    )
+                )
+            )
+            or (
+                available is False
+                and (anchor_id is not None or scales)
+            )
+            or available not in {True, False}
+        ):
+            raise ArtifactIntegrityError("forward response baseline identity is inconsistent")
+        if expected_case is not None and (
+            provenance.get("case_id") != expected_case_id
+            or provenance.get("input_sha256") != expected_case_sha256
+            or groups != expected_group_ids
+        ):
+            raise ArtifactIntegrityError(
+                "forward response differs from the admitted case identity"
+            )
+    elif expected_operation == "experimental_exact":
+        if (
+            not truth.get("is_equilibrium")
+            or truth.get("geqdsk_export_allowed")
+            or truth.get("qualification_status") != "experimental_unqualified"
+            or response.get("status") != "experimental_exact"
+        ):
+            raise ArtifactIntegrityError(
+                "experimental exact success has invalid truth policy"
+            )
+        provenance = response.get("provenance", {})
+        data = response.get("data", {})
+        if (
+            provenance.get("state_id") != data.get("state_id")
+            or provenance.get("case_id") != data.get("case_id")
+            or provenance.get("qualification_status") != "experimental_unqualified"
+            or not isinstance(provenance.get("input_sha256"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", provenance["input_sha256"]) is None
+            or not isinstance(provenance.get("forward_anchor_id"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", provenance["forward_anchor_id"])
+            is None
+            or not isinstance(provenance.get("exact_anchor_id"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", provenance["exact_anchor_id"])
+            is None
+            or provenance.get("bridge_status") != "success"
+        ):
+            raise ArtifactIntegrityError(
+                "experimental exact state or case identity is inconsistent"
+            )
+        if expected_case is not None and (
+            provenance.get("case_id") != expected_case_id
+            or provenance.get("input_sha256") != expected_case_sha256
+            or data.get("group_ids") != expected_group_ids
+        ):
+            raise ArtifactIntegrityError(
+                "experimental exact response differs from the admitted case identity"
+            )
     else:
         if not truth.get("is_equilibrium") or not truth.get("geqdsk_export_allowed"):
             raise ArtifactIntegrityError("exact success lacks equilibrium/export truth")
@@ -204,7 +330,7 @@ def load_and_validate_response(
         raise ArtifactIntegrityError(
             "forward physical identity cannot be used for a non-forward response"
         )
-    if expected_operation != "forward":
+    if expected_operation in {"exact", "exact_geqdsk"}:
         if response.get("status") != "qualified_exact" or truth.get(
             "qualification_status"
         ) != "qualified_local_v1":

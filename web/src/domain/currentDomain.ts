@@ -1,5 +1,16 @@
 import type { InteractiveCapabilityV1 } from "@/api/types";
 
+export interface CurrentDomainV1 {
+  group_ids: string[];
+  baseline_currents_hat: number[];
+  per_group_scale_hat: number[];
+  normalized_radius: number;
+  qualification_eligible: boolean;
+  source: "accepted_baseline" | "custom_forward";
+}
+
+export type CurrentExplorationTier = "qualified" | "experimental" | "exploratory";
+
 export interface CurrentValidation {
   valid: boolean;
   values: Record<string, number>;
@@ -7,9 +18,22 @@ export interface CurrentValidation {
   normalizedNorm: number | null;
   errors: Record<string, string>;
   domainError: string | null;
+  qualified: boolean;
+  tier: CurrentExplorationTier | null;
 }
 
-export function initialCurrentText(domain: InteractiveCapabilityV1): Record<string, string> {
+export function domainFromCapability(domain: InteractiveCapabilityV1): CurrentDomainV1 {
+  return {
+    group_ids: [...domain.group_ids],
+    baseline_currents_hat: [...domain.baseline_currents_hat],
+    per_group_scale_hat: [...domain.per_group_scale_hat],
+    normalized_radius: domain.normalized_radius,
+    qualification_eligible: true,
+    source: "accepted_baseline",
+  };
+}
+
+export function initialCurrentText(domain: CurrentDomainV1): Record<string, string> {
   return Object.fromEntries(
     domain.group_ids.map((id, index) => [id, String(domain.baseline_currents_hat[index])]),
   );
@@ -17,7 +41,7 @@ export function initialCurrentText(domain: InteractiveCapabilityV1): Record<stri
 
 export function validateCurrents(
   text: Record<string, string>,
-  domain: InteractiveCapabilityV1,
+  domain: CurrentDomainV1,
 ): CurrentValidation {
   const values: Record<string, number> = {};
   const deltas: Record<string, number> = {};
@@ -34,13 +58,26 @@ export function validateCurrents(
       return;
     }
     const delta = value - baseline;
+    if (Math.abs(delta) > 1000) {
+      errors[id] = "Normalized current change must not exceed 1000 in magnitude.";
+      return;
+    }
     values[id] = value;
     deltas[id] = delta;
     sum += (delta / scale) ** 2;
   });
 
   if (Object.keys(errors).length > 0) {
-    return { valid: false, values, deltas, normalizedNorm: null, errors, domainError: null };
+    return {
+      valid: false,
+      values,
+      deltas,
+      normalizedNorm: null,
+      errors,
+      domainError: null,
+      qualified: false,
+      tier: null,
+    };
   }
   const normalizedNorm = Math.sqrt(sum);
   const coordinateRoundoff = domain.group_ids.map((id, index) => {
@@ -51,21 +88,26 @@ export function validateCurrents(
   });
   const roundoffBound = Math.hypot(...coordinateRoundoff);
   const membershipLimit = domain.normalized_radius * (1 + 256 * Number.EPSILON) + roundoffBound;
-  const valid = normalizedNorm <= membershipLimit;
+  const qualified = domain.qualification_eligible && normalizedNorm <= membershipLimit;
+  const tier: CurrentExplorationTier = qualified
+    ? "qualified"
+    : normalizedNorm <= 1.0
+      ? "experimental"
+      : "exploratory";
   return {
-    valid,
+    valid: true,
     values,
     deltas,
     normalizedNorm,
     errors,
-    domainError: valid
-      ? null
-      : `Coupled normalized distance ${normalizedNorm.toExponential(4)} exceeds ${domain.normalized_radius.toExponential(4)}. Values were not clipped.`,
+    domainError: null,
+    qualified,
+    tier,
   };
 }
 
 export function individualRange(
-  domain: InteractiveCapabilityV1,
+  domain: CurrentDomainV1,
   index: number,
 ): readonly [number, number] {
   const baseline = domain.baseline_currents_hat[index];
@@ -73,6 +115,6 @@ export function individualRange(
   if (baseline === undefined || scale === undefined) {
     throw new Error("Current group index is outside the accepted capability");
   }
-  const displacement = domain.normalized_radius * scale;
+  const displacement = Math.max(10 * scale, 0.1 * Math.abs(baseline), 0.01);
   return [baseline - displacement, baseline + displacement];
 }

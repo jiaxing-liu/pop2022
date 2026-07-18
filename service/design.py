@@ -14,13 +14,14 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 from typing import Any, Mapping, Sequence
 
 from solver.geqdsk.config import config_from_mapping
 from solver.kernel.contracts import CONTRACT_VERSION as KERNEL_CONTRACT_VERSION
 
 
-TARGET_DESIGN_CONTRACT_VERSION = "1.2.0"
+TARGET_DESIGN_CONTRACT_VERSION = "1.3.0"
 PRESET_IDS = (
     "symmetric_baseline",
     "symmetric_high_elongation",
@@ -58,6 +59,11 @@ PROTECTED_PLASMA_ENVELOPE = {
 EXPERIMENTAL_GEQDSK_CONFIG = (
     "reference/inputs/target_design_geqdsk_physical_scale.json"
 )
+CURRENT_GROUP_COUNT_MIN = 2
+CURRENT_GROUP_COUNT_MAX = 16
+FILAMENT_COUNT_MAX = 32
+FILAMENT_ID_RE = re.compile(r"^PF([1-9][0-9]{0,2})([UL])$")
+PAIR_GROUP_ID_RE = re.compile(r"^PF([1-9][0-9]{0,2})_pair$")
 
 
 class TargetDesignError(ValueError):
@@ -297,6 +303,11 @@ class TargetDesignCapability:
                 "coil_Z_hat": list(COIL_Z_RANGE),
                 "matching_point_count_max": MATCHING_POINT_COUNT_MAX,
                 "matching_eta_options": list(MATCHING_ETA_OPTIONS),
+                "current_group_count": [
+                    CURRENT_GROUP_COUNT_MIN,
+                    CURRENT_GROUP_COUNT_MAX,
+                ],
+                "filament_count_max": FILAMENT_COUNT_MAX,
             },
             "protected_plasma_envelope": dict(PROTECTED_PLASMA_ENVELOPE),
             "immutable_fields": [
@@ -305,7 +316,8 @@ class TargetDesignCapability:
                 "basis_indices",
                 "flux_gauge",
                 "limiting_x_point_index",
-                "current_groups",
+                "current_group_multipliers",
+                "topology_family",
                 "geometry_except_matching_point_count_and_eta",
                 "integration",
                 "output_grid",
@@ -434,32 +446,33 @@ class TargetDesignCapability:
         ):
             raise TargetDesignError("X points cannot all coincide with the magnetic axis")
 
-        trusted_filaments = preset.case["coils"]["filaments"]
         filament_values = design["filaments"]
-        if not isinstance(filament_values, list) or len(filament_values) != len(
-            trusted_filaments
-        ):
+        if not isinstance(filament_values, list) or not filament_values:
             raise TargetDesignError(
-                "payload.design.filaments length differs from the trusted topology"
+                "payload.design.filaments must be a nonempty array"
             )
         filaments: list[dict[str, Any]] = []
-        for index, (value, trusted) in enumerate(
-            zip(filament_values, trusted_filaments, strict=True)
-        ):
+        filament_groups: list[str] = []
+        seen_ids: set[str] = set()
+        for index, value in enumerate(filament_values):
             item = _exact(
                 value,
                 label=f"payload.design.filaments[{index}]",
-                required=("id", "R_hat", "Z_hat"),
+                required=("id", "group_id", "R_hat", "Z_hat"),
             )
-            if (
-                _string(item, "id", f"payload.design.filaments[{index}]")
-                != trusted["id"]
-            ):
+            filament_id = _string(item, "id", f"payload.design.filaments[{index}]")
+            group_id = _string(
+                item, "group_id", f"payload.design.filaments[{index}]"
+            )
+            if FILAMENT_ID_RE.fullmatch(filament_id) is None:
                 raise TargetDesignError(
-                    "PF filament IDs or order differ from the trusted preset"
+                    "PF filament IDs must use the deterministic PF<number><U|L> form"
                 )
+            if filament_id in seen_ids:
+                raise TargetDesignError("PF filament IDs must be unique")
+            seen_ids.add(filament_id)
             coordinate = {
-                "id": str(trusted["id"]),
+                "id": filament_id,
                 "R_hat": _finite(
                     item,
                     "R_hat",
@@ -482,6 +495,29 @@ class TargetDesignCapability:
                     f"PF filament {coordinate['id']} enters the protected plasma envelope"
                 )
             filaments.append(coordinate)
+            filament_groups.append(group_id)
+        if len(filaments) > FILAMENT_COUNT_MAX:
+            raise TargetDesignError("PF filament count exceeds the published limit")
+        trusted_filament_rank = {
+            str(filament["id"]): index
+            for index, filament in enumerate(preset.case["coils"]["filaments"])
+        }
+
+        def filament_order(item: tuple[dict[str, Any], str]) -> tuple[int, int, int]:
+            filament_id = str(item[0]["id"])
+            trusted_rank = trusted_filament_rank.get(filament_id)
+            if trusted_rank is not None:
+                return (0, trusted_rank, 0)
+            match = FILAMENT_ID_RE.fullmatch(filament_id)
+            assert match is not None
+            return (1, int(match.group(1)), 0 if match.group(2) == "U" else 1)
+
+        ordered_filaments = sorted(
+            zip(filaments, filament_groups, strict=True),
+            key=filament_order,
+        )
+        filaments = [item[0] for item in ordered_filaments]
+        filament_groups = [item[1] for item in ordered_filaments]
         for index, first in enumerate(filaments):
             for second in filaments[index + 1 :]:
                 if math.hypot(
@@ -503,6 +539,10 @@ class TargetDesignCapability:
             ):
                 raise TargetDesignError("symmetric-family X points must remain mirrored")
             by_id = {item["id"]: item for item in filaments}
+            if len(filaments) % 2 != 0:
+                raise TargetDesignError(
+                    "symmetric-family PF topology requires complete U/L pairs"
+                )
             for upper in (item for item in filaments if item["id"].endswith("U")):
                 lower = by_id.get(upper["id"][:-1] + "L")
                 if (
@@ -516,6 +556,81 @@ class TargetDesignCapability:
                         "symmetric-family PF filaments must remain mirrored U/L pairs"
                     )
 
+        grouped: dict[str, list[str]] = {}
+        for filament, group_id in zip(filaments, filament_groups, strict=True):
+            grouped.setdefault(group_id, []).append(filament["id"])
+        if not CURRENT_GROUP_COUNT_MIN <= len(grouped) <= CURRENT_GROUP_COUNT_MAX:
+            raise TargetDesignError(
+                "PF current-group count is outside the published range"
+            )
+        current_groups: list[dict[str, Any]] = []
+        if preset.symmetric:
+            trusted_groups = {
+                str(group["id"]): group
+                for group in preset.case["coils"]["current_groups"]
+            }
+            for group_id, members in grouped.items():
+                match = PAIR_GROUP_ID_RE.fullmatch(group_id)
+                expected = [] if match is None else [f"PF{match.group(1)}U", f"PF{match.group(1)}L"]
+                if sorted(members) != sorted(expected):
+                    raise TargetDesignError(
+                        "mirrored PF groups must contain exactly one deterministic U/L pair"
+                    )
+                trusted = trusted_groups.get(group_id)
+                trusted_member_ids = [] if trusted is None else [
+                    str(member["filament_id"]) for member in trusted["members"]
+                ]
+                current_groups.append(
+                    deepcopy(trusted)
+                    if trusted is not None and trusted_member_ids == expected
+                    else {
+                        "id": group_id,
+                        "members": [
+                            {"filament_id": expected[0], "multiplier": 1.0},
+                            {"filament_id": expected[1], "multiplier": 1.0},
+                        ],
+                    }
+                )
+        else:
+            for group_id, members in grouped.items():
+                if len(members) != 1 or group_id != members[0]:
+                    raise TargetDesignError(
+                        "independent PF groups must contain exactly their same-named filament"
+                    )
+                current_groups.append(
+                    {
+                        "id": group_id,
+                        "members": [{"filament_id": members[0]}],
+                    }
+                )
+
+        trusted_group_rank = {
+            str(group["id"]): index
+            for index, group in enumerate(preset.case["coils"]["current_groups"])
+        }
+
+        def group_order_key(group_id: str) -> tuple[int, int, int]:
+            trusted_rank = trusted_group_rank.get(group_id)
+            if trusted_rank is not None:
+                return (0, trusted_rank, 0)
+            pair_match = PAIR_GROUP_ID_RE.fullmatch(group_id)
+            if pair_match is not None:
+                return (1, int(pair_match.group(1)), 0)
+            filament_match = FILAMENT_ID_RE.fullmatch(group_id)
+            assert filament_match is not None
+            return (
+                1,
+                int(filament_match.group(1)),
+                0 if filament_match.group(2) == "U" else 1,
+            )
+
+        group_order = sorted(grouped, key=group_order_key)
+        groups_by_id = {group["id"]: group for group in current_groups}
+        current_groups = [groups_by_id[group_id] for group_id in group_order]
+        matching_point_count_min = (
+            2 * len(current_groups) if preset.symmetric else len(current_groups)
+        )
+
         numerics = _exact(
             payload.get("numerics"),
             label="payload.numerics",
@@ -525,7 +640,7 @@ class TargetDesignCapability:
         if (
             isinstance(matching_count_raw, bool)
             or not isinstance(matching_count_raw, int)
-            or matching_count_raw < preset.matching_point_count_min
+            or matching_count_raw < matching_point_count_min
             or matching_count_raw > MATCHING_POINT_COUNT_MAX
         ):
             raise TargetDesignError(
@@ -546,6 +661,7 @@ class TargetDesignCapability:
         case["shape"]["inner_midplane_R_hat"] = inner
         case["shape"]["outer_midplane_R_hat"] = outer
         case["coils"]["filaments"] = filaments
+        case["coils"]["current_groups"] = current_groups
         case["geometry"]["matching_point_count"] = matching_count_raw
         case["geometry"]["matching_eta"] = eta
         kernel_payload: dict[str, Any] = {"case": case}
@@ -556,6 +672,72 @@ class TargetDesignCapability:
             "request_id": request_id,
             "operation": "forward",
             "payload": kernel_payload,
+        }
+
+    def reconstruct_experimental_kernel_request(
+        self, document: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        request = _exact(
+            document,
+            label="request",
+            required=("contract_version", "request_id", "operation", "payload"),
+        )
+        if request["contract_version"] != TARGET_DESIGN_CONTRACT_VERSION:
+            raise TargetDesignError("target-design contract version mismatch")
+        if request["operation"] != "experimental_exact":
+            raise TargetDesignError(
+                "experimental target-design operation must be experimental_exact"
+            )
+        request_id = _string(request, "request_id", "request")
+        payload = _exact(
+            request["payload"],
+            label="payload",
+            required=("design", "numerics", "delta_currents_hat"),
+        )
+        forward_document = {
+            "contract_version": TARGET_DESIGN_CONTRACT_VERSION,
+            "request_id": request_id,
+            "operation": "forward",
+            "payload": {
+                "design": deepcopy(payload["design"]),
+                "numerics": deepcopy(payload["numerics"]),
+                "export": {
+                    "experimental_geqdsk": False,
+                    "physical_export": None,
+                },
+            },
+        }
+        reconstructed = self.reconstruct_kernel_request(forward_document)
+        case = reconstructed["payload"]["case"]
+        expected = [str(group["id"]) for group in case["coils"]["current_groups"]]
+        currents = _object(
+            payload["delta_currents_hat"], "payload.delta_currents_hat"
+        )
+        if len(currents) != len(expected) or set(currents) != set(expected):
+            raise TargetDesignError(
+                "experimental current groups differ from the submitted PF topology"
+            )
+        admitted: dict[str, float] = {}
+        for group_id in expected:
+            value = currents[group_id]
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TargetDesignError(
+                    f"experimental current delta for {group_id} must be finite"
+                )
+            number = float(value)
+            if not math.isfinite(number) or abs(number) > 1000.0:
+                raise TargetDesignError(
+                    f"experimental current delta for {group_id} exceeds the admission bound"
+                )
+            admitted[group_id] = number
+        return {
+            "contract_version": KERNEL_CONTRACT_VERSION,
+            "request_id": request_id,
+            "operation": "experimental_exact",
+            "payload": {
+                "case": case,
+                "delta_currents_hat": admitted,
+            },
         }
 
 

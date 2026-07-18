@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import capabilitiesGolden from "../../../reference/expected_outputs/kernel_v1/capabilities.golden.json";
-import certificateFailureGolden from "../../../reference/expected_outputs/kernel_v1/certificate-mismatch.golden.json";
-import exactGolden from "../../../reference/expected_outputs/kernel_v1/exact-zero.golden.json";
-import previewGolden from "../../../reference/expected_outputs/kernel_v1/preview-zero.golden.json";
-import versionFailureGolden from "../../../reference/expected_outputs/kernel_v1/version-mismatch.golden.json";
+import capabilitiesGolden from "../../../reference/expected_outputs/kernel_v1_2_0/capabilities.golden.json";
+import certificateFailureGolden from "../../../reference/expected_outputs/kernel_v1_2_0/certificate-mismatch.golden.json";
+import exactGolden from "../../../reference/expected_outputs/kernel_v1_2_0/exact-zero.golden.json";
+import previewGolden from "../../../reference/expected_outputs/kernel_v1_2_0/preview-zero.golden.json";
+import versionFailureGolden from "../../../reference/expected_outputs/kernel_v1_2_0/version-mismatch.golden.json";
 import { parseKernelResponse } from "@/api/schema";
 
 describe("Python-generated Kernel golden evidence", () => {
   it("validates Python semantic goldens after restoring non-scientific transport fields", () => {
     const fullEnvelope = <T extends object>(golden: T) => ({
       ...golden,
-      kernel_version: "1.1.0",
+      kernel_version: "1.2.0",
       artifacts: "artifacts" in golden ? golden.artifacts : [],
       artifact_manifest_sha256: null,
       elapsed_time_s: 0,

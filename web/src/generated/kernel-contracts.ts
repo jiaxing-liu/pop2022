@@ -2,11 +2,11 @@
 // Transport declarations only: this file contains no scientific algorithm.
 
 export const CONTRACT_VERSION = '1.0.0' as const;
-export const KERNEL_VERSION = '1.1.0' as const;
+export const KERNEL_VERSION = '1.2.0' as const;
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 export type JsonObject = { [key: string]: JsonValue };
-export type KernelOperation = 'capabilities' | 'forward' | 'preview' | 'exact' | 'exact_geqdsk';
+export type KernelOperation = 'capabilities' | 'forward' | 'preview' | 'exact' | 'exact_geqdsk' | 'experimental_exact';
 export type NumericVector = number[];
 export type NumericMatrix = number[][];
 
@@ -96,7 +96,8 @@ export type KernelRequestV1 =
   | { contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: { case: ForwardCaseV1; physical_config?: PhysicalConfigV1; physical_export?: PhysicalExportRequestV1 } }
   | { contract_version: '1.0.0'; request_id: string; operation: 'preview'; payload: CurrentIdentityV1 & { include_response_jacobian: boolean } }
   | { contract_version: '1.0.0'; request_id: string; operation: 'exact'; payload: CurrentIdentityV1 }
-  | { contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & { physical_config: PhysicalConfigV1 } };
+  | { contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & { physical_config: PhysicalConfigV1 } }
+  | { contract_version: '1.0.0'; request_id: string; operation: 'experimental_exact'; payload: { case: ForwardCaseV1; delta_currents_hat: Record<string, number> } };
 
 export interface ArtifactDescriptorV1 {
   relative_path: string;
@@ -212,6 +213,11 @@ export interface ForwardDataV1 {
     diagnostics: JsonObject; current_diagnostics: JsonObject;
     profile_consistency: JsonObject; q_diagnostics: JsonObject;
   };
+  response_baseline: {
+    available: boolean; anchor_id: string | null; group_ids: string[];
+    baseline_currents_hat: NumericVector; per_group_scale_hat: NumericVector;
+    qualified_normalized_radius: number;
+  };
 }
 
 export interface PreviewDiagnosticsV1 {
@@ -318,6 +324,14 @@ export type ExactGEQDSKSuccessV1 = KernelResponseCommonV1 & {
   artifacts: [ArtifactDescriptorV1, ...ArtifactDescriptorV1[]]; artifact_manifest_sha256: string; errors: [];
 };
 
+export type ExperimentalExactSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {
+  request_id: string; request_sha256: string; operation: 'experimental_exact';
+  model: 'solovev_free_boundary_fixed_ip_paxis'; success: true;
+  truth: { is_equilibrium: true; geqdsk_export_allowed: false; qualification_status: 'experimental_unqualified' };
+  provenance: { case_id: string; input_sha256: string; qualification_status: 'experimental_unqualified'; forward_anchor_id: string; exact_anchor_id: string; bridge_status: 'success'; state_id: string };
+  data: ExactDataV1; errors: [];
+};
+
 export type KernelFailureV1 = KernelResponseCommonV1 & {
   request_id: string | null; request_sha256: string | null;
   operation: KernelOperation | null; model: string; success: false;
@@ -328,4 +342,4 @@ export type KernelFailureV1 = KernelResponseCommonV1 & {
 
 export type KernelResponseV1 =
   | CapabilitiesSuccessV1 | ForwardSuccessV1 | PreviewSuccessV1
-  | ExactSuccessV1 | ExactGEQDSKSuccessV1 | KernelFailureV1;
+  | ExactSuccessV1 | ExactGEQDSKSuccessV1 | ExperimentalExactSuccessV1 | KernelFailureV1;

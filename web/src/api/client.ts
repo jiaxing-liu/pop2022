@@ -2,6 +2,7 @@ import { ContractValidationError } from "./errors";
 import type {
   ExactGEQDSKRequestV1,
   ExactRequestV1,
+  ExperimentalExactRequestV1,
   InteractiveCapabilityV1,
   LoginChallengeV1,
   PreviewRequestV1,
@@ -278,20 +279,38 @@ export class ApiClient {
       (item) => item.preset_id === request.payload.design.preset_id,
     );
     const design = request.payload.design;
+    const numerics = request.payload.numerics;
     const exportRequest = request.payload.export;
+    const { validatePhysicalExport, validateTargetDesign } = await import(
+      "@/domain/targetDesign"
+    );
+    const designValidation = preset === undefined
+      ? null
+      : validateTargetDesign(
+          {
+            ...structuredClone(design),
+            matching_point_count: numerics.matching_point_count,
+            matching_eta: numerics.matching_eta,
+          },
+          preset,
+          capability,
+        );
+    const physicalValidation = exportRequest.physical_export === null
+      ? null
+      : validatePhysicalExport(exportRequest.physical_export, capability);
     if (
       request.contract_version !== capability.contract_version ||
       preset === undefined ||
-      design.preset_sha256 !== preset.preset_sha256 ||
-      design.filaments.length !== preset.filaments.length ||
-      design.filaments.some((item, index) => item.id !== preset.filaments[index]?.id)
-      || typeof exportRequest.experimental_geqdsk !== "boolean"
+      designValidation === null ||
+      !designValidation.valid ||
+      typeof exportRequest.experimental_geqdsk !== "boolean"
       || (exportRequest.experimental_geqdsk
         ? exportRequest.physical_export === null
         : exportRequest.physical_export !== null)
+      || (physicalValidation !== null && !physicalValidation.valid)
     ) {
       throw new ContractValidationError(
-        "target-design request differs from the published preset topology",
+        "target-design request is outside the published dynamic topology or export contract",
       );
     }
     const { parseJobEnvelope } = await import("./schema");
@@ -375,6 +394,59 @@ export class ApiClient {
     return job;
   }
 
+  async submitExperimentalExact(
+    request: ExperimentalExactRequestV1,
+    idempotencyKey: string,
+  ): Promise<ServiceJobV1> {
+    const capability = this.targetDesignCapability;
+    const preset = capability?.presets.find(
+      (item) => item.preset_id === request.payload.design.preset_id,
+    );
+    const { currentGroupIds, validateTargetDesign } = await import(
+      "@/domain/targetDesign"
+    );
+    const draft = {
+      ...structuredClone(request.payload.design),
+      matching_point_count: request.payload.numerics.matching_point_count,
+      matching_eta: request.payload.numerics.matching_eta,
+    };
+    const groups = preset === undefined ? [] : currentGroupIds(draft);
+    const deltas = groups.map((group) => request.payload.delta_currents_hat[group]);
+    if (
+      capability === null ||
+      request.contract_version !== capability.contract_version ||
+      preset === undefined ||
+      !validateTargetDesign(draft, preset, capability).valid ||
+      Object.keys(request.payload.delta_currents_hat).length !== groups.length ||
+      Object.keys(request.payload.delta_currents_hat).some(
+        (group) => !groups.includes(group),
+      ) ||
+      deltas.some(
+        (delta) =>
+          typeof delta !== "number" ||
+          !Number.isFinite(delta) ||
+          Math.abs(delta) > 1000,
+      )
+    ) {
+      throw new ContractValidationError("accepted target-design capability is unavailable or incompatible");
+    }
+    const { parseJobEnvelope } = await import("./schema");
+    const { job } = parseJobEnvelope(
+      await this.json("/v1/jobs", {
+        method: "POST",
+        headers: this.csrfHeaders({
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        }),
+        body: JSON.stringify(request),
+      }),
+    );
+    if (job.kind !== "experimental_exact") {
+      throw new ContractValidationError("experimental exact request was admitted as the wrong job kind");
+    }
+    return job;
+  }
+
   async submitExactGEQDSK(request: ExactGEQDSKRequestV1, idempotencyKey: string): Promise<ServiceJobV1> {
     const capability = this.interactiveCapability;
     if (capability === null) {
@@ -442,7 +514,7 @@ export class ApiClient {
   }
 }
 
-export function requestId(prefix: "preview" | "forward" | "exact" | "geqdsk"): string {
+export function requestId(prefix: "preview" | "forward" | "response-baseline" | "exact" | "experimental-exact" | "geqdsk"): string {
   return `${prefix}-${crypto.randomUUID()}`.slice(0, 64);
 }
 

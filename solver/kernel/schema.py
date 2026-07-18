@@ -425,6 +425,16 @@ def request_schema() -> dict[str, Any]:
                     | {"physical_config": {"$ref": "#/$defs/physical_config"}},
                 ),
             ),
+            envelope(
+                "experimental_exact",
+                _closed(
+                    ["case", "delta_currents_hat"],
+                    {
+                        "case": {"$ref": "#/$defs/forward_case"},
+                        "delta_currents_hat": {"$ref": "#/$defs/current_delta"},
+                    },
+                ),
+            ),
         ],
     }
 
@@ -779,6 +789,24 @@ def _forward_data() -> dict[str, Any]:
             "q_diagnostics": _closed(list(q_fields), q_fields),
         },
     )
+    response_baseline = _closed(
+        [
+            "available",
+            "anchor_id",
+            "group_ids",
+            "baseline_currents_hat",
+            "per_group_scale_hat",
+            "qualified_normalized_radius",
+        ],
+        {
+            "available": BOOLEAN,
+            "anchor_id": {"oneOf": [SHA256, {"type": "null"}]},
+            "group_ids": _vector(STRING, nonempty=True),
+            "baseline_currents_hat": _vector(NUMBER, nonempty=True),
+            "per_group_scale_hat": _vector(NUMBER),
+            "qualified_normalized_radius": NUMBER,
+        },
+    )
     return _closed(
         [
             "case_id",
@@ -791,6 +819,7 @@ def _forward_data() -> dict[str, Any]:
             "numerics",
             "summary",
             "physical_export",
+            "response_baseline",
         ],
         {
             "case_id": STRING,
@@ -805,6 +834,7 @@ def _forward_data() -> dict[str, Any]:
             "numerics": _closed(list(numerics_fields), numerics_fields),
             "summary": _closed(list(summary_fields), summary_fields),
             "physical_export": {"oneOf": [physical_export, {"type": "null"}]},
+            "response_baseline": response_baseline,
         },
     )
 
@@ -1128,6 +1158,33 @@ def response_schema() -> dict[str, Any]:
         data=_exact_data(geqdsk=True),
         artifact_mode="required",
     )
+    experimental_exact = _success_response(
+        "experimental_exact",
+        model="solovev_free_boundary_fixed_ip_paxis",
+        truth=truth(True, False, "experimental_unqualified"),
+        provenance=_closed(
+            [
+                "case_id",
+                "input_sha256",
+                "qualification_status",
+                "forward_anchor_id",
+                "exact_anchor_id",
+                "bridge_status",
+                "state_id",
+            ],
+            {
+                "case_id": STRING,
+                "input_sha256": SHA256,
+                "qualification_status": {"const": "experimental_unqualified"},
+                "forward_anchor_id": SHA256,
+                "exact_anchor_id": SHA256,
+                "bridge_status": {"const": "success"},
+                "state_id": SHA256,
+            },
+        ),
+        data=_exact_data(geqdsk=False),
+        artifact_mode="required",
+    )
     failure = _closed(
         _RESPONSE_FIELDS,
         {
@@ -1158,7 +1215,15 @@ def response_schema() -> dict[str, Any]:
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": f"{SCHEMA_BASE}/kernel-response.schema.json",
         "title": "OpenFusionLab Kernel response v1",
-        "oneOf": [capabilities, forward, preview, exact, exact_geqdsk, failure],
+        "oneOf": [
+            capabilities,
+            forward,
+            preview,
+            exact,
+            exact_geqdsk,
+            experimental_exact,
+            failure,
+        ],
     }
 
 
@@ -1180,7 +1245,15 @@ def artifact_manifest_schema() -> dict[str, Any]:
                 "format_version": {"const": CONTRACT_VERSION},
                 "kernel_version": {"const": KERNEL_VERSION},
                 "request_sha256": SHA256,
-                "operation": {"enum": ["forward", "preview", "exact", "exact_geqdsk"]},
+                "operation": {
+                    "enum": [
+                        "forward",
+                        "preview",
+                        "exact",
+                        "exact_geqdsk",
+                        "experimental_exact",
+                    ]
+                },
                 "artifacts": {"type": "array", "minItems": 1, "items": descriptor},
             },
         ),
@@ -1196,7 +1269,7 @@ export const KERNEL_VERSION = {KERNEL_VERSION!r} as const;
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | {{ [key: string]: JsonValue }};
 export type JsonObject = {{ [key: string]: JsonValue }};
-export type KernelOperation = 'capabilities' | 'forward' | 'preview' | 'exact' | 'exact_geqdsk';
+export type KernelOperation = 'capabilities' | 'forward' | 'preview' | 'exact' | 'exact_geqdsk' | 'experimental_exact';
 export type NumericVector = number[];
 export type NumericMatrix = number[][];
 
@@ -1286,7 +1359,8 @@ export type KernelRequestV1 =
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'forward'; payload: {{ case: ForwardCaseV1; physical_config?: PhysicalConfigV1; physical_export?: PhysicalExportRequestV1 }} }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'preview'; payload: CurrentIdentityV1 & {{ include_response_jacobian: boolean }} }}
   | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact'; payload: CurrentIdentityV1 }}
-  | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & {{ physical_config: PhysicalConfigV1 }} }};
+  | {{ contract_version: '1.0.0'; request_id: string; operation: 'exact_geqdsk'; payload: CurrentIdentityV1 & {{ physical_config: PhysicalConfigV1 }} }}
+  | {{ contract_version: '1.0.0'; request_id: string; operation: 'experimental_exact'; payload: {{ case: ForwardCaseV1; delta_currents_hat: Record<string, number> }} }};
 
 export interface ArtifactDescriptorV1 {{
   relative_path: string;
@@ -1402,6 +1476,11 @@ export interface ForwardDataV1 {{
     diagnostics: JsonObject; current_diagnostics: JsonObject;
     profile_consistency: JsonObject; q_diagnostics: JsonObject;
   }};
+  response_baseline: {{
+    available: boolean; anchor_id: string | null; group_ids: string[];
+    baseline_currents_hat: NumericVector; per_group_scale_hat: NumericVector;
+    qualified_normalized_radius: number;
+  }};
 }}
 
 export interface PreviewDiagnosticsV1 {{
@@ -1508,6 +1587,14 @@ export type ExactGEQDSKSuccessV1 = KernelResponseCommonV1 & {{
   artifacts: [ArtifactDescriptorV1, ...ArtifactDescriptorV1[]]; artifact_manifest_sha256: string; errors: [];
 }};
 
+export type ExperimentalExactSuccessV1 = KernelResponseCommonV1 & OptionalArtifactEnvelopeV1 & {{
+  request_id: string; request_sha256: string; operation: 'experimental_exact';
+  model: 'solovev_free_boundary_fixed_ip_paxis'; success: true;
+  truth: {{ is_equilibrium: true; geqdsk_export_allowed: false; qualification_status: 'experimental_unqualified' }};
+  provenance: {{ case_id: string; input_sha256: string; qualification_status: 'experimental_unqualified'; forward_anchor_id: string; exact_anchor_id: string; bridge_status: 'success'; state_id: string }};
+  data: ExactDataV1; errors: [];
+}};
+
 export type KernelFailureV1 = KernelResponseCommonV1 & {{
   request_id: string | null; request_sha256: string | null;
   operation: KernelOperation | null; model: string; success: false;
@@ -1518,7 +1605,7 @@ export type KernelFailureV1 = KernelResponseCommonV1 & {{
 
 export type KernelResponseV1 =
   | CapabilitiesSuccessV1 | ForwardSuccessV1 | PreviewSuccessV1
-  | ExactSuccessV1 | ExactGEQDSKSuccessV1 | KernelFailureV1;
+  | ExactSuccessV1 | ExactGEQDSKSuccessV1 | ExperimentalExactSuccessV1 | KernelFailureV1;
 """
 
 

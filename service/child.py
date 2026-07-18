@@ -35,8 +35,15 @@ def execute_child(request_path: Path, private_root: Path, repository: Path) -> i
     if root != private_root or not root.is_dir() or root.is_symlink():
         raise ValueError("private child root is unsafe")
     request = loads_strict(request_path.read_bytes())
-    if request.get("operation") not in {"forward", "exact", "exact_geqdsk"}:
-        raise ValueError("child accepts only forward and exact operations")
+    if request.get("operation") not in {
+        "forward",
+        "exact",
+        "exact_geqdsk",
+        "experimental_exact",
+    }:
+        raise ValueError(
+            "child accepts only forward, qualified exact, and experimental exact operations"
+        )
     bundle = root / "bundle"
     response = KernelFacade(repository=repository).execute(
         request, artifact_directory=bundle

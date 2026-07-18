@@ -5,6 +5,7 @@ import {
   exactGEQDSKResponse,
   exactManifestSha256,
   exactResponse,
+  experimentalExactResponse,
   forwardArtifact,
   forwardCoilArtifact,
   forwardExperimentalArtifacts,
@@ -69,7 +70,10 @@ export async function installMockService(page: Page, options: MockOptions = {}):
   let authenticated = options.authenticated ?? true;
   let exactRequestId = "exact-test";
   let exactDeltas = interactive.group_ids.map(() => 0);
-  let activeOperation: "forward" | "exact" | "exact_geqdsk" = "exact";
+  let activeOperation: "forward" | "exact" | "exact_geqdsk" | "experimental_exact" = "exact";
+  let activeExperimentalGroups: string[] = [];
+  let activeExperimentalBaseline: number[] = [];
+  let activeExperimentalPreset = "symmetric_baseline";
   let activeJob: ServiceJobV1 = job("queued", exactRequestId);
   let activePollCount = 0;
   let jobCounter = 0;
@@ -168,8 +172,28 @@ export async function installMockService(page: Page, options: MockOptions = {}):
       else log.exactRequests.push(body);
       log.exactIdempotencyKeys.push(request.headers()["idempotency-key"] ?? "");
       exactRequestId = body.request_id as string;
-      activeOperation = body.operation as "forward" | "exact" | "exact_geqdsk";
-      if (activeOperation !== "forward") {
+      activeOperation = body.operation as "forward" | "exact" | "exact_geqdsk" | "experimental_exact";
+      if (activeOperation === "experimental_exact") {
+        activeExperimentalPreset = body.payload.design.preset_id as string;
+        activeExperimentalGroups = [
+          ...new Set(
+            (body.payload.design.filaments as Array<{ group_id: string }>).map(
+              (item) => item.group_id,
+            ),
+          ),
+        ];
+        const seed = forwardResponse("experimental-seed", activeExperimentalPreset);
+        activeExperimentalBaseline = activeExperimentalPreset === "symmetric_baseline"
+          && activeExperimentalGroups.length === interactive.group_ids.length
+          && activeExperimentalGroups.every((group, index) => group === interactive.group_ids[index])
+          ? [...interactive.baseline_currents_hat]
+          : activeExperimentalGroups.map(
+              (group, index) => seed.data.pf_currents_hat[group] ?? (index % 2 === 0 ? -(index + 1) : index + 1),
+            );
+        exactDeltas = activeExperimentalGroups.map(
+          (group) => body.payload.delta_currents_hat[group] as number,
+        );
+      } else if (activeOperation !== "forward") {
         exactDeltas = interactive.group_ids.map(
           (group) => body.payload.delta_currents_hat[group] as number,
         );
@@ -196,12 +220,13 @@ export async function installMockService(page: Page, options: MockOptions = {}):
         return;
       }
       const geqdsk = published.kind === "exact_geqdsk";
+      const experimental = published.kind === "experimental_exact";
       const forward = published.kind === "forward";
       const manifest = {
         artifacts: forward ? published.result.artifacts : geqdsk ? [...geqdskArtifacts] : [exactArtifact],
         format_version: "1.0.0",
-        kernel_version: "1.1.0",
-        operation: forward ? "forward" : geqdsk ? "exact_geqdsk" : "exact",
+        kernel_version: "1.2.0",
+        operation: forward ? "forward" : geqdsk ? "exact_geqdsk" : experimental ? "experimental_exact" : "exact",
         request_sha256: forward ? "d".repeat(64) : geqdsk ? "e".repeat(64) : "f".repeat(64),
       };
       const bytes = prettyJsonBytes(manifest);
@@ -256,6 +281,24 @@ export async function installMockService(page: Page, options: MockOptions = {}):
             requestedExperimental,
           );
           const submitted = log.forwardRequests.at(-1)!;
+          const groups = [
+            ...new Set(
+              (submitted.payload.design.filaments as Array<{ group_id: string }>).map(
+                (item) => item.group_id,
+              ),
+            ),
+          ];
+          const baseline = groups.map(
+            (group, index) => response.data.pf_currents_hat[group] ?? (index % 2 === 0 ? -(index + 1) : index + 1),
+          );
+          response.data.pf_currents_hat = Object.fromEntries(
+            [...groups].sort().map((group) => [group, baseline[groups.indexOf(group)] as number]),
+          );
+          response.data.response_baseline.group_ids = [...groups];
+          response.data.response_baseline.baseline_currents_hat = [...baseline];
+          response.data.response_baseline.per_group_scale_hat = groups.map(() => 0.1);
+          response.data.numerics.coil_unknown_count = groups.length;
+          response.data.numerics.response_matrix_shape[1] = groups.length;
           response.data.numerics.matching_point_count = submitted.payload.numerics.matching_point_count;
           response.data.numerics.matching_eta = submitted.payload.numerics.matching_eta;
           response.data.numerics.response_matrix_shape[0] = submitted.payload.numerics.matching_point_count;
@@ -282,10 +325,23 @@ export async function installMockService(page: Page, options: MockOptions = {}):
             result: response,
           };
         } else {
-          const response = activeOperation === "exact_geqdsk" ? exactGEQDSKResponse(exactRequestId) : exactResponse(exactRequestId);
-          response.data.currents_hat = interactive.baseline_currents_hat.map(
-            (baseline, index) => baseline + (exactDeltas[index] as number),
-          );
+          const response = activeOperation === "exact_geqdsk"
+            ? exactGEQDSKResponse(exactRequestId)
+            : activeOperation === "experimental_exact"
+              ? experimentalExactResponse(
+                  exactRequestId,
+                  activeExperimentalPreset,
+                  activeExperimentalGroups,
+                  activeExperimentalBaseline.map(
+                    (baseline, index) => baseline + (exactDeltas[index] as number),
+                  ),
+                )
+              : exactResponse(exactRequestId);
+          if (activeOperation !== "experimental_exact") {
+            response.data.currents_hat = interactive.baseline_currents_hat.map(
+              (baseline, index) => baseline + (exactDeltas[index] as number),
+            );
+          }
           if (options.exactWarning) response.warnings = ["Exact state is inside the accepted domain but close to a qualification margin."];
           activeJob = {
             ...job("succeeded", exactRequestId),

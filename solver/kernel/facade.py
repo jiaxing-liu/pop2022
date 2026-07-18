@@ -76,7 +76,10 @@ class KernelFacade:
                     )
                 outcome = self._capability_outcome()
             else:
-                artifact_output_required = request.operation == "exact_geqdsk" or (
+                artifact_output_required = request.operation in {
+                    "exact_geqdsk",
+                    "experimental_exact",
+                } or (
                     request.operation == "forward"
                     and (
                         "physical_config" in request.payload

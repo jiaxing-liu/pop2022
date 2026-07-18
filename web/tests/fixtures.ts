@@ -2,6 +2,7 @@ import type {
   ExactSuccessV1,
   ExactGEQDSKSuccessV1,
   ExactRequestV1,
+  ExperimentalExactSuccessV1,
   ForwardSuccessV1,
   InteractiveCapabilityV1,
   PhysicalConfigV1,
@@ -82,7 +83,7 @@ function targetPreset(
 }
 
 export const targetDesign = {
-  contract_version: "1.2.0",
+  contract_version: "1.3.0",
   operation: "forward",
   execution: "asynchronous_server_python_kernel",
   truth: {
@@ -135,9 +136,10 @@ export const targetDesign = {
     x_point_R_hat: [0.82, 1.18], x_point_Z_hat: [-0.15, 0.15], midplane_R_hat: [0.82, 1.18],
     coil_R_hat: [0.55, 1.6], coil_Z_hat: [-0.9, 0.9], matching_point_count_max: 200,
     matching_eta_options: [1e-6, 1e-5, 1e-4, 1e-3, 1e-2],
+    current_group_count: [2, 16], filament_count_max: 32,
   },
   protected_plasma_envelope: { R_min_hat: 0.82, R_max_hat: 1.18, Z_min_hat: -0.18, Z_max_hat: 0.18 },
-  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_groups", "geometry_except_matching_point_count_and_eta", "integration", "output_grid", "solver", "experimental_geqdsk_sign_cocos_q_and_validation_settings"],
+  immutable_fields: ["model", "family", "basis_indices", "flux_gauge", "limiting_x_point_index", "current_group_multipliers", "topology_family", "geometry_except_matching_point_count_and_eta", "integration", "output_grid", "solver", "experimental_geqdsk_sign_cocos_q_and_validation_settings"],
   presets: [
     targetPreset("symmetric_baseline", "Symmetric baseline", "up_down_symmetric_4term", "up_down_mirrored", "3"),
     targetPreset("symmetric_high_elongation", "Symmetric high elongation", "up_down_symmetric_4term", "up_down_mirrored", "4"),
@@ -148,7 +150,7 @@ export const targetDesign = {
 
 const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
   contract_version: "1.0.0",
-  kernel_version: "1.1.0",
+  kernel_version: "1.2.0",
   request_id: "test-capabilities",
   request_sha256: "a".repeat(64),
   operation: "capabilities",
@@ -165,6 +167,7 @@ const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
       capabilities: { artifacts: false, execution: "synchronous" },
       exact: { artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary" },
       exact_geqdsk: { artifact_output_required: true, artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary" },
+      experimental_exact: { artifact_output_required: true, artifacts: true, execution: "synchronous_kernel_call_async_at_service_boundary", is_equilibrium_on_success: true, production_qualified: false },
       forward: { artifacts: true, execution: "synchronous_kernel_call" },
       preview: { artifacts: true, execution: "prepared_synchronous_kernel_call", is_equilibrium: false },
     },
@@ -181,9 +184,9 @@ const kernelCapability: ServiceCapabilitiesV1["kernel"] = {
 export const serviceCapabilities: ServiceCapabilitiesV1 = {
   kernel: kernelCapability,
   service: {
-    service_version: "1.3.0",
+    service_version: "1.4.0",
     contract_version: "1.0.0",
-    schema_version: 3,
+    schema_version: 4,
     limits: { request_bytes: 1048576, artifact_bytes: 536870912, queued_jobs: 4, owner_nonterminal_jobs: 2, attempts: 2, deadline_seconds: 900 },
   },
   interactive,
@@ -235,7 +238,7 @@ export const exactArtifact = {
   size_bytes: 3,
   sha256: "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
 };
-export const exactManifestSha256 = "5e042cc46f96c5d0e338e05de79e4a23f34f1c0d4a0d6116d8289e5be666ecbf";
+export const exactManifestSha256 = "cf6f6beba20c02e4222dbadd6a9b2d8ff87e21dae35e822afd0b488ca1a9c2ea";
 export const geqdskArtifacts = [
   {
     relative_path: "geqdsk/gfile",
@@ -245,11 +248,11 @@ export const geqdskArtifacts = [
   },
   exactArtifact,
 ] as const;
-export const geqdskManifestSha256 = "57bdb2eda0db99cf86ffbd2c1a09137ba768b7e5a8b07d3e273d51f328d9b91a";
+export const geqdskManifestSha256 = "0b692f4217ec04975fc3abf2448056ebc23dde99f949faa7e3ffcea28515ba0e";
 
 export function previewResponse(id = "preview-test"): PreviewSuccessV1 {
   return {
-    contract_version: "1.0.0", kernel_version: "1.1.0", request_id: id, request_sha256: "b".repeat(64), operation: "preview", model: "frozen_source_preview", success: true, status: "preview_ready",
+    contract_version: "1.0.0", kernel_version: "1.2.0", request_id: id, request_sha256: "b".repeat(64), operation: "preview", model: "frozen_source_preview", success: true, status: "preview_ready",
     truth: { is_equilibrium: false, geqdsk_export_allowed: false, qualification_status: "non_equilibrium_preview" }, conventions,
     provenance: { case_id: "symmetric_baseline", domain_certificate_id: interactive.domain_certificate_id, exact_anchor_id: interactive.exact_anchor_id, preview_anchor_id: "c".repeat(64) },
     data: {
@@ -266,7 +269,7 @@ export function previewResponse(id = "preview-test"): PreviewSuccessV1 {
 
 export function exactResponse(id = "exact-test"): ExactSuccessV1 {
   return {
-    contract_version: "1.0.0", kernel_version: "1.1.0", request_id: id, request_sha256: "f".repeat(64), operation: "exact", model: "solovev_free_boundary_fixed_ip_paxis", success: true, status: "qualified_local_v1",
+    contract_version: "1.0.0", kernel_version: "1.2.0", request_id: id, request_sha256: "f".repeat(64), operation: "exact", model: "solovev_free_boundary_fixed_ip_paxis", success: true, status: "qualified_local_v1",
     truth: { is_equilibrium: true, geqdsk_export_allowed: true, qualification_status: "qualified_local_v1" }, conventions,
     provenance: { domain_certificate_id: interactive.domain_certificate_id, exact_anchor_id: interactive.exact_anchor_id, state_id: "1".repeat(64) },
     data: {
@@ -277,6 +280,40 @@ export function exactResponse(id = "exact-test"): ExactSuccessV1 {
       diagnostics: { nonlinear_relative_update: 1e-9, pde_relative_residual: 2e-9, green_boundary_relative_residual: 3e-9, boundary_cache_relative_error: 4e-15, current_relative_error: 5e-9, plasma_current_hat: -0.001, plasma_current_target_hat: -0.001 },
     },
     artifacts: [exactArtifact], artifact_manifest_sha256: exactManifestSha256, elapsed_time_s: 110, warnings: [], errors: [],
+  };
+}
+
+export function experimentalExactResponse(
+  id: string,
+  presetId: string,
+  groupIds: string[],
+  currentsHat: number[],
+): ExperimentalExactSuccessV1 {
+  const base = exactResponse(id);
+  return {
+    ...base,
+    operation: "experimental_exact",
+    status: "experimental_exact",
+    truth: {
+      is_equilibrium: true,
+      geqdsk_export_allowed: false,
+      qualification_status: "experimental_unqualified",
+    },
+    provenance: {
+      case_id: presetId,
+      input_sha256: "9".repeat(64),
+      qualification_status: "experimental_unqualified",
+      forward_anchor_id: "8".repeat(64),
+      exact_anchor_id: "7".repeat(64),
+      bridge_status: "success",
+      state_id: "1".repeat(64),
+    },
+    data: {
+      ...base.data,
+      case_id: presetId,
+      group_ids: [...groupIds],
+      currents_hat: [...currentsHat],
+    },
   };
 }
 
@@ -323,7 +360,7 @@ export function forwardResponse(
     ?? targetDesign.presets[0]!;
   const orderedGroups = [...preset.current_group_ids].sort();
   return {
-    contract_version: "1.0.0", kernel_version: "1.1.0", request_id: id,
+    contract_version: "1.0.0", kernel_version: "1.2.0", request_id: id,
     request_sha256: "d".repeat(64), operation: "forward", model: "solovev_fixed_boundary_green_pf",
     success: true,
     truth: { is_equilibrium: true, geqdsk_export_allowed: false, qualification_status: "numerically_validated_forward_only" },
@@ -431,6 +468,17 @@ export function forwardResponse(
           maximum_adjacent_relative_jump: 2e-2, status: "validated",
         },
       } : null,
+      response_baseline: {
+        available: true,
+        anchor_id: "8".repeat(64),
+        group_ids: [...preset.current_group_ids],
+        baseline_currents_hat: preset.current_group_ids.map((group) => {
+          const index = orderedGroups.indexOf(group);
+          return index % 2 ? index + 1 : -(index + 1);
+        }),
+        per_group_scale_hat: preset.current_group_ids.map(() => 0.1),
+        qualified_normalized_radius: preset.preset_id === "symmetric_baseline" ? 0.02 : 0,
+      },
     },
     artifacts: experimentalGeqdsk
       ? [forwardArtifact, forwardCoilArtifact, ...forwardExperimentalArtifacts]

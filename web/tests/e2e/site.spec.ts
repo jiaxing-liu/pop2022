@@ -101,7 +101,7 @@ test("preview stays non-equilibrium and renders non-square R-Z truth", async ({ 
   await expect(page.getByRole("button", { name: "Machine view" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("X1 R̂", { exact: true })).toBeVisible();
   await expect(page.getByText("X2 Ẑ", { exact: true })).toBeVisible();
-  await expect(page.getByText("Read-only PF filament coordinates", { exact: true })).toBeVisible();
+  await expect(page.getByText("Active PF filament geometry", { exact: true })).toBeVisible();
   await expect(page.locator(".artifact-list .artifact-button")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".polarity-key .negative")).toHaveCount(4);
   await expect(page.locator(".polarity-key .polarity:not(.negative)")).toHaveCount(3);
@@ -185,6 +185,48 @@ test("target shape design edits trusted geometry and publishes only a forward eq
   expect(Object.keys(forwardResponse("check", "asymmetric_baseline").data.pf_currents_hat)).not.toEqual(
     serviceCapabilities.target_design.presets.find((item) => item.preset_id === "asymmetric_baseline")?.current_group_ids,
   );
+});
+
+test("target shape design adds, removes and solves a bounded mirrored coil pair", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await expect(page.getByText("7 current groups", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Add mirrored pair/ }).click();
+  await expect(page.getByText("8 current groups", { exact: true })).toBeVisible();
+  await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(16);
+  await page.getByRole("button", { name: "Remove current group PF8_pair" }).click();
+  await expect(page.getByText("7 current groups", { exact: true })).toBeVisible();
+  await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(14);
+  await page.getByRole("button", { name: /Add mirrored pair/ }).click();
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments).toHaveLength(16);
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(16);
+});
+
+test("target shape design adds, removes and solves a bounded independent filament", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByRole("tab", { name: /Target shape design/ }).click();
+  await page.getByLabel("Trusted preset family").selectOption("asymmetric_baseline");
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /Add independent filament/ }).click();
+  await expect(page.getByText("15 current groups", { exact: true })).toBeVisible();
+  await expect(page.locator(".geometry-preview .pf-filaments > g")).toHaveCount(15);
+  await page.getByRole("button", { name: "Remove current group PF8U" }).click();
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Add independent filament/ }).click();
+
+  await page.getByRole("button", { name: "Solve target shape" }).click();
+  await expect(page.getByRole("heading", { name: "Target shape solved by the Python Kernel" })).toBeVisible();
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments).toHaveLength(15);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments.at(-1)).toMatchObject({
+    id: "PF8U",
+    group_id: "PF8U",
+  });
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g")).toHaveCount(15);
 });
 
 test("target design can request and download a clearly experimental GEQDSK", async ({ page }) => {
@@ -332,18 +374,96 @@ test("rapid edits cannot let an older preview overwrite the newest request", asy
   await expect(page.locator(".result-id-row")).toHaveAttribute("data-request-id", newest);
 });
 
-test("outside-domain input is not clipped or submitted", async ({ page }) => {
+test("outside-certificate input stays unclipped and runs only as experimental exact", async ({ page }) => {
   const log = await installMockService(page);
   await page.goto("/explorer");
   await expect(page.getByRole("heading", { name: "Not an equilibrium" })).toBeVisible();
   const before = log.previewRequests.length;
   const input = page.getByLabel("Total Î").first();
   await input.fill(currentAt(0, 0.1));
-  await expect(page.getByRole("heading", { name: /outside the qualified coupled domain/i })).toBeVisible();
   await expect(input).toHaveValue(currentAt(0, 0.1));
-  await expect(page.getByRole("button", { name: "Request exact solve" })).toBeDisabled();
+  await expect(page.getByText("Experimental exact region: outside the frozen certificate", { exact: true })).toBeVisible();
+  const experimental = page.getByRole("button", { name: "Run experimental exact solve" });
+  await expect(experimental).toBeEnabled();
   await page.waitForTimeout(500);
   expect(log.previewRequests).toHaveLength(before);
+  await experimental.click();
+  await expect(page.getByRole("heading", { name: "Converged outside the frozen production certificate" })).toBeVisible({ timeout: 10_000 });
+  expect(log.exactRequests.at(-1)?.operation).toBe("experimental_exact");
+  await expect(page.getByText("production GEQDSK export remains blocked", { exact: false })).toBeVisible();
+});
+
+test("current sliders expose the useful range without changing the typed safety bound", async ({ page }) => {
+  await installMockService(page);
+  await page.goto("/explorer");
+  const slider = page.getByLabel("Local slider").first();
+  const minimum = Number(await slider.getAttribute("min"));
+  const maximum = Number(await slider.getAttribute("max"));
+  const baseline = interactive.baseline_currents_hat[0] as number;
+  const scale = interactive.per_group_scale_hat[0] as number;
+  const halfRange = (maximum - minimum) / 2;
+  expect(halfRange).toBeGreaterThanOrEqual(10 * scale - 1e-12);
+  expect(halfRange).toBeGreaterThanOrEqual(0.1 * Math.abs(baseline) - 1e-12);
+
+  const input = page.getByLabel("Total Î").first();
+  await input.fill(String(baseline + 1000.01));
+  await expect(page.getByRole("heading", { name: "A signed current is invalid" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run experimental exact solve" })).toBeDisabled();
+});
+
+test("PF response can add, remove and solve a custom mirrored topology", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await expect(page.getByText("7 current groups", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add mirrored pair" }).click();
+  await expect(page.getByText("8 current groups", { exact: true })).toBeVisible();
+  await expect(page.getByText("Dynamic minimum: 16 matching points", { exact: true })).toBeVisible();
+  await expect(page.getByText("A new response baseline is required", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Remove current group PF8_pair" }).click();
+  await expect(page.getByText("7 current groups", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add mirrored pair" }).click();
+
+  await page.getByRole("button", { name: "Build response baseline" }).click();
+  await expect(page.getByText("Custom experimental baseline active", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel("Total Î")).toHaveCount(8);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments).toHaveLength(16);
+
+  await page.getByRole("button", { name: "Run experimental exact solve" }).click();
+  await expect(page.getByRole("heading", { name: "Converged outside the frozen production certificate" })).toBeVisible({ timeout: 10_000 });
+  expect(log.exactRequests.at(-1)?.operation).toBe("experimental_exact");
+  expect(log.exactRequests.at(-1)?.payload.design.filaments).toHaveLength(16);
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g, .equilibrium-plot .pf-filaments > g")).toHaveCount(16);
+});
+
+test("PF response can add, remove and solve a custom independent topology", async ({ page }) => {
+  const log = await installMockService(page);
+  await page.goto("/explorer");
+  await page.getByLabel("Qualified case").selectOption("asymmetric_baseline");
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add independent filament" }).click();
+  await expect(page.getByText("15 current groups", { exact: true })).toBeVisible();
+  await expect(page.getByText("Dynamic minimum: 15 matching points", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Remove current group PF8U" }).click();
+  await expect(page.getByText("14 current groups", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add independent filament" }).click();
+
+  await page.getByRole("button", { name: "Build response baseline" }).click();
+  await expect(page.getByText("Custom experimental baseline active", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel("Total Î")).toHaveCount(15);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments).toHaveLength(15);
+  expect(log.forwardRequests.at(-1)?.payload.design.filaments.at(-1)).toMatchObject({
+    id: "PF8U",
+    group_id: "PF8U",
+  });
+
+  await page.getByRole("button", { name: "Run experimental exact solve" }).click();
+  await expect(page.getByRole("heading", { name: "Converged outside the frozen production certificate" })).toBeVisible({ timeout: 10_000 });
+  expect(log.exactRequests.at(-1)?.operation).toBe("experimental_exact");
+  expect(log.exactRequests.at(-1)?.payload.design.filaments).toHaveLength(15);
+  expect(Object.keys(log.exactRequests.at(-1)?.payload.delta_currents_hat ?? {})).toHaveLength(15);
+  await expect(page.locator(".equilibrium-frame .pf-filaments > g, .equilibrium-plot .pf-filaments > g")).toHaveCount(15);
 });
 
 test("a coupled-domain boundary input is accepted without clipping", async ({ page }) => {

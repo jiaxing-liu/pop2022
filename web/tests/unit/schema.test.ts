@@ -1,12 +1,25 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCapabilities, parseKernelResponse } from "@/api/schema";
-import { exactResponse, previewResponse, responseJacobian, serviceCapabilities } from "../fixtures";
+import {
+  exactResponse,
+  experimentalExactResponse,
+  interactive,
+  previewResponse,
+  responseJacobian,
+  serviceCapabilities,
+} from "../fixtures";
 
 describe("runtime contracts", () => {
   it("accepts complete preview and exact transport fixtures", () => {
     expect(parseKernelResponse(previewResponse()).operation).toBe("preview");
     expect(parseKernelResponse(exactResponse()).operation).toBe("exact");
+    expect(parseKernelResponse(experimentalExactResponse(
+      "experimental-schema-test",
+      "symmetric_baseline",
+      interactive.group_ids,
+      interactive.baseline_currents_hat,
+    )).operation).toBe("experimental_exact");
     expect(parseCapabilities(serviceCapabilities).interactive.group_ids).toHaveLength(7);
     expect(parseCapabilities(serviceCapabilities).target_design.presets).toHaveLength(4);
     expect(parseCapabilities(serviceCapabilities).target_design.experimental_geqdsk.template_physical_config_sha256)
@@ -72,6 +85,27 @@ describe("runtime contracts", () => {
     ];
     for (const mutate of mutations) {
       const value = previewResponse();
+      mutate(value);
+      expect(() => parseKernelResponse(value)).toThrow();
+    }
+  });
+
+  it("rejects malformed experimental scientific vectors and provenance", () => {
+    const response = () => experimentalExactResponse(
+      "experimental-schema-test",
+      "symmetric_baseline",
+      interactive.group_ids,
+      interactive.baseline_currents_hat,
+    );
+    const mutations: Array<(value: ReturnType<typeof response>) => void> = [
+      (value) => { value.data.grid.shape.reverse(); },
+      (value) => { value.data.currents_hat.pop(); },
+      (value) => { value.data.group_ids.push(value.data.group_ids[0]!); },
+      (value) => { value.provenance.input_sha256 = "bad"; },
+      (value) => { value.provenance.bridge_status = "failed" as "success"; },
+    ];
+    for (const mutate of mutations) {
+      const value = response();
       mutate(value);
       expect(() => parseKernelResponse(value)).toThrow();
     }

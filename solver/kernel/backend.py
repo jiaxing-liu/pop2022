@@ -12,6 +12,7 @@ from typing import Any, Mapping
 import numpy as np
 
 from solver.free_boundary.domain import SupportedCurrentDomain, load_supported_domain
+from solver.free_boundary.continuation import continue_currents
 from solver.free_boundary.invariants import compute_anchor_current
 from solver.free_boundary.nonlinear import FreeBoundarySolver, compare_anchor_bridge
 from solver.free_boundary.qualified_response import (
@@ -33,6 +34,7 @@ from solver.reference.forward_solver import ForwardEquilibrium, solve_forward_eq
 from solver.reference.io import case_from_mapping, load_case
 from solver.reference.output import write_forward_outputs
 from solver.response.exact_anchor import exact_preview_anchor
+from solver.response.anchor import anchor_from_forward
 from solver.response.output import write_preview_outputs
 from solver.response.preview import FrozenSourcePreviewEngine
 
@@ -425,6 +427,8 @@ class ScientificBackend:
             return self._exact_operation(payload)
         if operation == "exact_geqdsk":
             return self._exact_geqdsk_operation(payload)
+        if operation == "experimental_exact":
+            return self._experimental_exact_operation(payload)
         raise ContractError("unsupported_operation", f"unsupported backend operation {operation}")
 
     def _forward_operation(self, payload: Mapping[str, Any]) -> OperationOutcome:
@@ -494,6 +498,34 @@ class ScientificBackend:
                     provenance=provenance,
                 )
         components = result.flux_components
+        response_baseline_warning: str | None = None
+        try:
+            response_preview = FrozenSourcePreviewEngine(anchor_from_forward(result))
+            response_baseline: dict[str, Any] = {
+                "available": True,
+                "anchor_id": response_preview.anchor.anchor_id,
+                "group_ids": list(response_preview.group_ids),
+                "baseline_currents_hat": result.pf_solution.currents_hat.tolist(),
+                "per_group_scale_hat": response_preview.per_group_trust_radii_hat.tolist(),
+                "qualified_normalized_radius": (
+                    self.domain.normalized_radius
+                    if case.case_id == self.domain.case_id
+                    and tuple(response_preview.group_ids) == self.domain.group_ids
+                    else 0.0
+                ),
+            }
+        except ValueError as error:
+            response_baseline_warning = (
+                "PF response baseline is unavailable: " + str(error)
+            )
+            response_baseline = {
+                "available": False,
+                "anchor_id": None,
+                "group_ids": [group.id for group in case.current_groups],
+                "baseline_currents_hat": result.pf_solution.currents_hat.tolist(),
+                "per_group_scale_hat": [],
+                "qualified_normalized_radius": 0.0,
+            }
         lcfs = without_duplicate_endpoint(result.lcfs.exact_curve.points_hat)
         matching = without_duplicate_endpoint(result.matching_surface.ray_curve.points_hat)
         data = {
@@ -578,6 +610,7 @@ class ScientificBackend:
                 "rms_interior_analytic_error_hat": components.rms_interior_analytic_error_hat,
             },
             "physical_export": None,
+            "response_baseline": response_baseline,
         }
         if geqdsk_build is not None and geqdsk_config is not None:
             scale = geqdsk_config.scale
@@ -659,6 +692,8 @@ class ScientificBackend:
                 )
 
         warnings = list(result.warnings)
+        if response_baseline_warning is not None:
+            warnings.append(response_baseline_warning)
         if geqdsk_build is not None:
             warnings.extend(geqdsk_build.warnings)
             warnings.append(
@@ -676,6 +711,149 @@ class ScientificBackend:
             provenance=provenance,
             data=data,
             warnings=unique_warnings,
+            errors=(),
+            artifact_writer=writer,
+        )
+
+    def _experimental_exact_operation(
+        self, payload: Mapping[str, Any]
+    ) -> OperationOutcome:
+        case_mapping = payload["case"]
+        raw = json.dumps(
+            case_mapping, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+        case = case_from_mapping(case_mapping, raw_bytes=raw)
+        group_ids = tuple(group.id for group in case.current_groups)
+        deltas = payload["delta_currents_hat"]
+        if set(deltas) != set(group_ids) or len(deltas) != len(group_ids):
+            raise ContractError(
+                "topology_mismatch",
+                "experimental current groups do not match the submitted case",
+            )
+        forward: ForwardEquilibrium = solve_forward_equilibrium(case)
+        provenance: dict[str, Any] = {
+            "case_id": case.case_id,
+            "input_sha256": case.input_sha256,
+            "qualification_status": "experimental_unqualified",
+        }
+        if not forward.success:
+            return _failed(
+                case.model,
+                forward.status,
+                list(forward.errors),
+                warnings=list(forward.warnings),
+                provenance=provenance,
+            )
+        invariant = compute_anchor_current(
+            forward,
+            legacy_grid_value_hat=float(forward.plasma_source.plasma_current_hat),
+        )
+        invariant_refined = False
+        refinable_invariant_errors = {
+            "area/ray invariant did not converge",
+            "Green-theorem invariant did not converge",
+            "independent invariant paths disagree",
+        }
+        if (
+            not invariant.success
+            and invariant.errors
+            and set(invariant.errors) <= refinable_invariant_errors
+        ):
+            invariant = compute_anchor_current(
+                forward,
+                ray_counts_a=(1024, 2048, 4096),
+                ray_counts_b=(64, 128, 256),
+                legacy_grid_value_hat=float(
+                    forward.plasma_source.plasma_current_hat
+                ),
+            )
+            invariant_refined = invariant.success
+        if not invariant.success:
+            return _failed(
+                "solovev_free_boundary_fixed_ip_paxis",
+                invariant.status,
+                list(invariant.errors),
+                provenance=provenance,
+            )
+        pressure_target = float(
+            case.problem.a_hat
+            * (forward.lcfs.psi_boundary_hat - forward.lcfs.psi_axis_hat)
+        )
+        solver = FreeBoundarySolver(
+            forward,
+            invariant,
+            axis_pressure_target_hat=pressure_target,
+            boundary_pressure_hat=0.0,
+            boundary_f_hat=1.0,
+        )
+        anchor = solver.solve_anchor()
+        if not anchor.success:
+            return _failed(
+                "solovev_free_boundary_fixed_ip_paxis",
+                anchor.status,
+                list(anchor.errors),
+                provenance=provenance,
+            )
+        bridge = compare_anchor_bridge(solver, anchor)
+        provenance.update(
+            {
+                "forward_anchor_id": solver.forward_anchor_id,
+                "exact_anchor_id": anchor.state_id,
+                "bridge_status": bridge.status,
+            }
+        )
+        if not bridge.success:
+            return _failed(
+                "solovev_free_boundary_fixed_ip_paxis",
+                bridge.status,
+                list(bridge.errors),
+                provenance=provenance,
+            )
+        requested = anchor.currents_hat + np.asarray(
+            [float(deltas[group]) for group in group_ids], dtype=np.float64
+        )
+        result = continue_currents(solver, anchor, requested)
+        if not result.success or result.final_state is None:
+            return _failed(
+                result.model,
+                result.status,
+                list(result.errors),
+                warnings=list(result.warnings),
+                provenance=provenance,
+            )
+        state = result.final_state
+        provenance["state_id"] = state.state_id
+        data = _exact_data(state)
+
+        def writer(root: Path) -> None:
+            _write_exact_files(root, state, data)
+
+        warnings = tuple(
+            dict.fromkeys(
+                (
+                    *forward.warnings,
+                    *result.warnings,
+                    *(
+                        (
+                            "continuum current invariant required refined independent quadrature",
+                        )
+                        if invariant_refined
+                        else ()
+                    ),
+                    "experimental prescribed-current equilibrium; outside the frozen production qualification certificate",
+                )
+            )
+        )
+        return OperationOutcome(
+            model=result.model,
+            success=True,
+            status="experimental_exact",
+            is_equilibrium=True,
+            geqdsk_export_allowed=False,
+            qualification_status="experimental_unqualified",
+            provenance=provenance,
+            data=data,
+            warnings=warnings,
             errors=(),
             artifact_writer=writer,
         )

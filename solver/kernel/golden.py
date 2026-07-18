@@ -86,6 +86,7 @@ def semantic_projection(response: Any) -> dict[str, Any]:
             "case_id": data["case_id"],
             "coefficients_hat": data["coefficients_hat"],
             "pf_currents_hat": data["pf_currents_hat"],
+            "response_baseline": data["response_baseline"],
             "critical_points": data["critical_points"],
             "flux_levels_hat": {
                 key: data["geometry"][key]

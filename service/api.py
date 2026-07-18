@@ -461,15 +461,27 @@ def create_app(
                 kernel_body = target_design_capability.reconstruct_kernel_request(body)
             except TargetDesignError as error:
                 raise _error(422, error.code, str(error)) from error
+        elif isinstance(body, Mapping) and body.get("operation") == "experimental_exact":
+            try:
+                kernel_body = target_design_capability.reconstruct_experimental_kernel_request(
+                    body
+                )
+            except TargetDesignError as error:
+                raise _error(422, error.code, str(error)) from error
         try:
             parsed = KernelRequest.from_mapping(kernel_body)
         except ContractError as error:
             raise _error(422, error.code, error.message) from error
-        if parsed.operation not in {"forward", "exact", "exact_geqdsk"}:
+        if parsed.operation not in {
+            "forward",
+            "exact",
+            "exact_geqdsk",
+            "experimental_exact",
+        }:
             raise _error(
                 422,
                 "unsupported_operation",
-                "job endpoint accepts forward and exact operations",
+                "job endpoint accepts forward, qualified exact and experimental exact operations",
             )
         usage = shutil.disk_usage(settings.artifact_root)
         required_free = max(

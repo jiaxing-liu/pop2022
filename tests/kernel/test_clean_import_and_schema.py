@@ -48,7 +48,7 @@ def test_generated_contracts_are_byte_exact_closed_and_transport_only(tmp_path) 
 
     request = json.loads((CONTRACT_ROOT / "kernel-request.schema.json").read_text())
     assert request["$schema"].endswith("2020-12/schema")
-    assert len(request["oneOf"]) == 5
+    assert len(request["oneOf"]) == 6
     assert all(branch["additionalProperties"] is False for branch in request["oneOf"])
     assert request["$defs"]["forward_case"]["additionalProperties"] is False
     assert request["$defs"]["physical_config"]["additionalProperties"] is False
@@ -57,7 +57,7 @@ def test_generated_contracts_are_byte_exact_closed_and_transport_only(tmp_path) 
         (CONTRACT_ROOT / "kernel-response.schema.json").read_text()
     )
     jsonschema.Draft202012Validator.check_schema(response_schema)
-    assert len(response_schema["oneOf"]) == 6
+    assert len(response_schema["oneOf"]) == 7
     assert all(branch["additionalProperties"] is False for branch in response_schema["oneOf"])
     capability = KernelFacade().capabilities().to_mapping()
     jsonschema.validate(capability, response_schema)
@@ -96,3 +96,4 @@ def test_generated_contracts_are_byte_exact_closed_and_transport_only(tmp_path) 
     assert "export type KernelResponseV1" in declarations
     assert "ForwardDataV1" in declarations
     assert "ExactGEQDSKSuccessV1" in declarations
+    assert "ExperimentalExactSuccessV1" in declarations

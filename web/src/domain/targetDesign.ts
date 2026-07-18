@@ -1,5 +1,6 @@
 import { ContractValidationError } from "@/api/errors";
 import type {
+  ExperimentalExactRequestV1,
   ForwardSuccessV1,
   PhysicalExportRequestV1,
   ServiceJobV1,
@@ -16,7 +17,7 @@ export interface TargetDesignDraft {
   x_points: Array<{ R_hat: number; Z_hat: number }>;
   inner_midplane_R_hat: number;
   outer_midplane_R_hat: number;
-  filaments: Array<{ id: string; R_hat: number; Z_hat: number }>;
+  filaments: Array<{ id: string; group_id: string; R_hat: number; Z_hat: number }>;
   matching_point_count: number;
   matching_eta: number;
 }
@@ -110,7 +111,7 @@ export function draftFromPreset(preset: TargetDesignPresetV1): TargetDesignDraft
     x_points: preset.x_points.map((point) => ({ ...point })),
     inner_midplane_R_hat: preset.inner_midplane_R_hat,
     outer_midplane_R_hat: preset.outer_midplane_R_hat,
-    filaments: preset.filaments.map(({ id, R_hat, Z_hat }) => ({ id, R_hat, Z_hat })),
+    filaments: preset.filaments.map(({ id, group_id, R_hat, Z_hat }) => ({ id, group_id, R_hat, Z_hat })),
     matching_point_count: preset.numerics.matching_point_count,
     matching_eta: preset.numerics.matching_eta,
   };
@@ -135,7 +136,7 @@ export function validateTargetDesign(
   }
   if (
     !Number.isInteger(draft.matching_point_count) ||
-    draft.matching_point_count < preset.numerics.matching_point_count_min ||
+    draft.matching_point_count < matchingPointCountMinimum(draft, preset.symmetry) ||
     draft.matching_point_count > ranges.matching_point_count_max
   ) {
     errors.push("Matching-point count is outside the published range.");
@@ -178,13 +179,22 @@ export function validateTargetDesign(
     errors.push("X-point coordinates are outside the published topology or range.");
   }
   if (
-    draft.filaments.length !== preset.filaments.length ||
+    draft.filaments.length > ranges.filament_count_max ||
     draft.filaments.some(
-      (filament, index) =>
-        filament.id !== preset.filaments[index]?.id ||
+      (filament) =>
+        !/^PF[1-9][0-9]{0,2}[UL]$/.test(filament.id) ||
         !inRange(filament.R_hat, ranges.coil_R_hat) ||
         !inRange(filament.Z_hat, ranges.coil_Z_hat),
     )
+  ) {
+    errors.push("PF filament topology or coordinates are outside the published capability.");
+  }
+  const ids = draft.filaments.map((item) => item.id);
+  const groupIds = currentGroupIds(draft);
+  if (
+    new Set(ids).size !== ids.length ||
+    groupIds.length < ranges.current_group_count[0] ||
+    groupIds.length > ranges.current_group_count[1]
   ) {
     errors.push("PF filament topology or coordinates are outside the published capability.");
   }
@@ -227,7 +237,12 @@ export function validateTargetDesign(
       errors.push("A symmetric family requires mirrored X points.");
     }
     const byId = new Map(draft.filaments.map((item) => [item.id, item]));
-    for (const upperFilament of draft.filaments.filter((item) => item.id.endsWith("U"))) {
+    const upperIds = draft.filaments.filter((item) => item.id.endsWith("U"));
+    const lowerIds = draft.filaments.filter((item) => item.id.endsWith("L"));
+    if (draft.filaments.length % 2 !== 0 || upperIds.length !== lowerIds.length) {
+      errors.push("A symmetric family requires mirrored PF filament pairs.");
+    }
+    for (const upperFilament of upperIds) {
       const lowerFilament = byId.get(`${upperFilament.id.slice(0, -1)}L`);
       if (
         lowerFilament === undefined ||
@@ -235,11 +250,15 @@ export function validateTargetDesign(
         lowerFilament.Z_hat >= 0 ||
         Math.abs(upperFilament.R_hat - lowerFilament.R_hat) > 1e-12 ||
         Math.abs(upperFilament.Z_hat + lowerFilament.Z_hat) > 1e-12
+        || upperFilament.group_id !== `PF${upperFilament.id.slice(2, -1)}_pair`
+        || lowerFilament.group_id !== upperFilament.group_id
       ) {
         errors.push("A symmetric family requires mirrored PF filament pairs.");
         break;
       }
     }
+  } else if (draft.filaments.some((item) => item.group_id !== item.id)) {
+    errors.push("Independent PF filaments require one same-named current group each.");
   }
   return { valid: errors.length === 0, errors };
 }
@@ -256,7 +275,7 @@ export function makeForwardRequest(
     ...design
   } = structuredClone(draft);
   return {
-    contract_version: "1.2.0",
+    contract_version: "1.3.0",
     request_id: requestId,
     operation: "forward",
     payload: {
@@ -266,6 +285,28 @@ export function makeForwardRequest(
         experimental_geqdsk: physicalExport !== null,
         physical_export: physicalExport === null ? null : structuredClone(physicalExport),
       },
+    },
+  };
+}
+
+export function makeExperimentalExactRequest(
+  requestId: string,
+  draft: TargetDesignDraft,
+  deltaCurrentsHat: Record<string, number>,
+): ExperimentalExactRequestV1 {
+  const {
+    matching_point_count,
+    matching_eta,
+    ...design
+  } = structuredClone(draft);
+  return {
+    contract_version: "1.3.0",
+    request_id: requestId,
+    operation: "experimental_exact",
+    payload: {
+      design,
+      numerics: { matching_point_count, matching_eta },
+      delta_currents_hat: { ...deltaCurrentsHat },
     },
   };
 }
@@ -321,12 +362,31 @@ export function forwardFromJob(
     result.data.numerics.matching_point_count !== request.payload.numerics.matching_point_count ||
     result.data.numerics.matching_eta !== request.payload.numerics.matching_eta ||
     result.data.numerics.response_matrix_shape[0] !== request.payload.numerics.matching_point_count ||
-    result.data.numerics.response_matrix_shape[1] !== preset.current_group_ids.length ||
+    result.data.numerics.response_matrix_shape[1] !== currentGroupIdsFromRequest(request).length ||
     (() => {
       const actual = Object.keys(result.data.pf_currents_hat);
-      const expected = new Set(preset.current_group_ids);
+      const expected = new Set(currentGroupIdsFromRequest(request));
       return actual.length !== expected.size
         || actual.some((group) => !expected.has(group));
+    })() ||
+    (() => {
+      const baseline = result.data.response_baseline;
+      const expected = currentGroupIdsFromRequest(request);
+      const expectedSet = new Set(expected);
+      const expectedCurrents = baseline.group_ids.map(
+        (group) => result.data.pf_currents_hat[group],
+      );
+      return baseline.group_ids.length !== expected.length
+        || new Set(baseline.group_ids).size !== expected.length
+        || baseline.group_ids.some((group) => !expectedSet.has(group))
+        || baseline.baseline_currents_hat.length !== expected.length
+        || baseline.baseline_currents_hat.some((value, index) => value !== expectedCurrents[index])
+        || (baseline.available
+          ? baseline.anchor_id === null
+            || !/^[0-9a-f]{64}$/.test(baseline.anchor_id)
+            || baseline.per_group_scale_hat.length !== expected.length
+            || baseline.per_group_scale_hat.some((value) => !Number.isFinite(value) || value <= 0)
+          : baseline.anchor_id !== null || baseline.per_group_scale_hat.length !== 0);
     })() ||
     (() => {
       const paths = result.artifacts.map((artifact) => artifact.relative_path);
@@ -352,4 +412,73 @@ export function forwardFromJob(
     throw new ContractValidationError("forward result case, topology or artifact identity is invalid");
   }
   return result;
+}
+
+export function currentGroupIds(draft: TargetDesignDraft): string[] {
+  return [...new Set(draft.filaments.map((item) => item.group_id))];
+}
+
+export function currentGroupIdsFromRequest(request: TargetDesignRequestV1): string[] {
+  return [...new Set(request.payload.design.filaments.map((item) => item.group_id))];
+}
+
+export function matchingPointCountMinimum(
+  draft: TargetDesignDraft,
+  symmetry: TargetDesignPresetV1["symmetry"],
+): number {
+  const groups = currentGroupIds(draft).length;
+  return symmetry === "up_down_mirrored" ? 2 * groups : groups;
+}
+
+function nextCoilSlot(
+  draft: TargetDesignDraft,
+  symmetry: TargetDesignPresetV1["symmetry"],
+): { index: number; suffix: "U" | "L"; R_hat: number; Z_hat: number } {
+  const used = new Set(draft.filaments.map((item) => item.id));
+  for (let index = 1; index <= 999; index += 1) {
+    for (const suffix of (["U", "L"] as const)) {
+      if (symmetry === "up_down_mirrored" && suffix === "L") continue;
+      if (!used.has(`PF${index}${suffix}`)) {
+        const position = draft.filaments.length;
+        const R_hat = position % 2 === 0 ? 0.60 : 1.55;
+        const magnitude = 0.28 + 0.09 * (Math.floor(position / 2) % 7);
+        const sign = suffix === "U" ? 1 : -1;
+        return { index, suffix, R_hat, Z_hat: sign * magnitude };
+      }
+    }
+  }
+  throw new Error("No deterministic PF identifier remains");
+}
+
+export function addCoil(
+  draft: TargetDesignDraft,
+  symmetry: TargetDesignPresetV1["symmetry"],
+): void {
+  const slot = nextCoilSlot(draft, symmetry);
+  if (symmetry === "up_down_mirrored") {
+    const group_id = `PF${slot.index}_pair`;
+    draft.filaments.push(
+      { id: `PF${slot.index}U`, group_id, R_hat: slot.R_hat, Z_hat: Math.abs(slot.Z_hat) },
+      { id: `PF${slot.index}L`, group_id, R_hat: slot.R_hat, Z_hat: -Math.abs(slot.Z_hat) },
+    );
+  } else {
+    const id = `PF${slot.index}${slot.suffix}`;
+    draft.filaments.push({ id, group_id: id, R_hat: slot.R_hat, Z_hat: slot.Z_hat });
+  }
+  draft.matching_point_count = Math.max(
+    draft.matching_point_count,
+    matchingPointCountMinimum(draft, symmetry),
+  );
+}
+
+export function removeCoil(
+  draft: TargetDesignDraft,
+  symmetry: TargetDesignPresetV1["symmetry"],
+  groupId: string,
+): void {
+  draft.filaments = draft.filaments.filter((item) => item.group_id !== groupId);
+  draft.matching_point_count = Math.max(
+    draft.matching_point_count,
+    matchingPointCountMinimum(draft, symmetry),
+  );
 }

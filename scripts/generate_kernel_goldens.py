@@ -20,7 +20,7 @@ from solver.kernel.golden import semantic_projection
 
 
 DEFAULT_INPUT = ROOT / "reference/inputs/kernel_v1"
-DEFAULT_OUTPUT = ROOT / "reference/expected_outputs/kernel_v1_1_0"
+DEFAULT_OUTPUT = ROOT / "reference/expected_outputs/kernel_v1_2_0"
 
 
 def _read(path: Path) -> dict:

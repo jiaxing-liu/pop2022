@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { exactFromJob, explorerReducer, initialExplorerState } from "@/explorer/state";
-import { exactRequest, interactive, job, previewResponse, serviceCapabilities } from "../fixtures";
+import { draftFromPreset, makeExperimentalExactRequest } from "@/domain/targetDesign";
+import {
+  exactFromJob,
+  experimentalExactFromJob,
+  explorerReducer,
+  initialExplorerState,
+} from "@/explorer/state";
+import {
+  exactRequest,
+  experimentalExactResponse,
+  interactive,
+  job,
+  previewResponse,
+  serviceCapabilities,
+  targetDesign,
+} from "../fixtures";
 
 describe("Explorer state machine", () => {
   it("rejects a reordered preview response for an older input revision", () => {
@@ -55,5 +69,62 @@ describe("Explorer state machine", () => {
       wrongCertificate.result.provenance.domain_certificate_id = "0".repeat(64);
     }
     expect(() => exactFromJob(wrongCertificate, exactRequest(), interactive)).toThrow(/identity/);
+  });
+
+  it("rejects forged experimental truth, bridge, anchor and topology identities", () => {
+    const preset = targetDesign.presets[0]!;
+    const draft = draftFromPreset(preset);
+    const groups = [...preset.current_group_ids];
+    const request = makeExperimentalExactRequest(
+      "experimental-state-test",
+      draft,
+      Object.fromEntries(groups.map((group) => [group, 0])),
+    );
+    const domain = {
+      group_ids: groups,
+      baseline_currents_hat: groups.map((_, index) => index + 1),
+      per_group_scale_hat: groups.map(() => 0.1),
+      normalized_radius: 0.02,
+      qualification_eligible: false,
+      source: "custom_forward" as const,
+    };
+    const finished = job("succeeded", request.request_id);
+    finished.kind = "experimental_exact";
+    finished.result = experimentalExactResponse(
+      request.request_id,
+      preset.preset_id,
+      groups,
+      domain.baseline_currents_hat,
+    );
+    expect(experimentalExactFromJob(finished, request, domain).operation)
+      .toBe("experimental_exact");
+
+    const mutations: Array<(value: typeof finished) => void> = [
+      (value) => {
+        if (value.result?.success && value.result.operation === "experimental_exact") {
+          value.result.provenance.bridge_status = "failed" as "success";
+        }
+      },
+      (value) => {
+        if (value.result?.success && value.result.operation === "experimental_exact") {
+          value.result.provenance.forward_anchor_id = "not-a-sha";
+        }
+      },
+      (value) => {
+        if (value.result?.success && value.result.operation === "experimental_exact") {
+          value.result.provenance.qualification_status = "qualified" as "experimental_unqualified";
+        }
+      },
+      (value) => {
+        if (value.result?.success && value.result.operation === "experimental_exact") {
+          value.result.data.group_ids.reverse();
+        }
+      },
+    ];
+    for (const mutate of mutations) {
+      const forged = structuredClone(finished);
+      mutate(forged);
+      expect(() => experimentalExactFromJob(forged, request, domain)).toThrow(/identity/);
+    }
   });
 });

@@ -2,16 +2,38 @@ import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, idempotencyKey, requestId } from "@/api/client";
-import type { ExactRequestV1, PreviewRequestV1, PreviewSuccessV1 } from "@/api/types";
+import type {
+  ArtifactDescriptorV1,
+  ExactRequestV1,
+  ExperimentalExactRequestV1,
+  ForwardSuccessV1,
+  PreviewRequestV1,
+  PreviewSuccessV1,
+  ServiceJobV1,
+  TargetDesignRequestV1,
+} from "@/api/types";
 import { useAuth } from "@/app/AuthContext";
 import { EquilibriumPlot, type PlotGrid } from "@/components/EquilibriumPlot";
 import { TruthBanner, type TruthBannerProps } from "@/components/TruthBanner";
-import { individualRange } from "@/domain/currentDomain";
-import { saveBlob } from "@/data/artifacts";
+import { domainFromCapability, individualRange, type CurrentDomainV1 } from "@/domain/currentDomain";
+import { saveBlob, verifyArtifactDownload } from "@/data/artifacts";
+import {
+  addCoil,
+  currentGroupIds,
+  draftFromPreset,
+  forwardFromJob,
+  makeExperimentalExactRequest,
+  makeForwardRequest,
+  matchingPointCountMinimum,
+  removeCoil,
+  validateTargetDesign,
+  type TargetDesignDraft,
+} from "@/domain/targetDesign";
 import { useI18n } from "@/i18n";
 import { clientPollingBudgetMs } from "./polling";
 import {
   exactFromJob,
+  experimentalExactFromJob,
   explorerReducer,
   initialExplorerState,
   isJobActive,
@@ -114,7 +136,6 @@ function truthFor(state: ExplorerState, translate?: ReturnType<typeof useI18n>["
   const job = state.exact.job;
   if (state.phase === "loading") return { tone: "neutral", eyebrow: m("current.truth.initializing", "Initializing instrument"), title: m("current.truth.validating", "Validating the Kernel and service capability"), detail: m("app.loading.detail", "No calculation has run."), badge: m("current.truth.loading", "Loading") };
   if (state.phase === "failed") return { tone: "danger", eyebrow: m("current.truth.capabilityRejected", "Capability rejected"), title: m("current.truth.unavailable", "Explorer is unavailable"), detail: state.capabilityError ?? m("current.truth.capabilityFailed", "The service capability could not be validated."), badge: m("current.truth.noResult", "No result") };
-  if (state.validation?.domainError) return { tone: "danger", eyebrow: m("current.truth.inputRejected", "Input rejected"), title: m("current.truth.outsideDomain", "Currents are outside the qualified coupled domain"), detail: state.validation.domainError, badge: m("current.truth.noClipping", "No clipping") };
   if (state.validation !== null && !state.validation.valid) return { tone: "danger", eyebrow: m("current.truth.inputRejected", "Input rejected"), title: m("current.truth.invalidCurrent", "A signed current is invalid"), detail: m("current.truth.correctFields", "Correct every field before preview or exact computation."), badge: m("current.truth.noRequest", "No request") };
   if (state.exact.error) return { tone: "danger", eyebrow: m("current.truth.exactFailed", "Exact computation failed"), title: m("current.truth.noPublished", "No new equilibrium was published"), detail: state.exact.error, badge: state.exact.result ? m("current.truth.stale", "Prior result stale") : m("current.truth.noResult", "No result") };
   if (job?.state === "queued") return { tone: "info", eyebrow: m("current.truth.queued", "Exact job queued"), title: m("current.truth.waitWorker", "Waiting for the single Python Kernel worker"), detail: m("current.truth.queuedDetail", "The visible field is still a non-equilibrium preview. Inputs are locked to this job."), badge: m("current.truth.exportBlocked", "Export blocked"), progress: job.progress };
@@ -123,9 +144,28 @@ function truthFor(state: ExplorerState, translate?: ReturnType<typeof useI18n>["
   if (job && ["cancelled", "timed_out", "interrupted", "failed"].includes(job.state)) return { tone: "danger", eyebrow: m("current.truth.terminal", `Exact job ${job.state.replace("_", " ")}`, { state: job.state.replace("_", " ") }), title: m("current.truth.noProduced", "No new equilibrium was produced"), detail: job.error?.message ?? m("current.truth.retry", "Review the attempted-run status, reduce the perturbation, and submit a new job."), badge: state.exact.result ? m("current.truth.stale", "Prior result stale") : m("current.truth.noResult", "No result") };
   const exactCurrent = state.exact.result?.revision === state.revision ? state.exact.result.response : null;
   if (exactCurrent) {
+    if (exactCurrent.operation === "experimental_exact") {
+      return {
+        tone: "warning",
+        eyebrow: m("current.truth.experimentalExact", "Experimental exact equilibrium"),
+        title: m("current.truth.experimentalConverged", "Converged outside the frozen production certificate"),
+        detail: exactCurrent.warnings.join(" ") || m("current.truth.experimentalDetail", "The Python Kernel converged and passed its numerical gates. This result remains experimental and is not production-GEQDSK qualified."),
+        badge: m("current.truth.experimentalBadge", "Experimental"),
+        progress: 100,
+      };
+    }
     const warning = exactCurrent.warnings.length > 0;
     return { tone: warning ? "warning" : "success", eyebrow: warning ? m("current.truth.qualifiedWarning", "Exact equilibrium qualified with warning") : m("current.truth.qualified", "Exact equilibrium qualified"), title: warning ? m("current.truth.reviewWarning", "Converged; review the published warning") : m("current.truth.converged", "Converged inside the accepted current domain"), detail: warning ? exactCurrent.warnings.join(" ") : m("current.truth.passed", "Kernel truth, residual and topology gates passed. Scientific files are independently hash-verified before download."), badge: m("current.truth.exact", "Exact equilibrium"), progress: 100 };
   }
+  if (state.validation?.valid && !state.validation.qualified) return {
+    tone: "warning",
+    eyebrow: m("current.truth.experimentalReady", "Experimental exact input ready"),
+    title: state.validation.tier === "exploratory"
+      ? m("current.truth.highRiskReady", "High-risk exact exploration is ready to submit")
+      : m("current.truth.outsideCertificateReady", "Outside the frozen production certificate"),
+    detail: m("current.truth.noExperimentalPreview", "No frozen-source preview is run here. Submit to the Python Kernel to learn whether a new equilibrium converges; production GEQDSK remains blocked."),
+    badge: m("current.truth.experimentalBadge", "Experimental"),
+  };
   if (state.exact.result && state.exact.result.revision !== state.revision && state.preview.phase !== "ready") return { tone: "warning", eyebrow: m("current.truth.inputsChanged", "Inputs changed"), title: m("current.truth.staleTitle", "Prior exact result is stale"), detail: m("current.truth.staleDetail", "The retained result does not represent these currents. Waiting for a new frozen-source preview."), badge: m("current.truth.exportBlocked", "Export blocked") };
   if (state.preview.phase === "pending") return { tone: "preview", eyebrow: m("current.truth.preview", "Frozen-source preview"), title: m("current.truth.updating", "Updating — not an equilibrium"), detail: m("current.truth.superposing", "Changed coil flux is being superposed on the frozen accepted source."), badge: m("current.truth.exportBlocked", "Export blocked") };
   if (state.preview.phase === "failed") return { tone: "danger", eyebrow: m("current.truth.previewUnavailable", "Preview unavailable"), title: m("current.truth.noField", "No current field response is displayed"), detail: state.preview.error ?? m("current.truth.previewFailed", "The preview request failed."), badge: m("current.truth.noResult", "No result") };
@@ -142,13 +182,31 @@ function CurrentResponseMode() {
   const [copyStatus, setCopyStatus] = useState("");
   const [plotView, setPlotView] = useState<"detail" | "machine">("machine");
   const [includeJacobian, setIncludeJacobian] = useState(false);
+  const [responsePresetId, setResponsePresetId] = useState("symmetric_baseline");
+  const [responseDraft, setResponseDraft] = useState<TargetDesignDraft | null>(null);
+  const [topologyRevision, setTopologyRevision] = useState(0);
+  const [baselineRequest, setBaselineRequest] = useState<TargetDesignRequestV1 | null>(null);
+  const [baselineJob, setBaselineJob] = useState<ServiceJobV1 | null>(null);
+  const [baselineJobRevision, setBaselineJobRevision] = useState<number | null>(null);
+  const [baselineResult, setBaselineResult] = useState<ForwardSuccessV1 | null>(null);
+  const [baselineResultRevision, setBaselineResultRevision] = useState<number | null>(0);
+  const [baselineError, setBaselineError] = useState<{ code: string; message: string } | null>(null);
+  const [artifactError, setArtifactError] = useState<{ code: string; message: string } | null>(null);
   const previewAbort = useRef<AbortController | null>(null);
   const pollingWindow = useRef<{ jobId: string; started: number } | null>(null);
+  const baselinePollingWindow = useRef<{ jobId: string; started: number } | null>(null);
 
   useEffect(() => {
     let active = true;
     void auth.client.capabilities().then((capabilities) => {
-      if (active) dispatch({ type: "CAPABILITIES_READY", capabilities });
+      if (active) {
+        dispatch({ type: "CAPABILITIES_READY", capabilities });
+        const preset = capabilities.target_design.presets.find((item) => item.preset_id === "symmetric_baseline")
+          ?? capabilities.target_design.presets[0];
+        if (preset === undefined) throw new Error("No PF topology preset was published.");
+        setResponsePresetId(preset.preset_id);
+        setResponseDraft(draftFromPreset(preset));
+      }
     }).catch((error: unknown) => {
       if (!active || handleAuthentication(error, auth.expireSession, navigate, loginUrl)) return;
       dispatch({ type: "CAPABILITIES_FAILED", error: error instanceof Error ? error.message : "Capability request failed." });
@@ -159,7 +217,9 @@ function CurrentResponseMode() {
   useEffect(() => {
     if (
       state.capabilities === null ||
+      state.activeDomain?.source !== "accepted_baseline" ||
       state.validation?.valid !== true ||
+      !state.validation.qualified ||
       isJobActive(state.exact.job) ||
       state.exact.result?.revision === state.revision
     ) return;
@@ -192,7 +252,7 @@ function CurrentResponseMode() {
       });
     }, 180);
     return () => { window.clearTimeout(timer); previewAbort.current?.abort(); };
-  }, [auth.client, auth.expireSession, includeJacobian, loginUrl, navigate, state.capabilities, state.exact.job, state.revision, state.validation]);
+  }, [auth.client, auth.expireSession, includeJacobian, loginUrl, navigate, state.activeDomain?.source, state.capabilities, state.exact.job, state.revision, state.validation]);
 
   useEffect(() => {
     const job = state.exact.job;
@@ -208,6 +268,7 @@ function CurrentResponseMode() {
     const exactRequest = state.exact.request;
     const exactRevision = state.exact.revision;
     const interactiveCapability = state.capabilities.interactive;
+    const activeDomain = state.activeDomain;
     let active = true;
     let timer = 0;
     const poll = async () => {
@@ -222,7 +283,12 @@ function CurrentResponseMode() {
         dispatch({ type: "JOB_UPDATED", job: latest });
         if (latest.state === "succeeded") {
           try {
-            dispatch({ type: "EXACT_READY", revision: exactRevision, job: latest, response: exactFromJob(latest, exactRequest, interactiveCapability) });
+            const response = exactRequest.operation === "exact"
+              ? exactFromJob(latest, exactRequest, interactiveCapability)
+              : activeDomain === null
+                ? (() => { throw new Error("Experimental current baseline is unavailable."); })()
+                : experimentalExactFromJob(latest, exactRequest, activeDomain);
+            dispatch({ type: "EXACT_READY", revision: exactRevision, job: latest, response });
           } catch (error) {
             const detail = errorDetail(error, "exact_response_rejected", "Exact response was rejected.");
             dispatch({ type: "EXACT_FAILED", job: latest, code: detail.code, error: detail.message });
@@ -239,23 +305,190 @@ function CurrentResponseMode() {
     };
     timer = window.setTimeout(() => void poll(), 250);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [auth.client, auth.expireSession, loginUrl, navigate, state.capabilities, state.exact.job, state.exact.request, state.exact.revision]);
+  }, [auth.client, auth.expireSession, loginUrl, navigate, state.activeDomain, state.capabilities, state.exact.job, state.exact.request, state.exact.revision]);
+
+  const responsePreset = state.capabilities?.target_design.presets.find(
+    (item) => item.preset_id === responsePresetId,
+  ) ?? null;
+  const topologyValidation = useMemo(() => {
+    if (responseDraft === null || responsePreset === null || state.capabilities === null) {
+      return { valid: false, errors: [] as string[] };
+    }
+    return validateTargetDesign(responseDraft, responsePreset, state.capabilities.target_design);
+  }, [responseDraft, responsePreset, state.capabilities]);
+  const topologyLocked = isJobActive(baselineJob) || isJobActive(state.exact.job);
+  const currentBaselineResult = baselineResult !== null && baselineResultRevision === topologyRevision
+    ? baselineResult
+    : null;
+
+  useEffect(() => {
+    if (
+      !isJobActive(baselineJob) ||
+      baselineRequest === null ||
+      baselineJobRevision === null ||
+      responsePreset === null ||
+      state.capabilities === null
+    ) return;
+    const jobId = baselineJob.id;
+    if (baselinePollingWindow.current?.jobId !== jobId) {
+      baselinePollingWindow.current = { jobId, started: performance.now() };
+    }
+    const budget = clientPollingBudgetMs(state.capabilities.service.limits.deadline_seconds);
+    let active = true;
+    let timer = 0;
+    const poll = async () => {
+      const windowState = baselinePollingWindow.current;
+      if (windowState === null || windowState.jobId !== jobId || performance.now() - windowState.started > budget) {
+        setBaselineError({ code: "client_polling_deadline", message: "Baseline polling exceeded the accepted service deadline and transport grace." });
+        return;
+      }
+      try {
+        const latest = await auth.client.job(jobId);
+        if (!active) return;
+        setBaselineJob(latest);
+        if (latest.state === "succeeded") {
+          const forward = forwardFromJob(latest, baselineRequest, responsePreset);
+          const published = forward.data.response_baseline;
+          const expectedGroups = new Set(
+            baselineRequest.payload.design.filaments.map((item) => item.group_id),
+          );
+          if (
+            !published.available ||
+            published.anchor_id === null ||
+            published.group_ids.length !== expectedGroups.size ||
+            new Set(published.group_ids).size !== expectedGroups.size ||
+            published.group_ids.some((item) => !expectedGroups.has(item)) ||
+            published.baseline_currents_hat.length !== expectedGroups.size ||
+            published.per_group_scale_hat.length !== expectedGroups.size ||
+            published.baseline_currents_hat.some((value) => !Number.isFinite(value)) ||
+            published.per_group_scale_hat.some((value) => !Number.isFinite(value) || value <= 0)
+          ) {
+            throw new Error("The Python Kernel did not publish a usable response baseline for this PF topology.");
+          }
+          const domain: CurrentDomainV1 = {
+            group_ids: [...published.group_ids],
+            baseline_currents_hat: [...published.baseline_currents_hat],
+            per_group_scale_hat: [...published.per_group_scale_hat],
+            normalized_radius: published.qualified_normalized_radius,
+            qualification_eligible: false,
+            source: "custom_forward",
+          };
+          setBaselineResult(forward);
+          setBaselineResultRevision(baselineJobRevision);
+          setBaselineError(null);
+          baselinePollingWindow.current = null;
+          dispatch({ type: "DOMAIN_CHANGED", domain });
+          return;
+        }
+        if (["cancelled", "failed", "timed_out", "interrupted"].includes(latest.state)) {
+          setBaselineError(latest.error ?? { code: latest.state, message: `The response-baseline job was ${latest.state}.` });
+          baselinePollingWindow.current = null;
+          return;
+        }
+        timer = window.setTimeout(() => void poll(), document.visibilityState === "hidden" ? 5000 : 1200);
+      } catch (error) {
+        if (!active || handleAuthentication(error, auth.expireSession, navigate, loginUrl)) return;
+        setBaselineError(errorDetail(error, "response_baseline_failed", "Response baseline failed."));
+      }
+    };
+    timer = window.setTimeout(() => void poll(), 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [auth.client, auth.expireSession, baselineJob, baselineJobRevision, baselineRequest, loginUrl, navigate, responsePreset, state.capabilities]);
+
+  const editResponseTopology = (update: (draft: TargetDesignDraft) => void) => {
+    if (topologyLocked) return;
+    setResponseDraft((previous) => {
+      if (previous === null) return previous;
+      const next = structuredClone(previous);
+      update(next);
+      return next;
+    });
+    setTopologyRevision((value) => value + 1);
+    setBaselineResultRevision(null);
+    setBaselineError(null);
+    setArtifactError(null);
+    dispatch({ type: "DOMAIN_CHANGED", domain: null });
+  };
+
+  const selectResponsePreset = (presetId: string) => {
+    if (topologyLocked || state.capabilities === null) return;
+    const preset = state.capabilities.target_design.presets.find((item) => item.preset_id === presetId);
+    if (preset === undefined) return;
+    setResponsePresetId(preset.preset_id);
+    setResponseDraft(draftFromPreset(preset));
+    setTopologyRevision((value) => value + 1);
+    setBaselineJob(null);
+    setBaselineRequest(null);
+    setBaselineResultRevision(null);
+    setBaselineError(null);
+    dispatch({ type: "DOMAIN_CHANGED", domain: null });
+  };
+
+  const restoreAcceptedBaseline = () => {
+    if (topologyLocked || state.capabilities === null) return;
+    const preset = state.capabilities.target_design.presets.find((item) => item.preset_id === "symmetric_baseline");
+    if (preset === undefined) return;
+    setResponsePresetId(preset.preset_id);
+    setResponseDraft(draftFromPreset(preset));
+    setTopologyRevision((value) => value + 1);
+    setBaselineJob(null);
+    setBaselineRequest(null);
+    setBaselineResult(null);
+    setBaselineResultRevision(null);
+    setBaselineError(null);
+    dispatch({ type: "DOMAIN_CHANGED", domain: domainFromCapability(state.capabilities.interactive) });
+  };
+
+  const submitResponseBaseline = async () => {
+    if (
+      responseDraft === null || responsePreset === null || state.capabilities === null ||
+      !topologyValidation.valid || topologyLocked
+    ) return;
+    const request = makeForwardRequest(
+      requestId("response-baseline"),
+      responseDraft,
+      state.capabilities.target_design,
+    );
+    try {
+      const job = await auth.client.submitForward(request, idempotencyKey());
+      setBaselineRequest(request);
+      setBaselineJob(job);
+      setBaselineJobRevision(topologyRevision);
+      setBaselineResultRevision(null);
+      setBaselineError(null);
+      baselinePollingWindow.current = null;
+    } catch (error) {
+      if (handleAuthentication(error, auth.expireSession, navigate, loginUrl)) return;
+      setBaselineError(errorDetail(error, "response_baseline_admission_failed", "Response baseline admission failed."));
+    }
+  };
 
   const submitExact = async () => {
-    if (state.capabilities === null || state.validation?.valid !== true || isJobActive(state.exact.job)) return;
-    const request = requestId("exact");
-    const payload: ExactRequestV1 = {
-      contract_version: "1.0.0",
-      operation: "exact",
-      request_id: request,
-      payload: {
-        domain_certificate_id: state.capabilities.interactive.domain_certificate_id,
-        exact_anchor_id: state.capabilities.interactive.exact_anchor_id,
-        delta_currents_hat: state.validation.deltas,
-      },
-    };
+    if (
+      state.capabilities === null || state.activeDomain === null ||
+      state.validation?.valid !== true || responseDraft === null || isJobActive(state.exact.job)
+    ) return;
+    const qualified = state.activeDomain.source === "accepted_baseline" && state.validation.qualified;
+    const payload: ExactRequestV1 | ExperimentalExactRequestV1 = qualified
+      ? {
+          contract_version: "1.0.0",
+          operation: "exact",
+          request_id: requestId("exact"),
+          payload: {
+            domain_certificate_id: state.capabilities.interactive.domain_certificate_id,
+            exact_anchor_id: state.capabilities.interactive.exact_anchor_id,
+            delta_currents_hat: state.validation.deltas,
+          },
+        }
+      : makeExperimentalExactRequest(
+          requestId("experimental-exact"),
+          responseDraft,
+          state.validation.deltas,
+        );
     try {
-      const job = await auth.client.submitExact(payload, idempotencyKey());
+      const job = payload.operation === "exact"
+        ? await auth.client.submitExact(payload, idempotencyKey())
+        : await auth.client.submitExperimentalExact(payload, idempotencyKey());
       dispatch({ type: "JOB_STARTED", revision: state.revision, request: payload, job });
     } catch (error) {
       if (handleAuthentication(error, auth.expireSession, navigate, loginUrl)) return;
@@ -277,10 +510,27 @@ function CurrentResponseMode() {
     }
   };
 
+  const cancelBaseline = async () => {
+    if (!isJobActive(baselineJob)) return;
+    try {
+      setBaselineJob(await auth.client.cancel(baselineJob.id));
+    } catch (error) {
+      setBaselineError(errorDetail(error, "baseline_cancellation_failed", "Response-baseline cancellation failed."));
+    }
+  };
+
   const exactCurrent = state.exact.result?.revision === state.revision ? state.exact.result.response : null;
   const displayed = exactCurrent ?? state.preview.response;
   const plot = useMemo(() => {
-    if (displayed === null) return null;
+    if (displayed === null) {
+      if (currentBaselineResult === null) return null;
+      return {
+        grid: { ...currentBaselineResult.data.grid, psi_hat: currentBaselineResult.data.grid.psi_total_hat } satisfies PlotGrid,
+        boundary: currentBaselineResult.data.geometry.lcfs_points_hat,
+        critical: currentBaselineResult.data.critical_points,
+        label: t("current.plot.baselineLabel"),
+      };
+    }
     if (displayed.operation === "preview") return {
       grid: { ...displayed.data.grid, psi_hat: displayed.data.grid.psi_preview_hat } satisfies PlotGrid,
       boundary: displayed.data.boundary.points_hat,
@@ -293,15 +543,13 @@ function CurrentResponseMode() {
       critical: displayed.data.critical_points,
       label: t("current.plot.exactLabel"),
     };
-  }, [displayed, t]);
+  }, [currentBaselineResult, displayed, t]);
   const truth = truthFor(state, t);
-  const currentLocked = isJobActive(state.exact.job);
-  const domain = state.capabilities?.interactive ?? null;
-  const baselineGeometry = state.capabilities?.target_design.presets.find(
-    (preset) => preset.preset_id === "symmetric_baseline",
-  ) ?? null;
+  const currentLocked = isJobActive(state.exact.job) || isJobActive(baselineJob);
+  const domain = state.activeDomain;
+  const baselineGeometry = responseDraft;
   const currentValues = state.validation?.values ?? {};
-  const identity = exactCurrent?.data.state_id ?? state.preview.response?.request_sha256 ?? null;
+  const identity = exactCurrent?.data.state_id ?? state.preview.response?.request_sha256 ?? currentBaselineResult?.request_sha256 ?? null;
   const identityLabel = exactCurrent
     ? t("current.identity.exact")
     : state.preview.response
@@ -313,6 +561,7 @@ function CurrentResponseMode() {
   const exactBundle = useMemo(() => {
     if (
       exactCurrent === null || state.exact.request === null || state.exact.job === null ||
+      exactCurrent.operation !== "exact" || state.exact.request.operation !== "exact" ||
       state.exact.job.state !== "succeeded" || state.exact.job.id !== state.exact.result?.jobId
     ) return null;
     return { request: state.exact.request, job: state.exact.job, response: exactCurrent };
@@ -362,11 +611,64 @@ function CurrentResponseMode() {
       .join("\n") + "\n";
     saveBlob(new TextEncoder().encode(csv), "text/csv", `openfusionlab-response-jacobian-${jacobian.anchor_id.slice(0, 12)}.csv`);
   };
+  const downloadExperimentalArtifact = async (artifact: ArtifactDescriptorV1) => {
+    if (state.exact.job?.state !== "succeeded" || state.capabilities === null) return;
+    try {
+      setArtifactError(null);
+      const response = await auth.client.artifact(
+        state.exact.job.id,
+        artifact.relative_path,
+        state.capabilities.service.limits.artifact_bytes,
+      );
+      const verified = await verifyArtifactDownload(response, artifact);
+      saveBlob(
+        verified.bytes,
+        artifact.media_type,
+        artifact.relative_path.split("/").at(-1) ?? "openfusionlab-experimental-artifact",
+      );
+    } catch (error) {
+      setArtifactError(errorDetail(error, "artifact_integrity_failed", "Artifact integrity verification failed."));
+    }
+  };
+  const experimentalArtifacts = exactCurrent?.operation === "experimental_exact"
+    ? exactCurrent.artifacts
+    : [];
+  const topologyGroups = responseDraft === null ? [] : currentGroupIds(responseDraft);
+  const topologyRanges = state.capabilities?.target_design.editable_ranges;
+  const editableTopologyFilaments = responsePreset?.symmetry === "up_down_mirrored"
+    ? responseDraft?.filaments.filter((item) => item.id.endsWith("U")) ?? []
+    : responseDraft?.filaments ?? [];
+  const topologyMatchingMinimum = responseDraft === null || responsePreset === null
+    ? 0
+    : matchingPointCountMinimum(responseDraft, responsePreset.symmetry);
+  const setTopologyFilament = (id: string, coordinate: "R_hat" | "Z_hat", value: number) => {
+    editResponseTopology((next) => {
+      const item = next.filaments.find((filament) => filament.id === id);
+      if (item === undefined) return;
+      item[coordinate] = value;
+      if (responsePreset?.symmetry === "up_down_mirrored") {
+        const lower = next.filaments.find((filament) => filament.id === `${id.slice(0, -1)}L`);
+        if (lower !== undefined) lower[coordinate] = coordinate === "Z_hat" ? -value : value;
+      }
+    });
+  };
 
   return (
     <>
-      <section className="mode-context section-shell"><div><p className="eyebrow">{t("current.domain")}</p><h2>{t("explorer.currentMode")}</h2></div><div className="case-selector"><label htmlFor="case">{t("current.case")}</label><select id="case" value="symmetric_baseline" disabled><option>symmetric_baseline</option></select><p>{t("current.caseHelp")}</p></div></section>
-      <TruthBanner {...truth} action={isJobActive(state.exact.job) ? <button className="button button-secondary" type="button" onClick={() => void cancel()}>{t("current.cancel")}</button> : <button className="button button-primary" type="button" disabled={state.validation?.valid !== true || state.phase !== "ready"} onClick={() => void submitExact()}>{t("current.solve")}</button>} />
+      <section className="mode-context section-shell"><div><p className="eyebrow">{t("current.domain")}</p><h2>{t("explorer.currentMode")}</h2></div><div className="case-selector"><label htmlFor="case">{t("current.case")}</label><select id="case" value={responsePresetId} disabled={topologyLocked || state.capabilities === null} onChange={(event) => selectResponsePreset(event.target.value)}>{state.capabilities?.target_design.presets.map((preset) => <option value={preset.preset_id} key={preset.preset_id}>{preset.label}</option>)}</select><p>{t("current.caseHelp")}</p></div></section>
+      <section className="response-topology section-shell" aria-labelledby="response-topology-heading">
+        <div className="panel-heading"><div><p className="eyebrow">{t("current.topology.eyebrow")}</p><h2 id="response-topology-heading">{t("current.topology.title")}</h2></div><div className="topology-actions"><span className="badge">{t("current.topology.groupCount", { count: topologyGroups.length })}</span><button className="button button-secondary" type="button" disabled={topologyLocked || state.capabilities === null} onClick={restoreAcceptedBaseline}>{t("current.topology.restoreAccepted")}</button></div></div>
+        <p className="rail-note">{t("current.topology.help")}</p>
+        {responseDraft && responsePreset && topologyRanges ? <>
+          <div className="topology-toolbar"><button className="button button-secondary" type="button" disabled={topologyLocked || topologyGroups.length >= topologyRanges.current_group_count[1]} onClick={() => editResponseTopology((next) => addCoil(next, responsePreset.symmetry))}>{responsePreset.symmetry === "up_down_mirrored" ? t("target.coils.addPair") : t("target.coils.addFilament")}</button><span>{t("target.coils.bounds", { minimum: topologyRanges.current_group_count[0], maximum: topologyRanges.current_group_count[1] })}</span></div>
+          <div className="response-topology-grid">{editableTopologyFilaments.map((filament) => <fieldset className="design-group" key={filament.group_id} disabled={topologyLocked}><legend>{filament.group_id}</legend><div className="design-grid"><label><span>R̂</span><input type="number" min={topologyRanges.coil_R_hat[0]} max={topologyRanges.coil_R_hat[1]} step="0.01" value={filament.R_hat} onChange={(event) => setTopologyFilament(filament.id, "R_hat", Number(event.currentTarget.value))} /></label><label><span>Ẑ</span><input type="number" min={responsePreset.symmetry === "up_down_mirrored" ? 0 : topologyRanges.coil_Z_hat[0]} max={topologyRanges.coil_Z_hat[1]} step="0.01" value={filament.Z_hat} onChange={(event) => setTopologyFilament(filament.id, "Z_hat", Number(event.currentTarget.value))} /></label></div><button className="button button-secondary topology-remove" type="button" disabled={topologyGroups.length <= topologyRanges.current_group_count[0]} onClick={() => editResponseTopology((next) => removeCoil(next, responsePreset.symmetry, filament.group_id))}>{t("target.coils.remove", { id: filament.group_id })}</button></fieldset>)}</div>
+          <div className="response-baseline-controls"><label><span>{t("target.matching.count")}</span><input type="number" min={topologyMatchingMinimum} max={topologyRanges.matching_point_count_max} step="1" value={responseDraft.matching_point_count} disabled={topologyLocked} onChange={(event) => editResponseTopology((next) => { next.matching_point_count = Number(event.currentTarget.value); })} /></label><span>{t("current.topology.minimumPoints", { count: topologyMatchingMinimum })}</span>{isJobActive(baselineJob) ? <button className="button button-secondary" type="button" onClick={() => void cancelBaseline()}>{t("current.cancel")}</button> : <button className="button button-primary" type="button" disabled={!topologyValidation.valid || topologyLocked} onClick={() => void submitResponseBaseline()}>{t("current.topology.buildBaseline")}</button>}</div>
+          {topologyValidation.errors.length ? <div className="state-diagnostic" data-tone="danger"><strong>{t("current.topology.invalid")}</strong><ul>{topologyValidation.errors.map((error) => <li key={error}>{error}</li>)}</ul></div> : null}
+          {baselineError ? <div className="state-diagnostic" data-tone="danger"><strong>{baselineError.code}</strong><p>{baselineError.message}</p></div> : null}
+          {state.activeDomain ? <div className="state-diagnostic" data-tone={state.activeDomain.source === "accepted_baseline" ? "success" : "warning"}><strong>{state.activeDomain.source === "accepted_baseline" ? t("current.topology.acceptedActive") : t("current.topology.experimentalActive")}</strong><p>{state.activeDomain.source === "accepted_baseline" ? t("current.topology.acceptedDetail") : t("current.topology.experimentalDetail")}</p></div> : <div className="state-diagnostic" data-tone="warning"><strong>{t("current.topology.baselineRequired")}</strong><p>{t("current.topology.baselineRequiredDetail")}</p></div>}
+        </> : null}
+      </section>
+      <TruthBanner {...truth} action={isJobActive(state.exact.job) ? <button className="button button-secondary" type="button" onClick={() => void cancel()}>{t("current.cancel")}</button> : <button className="button button-primary" type="button" disabled={state.validation?.valid !== true || state.phase !== "ready" || state.activeDomain === null || isJobActive(baselineJob)} onClick={() => void submitExact()}>{state.validation?.qualified ? t("current.solve") : t("current.solveExperimental")}</button>} />
       <div className="instrument-grid section-shell">
         <section className="control-rail" aria-labelledby="current-heading">
           <div className="panel-heading"><div><p className="eyebrow">{t("current.signed")}</p><h2 id="current-heading">{t("current.groups")}</h2></div><button className="icon-button" type="button" aria-label={t("current.reset")} disabled={currentLocked || domain === null} onClick={() => dispatch({ type: "RESET_CURRENTS" })}>↺</button></div>
@@ -385,33 +687,33 @@ function CurrentResponseMode() {
               {inputError ? <p id={`${id}-error`} className="field-error">{inputError}</p> : null}
             </fieldset>;
           })}</div>
-          <div className={`domain-meter ${state.validation?.valid === false ? "invalid" : ""}`}><span>{t("current.coupledNorm")}</span><strong>{state.validation?.normalizedNorm === null || state.validation?.normalizedNorm === undefined ? "—" : state.validation.normalizedNorm.toExponential(5)}</strong><small>{t("current.qualified", { radius: domain?.normalized_radius.toExponential(5) ?? "—" })}</small></div>
-          <label className="export-choice jacobian-choice"><input type="checkbox" checked={includeJacobian} disabled={currentLocked} onChange={(event) => setIncludeJacobian(event.currentTarget.checked)} /><span><strong>{t("current.jacobian")}</strong><small>{t("current.jacobianHelp")}</small></span></label>
+          <div className={`domain-meter ${state.validation?.valid === false ? "invalid" : ""}`}><span>{t("current.coupledNorm")}</span><strong>{state.validation?.normalizedNorm === null || state.validation?.normalizedNorm === undefined ? "—" : state.validation.normalizedNorm.toExponential(5)}</strong><small>{state.validation?.tier === "qualified" ? t("current.tier.qualified", { radius: domain?.normalized_radius.toExponential(5) ?? "—" }) : state.validation?.tier === "experimental" ? t("current.tier.experimental") : state.validation?.tier === "exploratory" ? t("current.tier.exploratory") : t("current.tier.unavailable")}</small></div>
+          <label className="export-choice jacobian-choice"><input type="checkbox" checked={includeJacobian} disabled={currentLocked || domain?.source !== "accepted_baseline"} onChange={(event) => setIncludeJacobian(event.currentTarget.checked)} /><span><strong>{t("current.jacobian")}</strong><small>{domain?.source === "accepted_baseline" ? t("current.jacobianHelp") : t("current.jacobianAcceptedOnly")}</small></span></label>
           <details className="convention-disclosure"><summary>{t("current.frozen")}</summary><dl><div><dt>COCOS</dt><dd>3</dd></div><div><dt>ψ</dt><dd>Φp / (2π)</dd></div><div><dt>2π</dt><dd>{t("current.noExtra")}</dd></div><div><dt>Array</dt><dd>(NZ, NR)</dd></div></dl></details>
         </section>
         <section className="plot-panel" aria-labelledby="plot-heading">
           <div className="panel-heading plot-heading"><div><p className="eyebrow">{t("current.field")}</p><h2 id="plot-heading">{t("current.returned")}</h2></div><div className="plot-tools"><div className="view-switch" aria-label={t("current.plotExtent")}><button type="button" aria-pressed={plotView === "detail"} onClick={() => setPlotView("detail")}>{t("target.plasmaDetail")}</button><button type="button" aria-pressed={plotView === "machine"} onClick={() => setPlotView("machine")}>{t("target.machineView")}</button></div><span className="badge">{t("current.displayContours")}</span></div></div>
-          <div className="plot-truth-row"><span>{displayed ? `${displayed.model} · ${displayed.status}` : t("current.noResponse")}</span><span>{displayed ? `${displayed.data.grid.shape[1]} R × ${displayed.data.grid.shape[0]} Z` : "—"}</span></div>
+          <div className="plot-truth-row"><span>{displayed ? `${displayed.model} · ${displayed.status}` : currentBaselineResult ? `${currentBaselineResult.model} · response baseline` : t("current.noResponse")}</span><span>{displayed ? `${displayed.data.grid.shape[1]} R × ${displayed.data.grid.shape[0]} Z` : currentBaselineResult ? `${currentBaselineResult.data.grid.shape[1]} R × ${currentBaselineResult.data.grid.shape[0]} Z` : "—"}</span></div>
           {plot ? <EquilibriumPlot grid={plot.grid} boundary={plot.boundary} criticalPoints={plot.critical} label={plot.label} filaments={baselineGeometry?.filaments ?? []} currents={currentValues} view={plotView} /> : <div className="plot-empty" role="status"><span aria-hidden="true">ψ</span><p>{t("current.waitResponse")}</p><small>{t("current.noGeometry")}</small></div>}
           {domain ? <div className="polarity-key" aria-label={t("current.polarityKey")}>{domain.group_ids.map((id) => <span key={id}><i className={`polarity ${currentValues[id] !== undefined && (currentValues[id] as number) < 0 ? "negative" : ""}`} />{id.replace("_", " ")} {currentValues[id] !== undefined && (currentValues[id] as number) < 0 ? "−" : "+"}</span>)}</div> : null}
         </section>
         <aside className="diagnostic-rail" aria-labelledby="diagnostic-heading">
           <div className="panel-heading"><div><p className="eyebrow">{t("current.evidence")}</p><h2 id="diagnostic-heading">{t("current.diagnostics")}</h2></div><span className="badge">{t("current.liveContract")}</span></div>
           {displayed ? <>
-            <div className="metric-feature"><span>{displayed.operation === "exact" ? t("current.metric.exactStatus") : t("current.metric.previewTrust")}</span><strong>{displayed.operation === "exact" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation === "exact" ? t("current.metric.pdeResidual", { value: format(displayed.data.diagnostics.pde_relative_residual, 3) }) : t("current.metric.withinTrust", { value: String(displayed.data.diagnostics.within_linear_trust_region) })}</small></div>
+            <div className="metric-feature"><span>{displayed.operation !== "preview" ? t("current.metric.exactStatus") : t("current.metric.previewTrust")}</span><strong>{displayed.operation !== "preview" ? displayed.truth.qualification_status : format(displayed.data.diagnostics.normalized_trust_norm, 3)}</strong><small>{displayed.operation !== "preview" ? t("current.metric.pdeResidual", { value: format(displayed.data.diagnostics.pde_relative_residual, 3) }) : t("current.metric.withinTrust", { value: String(displayed.data.diagnostics.within_linear_trust_region) })}</small></div>
             <dl className="metric-list"><div><dt>{t("current.metric.axisR")}</dt><dd>{format(displayed.data.critical_points.magnetic_axis.R_hat)}</dd></div><div><dt>{t("current.metric.axisZ")}</dt><dd>{format(displayed.data.critical_points.magnetic_axis.Z_hat)}</dd></div>{displayed.data.critical_points.x_points.flatMap((point, index) => [<div key={`x-${index}-r`}><dt>X{index + 1} R̂</dt><dd>{format(point.R_hat)}</dd></div>, <div key={`x-${index}-z`}><dt>X{index + 1} Ẑ</dt><dd>{format(point.Z_hat)}</dd></div>])}{Object.entries(displayed.data.observables).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{format(value)}</dd></div>)}<div><dt>{t("current.metric.warnings")}</dt><dd>{displayed.warnings.length}</dd></div></dl>
             <details className="diagnostic-details"><summary>{t("current.completeDiagnostics", { operation: displayed.operation })}</summary><dl>{Object.entries(displayed.data.diagnostics).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{Array.isArray(value) ? value.map((item) => format(item)).join(" · ") : typeof value === "number" ? format(value) : String(value)}</dd></div>)}</dl></details>
             {displayed.operation === "preview" && displayed.data.response_jacobian ? <ResponseJacobianPanel jacobian={displayed.data.response_jacobian} onDownload={downloadJacobian} /> : null}
           </> : <p className="rail-note">{t("current.diagnosticsAfterValidation")}</p>}
-          {baselineGeometry ? <details className="diagnostic-details"><summary>{t("current.readonlyCoils")}</summary><dl>{baselineGeometry.filaments.map((filament) => <div key={filament.id}><dt>{filament.id}</dt><dd>R̂ {filament.R_hat.toFixed(6)} · Ẑ {filament.Z_hat.toFixed(6)}</dd></div>)}</dl></details> : null}
+          {baselineGeometry ? <details className="diagnostic-details"><summary>{t("current.coilGeometry")}</summary><dl>{baselineGeometry.filaments.map((filament) => <div key={filament.id}><dt>{filament.id}</dt><dd>{filament.group_id} · R̂ {filament.R_hat.toFixed(6)} · Ẑ {filament.Z_hat.toFixed(6)}</dd></div>)}</dl></details> : null}
           {state.exact.result && state.exact.result.revision !== state.revision ? <div className="state-diagnostic"><p className="eyebrow">{t("current.retained.eyebrow")}</p><h3>{state.exact.result.response.data.state_id}</h3><p>{t("current.retained.detail", { old: state.exact.result.revision, current: state.revision })}</p></div> : null}
           {state.preview.phase === "failed" ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">{t("current.previewDiagnostic")}</p><h3>{state.preview.errorCode ?? "preview_request_failed"}</h3><p>{state.preview.error}</p></div> : null}
           {attemptedExactDiagnostic ? <div className="state-diagnostic" data-tone="danger"><p className="eyebrow">{t("current.attemptedDiagnostic")}</p><h3>{attemptedExactDiagnostic.code}</h3><p>{attemptedExactDiagnostic.message}</p></div> : null}
           <details className="diagnostic-details"><summary>{t("current.identityTransport")}</summary><dl><div><dt>Kernel</dt><dd>{displayed?.kernel_version ?? state.capabilities?.kernel.kernel_version ?? "—"}</dd></div><div><dt>Service</dt><dd>{state.capabilities?.service.service_version ?? "—"}</dd></div><div><dt>Contract</dt><dd>{displayed?.contract_version ?? "1.0.0"}</dd></div><div><dt>COCOS</dt><dd>{displayed?.conventions.cocos ?? 3}</dd></div><div><dt>Axis order</dt><dd>{displayed?.conventions.array_order.shape ?? "(NZ,NR)"}</dd></div><div><dt>Request ID</dt><dd>{displayed?.request_id ?? state.exact.requestId ?? state.preview.requestId ?? "—"}</dd></div><div><dt>Request SHA-256</dt><dd>{displayed?.request_sha256 ?? "—"}</dd></div><div><dt>Exact state ID</dt><dd>{exactCurrent?.data.state_id ?? "—"}</dd></div><div><dt>Job</dt><dd>{state.exact.job?.id ?? "—"}</dd></div></dl></details>
         </aside>
       </div>
-      <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? t("current.result.exact") : displayed ? t("current.result.preview") : t("current.truth.noResult")}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? t("current.identity.none")}</p><button className="icon-button" type="button" disabled={!identity} aria-label={t("current.identity.copy", { label: identityLabel })} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(t("current.identity.copied", { label: identityLabel })), () => setCopyStatus(t("current.identity.copyFailed"))); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">{t("current.scientificDownloads")}</p><a className={`artifact-button ${exactBundle ? "ready" : "disabled"}`} href={exactBundle ? "#verified-data" : undefined} aria-disabled={!exactBundle}><span><strong>{t("current.verifiedWorkspace")}</strong><small>{t("current.workspaceFiles")}</small></span><span>{exactBundle ? t("current.ready") : t("current.blocked")}</span></a></div><div className={`export-note ${exactCurrent ? "success" : ""}`}><strong>{exactCurrent ? t("current.exportEligible") : t("current.truth.exportBlocked")}</strong><span>{exactCurrent ? t("current.exportVerify") : t("current.exportIneligible")}</span></div></section>
-      {exactBundle && domain ? <div id="verified-data"><Suspense fallback={<section className="data-workspace section-shell" role="status"><p className="eyebrow">{t("data.eyebrow")}</p><h2>{t("current.integrityLoading")}</h2><p>{t("current.integrityBlocked")}</p></section>}><DataWorkspace client={auth.client} capability={domain} exact={exactBundle} maxArtifactBytes={state.capabilities?.service.limits.artifact_bytes ?? 0} onRestoreDeltas={restoreDeltas} onUnauthorized={() => { auth.expireSession(); navigate(loginUrl, { replace: true }); }} /></Suspense></div> : null}
+      <section className="result-band section-shell" aria-labelledby="result-heading"><div className="result-identity"><p className="eyebrow">{identityLabel}</p><h2 id="result-heading">{exactCurrent ? t("current.result.exact") : displayed ? t("current.result.preview") : currentBaselineResult ? t("current.result.baseline") : t("current.truth.noResult")}</h2><div className="result-id-row" data-request-id={displayed?.request_id ?? currentBaselineResult?.request_id ?? undefined}><p className="hash" title={identity ?? undefined}>{identity ?? t("current.identity.none")}</p><button className="icon-button" type="button" disabled={!identity} aria-label={t("current.identity.copy", { label: identityLabel })} onClick={() => { if (!identity) return; void navigator.clipboard.writeText(identity).then(() => setCopyStatus(t("current.identity.copied", { label: identityLabel })), () => setCopyStatus(t("current.identity.copyFailed"))); }}>⧉</button></div><p className="copy-status" role="status">{copyStatus}</p></div><div className="artifact-list"><p className="eyebrow">{t("current.scientificDownloads")}</p>{experimentalArtifacts.length ? experimentalArtifacts.map((artifact) => <button className="artifact-button ready" type="button" key={artifact.relative_path} onClick={() => void downloadExperimentalArtifact(artifact)}><span><strong>{artifact.relative_path}</strong><small>{artifact.media_type}</small></span><span>↓</span></button>) : <a className={`artifact-button ${exactBundle ? "ready" : "disabled"}`} href={exactBundle ? "#verified-data" : undefined} aria-disabled={!exactBundle}><span><strong>{t("current.verifiedWorkspace")}</strong><small>{t("current.workspaceFiles")}</small></span><span>{exactBundle ? t("current.ready") : t("current.blocked")}</span></a>}{artifactError ? <p className="field-error">{artifactError.code}: {artifactError.message}</p> : null}</div><div className={`export-note ${exactBundle ? "success" : ""}`}><strong>{exactBundle ? t("current.exportEligible") : t("current.truth.exportBlocked")}</strong><span>{exactBundle ? t("current.exportVerify") : exactCurrent?.operation === "experimental_exact" ? t("current.experimentalExportIneligible") : t("current.exportIneligible")}</span></div></section>
+      {exactBundle && state.capabilities ? <div id="verified-data"><Suspense fallback={<section className="data-workspace section-shell" role="status"><p className="eyebrow">{t("data.eyebrow")}</p><h2>{t("current.integrityLoading")}</h2><p>{t("current.integrityBlocked")}</p></section>}><DataWorkspace client={auth.client} capability={state.capabilities.interactive} exact={exactBundle} maxArtifactBytes={state.capabilities.service.limits.artifact_bytes} onRestoreDeltas={restoreDeltas} onUnauthorized={() => { auth.expireSession(); navigate(loginUrl, { replace: true }); }} /></Suspense></div> : null}
     </>
   );
 }

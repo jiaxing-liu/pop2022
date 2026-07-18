@@ -261,3 +261,37 @@ def test_capabilities_freeze_single_kernel_and_conventions() -> None:
     assert response.conventions["cocos"] == 3
     assert response.conventions["array_order"]["internal"] == ("Z", "R")
     assert response.conventions["two_pi"].startswith("no_extra_2pi")
+    assert "experimental_exact" in response.data["operations"]
+    assert response.data["operations"]["experimental_exact"]["production_qualified"] is False
+    assert response.data["operations"]["experimental_exact"]["artifact_output_required"] is True
+
+
+def test_experimental_exact_contract_is_closed_topology_bound_and_bounded() -> None:
+    forward = json.loads(
+        Path("reference/inputs/kernel_v1/forward.request.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    case = forward["payload"]["case"]
+    groups = [group["id"] for group in case["coils"]["current_groups"]]
+    request = {
+        "contract_version": CONTRACT_VERSION,
+        "request_id": "experimental-contract",
+        "operation": "experimental_exact",
+        "payload": {
+            "case": case,
+            "delta_currents_hat": {group: 0.0 for group in groups},
+        },
+    }
+    parsed = KernelRequest.from_mapping(request)
+    assert parsed.operation == "experimental_exact"
+    assert tuple(parsed.payload["delta_currents_hat"]) == tuple(groups)
+
+    request["payload"]["delta_currents_hat"][groups[0]] = 1000.01
+    with pytest.raises(ContractError, match="absolute admission bound"):
+        KernelRequest.from_mapping(request)
+
+    request["payload"]["delta_currents_hat"][groups[0]] = 0.0
+    request["payload"]["unexpected"] = True
+    with pytest.raises(ContractError, match="unknown fields"):
+        KernelRequest.from_mapping(request)

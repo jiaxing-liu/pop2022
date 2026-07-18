@@ -114,10 +114,10 @@ function validateScientificGrid(value: unknown, label: string): void {
 
 function validateScientificTransport(value: unknown): void {
   const response = object(value, "Kernel response");
-  if (response.success !== true || !["forward", "preview", "exact", "exact_geqdsk"].includes(String(response.operation))) return;
+  if (response.success !== true || !["forward", "preview", "exact", "exact_geqdsk", "experimental_exact"].includes(String(response.operation))) return;
   const data = object(response.data, "Kernel response data");
   validateScientificGrid(data.grid, `${String(response.operation)} grid`);
-  if (["preview", "exact", "exact_geqdsk"].includes(String(response.operation))) {
+  if (["preview", "exact", "exact_geqdsk", "experimental_exact"].includes(String(response.operation))) {
     const groups = stringArray(data.group_ids, "response group_ids");
     if (new Set(groups).size !== groups.length) throw new ContractValidationError("response group_ids must be unique");
     for (const name of response.operation === "preview"
@@ -311,7 +311,7 @@ function parseTargetPreset(value: unknown, index: number): TargetDesignPresetV1 
 function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
   const capability = object(value, "target-design capability");
   if (
-    capability.contract_version !== "1.2.0" ||
+    capability.contract_version !== "1.3.0" ||
     capability.operation !== "forward" ||
     capability.execution !== "asynchronous_server_python_kernel"
   ) {
@@ -399,7 +399,7 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
   const geqdskRanges = object(geqdsk.editable_ranges, "target-design GEQDSK ranges");
   const envelope = object(capability.protected_plasma_envelope, "protected plasma envelope");
   const immutable = stringArray(capability.immutable_fields, "target-design immutable fields");
-  for (const required of ["geometry_except_matching_point_count_and_eta", "integration", "output_grid", "solver", "current_groups", "experimental_geqdsk_sign_cocos_q_and_validation_settings"]) {
+  for (const required of ["geometry_except_matching_point_count_and_eta", "integration", "output_grid", "solver", "current_group_multipliers", "topology_family", "experimental_geqdsk_sign_cocos_q_and_validation_settings"]) {
     if (!immutable.includes(required)) {
       throw new ContractValidationError("target-design immutable fields are incomplete");
     }
@@ -420,7 +420,7 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
     throw new ContractValidationError("protected plasma envelope is invalid");
   }
   return {
-    contract_version: "1.2.0",
+    contract_version: "1.3.0",
     operation: "forward",
     execution: "asynchronous_server_python_kernel",
     truth: {
@@ -474,6 +474,8 @@ function parseTargetDesign(value: unknown): TargetDesignCapabilityV1 {
       coil_Z_hat: pair(ranges.coil_Z_hat, "PF coil Z range"),
       matching_point_count_max: integer(ranges.matching_point_count_max, "matching-point maximum"),
       matching_eta_options: numberArray(ranges.matching_eta_options, "matching eta options"),
+      current_group_count: pair(ranges.current_group_count, "PF current-group count range"),
+      filament_count_max: integer(ranges.filament_count_max, "PF filament-count maximum"),
     },
     protected_plasma_envelope: parsedEnvelope,
     immutable_fields: immutable,
@@ -549,7 +551,15 @@ export function parseJobEnvelope(value: unknown): { job: ServiceJobV1; created?:
     item === null || item === undefined ? null : string(item, label);
   const job: ServiceJobV1 = {
     id: string(raw.id, "job id"),
-    kind: raw.kind === "forward" ? "forward" : raw.kind === "exact_geqdsk" ? "exact_geqdsk" : raw.kind === "exact" ? "exact" : (() => { throw new ContractValidationError("job kind is unsupported"); })(),
+    kind: raw.kind === "forward"
+      ? "forward"
+      : raw.kind === "exact_geqdsk"
+        ? "exact_geqdsk"
+        : raw.kind === "experimental_exact"
+          ? "experimental_exact"
+          : raw.kind === "exact"
+            ? "exact"
+            : (() => { throw new ContractValidationError("job kind is unsupported"); })(),
     state: state as ServiceJobV1["state"],
     attempt_count: integer(raw.attempt_count, "attempt count"),
     created_at: finite(raw.created_at, "created_at"),
