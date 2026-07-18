@@ -22,12 +22,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.generate_kernel_goldens import _requests
+from solver.kernel import KERNEL_VERSION
 from solver.kernel.facade import KernelFacade
 from solver.kernel.golden import semantic_projection
 
 
 DEFAULT_OUTPUT = ROOT / "output/browser_qualification/live-kernel"
-GOLDEN_ROOT = ROOT / "reference/expected_outputs/kernel_v1"
+GOLDEN_ROOT = ROOT / (
+    "reference/expected_outputs/kernel_v" + KERNEL_VERSION.replace(".", "_")
+)
 SCHEMA_PATH = ROOT / "reference/contracts/kernel/v1/kernel-response.schema.json"
 MARKER = ".openfusionlab-browser-parity-v1"
 
@@ -153,7 +156,7 @@ def generate(output: Path) -> dict:
         manifest = {
             "format": "openfusionlab_browser_parity_corpus",
             "format_version": "1.0.0",
-            "kernel_version": "1.0.0",
+            "kernel_version": KERNEL_VERSION,
             "normalization": "elapsed_time_s is set to 0.0 only in copied transport documents; live timings remain in this manifest",
             "schema_path": SCHEMA_PATH.relative_to(ROOT).as_posix(),
             "schema_sha256": _sha256(SCHEMA_PATH),

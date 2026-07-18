@@ -67,6 +67,7 @@ function semanticProjection(mapping) {
       lcfs: curveProjection(data.geometry.lcfs_points_hat),
       matching_surface: curveProjection(data.geometry.matching_surface_points_hat),
       diagnostics: data.diagnostics,
+      response_baseline: data.response_baseline,
       grid: gridProjection(data.grid),
     } };
   }

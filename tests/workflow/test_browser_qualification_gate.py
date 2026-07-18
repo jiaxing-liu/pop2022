@@ -4,6 +4,20 @@ import json
 from pathlib import Path
 
 import scripts.run_browser_qualification as gate
+import scripts.generate_browser_parity_corpus as parity
+from solver.kernel import KERNEL_VERSION
+
+
+def test_browser_parity_corpus_tracks_current_kernel_golden_version() -> None:
+    expected = f"kernel_v{KERNEL_VERSION.replace('.', '_')}"
+    assert parity.GOLDEN_ROOT.name == expected
+    assert parity.GOLDEN_ROOT.is_dir()
+    for name in parity._requests():
+        assert (parity.GOLDEN_ROOT / name.replace(".request.json", ".golden.json")).is_file()
+    browser_check = (
+        Path(__file__).resolve().parents[2] / "web/scripts/check-live-parity.mjs"
+    ).read_text(encoding="utf-8")
+    assert "response_baseline: data.response_baseline" in browser_check
 
 
 def test_failed_browser_gate_writes_atomic_machine_summary(monkeypatch, tmp_path: Path) -> None:
