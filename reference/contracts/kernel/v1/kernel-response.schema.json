@@ -68,6 +68,12 @@
                 "artifacts": true,
                 "execution": "synchronous_kernel_call_async_at_service_boundary"
               },
+              "experimental_exact": {
+                "artifacts": true,
+                "execution": "synchronous_kernel_call_async_at_service_boundary",
+                "is_equilibrium_on_success": true,
+                "production_qualified": false
+              },
               "forward": {
                 "artifacts": true,
                 "execution": "synchronous_kernel_call"
@@ -93,7 +99,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.1.0"
+          "const": "1.2.0"
         },
         "model": {
           "const": "openfusionlab_kernel"
@@ -1607,6 +1613,57 @@
                 }
               ]
             },
+            "response_baseline": {
+              "additionalProperties": false,
+              "properties": {
+                "anchor_id": {
+                  "oneOf": [
+                    {
+                      "pattern": "^[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "baseline_currents_hat": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "group_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "per_group_scale_hat": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "qualified_normalized_radius": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "available",
+                "anchor_id",
+                "group_ids",
+                "baseline_currents_hat",
+                "per_group_scale_hat",
+                "qualified_normalized_radius"
+              ],
+              "type": "object"
+            },
             "summary": {
               "additionalProperties": false,
               "properties": {
@@ -1670,7 +1727,8 @@
             "diagnostics",
             "numerics",
             "summary",
-            "physical_export"
+            "physical_export",
+            "response_baseline"
           ],
           "type": "object"
         },
@@ -1683,7 +1741,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.1.0"
+          "const": "1.2.0"
         },
         "model": {
           "const": "solovev_fixed_boundary_green_pf"
@@ -2372,7 +2430,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.1.0"
+          "const": "1.2.0"
         },
         "model": {
           "const": "frozen_source_preview"
@@ -2889,7 +2947,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.1.0"
+          "const": "1.2.0"
         },
         "model": {
           "const": "solovev_free_boundary_fixed_ip_paxis"
@@ -3411,7 +3469,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.1.0"
+          "const": "1.2.0"
         },
         "model": {
           "const": "solovev_free_boundary_fixed_ip_paxis"
@@ -3512,6 +3570,536 @@
     },
     {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "artifact_manifest_sha256": {
+                  "type": "null"
+                },
+                "artifacts": {
+                  "maxItems": 0
+                }
+              }
+            },
+            {
+              "properties": {
+                "artifact_manifest_sha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "artifacts": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "artifact_manifest_sha256": {
+          "oneOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifacts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "media_type": {
+                "type": "string"
+              },
+              "relative_path": {
+                "pattern": "^(?!/)(?!.*//)(?!\\.\\.?(?:/|$))(?!.*\\/\\.\\.?(?:/|$)).+$",
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "relative_path",
+              "media_type",
+              "size_bytes",
+              "sha256"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "conventions": {
+          "const": {
+            "array_order": {
+              "geqdsk_psirz": "R_index_fastest",
+              "internal": [
+                "Z",
+                "R"
+              ],
+              "shape": "(NZ,NR)"
+            },
+            "cocos": 3,
+            "coordinates": "right_handed_cylindrical_R_phi_Z",
+            "normalization": {
+              "R_hat": "R/R0",
+              "Z_hat": "Z/R0",
+              "current_hat": "mu0*I/(R0*B0)",
+              "psi_hat": "psi/(R0^2*B0)"
+            },
+            "poloidal_field": {
+              "B_R": "-(1/R)*dpsi/dZ",
+              "B_Z": "+(1/R)*dpsi/dR"
+            },
+            "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+            "source_signs": {
+              "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+              "ffprime_hat": "-b_hat",
+              "pprime_hat": "-a_hat"
+            },
+            "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+          }
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "case_id": {
+              "type": "string"
+            },
+            "critical_points": {
+              "additionalProperties": false,
+              "properties": {
+                "limiting_x_point_index": {
+                  "type": "integer"
+                },
+                "magnetic_axis": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "R_hat": {
+                      "type": "number"
+                    },
+                    "Z_hat": {
+                      "type": "number"
+                    },
+                    "classification": {
+                      "type": "string"
+                    },
+                    "gradient_norm": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "psi_hat": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "classification",
+                    "R_hat",
+                    "Z_hat",
+                    "psi_hat",
+                    "gradient_norm"
+                  ],
+                  "type": "object"
+                },
+                "x_points": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "R_hat": {
+                        "type": "number"
+                      },
+                      "Z_hat": {
+                        "type": "number"
+                      },
+                      "classification": {
+                        "type": "string"
+                      },
+                      "gradient_norm": {
+                        "type": "number"
+                      },
+                      "id": {
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "psi_hat": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "classification",
+                      "R_hat",
+                      "Z_hat",
+                      "psi_hat",
+                      "gradient_norm"
+                    ],
+                    "type": "object"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "magnetic_axis",
+                "x_points",
+                "limiting_x_point_index"
+              ],
+              "type": "object"
+            },
+            "currents_hat": {
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "diagnostics": {
+              "additionalProperties": false,
+              "properties": {
+                "boundary_cache_relative_error": {
+                  "type": "number"
+                },
+                "current_relative_error": {
+                  "type": "number"
+                },
+                "green_boundary_relative_residual": {
+                  "type": "number"
+                },
+                "nonlinear_relative_update": {
+                  "type": "number"
+                },
+                "pde_relative_residual": {
+                  "type": "number"
+                },
+                "plasma_current_hat": {
+                  "type": "number"
+                },
+                "plasma_current_target_hat": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "nonlinear_relative_update",
+                "pde_relative_residual",
+                "green_boundary_relative_residual",
+                "boundary_cache_relative_error",
+                "current_relative_error",
+                "plasma_current_hat",
+                "plasma_current_target_hat"
+              ],
+              "type": "object"
+            },
+            "grid": {
+              "additionalProperties": false,
+              "properties": {
+                "R_hat": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "Z_hat": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "axis_order": {
+                  "const": [
+                    "Z",
+                    "R"
+                  ]
+                },
+                "psi_coils_hat": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "psi_plasma_hat": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "psi_total_hat": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "shape": {
+                  "items": false,
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "array"
+                }
+              },
+              "required": [
+                "axis_order",
+                "shape",
+                "R_hat",
+                "Z_hat",
+                "psi_plasma_hat",
+                "psi_coils_hat",
+                "psi_total_hat"
+              ],
+              "type": "object"
+            },
+            "group_ids": {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "lcfs": {
+              "additionalProperties": false,
+              "properties": {
+                "orientation": {
+                  "type": "string"
+                },
+                "points_hat": {
+                  "items": {
+                    "items": false,
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "psi_boundary_hat": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "orientation",
+                "points_hat",
+                "psi_boundary_hat"
+              ],
+              "type": "object"
+            },
+            "observables": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "minProperties": 1,
+              "type": "object"
+            },
+            "source_parameters_hat": {
+              "additionalProperties": false,
+              "properties": {
+                "a_hat": {
+                  "type": "number"
+                },
+                "b_hat": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "a_hat",
+                "b_hat"
+              ],
+              "type": "object"
+            },
+            "state_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "case_id",
+            "state_id",
+            "group_ids",
+            "currents_hat",
+            "source_parameters_hat",
+            "observables",
+            "critical_points",
+            "lcfs",
+            "grid",
+            "diagnostics"
+          ],
+          "type": "object"
+        },
+        "elapsed_time_s": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "errors": {
+          "maxItems": 0,
+          "type": "array"
+        },
+        "kernel_version": {
+          "const": "1.2.0"
+        },
+        "model": {
+          "const": "solovev_free_boundary_fixed_ip_paxis"
+        },
+        "operation": {
+          "const": "experimental_exact"
+        },
+        "provenance": {
+          "additionalProperties": false,
+          "properties": {
+            "bridge_status": {
+              "const": "success"
+            },
+            "case_id": {
+              "type": "string"
+            },
+            "exact_anchor_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "forward_anchor_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "input_sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "qualification_status": {
+              "const": "experimental_unqualified"
+            },
+            "state_id": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "case_id",
+            "input_sha256",
+            "qualification_status",
+            "forward_anchor_id",
+            "exact_anchor_id",
+            "bridge_status",
+            "state_id"
+          ],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        },
+        "request_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "status": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "type": "string"
+        },
+        "success": {
+          "const": true
+        },
+        "truth": {
+          "additionalProperties": false,
+          "properties": {
+            "geqdsk_export_allowed": {
+              "const": false
+            },
+            "is_equilibrium": {
+              "const": true
+            },
+            "qualification_status": {
+              "const": "experimental_unqualified"
+            }
+          },
+          "required": [
+            "is_equilibrium",
+            "geqdsk_export_allowed",
+            "qualification_status"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "contract_version",
+        "kernel_version",
+        "request_id",
+        "request_sha256",
+        "operation",
+        "model",
+        "success",
+        "status",
+        "truth",
+        "conventions",
+        "provenance",
+        "data",
+        "artifacts",
+        "artifact_manifest_sha256",
+        "elapsed_time_s",
+        "warnings",
+        "errors"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
       "properties": {
         "artifact_manifest_sha256": {
           "type": "null"
@@ -3572,7 +4160,7 @@
           "type": "array"
         },
         "kernel_version": {
-          "const": "1.1.0"
+          "const": "1.2.0"
         },
         "model": {
           "type": "string"
@@ -3585,7 +4173,8 @@
                 "forward",
                 "preview",
                 "exact",
-                "exact_geqdsk"
+                "exact_geqdsk",
+                "experimental_exact"
               ]
             },
             {

@@ -50,6 +50,7 @@ def _request(
                 "filaments": [
                     {
                         "id": item["id"],
+                        "group_id": item["group_id"],
                         "R_hat": item["R_hat"],
                         "Z_hat": item["Z_hat"],
                     }
@@ -72,6 +73,19 @@ def _request(
     }
 
 
+def _experimental_request(capability, preset_id: str = "symmetric_baseline") -> dict:
+    request = _request(capability, preset_id)
+    request["operation"] = "experimental_exact"
+    request["request_id"] = f"experimental-{preset_id}"
+    payload = request["payload"]
+    payload.pop("export")
+    group_ids = list(dict.fromkeys(
+        item["group_id"] for item in payload["design"]["filaments"]
+    ))
+    payload["delta_currents_hat"] = {group_id: 0.0 for group_id in group_ids}
+    return request
+
+
 def test_target_design_capability_publishes_four_tracked_presets() -> None:
     capability = load_target_design_capability(ROOT)
     mapping = capability.to_mapping()
@@ -79,7 +93,7 @@ def test_target_design_capability_publishes_four_tracked_presets() -> None:
     assert tuple(item["preset_id"] for item in mapping["presets"]) == PRESET_IDS
     assert mapping["operation"] == "forward"
     assert mapping["execution"] == "asynchronous_server_python_kernel"
-    assert mapping["contract_version"] == "1.2.0"
+    assert mapping["contract_version"] == "1.3.0"
     assert mapping["truth"] == {
         "is_equilibrium": True,
         "qualification_status": "numerically_validated_forward_only",
@@ -190,6 +204,134 @@ def test_compact_design_reconstructs_a_kernel_validated_case(preset_id: str) -> 
     assert "physical_export" not in reconstructed["payload"]
 
 
+def test_dynamic_mirrored_and_independent_topologies_reconstruct_deterministically() -> None:
+    capability = load_target_design_capability(ROOT)
+
+    mirrored = _request(capability)
+    design = mirrored["payload"]["design"]
+    design["filaments"].extend([
+        {"id": "PF8U", "group_id": "PF8_pair", "R_hat": 0.58, "Z_hat": 0.72},
+        {"id": "PF8L", "group_id": "PF8_pair", "R_hat": 0.58, "Z_hat": -0.72},
+    ])
+    mirrored["payload"]["numerics"]["matching_point_count"] = 100
+    case = capability.reconstruct_kernel_request(mirrored)["payload"]["case"]
+    assert case["coils"]["current_groups"][-1] == {
+        "id": "PF8_pair",
+        "members": [
+            {"filament_id": "PF8U", "multiplier": 1.0},
+            {"filament_id": "PF8L", "multiplier": 1.0},
+        ],
+    }
+    assert case["geometry"]["matching_point_count"] == 100
+    reordered = deepcopy(mirrored)
+    reordered["payload"]["design"]["filaments"].reverse()
+    assert capability.reconstruct_kernel_request(reordered)["payload"]["case"] == case
+
+    independent = _request(capability, "asymmetric_baseline")
+    independent["payload"]["design"]["filaments"].append(
+        {"id": "PF15U", "group_id": "PF15U", "R_hat": 0.57, "Z_hat": 0.82}
+    )
+    independent["payload"]["numerics"]["matching_point_count"] = 100
+    case = capability.reconstruct_kernel_request(independent)["payload"]["case"]
+    assert case["coils"]["current_groups"][-1] == {
+        "id": "PF15U", "members": [{"filament_id": "PF15U"}]
+    }
+
+
+def test_real_dynamic_mirrored_pair_reaches_the_python_forward_kernel(
+    tmp_path: Path,
+) -> None:
+    capability = load_target_design_capability(ROOT)
+    request = _request(capability)
+    request["payload"]["design"]["filaments"].extend(
+        [
+            {
+                "id": "PF8U",
+                "group_id": "PF8_pair",
+                "R_hat": 0.58,
+                "Z_hat": 0.72,
+            },
+            {
+                "id": "PF8L",
+                "group_id": "PF8_pair",
+                "R_hat": 0.58,
+                "Z_hat": -0.72,
+            },
+        ]
+    )
+    kernel_request = capability.reconstruct_kernel_request(request)
+    response = KernelFacade(repository=ROOT).execute(
+        kernel_request,
+        artifact_directory=tmp_path / "dynamic-forward",
+    )
+
+    assert response.success, response.errors
+    assert response.data["numerics"]["coil_unknown_count"] == 8
+    assert response.data["diagnostics"]["matrix_rank"] == 8
+    assert tuple(response.data["numerics"]["response_matrix_shape"]) == (100, 8)
+    assert response.data["response_baseline"]["available"] is True
+    assert response.data["response_baseline"]["group_ids"][-1] == "PF8_pair"
+    assert set(response.data["pf_currents_hat"]) == set(
+        response.data["response_baseline"]["group_ids"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        (
+            lambda request: request["payload"]["design"]["filaments"].pop(),
+            "complete U/L pairs",
+        ),
+        (
+            lambda request: request["payload"]["design"]["filaments"][0].update(
+                group_id="forged"
+            ),
+            "exactly one deterministic U/L pair",
+        ),
+        (
+            lambda request: request["payload"]["design"]["filaments"].extend(
+                item
+                for index in range(20, 31)
+                for item in (
+                    {"id": f"PF{index}U", "group_id": f"PF{index}_pair", "R_hat": 0.56 + index * 0.001, "Z_hat": 0.4 + index * 0.005},
+                    {"id": f"PF{index}L", "group_id": f"PF{index}_pair", "R_hat": 0.56 + index * 0.001, "Z_hat": -(0.4 + index * 0.005)},
+                )
+            ),
+            "filament count|current-group count",
+        ),
+    ],
+)
+def test_dynamic_topology_rejects_orphans_forged_groups_and_limits(mutation, message) -> None:
+    capability = load_target_design_capability(ROOT)
+    request = _request(capability)
+    mutation(request)
+    with pytest.raises(TargetDesignError, match=message):
+        capability.reconstruct_kernel_request(request)
+
+
+def test_experimental_exact_reconstruction_binds_topology_and_current_order() -> None:
+    capability = load_target_design_capability(ROOT)
+    compact = _experimental_request(capability)
+    reconstructed = capability.reconstruct_experimental_kernel_request(compact)
+    parsed = KernelRequest.from_mapping(reconstructed)
+    expected = [
+        group["id"]
+        for group in reconstructed["payload"]["case"]["coils"]["current_groups"]
+    ]
+    assert parsed.operation == "experimental_exact"
+    assert list(reconstructed["payload"]["delta_currents_hat"]) == expected
+
+    compact["payload"]["delta_currents_hat"].pop(expected[-1])
+    with pytest.raises(TargetDesignError, match="differ"):
+        capability.reconstruct_experimental_kernel_request(compact)
+
+    compact = _experimental_request(capability)
+    compact["payload"]["delta_currents_hat"][expected[0]] = 1000.01
+    with pytest.raises(TargetDesignError, match="admission bound"):
+        capability.reconstruct_experimental_kernel_request(compact)
+
+
 def test_experimental_geqdsk_request_is_explicit_and_hash_bound() -> None:
     capability = load_target_design_capability(ROOT)
     compact = _request(capability, experimental_geqdsk=True)
@@ -298,7 +440,7 @@ def test_failed_requested_geqdsk_is_atomic_and_has_no_stale_result(
             lambda request: request["payload"]["design"]["filaments"][0].update(
                 id="PF2U"
             ),
-            "IDs or order",
+            "unique|deterministic",
         ),
         (
             lambda request: request["payload"]["export"].update(
@@ -370,6 +512,37 @@ async def test_target_design_is_published_and_admitted_as_full_kernel_job(
 
 
 @pytest.mark.anyio
+async def test_experimental_exact_is_admitted_only_after_server_reconstruction(
+    client,
+) -> None:
+    csrf = await login(client)
+    compact = _experimental_request(client.app.state.target_design_capability)
+    response = await client.post(
+        "/v1/jobs",
+        headers={
+            "Origin": ORIGIN,
+            "X-CSRF-Token": csrf,
+            "Idempotency-Key": "experimental-exact-admission-key",
+        },
+        json=compact,
+    )
+    assert response.status_code == 201, response.text
+    job = response.json()["job"]
+    assert job["kind"] == "experimental_exact"
+    connection = client.app.state.database.connect()
+    try:
+        stored = json.loads(connection.execute(
+            "SELECT request_json FROM jobs WHERE id=?", (job["id"],)
+        ).fetchone()[0])
+    finally:
+        connection.close()
+    assert stored["contract_version"] == "1.0.0"
+    assert stored["operation"] == "experimental_exact"
+    assert "case" in stored["payload"]
+    assert "preset_sha256" not in stored["payload"]
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("body", [[], "forward", 1, None])
 async def test_job_admission_rejects_non_object_json_without_server_error(
     client, body
@@ -414,6 +587,43 @@ def test_real_forward_kernel_artifact_passes_service_truth_gate(
     assert validated["truth"]["geqdsk_export_allowed"] is False
     assert validated["data"]["case_id"] == "symmetric_baseline"
     assert len(response_sha256) == 64
+
+    reordered = response.to_mapping()
+    explicit_groups = list(reversed(reordered["data"]["response_baseline"]["group_ids"]))
+    current_by_group = reordered["data"]["pf_currents_hat"]
+    scale_by_group = dict(
+        zip(
+            reordered["data"]["response_baseline"]["group_ids"],
+            reordered["data"]["response_baseline"]["per_group_scale_hat"],
+            strict=True,
+        )
+    )
+    reordered["data"]["response_baseline"]["group_ids"] = explicit_groups
+    reordered["data"]["response_baseline"]["baseline_currents_hat"] = [
+        current_by_group[group] for group in explicit_groups
+    ]
+    reordered["data"]["response_baseline"]["per_group_scale_hat"] = [
+        scale_by_group[group] for group in explicit_groups
+    ]
+    response_path.write_bytes(canonical_json_bytes(reordered))
+    reordered_validated, _ = load_and_validate_response(
+        response_path,
+        settings=settings,
+        expected_operation="forward",
+        expected_request_sha256=response.request_sha256,
+    )
+    assert reordered_validated["data"]["response_baseline"]["group_ids"] == explicit_groups
+
+    tampered = response.to_mapping()
+    tampered["data"]["response_baseline"]["baseline_currents_hat"][0] += 1.0
+    response_path.write_bytes(canonical_json_bytes(tampered))
+    with pytest.raises(ArtifactIntegrityError, match="response baseline identity"):
+        load_and_validate_response(
+            response_path,
+            settings=settings,
+            expected_operation="forward",
+            expected_request_sha256=response.request_sha256,
+        )
 
     tampered = response.to_mapping()
     tampered["provenance"]["physical_config_sha256"] = "0" * 64

@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 
 CONTRACT_VERSION = "1.0.0"
-KERNEL_VERSION = "1.1.0"
+KERNEL_VERSION = "1.2.0"
 KERNEL_MODEL = "openfusionlab_kernel"
 OPERATIONS = (
     "capabilities",
@@ -21,6 +21,7 @@ OPERATIONS = (
     "preview",
     "exact",
     "exact_geqdsk",
+    "experimental_exact",
 )
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -157,6 +158,12 @@ CAPABILITIES_DATA: Mapping[str, Any] = freeze_json(
                 "execution": "synchronous_kernel_call_async_at_service_boundary",
                 "artifacts": True,
                 "artifact_output_required": True,
+            },
+            "experimental_exact": {
+                "execution": "synchronous_kernel_call_async_at_service_boundary",
+                "artifacts": True,
+                "is_equilibrium_on_success": True,
+                "production_qualified": False,
             },
         },
         "models": {
@@ -696,6 +703,34 @@ class KernelRequest:
             _validate_current_payload(
                 payload, include_jacobian=False, include_config=True
             )
+        elif operation == "experimental_exact":
+            payload = _exact_fields(
+                payload,
+                label="payload",
+                required=("case", "delta_currents_hat"),
+            )
+            _validate_case_structure(payload["case"])
+            currents = _object(
+                payload["delta_currents_hat"], "payload.delta_currents_hat"
+            )
+            if not currents or not all(isinstance(key, str) for key in currents):
+                raise ContractError(
+                    "invalid_request",
+                    "payload.delta_currents_hat must be a nonempty object",
+                )
+            for group, current in currents.items():
+                value = float(
+                    _number_field(
+                        {"value": current},
+                        "value",
+                        f"payload.delta_currents_hat[{group!r}]",
+                    )
+                )
+                if abs(value) > 1000.0:
+                    raise ContractError(
+                        "invalid_request",
+                        "experimental current delta exceeds the absolute admission bound",
+                    )
         identity = {
             "contract_version": version,
             "operation": operation,

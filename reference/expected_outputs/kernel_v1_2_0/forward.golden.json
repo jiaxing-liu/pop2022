@@ -1,0 +1,306 @@
+{
+  "contract_version": "1.0.0",
+  "conventions": {
+    "array_order": {
+      "geqdsk_psirz": "R_index_fastest",
+      "internal": [
+        "Z",
+        "R"
+      ],
+      "shape": "(NZ,NR)"
+    },
+    "cocos": 3,
+    "coordinates": "right_handed_cylindrical_R_phi_Z",
+    "normalization": {
+      "R_hat": "R/R0",
+      "Z_hat": "Z/R0",
+      "current_hat": "mu0*I/(R0*B0)",
+      "psi_hat": "psi/(R0^2*B0)"
+    },
+    "poloidal_field": {
+      "B_R": "-(1/R)*dpsi/dZ",
+      "B_Z": "+(1/R)*dpsi/dR"
+    },
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "source_signs": {
+      "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+      "ffprime_hat": "-b_hat",
+      "pprime_hat": "-a_hat"
+    },
+    "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+  },
+  "data": {
+    "case_id": "symmetric_baseline",
+    "coefficients_hat": [
+      0.019709223637670525,
+      -0.27100211352876297,
+      -0.5368326674931563,
+      -0.14870711010890758
+    ],
+    "critical_points": {
+      "limiting_x_point_index": 0,
+      "magnetic_axis": {
+        "R_hat": 1.0,
+        "Z_hat": 0.0,
+        "classification": "minimum",
+        "gradient_norm": 0.0,
+        "id": null,
+        "psi_hat": 0.0
+      },
+      "x_points": [
+        {
+          "R_hat": 0.95,
+          "Z_hat": 0.06,
+          "classification": "saddle",
+          "gradient_norm": 0.0,
+          "id": null,
+          "psi_hat": 0.00010281793155175745
+        },
+        {
+          "R_hat": 0.95,
+          "Z_hat": -0.06,
+          "classification": "saddle",
+          "gradient_norm": 0.0,
+          "id": null,
+          "psi_hat": 0.00010281793155175745
+        }
+      ]
+    },
+    "diagnostics": {
+      "condition_number": 1048061072.5473027,
+      "lcfs_flux_error_hat": 3.146347027540696e-07,
+      "matrix_rank": 7,
+      "maximum_decomposition_error_hat": 0.0,
+      "maximum_matching_error_hat": 2.832972411694328e-07,
+      "relative_residual": 8.264979984095203e-05
+    },
+    "flux_levels_hat": {
+      "psi_axis_hat": 0.0,
+      "psi_boundary_hat": 0.00010281793155175745,
+      "psi_match_hat": 0.0001028178287338259
+    },
+    "grid": {
+      "R_hat_endpoints": [
+        0.9,
+        1.1
+      ],
+      "Z_hat_endpoints": [
+        -0.1,
+        0.1
+      ],
+      "axis_order": [
+        "Z",
+        "R"
+      ],
+      "field_samples": {
+        "psi_coils_hat": [
+          0.00026981720188956615,
+          0.0012146691304728563,
+          0.00026981720188956615,
+          0.0012146691304728563,
+          0.0006558996791916627,
+          0.0009467130813582969,
+          0.0007493222216545803,
+          0.000838250731778345,
+          0.0007820829366060877,
+          0.0004540411654012644
+        ],
+        "psi_plasma_hat": [
+          -0.00042197100812651963,
+          -0.0004845324735006591,
+          -0.00042197100812652017,
+          -0.00048453247350065945,
+          -0.0005303860282817043,
+          -0.0005707992898782275,
+          -0.0005860790008720713,
+          -0.000698867818826461,
+          -0.0006151027801919283,
+          -0.00046605329285306544
+        ],
+        "psi_total_hat": [
+          -0.00015215380623695348,
+          0.0007301366569721972,
+          -0.00015215380623695402,
+          0.0007301366569721968,
+          0.00012551365090995837,
+          0.0003759137914800694,
+          0.000163243220782509,
+          0.00013938291295188397,
+          0.00016698015641415946,
+          -1.2012127451801059e-05
+        ]
+      },
+      "sample_indices_ZR": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          100
+        ],
+        [
+          102,
+          0
+        ],
+        [
+          102,
+          100
+        ],
+        [
+          7,
+          31
+        ],
+        [
+          19,
+          83
+        ],
+        [
+          42,
+          17
+        ],
+        [
+          64,
+          71
+        ],
+        [
+          84,
+          44
+        ],
+        [
+          98,
+          12
+        ]
+      ],
+      "shape": [
+        103,
+        101
+      ]
+    },
+    "lcfs": {
+      "point_count": 722,
+      "sample_indices": [
+        0,
+        180,
+        361,
+        541,
+        721
+      ],
+      "samples_hat": [
+        [
+          1.0489817978555014,
+          0.0
+        ],
+        [
+          1.0,
+          0.04210525102395112
+        ],
+        [
+          0.9500000000000125,
+          6.1232339957352295e-18
+        ],
+        [
+          0.9996311655893945,
+          -0.042264237232533884
+        ],
+        [
+          1.0489767265564265,
+          -0.0004274134174820639
+        ]
+      ]
+    },
+    "matching_surface": {
+      "point_count": 720,
+      "sample_indices": [
+        0,
+        180,
+        360,
+        540,
+        719
+      ],
+      "samples_hat": [
+        [
+          1.0489817736041374,
+          0.0
+        ],
+        [
+          1.0,
+          0.04210522997132268
+        ],
+        [
+          0.950000025270952,
+          6.1232309009377304e-18
+        ],
+        [
+          1.0,
+          -0.04210522997132268
+        ],
+        [
+          1.0489767023088095,
+          -0.00042741320587631596
+        ]
+      ]
+    },
+    "pf_currents_hat": {
+      "PF1_pair": -10.133096153790298,
+      "PF2_pair": 43.30068604711604,
+      "PF3_pair": 53.520906488657374,
+      "PF4_pair": -150.24734453660434,
+      "PF5_pair": 77.75424996258845,
+      "PF6_pair": -0.9071873127598877,
+      "PF7_pair": -0.2660826551044764
+    },
+    "response_baseline": {
+      "anchor_id": "32dab582828d0771feb65414e824d237f528bcf9b3616805d1c91ebb102f449f",
+      "available": true,
+      "baseline_currents_hat": [
+        -10.133096153790298,
+        43.30068604711604,
+        53.520906488657374,
+        -150.24734453660434,
+        77.75424996258845,
+        -0.9071873127598877,
+        -0.2660826551044764
+      ],
+      "group_ids": [
+        "PF1_pair",
+        "PF2_pair",
+        "PF3_pair",
+        "PF4_pair",
+        "PF5_pair",
+        "PF6_pair",
+        "PF7_pair"
+      ],
+      "per_group_scale_hat": [
+        1.2654844084722727e-05,
+        1.3465096504902828e-05,
+        1.0280614521309442e-05,
+        8.643203382297091e-06,
+        7.769513992045699e-06,
+        4.5418330414157434e-06,
+        4.030544193387121e-06
+      ],
+      "qualified_normalized_radius": 0.02
+    }
+  },
+  "errors": [],
+  "kernel_version": "1.2.0",
+  "model": "solovev_fixed_boundary_green_pf",
+  "operation": "forward",
+  "provenance": {
+    "case_id": "symmetric_baseline",
+    "input_sha256": "0b5481f52ff35961c2107860e617ec613342411320051d3cdd077c9870ee6a66"
+  },
+  "request_id": "golden-forward",
+  "request_sha256": "06bb790997a79a6c29c87da47fe24fc744267f13ed9097a165956e50bc0ee469",
+  "status": "success_with_warnings",
+  "success": true,
+  "truth": {
+    "geqdsk_export_allowed": false,
+    "is_equilibrium": true,
+    "qualification_status": "numerically_validated_forward_only"
+  },
+  "warnings": [
+    "condition number 1.04806e+09 exceeds warning threshold"
+  ]
+}

@@ -1028,6 +1028,44 @@
         "payload"
       ],
       "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        },
+        "operation": {
+          "const": "experimental_exact"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "case": {
+              "$ref": "#/$defs/forward_case"
+            },
+            "delta_currents_hat": {
+              "$ref": "#/$defs/current_delta"
+            }
+          },
+          "required": [
+            "case",
+            "delta_currents_hat"
+          ],
+          "type": "object"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "operation",
+        "payload"
+      ],
+      "type": "object"
     }
   ],
   "title": "OpenFusionLab Kernel request v1"

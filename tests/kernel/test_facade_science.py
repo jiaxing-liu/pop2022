@@ -146,6 +146,103 @@ def test_preview_and_exact_zero_truth_identity_and_failure_isolation(
     assert failed.artifacts == ()
 
 
+def test_experimental_exact_zero_uses_the_submitted_topology_without_claiming_qualification(
+    tmp_path,
+    product_case_mapping,
+    free_boundary_forward,
+) -> None:
+    groups = [
+        group["id"] for group in product_case_mapping["coils"]["current_groups"]
+    ]
+    request = {
+        "contract_version": "1.0.0",
+        "request_id": "experimental-exact-zero",
+        "operation": "experimental_exact",
+        "payload": {
+            "case": product_case_mapping,
+            "delta_currents_hat": {group: 0.0 for group in groups},
+        },
+    }
+    output = tmp_path / "experimental-exact"
+    response = KernelFacade(repository=Path.cwd()).execute(
+        request,
+        artifact_directory=output,
+    )
+    assert response.success, response.errors
+    assert response.status == "experimental_exact"
+    assert response.truth == {
+        "is_equilibrium": True,
+        "geqdsk_export_allowed": False,
+        "qualification_status": "experimental_unqualified",
+    }
+    assert tuple(response.data["group_ids"]) == tuple(groups)
+    np.testing.assert_allclose(
+        response.data["currents_hat"],
+        free_boundary_forward.pf_solution.currents_hat,
+        rtol=0.0,
+        atol=5e-13,
+    )
+    assert response.provenance["state_id"] == response.data["state_id"]
+    assert response.provenance["bridge_status"] == "success"
+    assert verify_artifact_bundle(
+        output,
+        expected_request_sha256=response.request_sha256,
+        expected_operation="experimental_exact",
+        expected_manifest_sha256=response.artifact_manifest_sha256,
+    ) == response.artifacts
+
+
+def test_experimental_exact_zero_accepts_a_real_added_mirrored_pair(
+    tmp_path,
+    product_case_mapping,
+) -> None:
+    case = copy.deepcopy(product_case_mapping)
+    case["coils"]["filaments"].extend(
+        [
+            {"id": "PF8U", "R_hat": 0.58, "Z_hat": 0.72},
+            {"id": "PF8L", "R_hat": 0.58, "Z_hat": -0.72},
+        ]
+    )
+    case["coils"]["current_groups"].append(
+        {
+            "id": "PF8_pair",
+            "members": [
+                {"filament_id": "PF8U", "multiplier": 1.0},
+                {"filament_id": "PF8L", "multiplier": 1.0},
+            ],
+        }
+    )
+    groups = [group["id"] for group in case["coils"]["current_groups"]]
+    request = {
+        "contract_version": "1.0.0",
+        "request_id": "experimental-exact-added-pair",
+        "operation": "experimental_exact",
+        "payload": {
+            "case": case,
+            "delta_currents_hat": {group: 0.0 for group in groups},
+        },
+    }
+    output = tmp_path / "experimental-exact-added-pair"
+    response = KernelFacade(repository=Path.cwd()).execute(
+        request,
+        artifact_directory=output,
+    )
+
+    assert response.success, response.errors
+    assert response.status == "experimental_exact"
+    assert response.truth["qualification_status"] == "experimental_unqualified"
+    assert response.truth["geqdsk_export_allowed"] is False
+    assert tuple(response.data["group_ids"]) == tuple(groups)
+    assert len(response.data["currents_hat"]) == 8
+    assert response.provenance["bridge_status"] == "success"
+    assert verify_artifact_bundle(
+        output,
+        expected_request_sha256=response.request_sha256,
+        expected_operation="experimental_exact",
+        expected_manifest_sha256=response.artifact_manifest_sha256,
+    ) == response.artifacts
+
+
 def test_evidence_bound_exact_geqdsk_has_rectangular_order_and_manifest(
     tmp_path,
     prepared_kernel_facade,

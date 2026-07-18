@@ -1,0 +1,54 @@
+{
+  "artifacts": [],
+  "contract_version": "1.0.0",
+  "conventions": {
+    "array_order": {
+      "geqdsk_psirz": "R_index_fastest",
+      "internal": [
+        "Z",
+        "R"
+      ],
+      "shape": "(NZ,NR)"
+    },
+    "cocos": 3,
+    "coordinates": "right_handed_cylindrical_R_phi_Z",
+    "normalization": {
+      "R_hat": "R/R0",
+      "Z_hat": "Z/R0",
+      "current_hat": "mu0*I/(R0*B0)",
+      "psi_hat": "psi/(R0^2*B0)"
+    },
+    "poloidal_field": {
+      "B_R": "-(1/R)*dpsi/dZ",
+      "B_Z": "+(1/R)*dpsi/dR"
+    },
+    "psi_definition": "psi=R*A_phi=Phi_p/(2*pi)",
+    "source_signs": {
+      "Jphi_hat": "-a_hat*R_hat-b_hat/R_hat",
+      "ffprime_hat": "-b_hat",
+      "pprime_hat": "-a_hat"
+    },
+    "two_pi": "no_extra_2pi; psi_is_poloidal_flux_per_radian"
+  },
+  "data": {},
+  "errors": [
+    "outside_qualified_current_domain: normalized current norm 0.020200000064769082 exceeds 0.02 plus representation bound 3.7283439895573899e-08"
+  ],
+  "kernel_version": "1.2.0",
+  "model": "solovev_free_boundary_fixed_ip_paxis",
+  "operation": "exact",
+  "provenance": {
+    "domain_certificate_id": "de2dfd472824307b7a08618049a3d847386ca4957df525b605f69a6c4117761e",
+    "exact_anchor_id": "e3eb11a4ca79d798349194cb33ee8b8cbdc3ea1aea12d9c417f38bcbd5a91d83"
+  },
+  "request_id": "golden-outside-domain",
+  "request_sha256": "ed33f8661ffa5b1d3442f754eebbb80d9d38dc75c59e1a26267fcb8373c9895b",
+  "status": "outside_qualified_current_domain",
+  "success": false,
+  "truth": {
+    "geqdsk_export_allowed": false,
+    "is_equilibrium": false,
+    "qualification_status": "failed"
+  },
+  "warnings": []
+}

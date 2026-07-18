@@ -307,3 +307,50 @@ def test_version_two_database_preserves_jobs_and_accepts_forward(settings):
     finally:
         connection.close()
     assert "'forward'" in sql
+
+
+def test_version_three_database_preserves_jobs_and_adds_experimental_exact(settings):
+    connection = sqlite3.connect(settings.database_path)
+    try:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.executescript(
+            database_module.MIGRATION_1
+            + "\nINSERT INTO schema_migrations(version,applied_at) VALUES(1,0.0);"
+            + database_module.MIGRATION_2
+            + "\nINSERT INTO schema_migrations(version,applied_at) VALUES(2,0.0);"
+            + database_module.MIGRATION_3
+            + "\nINSERT INTO schema_migrations(version,applied_at) VALUES(3,0.0);"
+        )
+        connection.execute(
+            "INSERT INTO users(username,verifier_fingerprint,created_at,updated_at) "
+            "VALUES('owner',?,0.0,0.0)",
+            ("b" * 64,),
+        )
+        request = request_document("exact-zero.request.json")
+        parsed = KernelRequest.from_mapping(request)
+        connection.execute(
+            "INSERT INTO jobs(id,owner_id,kind,idempotency_key,request_sha256,"
+            "kernel_request_sha256,request_json,state,created_at,updated_at) "
+            "VALUES('v3-existing',1,'exact','v3-key',?,?,?,'queued',0.0,0.0)",
+            (
+                hashlib.sha256(canonical_json_bytes(request)).hexdigest(),
+                parsed.request_sha256,
+                canonical_json_bytes(request),
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    database = Database(settings)
+    database.migrate()
+    assert database.schema_version() == 4
+    assert database.get_job("v3-existing")["kind"] == "exact"
+    connection = database.connect()
+    try:
+        sql = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='jobs'"
+        ).fetchone()[0]
+    finally:
+        connection.close()
+    assert "'experimental_exact'" in sql

@@ -38,14 +38,15 @@
       "const": "1.0.0"
     },
     "kernel_version": {
-      "const": "1.1.0"
+      "const": "1.2.0"
     },
     "operation": {
       "enum": [
         "forward",
         "preview",
         "exact",
-        "exact_geqdsk"
+        "exact_geqdsk",
+        "experimental_exact"
       ]
     },
     "request_sha256": {

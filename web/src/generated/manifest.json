@@ -2,15 +2,15 @@
   "schema_version": "1.0.0",
   "source": "Python-owned Kernel v1 contracts plus accepted current-domain capability; Ajv standalone build validator",
   "generated_files": {
-    "src/generated/kernel-contracts.ts": "8ad4344fc1f43a940f7b951d5ec85172601bd6f7a0b45923005294e181332e9c",
-    "src/generated/kernel-response.schema.json": "492fe011a1d89de1d0c3b4572168559bf56a2f4feca491553bad3a28afc6aca8",
+    "src/generated/kernel-contracts.ts": "45ee4fb52bd2305e0d7a8bb7d3704db928c280d95ded91d98b6f68d7a6635f4f",
+    "src/generated/kernel-response.schema.json": "6b1567507d8c9c42fd4f2a58ab3632e2220eaa9d105fd4ecf3946f0c65d3de8c",
     "src/generated/product-capability.json": "de55ea17cfda93580a89cfd309b2001b470da461dbba3c9ecc2e294739d19056",
     "src/generated/product-capability.ts": "325ad44992b5b4e35eba2e03aac9332b9be34aa1288cbe1f3af7267db517a3da",
     "src/generated/accepted-geqdsk-preset.json": "7da6a84c670466b2b0a2931b3fda1a70ca49abc9bc2e942bbf527089b5c323af",
     "src/generated/accepted-geqdsk-preset.ts": "e790c6efdf54a6172edb56a4d83fcc754a339c50b18468cecca5c671747722b0",
     "src/generated/target-design-geqdsk-preset.json": "3dc0e74450b639e749fb766e33fe9802cf0cc4f3120ad74462767833b37e0e1c",
     "src/generated/target-design-geqdsk-preset.ts": "fc0c9ab5d214a4fb8039c31edd68bf29c3f36183be824c93ab19542e6712f5e6",
-    "src/generated/validate-kernel-response.js": "7d4241d7b4d63ae96cb431c27ba173bfc32dbc3c737352f75485411dda662f92",
+    "src/generated/validate-kernel-response.js": "be867bdf3b761282ab4d450de387afc24d7639308c7559ab091f0911b4c06371",
     "src/generated/validate-kernel-response.d.ts": "a28d5dac87ea03968399b2ef391e0ebf962d742c7faa77400e092c690c622065"
   }
 }
