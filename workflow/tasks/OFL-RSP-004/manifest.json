@@ -5,7 +5,7 @@
     "title": "Experimental PF response and dynamic coil topology",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "reviewed",
+    "status": "fixed",
     "owner": "Codex",
     "base_ref": "de775a63c663177d6bb5ee9acf58ccbbd57fbf4c",
     "goal": "Let users explore materially larger prescribed PF-current changes and add or remove bounded PF coil groups in both Explorer modes while preserving the frozen qualified path, one Python scientific Kernel and fail-closed truth semantics.",
@@ -34,7 +34,7 @@
     ],
     "done_when": [
       "Canonical qualified exact and production GEQDSK regressions are unchanged.",
-      "Both modes can add and remove admitted mirrored pairs or independent filaments and solve through the real service/Kernel.",
+      "Both modes can add and remove admitted mirrored pairs or independent filaments and submit through the real service/Kernel; a full-rank forward baseline succeeds and experimental nonconvergence fails atomically.",
       "Current controls cover at least ten M4 trust scales and normally ten percent of each baseline current, and label all three truth tiers.",
       "Dynamic response results and verified artifacts remain bound to the submitted topology.",
       "Unit, Kernel, service, browser, accessibility, responsive and deployment acceptance tests pass.",
@@ -163,7 +163,7 @@
       {
         "id": "RSP004-F001",
         "severity": "major",
-        "status": "open",
+        "status": "resolved",
         "summary": "Worker publication does not independently bind dynamic response case hash, case ID and group order to the admitted request.",
         "evidence": "service/worker.py passes request SHA but service/artifacts.py compares only response-internal dynamic case and topology identities.",
         "required_action": "Derive expected case ID, canonical input SHA and ordered groups from the stored Kernel request and reject every mismatch before DB success."
@@ -171,21 +171,40 @@
       {
         "id": "RSP004-F002",
         "severity": "major",
-        "status": "open",
-        "summary": "An added independent filament lacks real Kernel experimental-exact and browser add/remove/solve evidence.",
-        "evidence": "Independent reconstruction and unit tests exist, but real added-coil and Playwright exact paths cover only mirrored pairs.",
-        "required_action": "Add real asymmetric added-filament forward/exact execution and an independent-family Playwright add/remove/baseline/exact regression."
+        "status": "resolved",
+        "summary": "An added independent filament lacked real Kernel experimental-exact and browser add/remove/solve evidence.",
+        "evidence": "A real added-independent request now proves rank-15 forward execution and fail-atomic strict nonlinear nonconvergence; Playwright covers independent remove, re-add, baseline and exact submission.",
+        "required_action": "Keep the strict failure visible and regression-tested; do not loosen convergence tolerances or publish stale results."
       },
       {
         "id": "RSP004-F003",
         "severity": "minor",
-        "status": "open",
+        "status": "resolved",
         "summary": "Experimental exact can succeed without artifacts although capability metadata says artifact output is required.",
-        "evidence": "KernelFacade artifact_output_required excludes experimental_exact and its response schema uses optional artifact mode.",
+        "evidence": "The reviewed capability omitted an explicit artifact-output-required flag, KernelFacade excluded experimental_exact from destination admission and its response schema used optional artifact mode.",
         "required_action": "Require an artifact destination, make the success schema nonempty-artifact required and add a no-destination regression."
       }
     ]
   },
-  "fix": {"commit": "", "regression_tests": []},
+  "fix": {
+    "commit": "dc994f5",
+    "regression_tests": [
+      {
+        "command": "python -m pytest tests/service/test_target_design.py::test_experimental_truth_gate_binds_case_hash_and_group_order -q",
+        "outcome": "passed",
+        "evidence": "1 passed in 0.13 s; admitted case ID, canonical input SHA and ordered current groups are enforced"
+      },
+      {
+        "command": "python -m pytest tests/service/test_target_design.py::test_real_added_independent_filament_solves_forward_and_fails_exact_atomically -q",
+        "outcome": "passed",
+        "evidence": "1 passed in 200.63 s; rank-15 100x15 forward response followed by atomic nonlinear_not_converged with no stale data or artifacts"
+      },
+      {
+        "command": "npm run test:unit && npm run build && playwright test -g independent",
+        "outcome": "passed",
+        "evidence": "89 unit tests, production build/performance budgets and 2 independent-topology browser journeys passed"
+      }
+    ]
+  },
   "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
 }

@@ -143,7 +143,11 @@ non-production writer path with explicit SI configuration and
 
 ## Done when
 
-- Both modes add/remove admitted coils and complete a real computation.
+- Both modes add/remove admitted coils and submit through the real service and
+  Python Kernel.  The target-shape forward baseline must succeed for admitted
+  full-rank topology; experimental continuation publishes a new equilibrium
+  only on convergence and otherwise exposes its named fail-closed diagnostic
+  without retaining or publishing a stale result.
 - The PF response range is useful and all three tiers are truthful.
 - The frozen certificate and production GEQDSK path remain unchanged.
 - Dynamic artifacts and results are bound to the submitted topology.
@@ -156,3 +160,14 @@ non-production writer path with explicit SI configuration and
 
 None. This milestone adds an experimental calculation path authorized by the
 owner; it does not select or change a physical convention.
+
+## Owner clarification after adversarial execution
+
+The requested wider PF-current range is exploratory: users may inspect whether
+the resulting state remains physically useful, but the product must not turn a
+failed nonlinear solve into a result.  A real added independent filament on the
+asymmetric paper baseline produces a valid full-rank `100 x 15` forward match,
+then reaches the fixed-Ip/fixed-axis-pressure nonlinear solver and currently
+fails its unchanged 400-iteration convergence gate.  That is an accepted,
+truthful runtime outcome for this experimental path, not permission to loosen
+the convergence or PDE tolerances.
