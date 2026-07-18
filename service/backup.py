@@ -75,10 +75,13 @@ def _snapshot_bundles(snapshot_db: Path) -> list[tuple[str, str, str, str, str]]
     connection = sqlite3.connect(snapshot_db)
     try:
         rows = connection.execute(
-            "SELECT DISTINCT b.manifest_sha256,b.request_sha256,b.operation,"
-            "b.storage_relpath,j.result_json FROM artifact_bundles b JOIN jobs j "
-            "ON j.artifact_manifest_sha256=b.manifest_sha256 "
-            "WHERE j.state='succeeded' ORDER BY b.manifest_sha256"
+            "SELECT b.manifest_sha256,b.request_sha256,b.operation,"
+            "b.storage_relpath,(SELECT j2.result_json FROM jobs j2 "
+            "WHERE j2.artifact_manifest_sha256=b.manifest_sha256 "
+            "AND j2.state='succeeded' ORDER BY j2.id LIMIT 1) AS result_json "
+            "FROM artifact_bundles b WHERE EXISTS (SELECT 1 FROM jobs j "
+            "WHERE j.artifact_manifest_sha256=b.manifest_sha256 "
+            "AND j.state='succeeded') ORDER BY b.manifest_sha256"
         ).fetchall()
         result: list[tuple[str, str, str, str, str]] = []
         for row in rows:

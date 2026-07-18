@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -12,7 +13,13 @@ import time
 import pytest
 
 from service.artifacts import audit_artifact_store
-from service.backup import BackupError, create_backup, restore_backup, verify_backup
+from service.backup import (
+    BackupError,
+    _snapshot_bundles,
+    create_backup,
+    restore_backup,
+    verify_backup,
+)
 from service.config import Settings
 from service.database import Database
 from service.worker import Worker
@@ -393,6 +400,40 @@ def test_online_backup_restore_and_corruption_rejection(settings, tmp_path):
     (linked / "unsafe-link").symlink_to(linked / "db")
     with pytest.raises(BackupError, match="symlink"):
         verify_backup(linked)
+
+
+def test_backup_enumerates_a_shared_immutable_bundle_once(tmp_path) -> None:
+    snapshot = tmp_path / "shared.sqlite3"
+    connection = sqlite3.connect(snapshot)
+    try:
+        connection.executescript(
+            "CREATE TABLE artifact_bundles (manifest_sha256 TEXT, request_sha256 TEXT, operation TEXT, storage_relpath TEXT);"
+            "CREATE TABLE jobs (id TEXT, artifact_manifest_sha256 TEXT, state TEXT, result_json BLOB);"
+        )
+        connection.execute(
+            "INSERT INTO artifact_bundles VALUES (?,?,?,?)",
+            ("a" * 64, "b" * 64, "exact", f"sha256/{'a' * 2}/{'a' * 64}"),
+        )
+        connection.executemany(
+            "INSERT INTO jobs VALUES (?,?,?,?)",
+            [
+                ("job-a", "a" * 64, "succeeded", b'{"kernel_version":"1.1.0","elapsed":1}'),
+                ("job-b", "a" * 64, "succeeded", b'{"kernel_version":"1.1.0","elapsed":2}'),
+            ],
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    assert _snapshot_bundles(snapshot) == [
+        (
+            "a" * 64,
+            "b" * 64,
+            "exact",
+            f"sha256/{'a' * 2}/{'a' * 64}",
+            "1.1.0",
+        )
+    ]
 
 
 def test_backup_rejects_symlink_destination_parent(settings, tmp_path):
