@@ -2,16 +2,13 @@
 
 ## Current milestone
 
-`OFL-UI-003` is accepted with limitations and live at
-`https://equilibrium.openfusionlab.com`. The complete qualified Kernel surface
-is now available through canonical English and Simplified Chinese routes,
-including expert matching controls, complete forward/response diagnostics and
-two explicit target-design GEQDSK physical-scale modes. The browser remains a
-thin transport/visualization client for one server-side Python Kernel.
-
-Documentation task `OFL-OPS-004` is also accepted: it adds the recurring manual
-deployment/update runbook without changing the live release or scientific
-baseline.
+`OFL-RSP-004` is accepted with limitations and live at
+`https://equilibrium.openfusionlab.com`. Both Target Shape Design and PF
+Current Response now support bounded add/remove of mirrored pairs or
+independent filaments.  The PF-current range is materially wider, while the
+radius-`0.02` qualified certificate remains frozen and wider results are
+explicitly experimental.  The browser remains a thin transport/visualization
+client for one server-side Python Kernel.
 
 Routine manual release and recovery steps are centralized in
 [`docs/MANUAL_DEPLOYMENT_UPDATE.md`](docs/MANUAL_DEPLOYMENT_UPDATE.md). It
@@ -22,66 +19,62 @@ the snapshot values are not reusable defaults.
 
 ## Branch and refs
 
-- Operator-runbook branch: `codex/manual-deployment-runbook`.
-- Operator-runbook accepted ref:
-  `cd99bcd1f8bd2535fe9e2b8795aeaee31dc42489`.
-- Operator-runbook implementation/fix refs: `b21a1a3` / `c909fbe`.
-
-- Accepted code/evidence ref:
-  `7cbf21f81656b719fe10d9b12cd9ff369f2aae16`.
-- Product/scientific repair ref:
-  `ec04e0b5625af5ef74735fff271890b5022f63ec`.
-- Feature branch: `codex/kernel-ui-parity-i18n-geqdsk`.
-- Task base: `db5e5d53530f9b7dd0c7ab6341eae2ececeec31f`.
+- Current branch: `main`.
+- Accepted repository ref: `474e32db6da556b5e0989a9a7df0e1fbb4036d1e`.
+- Deployed web source ref: `651b15344987a5bc4fe446774c7a3f4675c9ffa7`.
+- Service build ref: `c3b43443ca716229bb22803a7520205a8881f3ec`.
+- Feature branch: `codex/experimental-pf-coil-topology` at `6c211c6`.
+- Task base: `de775a63c663177d6bb5ee9acf58ccbbd57fbf4c`.
+- Local merge ref: `d031432`.
 
 ## Completed
 
-- Exposed all four target presets, editable axis/X/midplane/PF geometry,
-  qualified matching-point count and `eta`, component flux and complete solver
-  diagnostics. Mirrored presets enforce `2*N_groups`; the independent
-  asymmetric preset retains the qualified square direct path.
-- Exposed the complete opt-in response Jacobian contract, including implicit
-  and finite-difference matrices, Richardson errors, masks, steps, trust radii,
-  warnings/errors and a complete presentation CSV.
-- Added strict read-only frozen numerical configuration so hidden grids,
-  quadrature and success/failure thresholds are inspectable without becoming
-  editable.
-- Added target GEQDSK Mode A `(R0,B_ref)` and Mode B `(R0,signed target Ip)`.
-  The Python Kernel derives Mode-B field scale, never overrides calculated
-  `CURRENT`, displays submitted/derived/calculated SI data and writes SI PF
-  currents into physical CSVs.
-- Added canonical `/en/...` and `/zh-Hans/...` routes throughout public and
-  protected states. Locale changes presentation only.
-- Resolved six Major adversarial findings and one Minor live-test contract
-  finding, then rehearsed Pages rollback/restoration and repeated exact remote
-  asset/API/browser qualification.
+- Added topology editors to both modes: mirrored pairs or independent
+  filaments, 2–16 current groups, at most 32 filaments and automatic validated
+  matching-point minima.
+- Expanded current sliders to at least ten response scales, ten percent of
+  baseline current or `0.01`, with bounded typed exploration and visible
+  qualified/experimental/high-risk `tau` tiers.
+- Added a topology-bound experimental forward/exact Kernel path, service
+  persistence, schema-4 storage and verified artifacts without adding a
+  browser scientific solver.
+- Kept qualified exact/production GEQDSK behavior unchanged. Experimental
+  success is unqualified; nonlinear failure is atomic and publishes no stale
+  result.
+- Resolved five adversarial findings covering publication identity, independent
+  topology evidence, artifact requirements, historical data/backup migration
+  and an immutable Pages cache collision.
+- Backed up and restored live data before replacement; deployed service 1.4.0,
+  Kernel 1.2.0 and cache-safe web 1.3.1 without recreating the Tunnel.
 
 ## Tests and evidence
 
 ```text
-complete Python: 624 passed, 1 inherited FreeGS skip in 971.85 s
-web unit: 82 passed; i18n catalogs 580/580 keys
-local Chromium: 53 passed in 1.9 min
-detached repair replay: 16 passed in 121.48 s
-production remote validation: PASS, 44 assets, service 1.3.0, Kernel 1.1.0
-production protocol smoke: PASS in 82.21 s; every exact artifact verified
-final production Chromium: 4 applicable passed / 2 mode-skipped in 269.21 s
-connector outage Chromium: 2 applicable passed / 4 mode-skipped in 7.34 s
+complete Python: 642 passed, 1 inherited FreeGS skip in 1364.63 s
+web unit: 89 passed; i18n catalogs 617/617 keys
+local Chromium: 58 passed in 2.2 min
+detached final re-review: 47 passed in 12.00 s
+browser semantic parity: 8 Kernel-1.2.0 responses / 887 leaves; detached 2/2
+production remote validation: PASS, 46 assets, service 1.4.0, Kernel 1.2.0
+production protocol smoke: PASS in 82.83 s; all 8 exact artifacts verified
+final production Chromium: 4 applicable passed / 2 mode-skipped in 294.94 s
 production container evidence: 24/24 passed
-Pages rollback and exact target-bundle restoration: PASS
+backup/restore: 661 files verified; isolated schema-4 exact smoke PASS in 76.95 s
 original checksums: all 3,618 passed
 single-Kernel guard: PASS
 canonical gfile: 878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5
-Pages bundle: a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99
-service image: openfusionlab-equilibrium-service:1.3.0-ui003
-image ID: sha256:b8dec6a6d9b91f4985d6e84a9be1b9aa8a8c6c51df780919598fa81c3fd7c108
+Pages bundle: 58e73569287f14a7566c28f47702eaae215cf4f26201b0ca447b7a759c2cc135
+service image: openfusionlab-equilibrium-service:1.4.0-rsp004-r2
+image ID: sha256:6d4efb0976c2351fde2ea9876987918db6813d3a22a4772dfaaab3d0ca539331
 ```
 
 ## Known limitations and next-stage inputs
 
-- Target-design GEQDSK remains an experimental fixed-boundary export with
-  `production_ready=false`; it is not a free-boundary or exact-current
-  certificate.
+- The tested added-independent asymmetric forward baseline is full rank, but
+  its experimental continuation currently fails the unchanged nonlinear gate
+  atomically. Mirrored experimental exact is the proven success path.
+- Target/experimental GEQDSK remains `production_ready=false`; it is not a
+  general free-boundary certificate.
 - Exact-X QPSI retains the documented last-strictly-interior boundary hold.
 - Campus host/local disk/single worker remain one availability and capacity
   domain. Independent off-host backup and capacity/abuse qualification remain
@@ -102,8 +95,8 @@ image ID: sha256:b8dec6a6d9b91f4985d6e84a9be1b9aa8a8c6c51df780919598fa81c3fd7c10
 Perform M15 only as a new independent task using specification,
 implementation, detached adversarial review, repair and acceptance. Begin with
 off-host backup, capacity/abuse boundaries and release-security review. Do not
-mix registration, reverse LCFS or a second scientific Kernel into this accepted
-release.
+mix registration, broader reverse-LCFS physics or a second scientific Kernel
+into this accepted release.
 
 ---
 

@@ -877,3 +877,43 @@ command records otherwise.
   gfile remains `878f333142a0071e35ad1bb3d3a6a5664fa363425919c4f1307f3d8a676c78b5`.
 - `OFL-OPS-004` is accepted at `cd99bcd` with zero open finding. No live or
   scientific state changed.
+
+## 2026-07-18 - Dynamic PF topology, wider response and accepted live release
+
+- Started critical task `OFL-RSP-004` from `de775a6`. Both Explorer modes now
+  edit complete mirrored pairs or independent filaments within 2–16 current
+  groups/32 filaments. Matching-point admission tracks topology, and the plot,
+  diagnostics and artifacts expose the submitted coils and ordered currents.
+- Expanded PF controls to at least ten M4 scales, ten percent of baseline
+  current or `0.01`. The coupled distance `tau` retains the qualified
+  `<=0.02` certificate; wider and high-risk states use a separate experimental
+  exact operation and can fail without publishing old data.
+- Detached adversarial review found three implementation issues, live release
+  audit found two operational issues, and the final parity gate found one stale
+  version binding. Repairs bind every result to the
+  admitted case/hash/group order, require experimental artifacts, prove the
+  independent topology path, preserve historical versioned artifact
+  verification, deduplicate content-addressed backups and rotate a poisoned
+  Pages asset namespace to web 1.3.1, and bind browser semantic parity to the
+  current Kernel golden surface. No finding remains open.
+- Complete local evidence reports 642 Python passes with one inherited FreeGS
+  skip, 89 web unit passes, 617/617 bilingual messages, 58 Chromium passes and
+  47 detached final re-review passes. All 3,618 original checksums, the
+  one-Kernel guard and canonical gfile hash pass.
+- A regenerated Kernel-1.2.0 parity corpus passes all eight responses and 887
+  independently projected JavaScript semantic leaves; detached version-binding
+  regressions pass 2/2.
+- Verified all 42 historical live bundles, created and verified the 661-file
+  `pre-rsp004-20260718T091020Z` backup, restored it into a fresh schema-4 root
+  and completed an isolated exact solve in 76.95 seconds.
+- Deployed service 1.4.0 / Kernel 1.2.0 image
+  `openfusionlab-equilibrium-service:1.4.0-rsp004-r2` at image ID
+  `sha256:6d4efb0976c2351fde2ea9876987918db6813d3a22a4772dfaaab3d0ca539331`.
+  The existing cloudflared container was not recreated.
+- Deployed web 1.3.1 bundle
+  `58e73569287f14a7566c28f47702eaae215cf4f26201b0ca447b7a759c2cc135`.
+  All 46 production assets match; the exact protocol passed in 82.83 seconds
+  and four applicable production Chromium journeys passed in 294.94 seconds.
+- `OFL-RSP-004` is accepted with explicit independent-asymmetric nonlinear,
+  experimental GEQDSK, exact-X QPSI and single-host/M15 limitations. No
+  registration, browser Kernel, reverse-LCFS expansion or M15 work started.

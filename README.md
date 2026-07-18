@@ -79,12 +79,21 @@ controls, flux decomposition, observables, diagnostics and safe GEQDSK inputs
 are all visible in the client; frozen COCOS/sign/`2*pi` and sensitive numerical
 thresholds remain read-only.
 
-The accepted OFL-UI-003 release runs web 1.2.0, service 1.3.0 and Kernel 1.1.0.
-Its restored production Pages bundle is
-`a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99`;
-all 44 remotely served files and the final real browser workflow passed after a
-Pages rollback/restoration rehearsal. Complete evidence is frozen in
-[OFL-UI-003 acceptance](workflow/tasks/OFL-UI-003/acceptance.md).
+The accepted OFL-RSP-004 release runs web 1.3.1, service 1.4.0 and Kernel 1.2.0.
+Its production Pages bundle is
+`58e73569287f14a7566c28f47702eaae215cf4f26201b0ca447b7a759c2cc135`;
+all 46 remotely served files and four applicable real production-browser
+journeys passed. Complete evidence is frozen in
+[OFL-RSP-004 acceptance](workflow/tasks/OFL-RSP-004/acceptance.md).
+
+Both Explorer modes now support bounded PF topology editing. Users can add or
+remove complete mirrored pairs or independent filaments, within 2–16 current
+groups and 32 filaments, and the matching-point minimum follows the submitted
+topology.  PF-current controls expose a useful range of at least ten response
+scales or ten percent of baseline current. The accepted radius-`0.02` exact
+certificate is unchanged: wider converged calculations are explicitly
+experimental, and high-risk/nonconverged calculations never publish a stale
+equilibrium.  All scientific execution remains in the one Python Kernel.
 
 The normalized forward solver is validated for four POP cases. An additional
 standalone scientific-qualification path reconstructs the equations, geometry,

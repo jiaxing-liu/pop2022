@@ -112,6 +112,62 @@ Kernel.
   descriptor list and manifest hash, and both direct-Kernel behaviors are
   regression-tested.
 
+### RSP004-F004 — major — version upgrade initially rejected valid historical artifacts and duplicated backup sources
+
+- Status: resolved by `203acea` and `c3b4344`.
+- Evidence: the pre-deployment live-data audit correctly stopped because
+  bundles created by Kernel 1.0.0/1.1.0 were compared only with the current
+  1.2.0 manifest version.  The first two backup attempts then stopped because
+  multiple job rows referencing the same content-addressed bundle produced the
+  same destination twice.
+- Failure mode: a scientifically additive release could not prove all existing
+  bytes or produce a restorable pre-upgrade backup.  Continuing would have
+  violated the data-recovery gate; treating the old data as corrupt would have
+  been false.
+- Required action: accept only the explicit known Kernel artifact versions,
+  bind each stored bundle to its stored result version, and enumerate unique
+  content-addressed bundles once per backup.
+- Resolution evidence: all 42 live referenced bundles passed integrity under
+  Kernel 1.2.0; the final backup contains 661 verified files; a fresh-root
+  schema-4 restore and exact solve passed.  Detached artifact/database/backup
+  regressions report 47 passes.
+
+### RSP004-F005 — major — a fallback document was immutable-cached at a new production asset path
+
+- Status: resolved by `651b153` and live requalification.
+- Evidence: the first web-1.3.0 production validation rejected
+  `AuthContext-Cn5clihs.js`: the immutable Pages deployment held the expected
+  41,652-byte JavaScript, while the custom domain returned a 1,401-byte SPA
+  fallback with `CF-Cache-Status: HIT`.  The available Pages-scoped token could
+  not purge the Zone cache and no physical byte was silently accepted.
+- Failure mode: the production HTML could reference a poisoned immutable asset
+  even though the underlying Pages deployment was correct.
+- Required action: rotate to a never-used semantic asset namespace, qualify it
+  in preview, publish it, wait until production HTML references that namespace,
+  and only then request immutable production assets.
+- Resolution evidence: web 1.3.1 uses only `assets/v1.3.1/`; the build policy
+  enforces that namespace; all 46 remote assets match bundle
+  `58e73569287f14a7566c28f47702eaae215cf4f26201b0ca447b7a759c2cc135`,
+  and four real production browser journeys pass.
+
+### RSP004-F006 — major — browser semantic parity remained pinned to Kernel 1.0.0
+
+- Status: resolved by `474e32d`.
+- Evidence: after all product tests passed, regenerating the parity corpus
+  failed because `generate_browser_parity_corpus.py` hard-coded
+  `kernel_v1`/`1.0.0`.  After selecting the current 1.2.0 golden corpus, the
+  JavaScript projection still omitted the additive forward
+  `response_baseline` field.
+- Failure mode: a future acceptance could either fail for the wrong version or
+  avoid running fresh cross-language parity, allowing Python/TypeScript
+  contract drift to escape an intended independent gate.
+- Required action: derive the golden namespace and manifest identity from the
+  authoritative Kernel version, cover that binding in a workflow regression,
+  and keep the JavaScript projection complete for the current forward golden.
+- Resolution evidence: the generator creates a Kernel-1.2.0 corpus; JavaScript
+  validates all eight responses and 887 semantic leaves; two focused tests pass
+  in both the main and a detached `474e32d` worktree.
+
 ## Baseline audit
 
 - No change to COCOS 3, signs, normalization, `2*pi`, QPSI or SI conversion was
@@ -120,9 +176,13 @@ Kernel.
 - No browser scientific implementation was introduced.
 - No M15, PWSO, registration, TypeScript Kernel or WebAssembly work was started.
 
-## Review verdict
+## Final re-review verdict
 
-The original reviewed ref failed pending repair.  All three findings now have
-committed executable repairs.  Final acceptance remains blocked until a fresh
-detached re-review reproduces the attacks against the fix ref and the full
-acceptance suite passes.
+The original reviewed ref failed pending repair.  All six findings now have
+committed executable or operational repairs.  A clean detached worktree at
+`651b153` passed 47 focused artifact/database/backup regressions; the complete
+repository reports 642 passes with one inherited optional FreeGS skip; local
+Chromium reports 58 passes; and the exact production bundle/API/browser gates
+pass.  There is no open Critical or Major finding.  Verdict:
+**PASS_WITH_LIMITATIONS** for the explicit experimental and single-host limits
+listed in the acceptance report.

@@ -462,3 +462,44 @@ Target-design gfiles remain explicitly experimental fixed-boundary artifacts
 with `production_ready=false`. The single-host/single-worker availability and
 capacity domain plus off-host backup remain M15 inputs; no M15 work is included
 in this release.
+
+## OFL-RSP-004 accepted live addendum
+
+The accepted production client is now web 1.3.1 at
+`https://equilibrium.openfusionlab.com`; API/Tunnel ingress remains
+`https://api.openfusionlab.com`. No DNS, domain or Tunnel route changed.
+
+Frozen release evidence:
+
+- Pages deployment `https://69e67fc3.openfusionlab.pages.dev`, source ref
+  `651b15344987a5bc4fe446774c7a3f4675c9ffa7`, bundle
+  `58e73569287f14a7566c28f47702eaae215cf4f26201b0ca447b7a759c2cc135`;
+  49 manifest files and 46 remotely served files match exactly;
+- service image `openfusionlab-equilibrium-service:1.4.0-rsp004-r2`, image ID
+  `sha256:6d4efb0976c2351fde2ea9876987918db6813d3a22a4772dfaaab3d0ca539331`,
+  build ref `c3b43443ca716229bb22803a7520205a8881f3ec`, service 1.4.0,
+  Kernel 1.2.0 and schema 4;
+- 24/24 container checks pass; the Tunnel container was not recreated; API has
+  no host port and the single exact worker has no network;
+- production protocol login, preview, exact GEQDSK and all eight artifact bytes
+  pass in 82.83 seconds;
+- production Chromium reports four applicable passes and two intentional
+  mode-skips in 294.94 seconds, covering the real response and target Kernel
+  paths;
+- 42 historical content-addressed bundles pass version-bound integrity; the
+  verified `pre-rsp004-20260718T091020Z` backup contains 661 files; isolated
+  schema-4 restore plus exact smoke pass in 76.95 seconds.
+
+The first web-1.3.0 production qualification correctly stopped when the custom
+domain served a cached 1,401-byte SPA fallback at a JavaScript URL while the
+immutable Pages deployment held the expected 41,652-byte asset. The
+Pages-scoped token could not purge Zone cache. No mismatched byte was accepted:
+web 1.3.1 rotated the complete asset namespace, preview passed, production HTML
+was observed referencing `assets/v1.3.1/`, and only then were immutable assets
+requested and requalified. Future releases must retain that ordering and never
+reuse an asset namespace for different bytes.
+
+Wider/current-topology calculations remain experimental outside the frozen
+radius-`0.02` certificate. Experimental GEQDSK remains
+`production_ready=false`; exact-X QPSI and single-host/off-host-backup limits
+remain explicit. M15 has not started.

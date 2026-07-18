@@ -5,7 +5,7 @@
     "title": "Experimental PF response and dynamic coil topology",
     "kind": "free_boundary",
     "risk": "critical",
-    "status": "fixed",
+    "status": "accepted",
     "owner": "Codex",
     "base_ref": "de775a63c663177d6bb5ee9acf58ccbbd57fbf4c",
     "goal": "Let users explore materially larger prescribed PF-current changes and add or remove bounded PF coil groups in both Explorer modes while preserving the frozen qualified path, one Python scientific Kernel and fail-closed truth semantics.",
@@ -183,11 +183,35 @@
         "summary": "Experimental exact can succeed without artifacts although capability metadata says artifact output is required.",
         "evidence": "The reviewed capability omitted an explicit artifact-output-required flag, KernelFacade excluded experimental_exact from destination admission and its response schema used optional artifact mode.",
         "required_action": "Require an artifact destination, make the success schema nonempty-artifact required and add a no-destination regression."
+      },
+      {
+        "id": "RSP004-F004",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The upgrade verifier rejected valid historical Kernel artifacts and backup copied the same content-addressed bundle more than once.",
+        "evidence": "All 42 live bundles now verify against their stored known Kernel version; the deduplicated 661-file backup and isolated schema-4 restore pass.",
+        "required_action": "Keep version binding explicit and backup enumeration content-addressed; never weaken integrity hashes or discard historical bundles."
+      },
+      {
+        "id": "RSP004-F005",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The custom domain immutable-cached an SPA fallback at a new web-1.3.0 JavaScript path.",
+        "evidence": "Web 1.3.1 rotates the complete namespace; all 46 remote files match the new bundle and four production browser journeys pass.",
+        "required_action": "Use a never-reused asset version and wait for production HTML alias convergence before requesting immutable assets."
+      },
+      {
+        "id": "RSP004-F006",
+        "severity": "major",
+        "status": "resolved",
+        "summary": "The browser semantic-parity generator and JavaScript projection remained pinned to the Kernel-1.0.0 golden surface.",
+        "evidence": "Kernel-1.2.0 corpus generation and all 8 responses / 887 JavaScript semantic leaves now pass; two version-binding tests pass in a detached tree.",
+        "required_action": "Derive parity golden identity from the authoritative Kernel version and keep the independent JavaScript projection complete."
       }
     ]
   },
   "fix": {
-    "commit": "dc994f5",
+    "commit": "474e32db6da556b5e0989a9a7df0e1fbb4036d1e",
     "regression_tests": [
       {
         "command": "python -m pytest tests/service/test_target_design.py::test_experimental_truth_gate_binds_case_hash_and_group_order -q",
@@ -203,8 +227,33 @@
         "command": "npm run test:unit && npm run build && playwright test -g independent",
         "outcome": "passed",
         "evidence": "89 unit tests, production build/performance budgets and 2 independent-topology browser journeys passed"
+      },
+      {
+        "command": "detached artifact/database/backup re-review",
+        "outcome": "passed",
+        "evidence": "47 focused tests passed in 12.00 s at detached ref 651b153"
+      },
+      {
+        "command": "complete Python, local browser and production release gates",
+        "outcome": "passed",
+        "evidence": "642 Python passes plus one inherited optional skip; 58 local Chromium passes; 46 exact production assets and four real production journeys passed"
+      },
+      {
+        "command": "generate_browser_parity_corpus.py && npm --prefix web run test:parity",
+        "outcome": "passed",
+        "evidence": "fresh Kernel-1.2.0 corpus; 8 responses and 887 semantic leaves passed; detached version-binding regressions 2/2 passed"
       }
     ]
   },
-  "acceptance": {"decision": "", "accepted_ref": "", "accepted_finding_ids": [], "limitations": []}
+  "acceptance": {
+    "decision": "pass_with_limitations",
+    "accepted_ref": "474e32db6da556b5e0989a9a7df0e1fbb4036d1e",
+    "accepted_finding_ids": [],
+    "limitations": [
+      "The tested added-independent asymmetric forward baseline is full rank, but its experimental continuation fails the unchanged nonlinear convergence gate atomically.",
+      "Experimental target/response GEQDSK remains non-production and is not a general free-boundary certificate.",
+      "Campus host, local disk and one exact worker remain one availability/capacity domain pending M15 off-host backup and abuse/capacity qualification.",
+      "Exact-X QPSI retains the documented last-strictly-interior endpoint hold."
+    ]
+  }
 }

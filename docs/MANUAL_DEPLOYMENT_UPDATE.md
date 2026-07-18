@@ -46,16 +46,17 @@ defaults to reuse. Re-inventory live state before every future mutation.
 
 | Item | Accepted value |
 |---|---|
-| web / service / Kernel | `1.2.0` / `1.3.0` / `1.1.0` |
-| application image | `openfusionlab-equilibrium-service:1.3.0-ui003` |
-| application image ID | `sha256:b8dec6a6d9b91f4985d6e84a9be1b9aa8a8c6c51df780919598fa81c3fd7c108` |
-| application build source | `17a88da57bf67cb78b8098afcf2c965fddb125d9` |
+| web / service / Kernel | `1.3.1` / `1.4.0` / `1.2.0` |
+| database schema | `4` |
+| application image | `openfusionlab-equilibrium-service:1.4.0-rsp004-r2` |
+| application image ID | `sha256:6d4efb0976c2351fde2ea9876987918db6813d3a22a4772dfaaab3d0ca539331` |
+| application build source | `c3b43443ca716229bb22803a7520205a8881f3ec` |
 | cloudflared | `2026.7.2@sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d` |
-| Pages bundle | `a40f15fd3a96610e0551cfa1b4295bdd678b25ee5f3e486732237106a290dc99` |
-| accepted deployment | `https://6586bde3.openfusionlab.pages.dev` |
-| asset manifest | `output/deployment/ui003-web-dist-manifest.json` |
+| Pages bundle | `58e73569287f14a7566c28f47702eaae215cf4f26201b0ca447b7a759c2cc135` |
+| accepted deployment | `https://69e67fc3.openfusionlab.pages.dev` |
+| asset manifest | `output/deployment/rsp004r2-web-dist-manifest.json` |
 | bootstrap state | `/srv/openfusionlab/runtime/cloudflare/bootstrap-retry.private.json` |
-| production upload state | `/srv/openfusionlab/runtime/cloudflare/ui003-pages-main-restored.private.json` |
+| production upload state | `/srv/openfusionlab/runtime/cloudflare/rsp004r2-pages-main.private.json` |
 
 Run repository commands from
 `/home/cloud/software/openfusionlab/equilibrium/pop2022`; use Python at
@@ -207,6 +208,14 @@ Upload the same frozen `web/dist`, manifest and Git commit:
   --xdg-config-home /srv/openfusionlab/runtime/wrangler \
   --state-output /srv/openfusionlab/runtime/cloudflare/next-web-main.private.json \
   --redacted-output output/deployment/next-web-main.redacted.json
+
+# Before requesting any immutable `/assets/...` URL, poll only `/` until the
+# returned HTML references the new `assets/vNEW_VERSION/` namespace.  A Pages
+# alias may switch after the upload command returns.  Requesting a never-created
+# asset through the old deployment can cache the SPA fallback under that asset
+# URL.  Never reuse an asset namespace for different bytes; if such a mismatch
+# is detected, stop and rotate to a new web patch version rather than accepting
+# or overwriting it.
 
 "$PY" -m deployment.remote_validation \
   --static-origin https://equilibrium.openfusionlab.com \
